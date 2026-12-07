@@ -18409,13 +18409,16 @@
             },
             {
               "id": "7.10.49", "title": "The demo stack ignores real-data settings in .env.local", "summary": "npm run demo:suite -- --with-env-local lets the platform server read .env.local, but the demo guard checks only the shell environment. A HIGHERED_DATABASE_URL (or real identity-provider settings) kept in .env.local for live work therefore reaches the server, which refuses to start: 'PLATFORM_DEMONSTRATION_DATA=true is refused when HIGHERED_DATABASE_URL is set'. The demo server environment should blank every real-data setting the guard already names (the database URL and the OIDC issuer, audience, JWKS and role-map settings) so a value in .env.local cannot reach it, while the model settings still do. Blank values win because the env-file loader never overrides a variable that is already set.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server"],
+              "status": "complete", "kind": "build", "modules": ["platform-server"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Only the demo launcher's child environment changes; a real deployment does not use it." },
               "value": { "score": 3, "why": "Live recording and the demo share one .env.local; today a database URL kept there stops the demo from starting." },
               "tags": ["demo-readiness"],
               "acceptance": ["With --with-env-local, a HIGHERED_DATABASE_URL or OIDC provider setting in .env.local does not reach the demo server, shown by a test on the server environment and a start that succeeds", "The model settings in .env.local (HIGHERED_AI_*, PLATFORM_AGENT_MODE) still reach the demo server", "The guard on the shell environment is unchanged and still refuses a database URL set in the shell"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/platform-server/src/demo-suite.js", "packages/platform-server/src/demo-suite.test.js"],
+              "completedAt": "2026-12-06",
+              "notes": "The demo's server process is now given the database URL and the OIDC provider settings as empty values, so a value kept in .env.local cannot reach it (the env-file loader never overrides a set variable); the model settings still pass through. A test runs the loader for real against a temp .env.local, and fails if the blanking is removed. The guard on the shell environment is unchanged."
             }
           ]
         }

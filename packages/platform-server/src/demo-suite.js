@@ -55,6 +55,16 @@ export const demoServerEnvironment = ({ ports = DEMO_PORTS, dataDir }) => ({
   PLATFORM_ALLOW_STATE_DELETE: 'true',
 })
 
+/**
+ * Settings that mean real data. The guard reads the shell, but the server may also read .env.local (--with-env-local), so
+ * each is passed as an empty value: the env-file loader never overrides a variable that is already set. Model settings are
+ * not in this list and still reach the server.
+ */
+export const DEMO_BLANKED_SETTINGS = Object.freeze(['HIGHERED_DATABASE_URL', ...REAL_PROVIDER_SETTINGS])
+export const demoBlankedEnvironment = () => Object.fromEntries(DEMO_BLANKED_SETTINGS.map((name) => [name, '']))
+/** Everything the platform server process is given. */
+export const demoApiEnvironment = ({ base, ports, dataDir }) => ({ ...base, ...demoBlankedEnvironment(), ...demoServerEnvironment({ ports, dataDir }) })
+
 const freePort = (port) => new Promise((resolve) => {
   const probe = net.createServer()
   probe.once('error', () => resolve(false))
@@ -110,7 +120,7 @@ export const startDemoSuite = async ({ ports = DEMO_PORTS, root = ROOT, env = pr
   const children = []
   const stop = async () => { await Promise.all(children.map((child) => child.stop())); fs.rmSync(path.join(dataDir, 'run.json'), { force: true }) }
   try {
-    const api = launch('platform server', process.execPath, [...skipEnvLocal, path.join(root, 'scripts/serve-platform.mjs')], { cwd: root, env: { ...base, ...demoServerEnvironment({ ports, dataDir }) } })
+    const api = launch('platform server', process.execPath, [...skipEnvLocal, path.join(root, 'scripts/serve-platform.mjs')], { cwd: root, env: demoApiEnvironment({ base, ports, dataDir }) })
     const suite = launch('ui-suite', 'npm', ['run', 'dev', '--workspace', '@highered/ui-suite', '--', '--config', path.join(root, 'scripts/demo-suite.vite.config.mjs'), '--host', LOOPBACK, '--port', String(ports.suite), '--strictPort'], { cwd: root, env: { ...base, DEMO_API_ORIGIN: urls.api, VITE_PLATFORM_API_URL: urls.suite } })
     const showcase = launch('suite showcase', 'npm', ['run', 'dev', '--workspace', '@highered/suite-showcase', '--', '--host', LOOPBACK, '--port', String(ports.showcase), '--strictPort'], { cwd: root, env: { ...base } })
     children.push(api, suite, showcase)

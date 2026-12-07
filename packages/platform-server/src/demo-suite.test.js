@@ -1,10 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import os from 'node:os'
+import { spawnSync } from 'node:child_process'
 import net from 'node:net'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { DEMO_PORTS, LOOPBACK, demoServerEnvironment, demoSuiteProblems, startDemoSuite } from './demo-suite.js'
+import { DEMO_BLANKED_SETTINGS, DEMO_PORTS, LOOPBACK, demoApiEnvironment, demoBlankedEnvironment, demoServerEnvironment, demoSuiteProblems, startDemoSuite } from './demo-suite.js'
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const freePorts = async (count) => {
@@ -82,4 +84,29 @@ test('one start brings up the server, ui-suite and the showcase; a person signs 
   assert.ok(stopped)
   for (const url of [stack.urls.api, stack.urls.suite, stack.urls.showcase]) assert.equal(await reachable(url), false, `${url} must be closed after stop`)
   assert.equal(fs.existsSync(path.join(ROOT, '.data', 'demo-suite', 'run.json')), false)
+})
+
+test('a real-data setting kept in .env.local cannot reach the demo server, and the model settings still can', () => {
+  const blanked = demoBlankedEnvironment()
+  const given = demoApiEnvironment({ base: { PATH: '/usr/bin' }, ports: DEMO_PORTS, dataDir: '/tmp/demo-data' })
+  assert.equal(given.HIGHERED_DATABASE_URL, '')
+  assert.equal(given.PLATFORM_OIDC_ISSUER, '')
+  assert.equal(given.PLATFORM_DEMONSTRATION_DATA, 'true')
+  assert.equal(given.PATH, '/usr/bin')
+  assert.ok(DEMO_BLANKED_SETTINGS.includes('HIGHERED_DATABASE_URL'))
+  assert.ok(DEMO_BLANKED_SETTINGS.includes('PLATFORM_OIDC_ISSUER'))
+  assert.ok(Object.values(blanked).every((value) => value === ''), 'every one is passed empty')
+  for (const name of ['HIGHERED_AI_AIROUTER_TOKEN', 'HIGHERED_AI_AIROUTER_BASE_URL', 'HIGHERED_AI_ORDER', 'PLATFORM_AGENT_MODE', 'PLATFORM_AGENT_RECORDINGS']) assert.ok(!(name in blanked), `${name} must still reach the server`)
+  // The mechanism the launcher relies on, run for real: a file in the working directory does not override an empty variable.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'demo-env-'))
+  try {
+    fs.writeFileSync(path.join(dir, '.env.local'), 'HIGHERED_DATABASE_URL=postgres://example/db\nPLATFORM_OIDC_ISSUER=https://idp.example\nHIGHERED_AI_ORDER=airouter\n')
+    const env = { PATH: process.env.PATH, ...blanked }
+    const out = spawnSync(process.execPath, ['-e', "process.loadEnvFile('.env.local'); console.log(JSON.stringify([process.env.HIGHERED_DATABASE_URL, process.env.PLATFORM_OIDC_ISSUER, process.env.HIGHERED_AI_ORDER]))"], { cwd: dir, env, encoding: 'utf8' })
+    assert.deepEqual(JSON.parse(out.stdout), ['', '', 'airouter'])
+    // Without the blanking the database URL would win, which is the failure the owner saw.
+    const bare = spawnSync(process.execPath, ['-e', "process.loadEnvFile('.env.local'); console.log(process.env.HIGHERED_DATABASE_URL)"], { cwd: dir, env: { PATH: process.env.PATH }, encoding: 'utf8' })
+    assert.equal(bare.stdout.trim(), 'postgres://example/db')
+  } finally { fs.rmSync(dir, { recursive: true, force: true }) }
+  assert.match(demoSuiteProblems({ HIGHERED_DATABASE_URL: 'postgres://example/db' }).join(), /HIGHERED_DATABASE_URL/, 'the guard on the shell is unchanged')
 })
