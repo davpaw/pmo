@@ -11,6 +11,8 @@ import { StorageStartError, openPlatformStorage } from './storage-select.js'
 import { migratePilotFileStores } from './file-store-migration.js'
 import { fileMigrationFixture } from './file-store-migration-fixture.js'
 import { createHarness } from './test-harness.js'
+import { createAuditLog } from '@highered/demo-state'
+import { createEvent } from '../../../src/contracts/event.js'
 import {
   RECORD_KEY_ENV, RETIRED_RECORD_KEYS_ENV, RecordKeyError, SEALED_PREFIX, applyRecordEncryption, createRecordKeyring, createSealedStorage, isSealed,
   keyringFromEnvironment, openSealedRecord, parseRecordKey, recordKeyPolicy, resealRecords, sealingStatus,
@@ -166,13 +168,14 @@ test('outside local mode the server does not start without a record key; local m
   assert.equal(openPlatformStorage({ env: PRODUCTION, root: tempDir(), recordEncryption: false }).encryption, null)
 })
 
-test('applyRecordEncryption leaves the ledger and policy stores as they were and keeps the store\'s failure state', () => {
+test('applyRecordEncryption seals the ledger with the record key, leaves the policy store as it was and keeps the failure state', () => {
   const dir = tempDir()
   const storage = createPlatformStorage({ root: dir })
   storage.ledger.setItem('audit-v1', '[]')
   const result = applyRecordEncryption(storage, { env: envWith(newKey('k1')) })
   assert.equal(result.encrypted, true)
-  assert.equal(fs.readFileSync(path.join(dir, 'ledger', 'audit-v1.json'), 'utf8'), '[]')
+  assert.ok(isSealed(fs.readFileSync(path.join(dir, 'ledger', 'audit-v1.json'), 'utf8')), 'the ledger is sealed on disk')
+  assert.equal(storage.ledger.getItem('audit-v1'), '[]', 'and opens to the plain value')
   assert.equal(storage.records.sealing.activeKeyId, 'k1')
   assert.equal(storage.failed(), null)
   assert.equal(storage.recover(), true)
@@ -193,4 +196,38 @@ test('the file-store migration copies sealed records unchanged and verifies thei
   assert.ok(isSealed(raw))
   assert.equal(raw, fs.readFileSync(path.join(sourceRoot, 'records', 'proposals-v1.json'), 'utf8'))
   assert.ok(Array.isArray(JSON.parse(openSealedRecord(keyring, 'records', 'proposals-v1', raw))))
+})
+
+const ledgerEvent = (type) => createEvent({ type, entityRefs: [{ type: 'person', id: 'student-1' }], actor: { kind: 'person', id: 'student-1' }, at: '2026-10-19T12:00:00.000Z', payload: {} })
+
+test('the sealed audit ledger keeps its chain: entries written before and after sealing verify together, and no identifier is readable on disk (7.10.54)', () => {
+  const dir = tempDir()
+  const key = newKey('k1')
+  const before = createPlatformStorage({ root: dir })
+  const log = createAuditLog({ storage: before.ledger, key: 'audit-v1' })
+  log.append({ event: ledgerEvent('consent.granted') })
+  assert.ok(fs.readFileSync(path.join(dir, 'ledger', 'audit-v1.json'), 'utf8').includes('student-1'), 'written in clear before sealing')
+  const opened = openPlatformStorage({ env: envWith(key), root: dir })
+  const sealedLog = createAuditLog({ storage: opened.storage.ledger, key: 'audit-v1' })
+  sealedLog.append({ event: ledgerEvent('consent.revoked') })
+  assert.equal(sealedLog.verify().valid, true)
+  assert.equal(JSON.parse(opened.storage.ledger.getItem('audit-v1')).length, 2)
+  for (const file of fs.readdirSync(path.join(dir, 'ledger'))) {
+    const raw = fs.readFileSync(path.join(dir, 'ledger', file), 'utf8')
+    assert.ok(isSealed(raw) && !raw.includes('student-1'), file)
+  }
+  opened.close()
+  const again = openPlatformStorage({ env: envWith(key), root: dir })
+  assert.equal(createAuditLog({ storage: again.storage.ledger, key: 'audit-v1' }).verify().valid, true)
+  again.close()
+})
+
+test('a ledger sealed under a key that is not configured stops the start and names the key; nothing is overwritten (7.10.54)', () => {
+  const dir = tempDir()
+  openPlatformStorage({ env: envWith(newKey('k2026a')), root: dir }).storage.ledger.setItem('audit-v1', '[]')
+  const file = path.join(dir, 'ledger', 'audit-v1.json')
+  const stored = fs.readFileSync(file, 'utf8')
+  assert.throws(() => openPlatformStorage({ env: envWith(newKey('k2026b')), root: dir }), (error) => error instanceof StorageStartError && /k2026a/.test(error.message) && /audit ledger/.test(error.message))
+  assert.equal(fs.readFileSync(file, 'utf8'), stored)
+  assert.throws(() => openPlatformStorage({ env: {}, root: dir }), (error) => error instanceof StorageStartError && /RECORD_KEY|sealed/.test(error.message))
 })

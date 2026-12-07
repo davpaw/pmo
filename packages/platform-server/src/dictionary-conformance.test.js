@@ -112,14 +112,6 @@ test('control: in local mode with no keys the same writes do leave their values 
 // ---- recorded exceptions (G-038: a gap that is not closed is a dated, owned exception with a follow-up step) ------------------
 export const EXCEPTIONS = Object.freeze([
   {
-    id: 'ledger-person-identifiers',
-    what: 'The audit ledger holds person identifiers (an actor id, a person id in entityRefs) in clear outside local mode. It holds ids, codes and counts, never names, contact details or free text (event-payload.js refuses prose), but an identifier is identity-class personal data.',
-    owner: 'platform-server owner',
-    recordedOn: '2026-12-07',
-    reviewBy: '2027-03-07',
-    followUp: '7.10.54',
-  },
-  {
     id: 'unprotected-staff-directory-attributes',
     what: 'The delivered dictionary classes staff.role and staff.department as identity-class personal data and declares no protection for them, so the strict publication rule would refuse them.',
     attributes: ['staff.department', 'staff.role'],
@@ -164,14 +156,13 @@ test('every recorded exception is dated, owned, reviewed within a year, and poin
   assert.equal(new Set(EXCEPTIONS.map((item) => item.id)).size, EXCEPTIONS.length)
 })
 
-test('the ledger exception is accurate: person identifiers are in the ledger in clear, and only there', async (t) => {
+test('no person identifier is readable in any file the server wrote, the audit ledger included (7.10.54)', async (t) => {
   const { dir, h } = sealed()
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
   await h.call('student-1', 'PUT', '/v1/platform/consent', { body: { scopes: ['ai-context:guidance'] } })
-  const files = filesHolding(dir, 'student-1').map((file) => path.relative(dir, file))
-  assert.ok(files.length > 0, 'the identifier is written somewhere')
-  assert.ok(files.every((file) => file.split(path.sep)[0] === 'ledger'), `an identifier in clear outside the ledger: ${files.join(', ')}`)
-  assert.ok(EXCEPTIONS.some((item) => item.id === 'ledger-person-identifiers'))
+  assert.deepEqual(filesHolding(dir, 'student-1').map((file) => path.relative(dir, file)), [])
+  assert.ok(fs.readdirSync(path.join(dir, 'ledger')).length > 0, 'the ledger was written')
+  assert.ok(!EXCEPTIONS.some((item) => item.id === 'ledger-person-identifiers'), 'the ledger exception is removed')
 })
 
 // ---- publication: personal data without a protection is refused ----------------------------------------------------------------
@@ -220,6 +211,6 @@ test('outside local mode the server does not start without the record key or a c
 test('the storage areas are exactly the ones this conformance test knows, so a new area fails closed until it is classified', (t) => {
   const { dir, store } = sealed()
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
-  const AREAS = { records: 'sealed with the record key, and its protected columns with the dictionary keys', ledger: 'exception ledger-person-identifiers', policy: 'policy documents: rules and versions, no personal data', institution: 'the institution binding: id and name of the college' }
+  const AREAS = { records: 'sealed with the record key, and its protected columns with the dictionary keys', ledger: 'sealed with the record key (7.10.54)', policy: 'policy documents: rules and versions, no personal data', institution: 'the institution binding: id and name of the college' }
   assert.deepEqual(Object.keys(store.storage).filter((key) => typeof store.storage[key] === 'object' && store.storage[key] !== null).sort(), Object.keys(AREAS).sort())
 })

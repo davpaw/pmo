@@ -34,6 +34,8 @@ export const RECORD_KEY_BYTES = 32
 export const RECORD_KEY_ID = /^[a-z0-9][a-z0-9._-]{0,39}$/
 /** The storage key the stores write to prove they are writable again (recover()); it holds no record. */
 const PROBE_KEY = 'probe'
+/** The stores sealed with the record key: the records, and the audit ledger that holds person identifiers. */
+const SEALED_STORES = Object.freeze(['records', 'ledger'])
 const ALGORITHM = 'aes-256-gcm'
 const NONCE_BYTES = 12
 
@@ -237,16 +239,25 @@ export const applyRecordEncryption = (storage, { env = {}, host = env.PLATFORM_H
   const policy = recordKeyPolicy({ env, host })
   if (policy.problems.length) throw new RecordKeyError('RECORD_KEY_REQUIRED', policy.problems[0])
   const keyring = keyringFromEnvironment(env)
+  // The audit ledger holds person identifiers (an actor id, a person id in entityRefs), so it is sealed under the same key (step 7.10.54).
+  // The hash chain and signed checkpoints are computed over the plain entries before they are stored; the sealed form is only what is
+  // written, and every read opens it first, so verification checks the plain chain.
+  const stores = SEALED_STORES.filter((scope) => storage[scope])
   if (!keyring) {
-    const status = sealingStatus(storage.records)
-    if (status.sealed) throw new RecordKeyError('RECORD_KEY_REQUIRED', `The records store holds ${status.sealed} sealed record(s) (key ${Object.keys(status.byKey).join(', ')}), so ${RECORD_KEY_ENV} is needed to read them.`)
-    return { encrypted: false, warning: policy.warning, sweep: null }
+    for (const scope of stores) {
+      const status = sealingStatus(storage[scope])
+      if (status.sealed) throw new RecordKeyError('RECORD_KEY_REQUIRED', `The ${scope} store holds ${status.sealed} sealed record(s) (key ${Object.keys(status.byKey).join(', ')}), so ${RECORD_KEY_ENV} is needed to open them. Restore the key; nothing was changed.`)
+    }
+    return { encrypted: false, warning: policy.warning, sweep: null, ledgerSweep: null }
   }
-  const sweep = resealRecords(storage.records, keyring)
-  if (sweep.unknown.length) {
-    const ids = Object.keys(sealingStatus(storage.records, keyring).byKey).filter((id) => !keyring.has(id))
-    throw new RecordKeyError('RECORD_KEY_UNKNOWN', `${sweep.unknown.length} record(s) are sealed under key(s) ${ids.join(', ')}, which are not configured. Add them to ${RETIRED_RECORD_KEYS_ENV}, or restore from a backup; nothing was overwritten.`)
+  const sweeps = {}
+  for (const scope of stores) {
+    sweeps[scope] = resealRecords(storage[scope], keyring, { scope })
+    if (sweeps[scope].unknown.length) {
+      const ids = Object.keys(sealingStatus(storage[scope], keyring).byKey).filter((id) => !keyring.has(id))
+      throw new RecordKeyError('RECORD_KEY_UNKNOWN', `${sweeps[scope].unknown.length} ${scope === 'ledger' ? 'audit ledger' : 'record'}(s) are sealed under key(s) ${ids.join(', ')}, which are not configured. Add them to ${RETIRED_RECORD_KEYS_ENV}, or restore from a backup; nothing was overwritten.`)
+    }
   }
-  storage.records = createSealedStorage(storage.records, keyring)
-  return { encrypted: true, activeKeyId: keyring.activeKeyId, retiredKeyIds: keyring.toJSON().retiredKeyIds, warning: null, sweep }
+  for (const scope of stores) storage[scope] = createSealedStorage(storage[scope], keyring, { scope })
+  return { encrypted: true, activeKeyId: keyring.activeKeyId, retiredKeyIds: keyring.toJSON().retiredKeyIds, warning: null, sweep: sweeps.records ?? null, ledgerSweep: sweeps.ledger ?? null }
 }

@@ -64,12 +64,12 @@ const parseArray = (snapshot, store, key, keyring = null) => {
 }
 
 const history = (snapshot, signer, keyring = null) => {
-  const audit = parseArray(snapshot, 'ledger', 'audit-v1')
+  const audit = parseArray(snapshot, 'ledger', 'audit-v1', keyring)
   if (audit.some((entry) => entry?.mac !== undefined) && !signer) fail('SIGNER_REQUIRED', 'This audit history is signed. Supply the existing PLATFORM_AUDIT_HMAC_KEY to verify it before migration.')
   let checked
   try { checked = verifyAuditChain(audit, { signer }) } catch { fail('AUDIT_INVALID', 'The audit chain could not be verified.') }
   if (!checked.valid) fail('AUDIT_INVALID', 'The audit chain is broken. Restore a verified source copy before migrating.')
-  const events = parseArray(snapshot, 'ledger', 'events-v1')
+  const events = parseArray(snapshot, 'ledger', 'events-v1', keyring)
   const proposals = parseArray(snapshot, 'records', 'proposals-v1', keyring)
   const ids = new Set()
   for (const proposal of proposals) {
