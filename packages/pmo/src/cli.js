@@ -27,7 +27,7 @@ import { commandPlan } from './node/plan-command.js'
 import { commandRelease } from './node/release.js'
 import { releaseManifestProblems } from './release-policy.js'
 import { archiveFidelityProblems } from './archive-stub.js'
-import { loadArchivedStep, verifyArchive } from './node/archive.js'
+import { expandPlanFromDisk, expandPlanFromRef, loadArchivedStep, verifyArchive } from './node/archive.js'
 import { commandArchive } from './node/archive-command.js'
 import { HANDED_OFF_LABEL, resolveJiraConfig } from '@highered/feedback'
 
@@ -60,7 +60,9 @@ export const loadData = (root) => {
     pullRequests: readPrState(root),
     jira: existsSync(join(root, DATA, 'jira.json')) ? readJson(root, `${DATA}/jira.json`) : null,
     // Plan history keeps the module ids it was written with; readers see current ids.
-    plan: resolvePlanRenames(readJson(root, `${DATA}/plan.json`), project.moduleRenames),
+    // Readers see archived steps in full; validate and check read rawPlan, where stubs and their hashes are checked.
+    plan: resolvePlanRenames(expandPlanFromDisk(readJson(root, `${DATA}/plan.json`), join(root, DATA)), project.moduleRenames),
+    rawPlan: resolvePlanRenames(readJson(root, `${DATA}/plan.json`), project.moduleRenames),
     project,
     guardrails: readJson(root, `${DATA}/guardrails.json`),
     catalog: existsSync(catalogPath) ? JSON.parse(readFileSync(catalogPath, 'utf8')) : { modules: [], capabilities: [], agents: [] },
@@ -95,10 +97,10 @@ export const evaluate = ({ root, data, branchName, base, staged = false, forPr =
 
   const planProblems = [
     ...validateModuleRenames(project.moduleRenames, { moduleIds: packageIds(root) }),
-    ...validatePlan(data.plan, { moduleIds: packageIds(root), pathExists: (p) => existsSync(join(root, p)), verifyArchive: (stub) => verifyArchive(join(root, dirname(PLAN_PATH)), stub) }),
+    ...validatePlan(data.rawPlan, { moduleIds: packageIds(root), pathExists: (p) => existsSync(join(root, p)), verifyArchive: (stub) => verifyArchive(join(root, dirname(PLAN_PATH)), stub) }),
   ]
   for (const message of planProblems) add('plan', message)
-  notes.push(...pendingPackageNotes(data.plan, { moduleIds: packageIds(root) }))
+  notes.push(...pendingPackageNotes(data.rawPlan, { moduleIds: packageIds(root) }))
   const index = indexPlan(data.plan, { pullRequests: data.pullRequests })
   const step = branch.kind === 'step' ? index.steps.get(branch.stepId)?.step : null
   if (branch.kind === 'step' && !step) {
@@ -114,7 +116,7 @@ export const evaluate = ({ root, data, branchName, base, staged = false, forPr =
   const since = mergeBase(root, baseName)
 
   const basePlanText = showAt(root, since, PLAN_PATH)
-  const basePlan = basePlanText ? resolvePlanRenames(JSON.parse(basePlanText), project.moduleRenames) : null
+  const basePlan = basePlanText ? resolvePlanRenames(expandPlanFromRef(JSON.parse(basePlanText), { root, ref: since, directory: dirname(DATA) }), project.moduleRenames) : null
   if (branch.kind === 'step' && basePlan) {
     const ready = readiness(indexPlan(basePlan), branch.stepId)
     const baseStep = indexPlan(basePlan).steps.get(branch.stepId)?.step
@@ -123,7 +125,7 @@ export const evaluate = ({ root, data, branchName, base, staged = false, forPr =
     for (const blocker of ready.blockers) add('prerequisites', `Step ${branch.stepId} waits on ${blocker.id} (${blocker.status}) on ${baseName}.`)
   }
   if (basePlan) for (const message of checkPlanIntegrity(basePlan, data.plan, branch)) add('plan-integrity', message)
-  if (basePlan) for (const message of archiveFidelityProblems(basePlan, data.plan, (stub) => loadArchivedStep(join(root, dirname(PLAN_PATH)), stub))) add('archive', message)
+  if (basePlan) for (const message of archiveFidelityProblems(basePlan, data.rawPlan, (stub) => loadArchivedStep(join(root, dirname(PLAN_PATH)), stub))) add('archive', message)
 
   let files
   let added
@@ -217,7 +219,7 @@ const commandStart = async ({ root, data, args, out }) => {
   if (baseBranch !== project.mainBranch && classifyBranch(baseBranch, project).kind !== 'step') return fail(out, 'A review base must be main or an explicit step branch, never an unmerged plan branch.')
   if (!hasRef(root, base)) return fail(out, `Canonical base ${base} is unavailable; fetch it first.`)
   let canonical
-  try { canonical = JSON.parse(showAt(root, base, PLAN_PATH)) } catch { return fail(out, `No readable plan on canonical base ${base}.`) }
+  try { canonical = expandPlanFromRef(JSON.parse(showAt(root, base, PLAN_PATH)), { root, ref: base, directory: dirname(DATA) }) } catch { return fail(out, `No readable plan on canonical base ${base}.`) }
   const problems = validatePlan(canonical)
   if (problems.length) return fail(out, problems.join('\n'))
   const index = indexPlan(canonical, { pullRequests: data.pullRequests })
@@ -341,7 +343,7 @@ const jiraContext = () => {
 const commandValidate = async ({ root, data, args, out }) => {
   const problems = [
     ...validateModuleRenames(data.project.moduleRenames, { moduleIds: packageIds(root) }),
-    ...validatePlan(data.plan, { moduleIds: packageIds(root), pathExists: (p) => existsSync(join(root, p)), verifyArchive: (stub) => verifyArchive(join(root, dirname(PLAN_PATH)), stub) }),
+    ...validatePlan(data.rawPlan, { moduleIds: packageIds(root), pathExists: (p) => existsSync(join(root, p)), verifyArchive: (stub) => verifyArchive(join(root, dirname(PLAN_PATH)), stub) }),
     ...validateGuardrails(data.guardrails, { pathExists: (p) => existsSync(join(root, p)) }),
     ...(data.jira ? validateJira(data.jira, jiraContext()) : []),
   ]

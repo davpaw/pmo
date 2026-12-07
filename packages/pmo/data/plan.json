@@ -18439,13 +18439,16 @@
             },
             {
               "id": "7.10.51", "title": "Upstream PMO: every plan reader resolves archived steps (host receipt)", "summary": "Record the host side of davpaw/pmo step 6.1.18: after it merges upstream, copy its source changes into packages/pmo (the host copies of cli.js, schema.js and the node readers differ, so they are adapted by hand), record the content-bound receipt and make the host's PMO tests pass for a plan and the same plan archived. No host step is archived here.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["7.10.23"],
+              "status": "complete", "kind": "build", "modules": ["pmo"], "dependsOn": ["7.10.23"],
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Generic source change contributed upstream first (G-033); the host copies diverge, so equivalence is reviewed, not assumed." },
               "value": { "score": 4, "why": "The archive migration (7.10.24) cannot land until every PMO reader understands stubs." },
               "tags": ["demo-readiness", "pmo"],
               "acceptance": ["The upstream pull request for step 6.1.18 is merged and its receipt is recorded, and pmo upstream check --verify-remote passes", "For a plan and the same plan with a workstream archived, the host's brief, next, status, list, agent snapshot and pull-request comparison give identical results, shown by tests", "A faithful archive migration passes pmo check on a step branch in a host fixture"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/pmo/src/archive-stub.js", "packages/pmo/src/node/archive.js", "packages/pmo/src/node/archive-readers.test.js", "packages/pmo/src/cli.js", "packages/pmo/src/main.js", "packages/pmo/src/node/pull-requests.js", "packages/pmo/src/node/agent-sources.js", "packages/pmo/src/node/snapshot-http.js", "packages/pmo/data/upstream.json"],
+              "completedAt": "2026-12-06",
+              "notes": "Delivered upstream first as davpaw/pmo#51 (step 6.1.18, merge commit 2ab997e) and recorded here as a receipt for 9 files; the host copies of cli.js, main.js, agent-sources.js, pull-requests.js and snapshot-http.js were adapted by hand. Every reader sees archived steps in full; validate and check read the raw plan with stubs and hashes; checkPlanIntegrity compares expanded base and head. Receipts for files this change touched were moved to the new entry. No host step is archived here."
             }
           ]
         }

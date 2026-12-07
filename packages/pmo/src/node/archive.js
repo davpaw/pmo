@@ -5,9 +5,10 @@
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve, sep } from 'node:path'
-import { ARCHIVE_VERSION, isStub, toStub } from '../archive-stub.js'
+import { ARCHIVE_VERSION, expandPlan, isStub, toStub } from '../archive-stub.js'
 import { replaceStep } from '../plan-edit.js'
 import { compareIds } from '../schema.js'
+import { showAt } from './git.js'
 
 export const sha256 = (text) => createHash('sha256').update(text).digest('hex')
 
@@ -85,3 +86,36 @@ export const writeArchiveFile = (dataDir, file, text) => {
 }
 
 export const readArchiveText = readArchiveFile
+
+/**
+ * The plan with archived steps in full. `readText(file)` returns an archive file's text (file as named by the stub, for
+ * example archive/7.json) or null. Each archive is read once, checked against the hash in its stub, and used only if it
+ * matches and holds the step; otherwise the stub stays, so an edited or missing archive is never read as history.
+ */
+export const expandPlanWith = (plan, readText) => {
+  const parsed = new Map()
+  const recordOf = (stub) => {
+    const { file, sha256: digest } = stub.archived
+    const key = `${file}:${digest}`
+    if (!parsed.has(key)) {
+      let archive = null
+      try {
+        const text = readText(file)
+        if (typeof text === 'string' && sha256(text) === digest) archive = JSON.parse(text)
+      } catch { archive = null }
+      parsed.set(key, archive)
+    }
+    return parsed.get(key)?.steps?.find((step) => step?.id === stub.id) ?? null
+  }
+  return expandPlan(plan, recordOf)
+}
+
+/** From the data directory on disk. */
+export const expandPlanFromDisk = (plan, dataDir) => expandPlanWith(plan, (file) => readArchiveFile(dataDir, file))
+
+/** From a git ref: `directory` is the PMO directory in the repository (for example pmo). */
+// showAt drops the one trailing newline; an archive always ends with exactly one, so it is put back before hashing.
+export const expandPlanFromRef = (plan, { root, ref, directory }) => expandPlanWith(plan, (file) => {
+  const text = showAt(root, ref, `${directory}/data/${file}`)
+  return typeof text === 'string' ? `${text}\n` : null
+})

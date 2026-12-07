@@ -1,4 +1,5 @@
 import { readPrState } from './pull-requests.js'
+import { expandPlanFromDisk } from './archive.js'
 /**
  * Server-side inputs for the PMO Agent: the repository snapshot that goes into
  * its prompt, and the local env file that holds its key.
@@ -21,7 +22,7 @@ const firstHeading = (text) => text.split('\n').find((row) => row.startsWith('# 
 /** The text a new conversation starts with, read fresh from the working tree. */
 export const loadKnowledge = (root, { stepIds = [] } = {}) => {
   const pullRequests = readPrState(root)
-  const plan = pullRequests?.approvedPlan || readJson(root, `${DATA}/plan.json`)
+  const plan = pullRequests?.approvedPlan || expandPlanFromDisk(readJson(root, `${DATA}/plan.json`), join(root, DATA))
   const catalogPath = join(root, DATA, 'catalog.generated.json')
   const docsDir = join(root, 'docs')
   const contractsDir = join(root, 'src/contracts')

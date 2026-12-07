@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { git } from './git.js'
+import { expandPlanWith } from './archive.js'
 import { validatePlan } from '../schema.js'
 import { normalizedPrState, proposedPlanBlocks, validRepository } from '../pull-requests.js'
 
@@ -16,6 +17,11 @@ const oid = (value) => typeof value === 'string' && /^[0-9a-f]{40,64}$/.test(val
 
 /** Git/gh run only locally, never in the public browser. No PR content is executed. */
 export const syncPullRequests = ({ root, project, plan, now = () => new Date().toISOString(), gh = (args) => ghDefault(root, args), runGit = (args, options) => git(root, args, options), previous = readPrState(root), persist = true } = {}) => {
+  // The plan at a commit with its archived steps in full, so a plan that archives steps compares as the same plan.
+  const planAt = (ref) => expandPlanWith(JSON.parse(runGit(['show', `${ref}:${PLAN}`])), (file) => {
+    const text = runGit(['show', `${ref}:${dirname(PLAN)}/${file}`], { allowFail: true })
+    return typeof text === 'string' ? `${text}\n` : null
+  })
   const snapshot = { schemaVersion: 1, repository: project.repository, checkedAt: now(), ok: false, approvedPlan: previous?.approvedPlan || null, pullRequests: previous?.repository === project.repository ? previous.pullRequests : [] }
   try {
     if (!validRepository(project.repository)) throw Error('repository')
@@ -26,7 +32,7 @@ export const syncPullRequests = ({ root, project, plan, now = () => new Date().t
     const main = `${project.remote}/${project.mainBranch}`
     snapshot.mainOid = runGit(['rev-parse', main])
     if (!oid(snapshot.mainOid)) throw Error('main')
-    const approved = JSON.parse(runGit(['show', `${snapshot.mainOid}:${PLAN}`]))
+    const approved = planAt(snapshot.mainOid)
     if (validatePlan(approved).length) throw Error('approved plan')
     snapshot.approvedPlan = approved
     const listed = gh(['pr', 'list', '--repo', project.repository, '--state', 'all', '--limit', '1000', '--json', fields])
@@ -54,8 +60,8 @@ export const syncPullRequests = ({ root, project, plan, now = () => new Date().t
           // A fork head may not be among origin's branch refs. Fetch only the PR's data, never execute it.
           if (!runGit(['rev-parse', '--verify', raw.headRefOid], { allowFail: true })) runGit(['fetch', project.remote, `pull/${raw.number}/head`])
           const base = runGit(['merge-base', raw.headRefOid, raw.baseRefOid])
-          const before = JSON.parse(runGit(['show', `${base}:${PLAN}`]))
-          const after = JSON.parse(runGit(['show', `${raw.headRefOid}:${PLAN}`]))
+          const before = planAt(base)
+          const after = planAt(raw.headRefOid)
           if (!Array.isArray(before.workstreams) || !Array.isArray(after.workstreams)) throw Error('plan')
           pr.blocks = proposedPlanBlocks(before, after)
         } catch { pr.discoveryError = true }

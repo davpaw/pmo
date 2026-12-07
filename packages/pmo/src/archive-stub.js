@@ -20,6 +20,33 @@ const isObject = (value) => Boolean(value) && typeof value === 'object' && !Arra
 
 export const isStub = (step) => isObject(step) && step.archived !== undefined
 
+const withoutArchiveFields = (record) => Object.fromEntries(Object.entries(record).filter(([key]) => !ARCHIVE_ONLY_FIELDS.includes(key)))
+
+/**
+ * The plan with each archived stub replaced by its full record (archive-only fields removed). `recordOf(stub)` returns
+ * the record, or null when it cannot be had; such a stub stays a stub so a reader never mistakes a missing archive for a
+ * step with nothing in it. A plan with no stubs is returned as it is.
+ */
+export const expandPlan = (plan, recordOf) => {
+  if (!Array.isArray(plan?.workstreams)) return plan
+  const some = plan.workstreams.some((ws) => (ws.epics ?? []).some((epic) => (epic.steps ?? []).some((step) => isStub(step))))
+  if (!some) return plan
+  return {
+    ...plan,
+    workstreams: plan.workstreams.map((ws) => ({
+      ...ws,
+      epics: (ws.epics ?? []).map((epic) => ({
+        ...epic,
+        steps: (epic.steps ?? []).map((step) => {
+          if (!isStub(step)) return step
+          const record = recordOf(step)
+          return record ? withoutArchiveFields(record) : step
+        }),
+      })),
+    })),
+  }
+}
+
 /** Problems with a stub's own fields (the archive file is checked elsewhere). */
 export const stubProblems = (step) => {
   const problems = []

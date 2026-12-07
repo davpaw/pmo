@@ -16,6 +16,7 @@ const USAGE = [
   '       pmo archive --show <step id>                                           print one archived step',
 ].join('\n')
 
+// Stubs exist only in the raw plan; `data.plan` has them expanded.
 const stubsOf = (plan) => plan.workstreams.flatMap((ws) => ws.epics.flatMap((epic) => epic.steps)).filter(isStub)
 
 export const commandArchive = ({ root, data, args, out, planPath, moduleIds }) => {
@@ -25,7 +26,7 @@ export const commandArchive = ({ root, data, args, out, planPath, moduleIds }) =
   const dryRun = args.flags['dry-run'] === true
 
   if (check === true) {
-    const stubs = stubsOf(data.plan)
+    const stubs = stubsOf(data.rawPlan ?? data.plan)
     const problems = stubs.map((stub) => [stub.id, verifyArchive(dataDir, stub)]).filter(([, problem]) => problem)
     for (const [id, problem] of problems) say(`  step ${id}: ${problem}`)
     if (problems.length) { say(`${problems.length} of ${stubs.length} archived step(s) failed verification.`); return 1 }
@@ -34,7 +35,7 @@ export const commandArchive = ({ root, data, args, out, planPath, moduleIds }) =
   }
 
   if (typeof show === 'string') {
-    const stub = stubsOf(data.plan).find((item) => item.id === show)
+    const stub = stubsOf(data.rawPlan ?? data.plan).find((item) => item.id === show)
     if (!stub) { say(`step ${show} is not archived (it may be in the plan in full)`); return 1 }
     const record = loadArchivedStep(dataDir, stub)
     if (!record) { say(`step ${show}: ${verifyArchive(dataDir, stub)}`); return 1 }

@@ -50,11 +50,6 @@
           "upstreamPath": "pmo/src/node/plan-command.js"
         },
         {
-          "path": "src/cli.js",
-          "sha256": "662932d5f4c0d3263cad828e1bf8b60efa1ef1ae37ab5ed401f01682794fef08",
-          "upstreamPath": "pmo/src/cli.js"
-        },
-        {
           "path": "src/node/cli.test.js",
           "sha256": "891ed87f951520eb775eab7e12d291311f9f7363889247006301161e1da60d16",
           "upstreamPath": "pmo/src/node/cli.test.js"
@@ -173,10 +168,6 @@
           "sha256": "cd64c4288e3ae05a5cc548880581f910f33580d596e306fd1e91908b76d09d91"
         },
         {
-          "path": "src/main.js",
-          "sha256": "45e85f7fcc24e4096872c50354b9615a8b782847f23660854672f24d9e755022"
-        },
-        {
           "path": "vite.config.js",
           "sha256": "31a5db534503745baf4c364073b3bfcc08e588d849dd19d3a4e9dd9f10a7e805"
         }
@@ -231,10 +222,6 @@
       "kind": "host-specific",
       "reason": "Approved6.1.42 base scope names exactly shell lifecycle, navigation, existing Vite build and fixed HigherEd public syntax binding. Preserve host data, charter, routes, ports and escaping; no generic browser edits or Agent integration.",
       "files": [
-        {
-          "path": "src/main.js",
-          "sha256": "18fa5e2c4a779378644939ba08a9aa7d26e0f04731b7adbc880e8d7280338287"
-        },
         {
           "path": "src/views.js",
           "sha256": "f67a27a0e952dc3cb0e631a3d9cdcf960a2b9a34aba20dfdc3cfea7cd412221c"
@@ -308,11 +295,6 @@
           "upstreamPath": "pmo/src/plan-editor.js"
         },
         {
-          "path": "src/main.js",
-          "sha256": "527fc45074d51428585909a0913cbd56fa9958b107aac4907cadd69727badfe1",
-          "upstreamPath": "pmo/src/main.js"
-        },
-        {
           "path": "src/views.js",
           "sha256": "1e158cbe570309628a19289086d630a27e22404e078c07f4420aba132b28ebc8",
           "upstreamPath": "pmo/src/views.js"
@@ -332,11 +314,6 @@
         "commit": "40c542f1b42fb81bd257162d9b8bb26489591456"
       },
       "files": [
-        {
-          "path": "src/cli.js",
-          "sha256": "662932d5f4c0d3263cad828e1bf8b60efa1ef1ae37ab5ed401f01682794fef08",
-          "upstreamPath": "pmo/src/cli.js"
-        },
         {
           "path": "src/node/live.js",
           "sha256": "a1cc1964c193b1e5c093a43d55e2ec6b0884fc9ee5ae1e1bdacdf6c395e15f5d",
@@ -393,11 +370,6 @@
           "upstreamPath": "pmo/scripts/upstream-guard.mjs"
         },
         {
-          "path": "src/cli.js",
-          "sha256": "662932d5f4c0d3263cad828e1bf8b60efa1ef1ae37ab5ed401f01682794fef08",
-          "upstreamPath": "pmo/src/cli.js"
-        },
-        {
           "path": "src/node/paths.js",
           "sha256": "75e2181629d87d085d46b4bd8fb63f4cf81d10bdd75606c2aa9e8740229c06cd",
           "upstreamPath": "pmo/src/node/paths.js"
@@ -448,11 +420,6 @@
       },
       "files": [
         {
-          "path": "src/node/pull-requests.js",
-          "sha256": "1242b294bc132a4c6f73cf48198223ad6c45c0039a1e8e9f5528f6ba25cc31d3",
-          "upstreamPath": "pmo/src/node/pull-requests.js"
-        },
-        {
           "path": "src/node/pull-requests.test.js",
           "sha256": "d5a2336a281c86a023e58d1373355acbf7c608b99152be9fdf7f08813cb404b4",
           "upstreamPath": "pmo/src/node/pull-requests.test.js"
@@ -495,11 +462,6 @@
           "path": "src/agent-panel.test.js",
           "sha256": "47e81160e522f94b40e5b66581f8ceca97fad727baa6eaf315da137c59c933d8",
           "upstreamPath": "pmo/src/agent-panel.test.js"
-        },
-        {
-          "path": "src/main.js",
-          "sha256": "539d6b9e3f65198143b40effaa2ffa860d15da0e5f5cbb5df014ef8628cf091a",
-          "upstreamPath": "pmo/src/main.js"
         },
         {
           "path": "src/views.js",
@@ -590,11 +552,6 @@
           "path": "src/renames.js",
           "sha256": "eda71972aca46c7cf06610bd8fc7f0b6159d5d6262ad2ca2bb263fa11927cc0e",
           "upstreamPath": "pmo/src/renames.js"
-        },
-        {
-          "path": "src/cli.js",
-          "sha256": "662932d5f4c0d3263cad828e1bf8b60efa1ef1ae37ab5ed401f01682794fef08",
-          "upstreamPath": "pmo/src/cli.js"
         }
       ]
     },
@@ -606,11 +563,6 @@
         "commit": "922c5331281fbbaaecc6ce3220c8da083df9ead8"
       },
       "files": [
-        {
-          "path": "src/main.js",
-          "sha256": "ec1a22895492b5fb69af71330f92e1d0c9b5f68a3a91d465ba5d1ee3ca112236",
-          "upstreamPath": "pmo/src/main.js"
-        },
         {
           "path": "src/renames.test.js",
           "sha256": "0671aeb1b7972d105810da15430d92cda28c59c354c6dd01c90c4bf79a084585",
@@ -897,24 +849,9 @@
       },
       "files": [
         {
-          "path": "src/archive-stub.js",
-          "sha256": "1314273259b8fb594b10715379b8a5e9c164b2d5f0c711f42fa6ab5b4e1b5a9f",
-          "upstreamPath": "pmo/src/archive-stub.js"
-        },
-        {
           "path": "src/archive-stub.test.js",
           "sha256": "57f2564a03cc3e7986f1fc1f9bacd0a57c48240ab6269fabcba7885a12588f7d",
           "upstreamPath": "pmo/src/archive-stub.test.js"
-        },
-        {
-          "path": "src/node/archive.js",
-          "sha256": "828293e98b24a0e8f871a90db1479434441a36f4763dc0b57eff7c0e0ef35fb1",
-          "upstreamPath": "pmo/src/node/archive.js"
-        },
-        {
-          "path": "src/node/archive-command.js",
-          "sha256": "bcea365f37d35917aba3fb14087d46217ef4a616519d5bac632348b32c04efe0",
-          "upstreamPath": "pmo/src/node/archive-command.js"
         },
         {
           "path": "src/node/archive.test.js",
@@ -925,11 +862,61 @@
           "path": "src/schema.js",
           "sha256": "3bc56aa0e5a005efcefda8cc90971fe4c3921fd85f479c2215ccadbaf3480a71",
           "upstreamPath": "pmo/src/schema.js"
+        }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 51,
+        "commit": "2ab997e42440fe5dd119fad84290f6e2d489e663"
+      },
+      "files": [
+        {
+          "path": "src/archive-stub.js",
+          "sha256": "a7a2ea3da9475daec01c0fe62f90b1e0a358b1586543842d76d873d72cca80ac",
+          "upstreamPath": "pmo/src/archive-stub.js"
+        },
+        {
+          "path": "src/node/archive.js",
+          "sha256": "0a08b99497bc4755e0109bafff92a894d94b40c609fc379f0f27ece5ad026938",
+          "upstreamPath": "pmo/src/node/archive.js"
+        },
+        {
+          "path": "src/node/archive-command.js",
+          "sha256": "28dde3a8c9ad90dd68823d67b3e46f507d54495af0cf4811e97bbb8cbeb40535",
+          "upstreamPath": "pmo/src/node/archive-command.js"
+        },
+        {
+          "path": "src/node/archive-readers.test.js",
+          "sha256": "bd488d4bd1099da7b5da8a378bbb1cafafeb524d2743ea29f1e212895388bea7",
+          "upstreamPath": "pmo/src/node/archive-readers.test.js"
         },
         {
           "path": "src/cli.js",
-          "sha256": "662932d5f4c0d3263cad828e1bf8b60efa1ef1ae37ab5ed401f01682794fef08",
+          "sha256": "7aa6dedd7bdb20f3d398d5e55c9b7a67a1954973fb2fc9c4accf388c489a433d",
           "upstreamPath": "pmo/src/cli.js"
+        },
+        {
+          "path": "src/main.js",
+          "sha256": "1223e3847c1351a3d839d8edcfea1106395bbc4bdda97ca715fadf1dc8b4fb54",
+          "upstreamPath": "pmo/src/main.js"
+        },
+        {
+          "path": "src/node/agent-sources.js",
+          "sha256": "b22307542b91cf36cfa5bab2c28e54d75b76b5abcf947936997226efe55243f8",
+          "upstreamPath": "pmo/src/node/agent-sources.js"
+        },
+        {
+          "path": "src/node/pull-requests.js",
+          "sha256": "36e812b16e6ac7378e1db88e8b4ba4e93d964464c5953354a61640abf05d58da",
+          "upstreamPath": "pmo/src/node/pull-requests.js"
+        },
+        {
+          "path": "src/node/snapshot-http.js",
+          "sha256": "5dfdde302a3151c670fb34fed0a3fdd8b19d66f768ece0609d78f715c20f9856",
+          "upstreamPath": "pmo/src/node/snapshot-http.js"
         }
       ]
     }
