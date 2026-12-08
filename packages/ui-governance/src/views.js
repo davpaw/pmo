@@ -1,7 +1,8 @@
-import { html, raw } from '@highered/shared-ui'
-import { chip, pausedNote, renderTimeline, roleLabel, when } from '@highered/ui-kernel'
+import { decisionCard, html, raw, statusPill } from '@highered/shared-ui'
+import { pausedNote, renderTimeline, roleLabel, when } from '@highered/ui-kernel'
 import { AUTHORITY_LABEL, POLICIES, policyById, reviewerReason } from './policies.js'
 
+const pill = ([label, tone = 'neutral']) => statusPill({ label, tone })
 const DRAFT_STEPS = Object.freeze(['Draft', 'Simulated', 'In review', 'Approved', 'Published'])
 const DRAFT_INDEX = Object.freeze({ draft: 0, simulated: 1, 'in-review': 2, approved: 3, published: 4, rejected: 2 })
 const DRAFT_CHIP = Object.freeze({
@@ -31,7 +32,7 @@ const renderAssessment = (policy, draft) => {
     <h3>Safeguard checks</h3>
     <p class="muted">${AUTHORITY_LABEL[policy.authority]}. Purpose: ${policy.objective}</p>
     <ul class="plain">
-      ${report.results.map((result) => html`<li data-check="${result.id}" data-status="${result.status}"><div>${chip(...CHECK_CHIP[result.status])} <strong>${result.title}</strong>
+      ${report.results.map((result) => html`<li data-check="${result.id}" data-status="${result.status}"><div>${pill(CHECK_CHIP[result.status])} <strong>${result.title}</strong>
         <p class="muted">${result.detail}</p></div></li>`)}
     </ul>
     ${report.blocking && html`<p class="notice notice--warn" role="alert">A safeguard check failed, so this change cannot be submitted. Change the value and simulate again.</p>`}
@@ -55,7 +56,7 @@ const renderSimulation = (policy, draft) => {
       <div><dt>After: ${policy.flagged}</dt><dd>${sim.after}</dd></div>
       <div><dt>Cases that differ</dt><dd>${sim.changed}</dd></div>
     </dl>
-    <p>${chip(...DIRECTION_CHIP[sim.direction])} <span class="muted">Counts only. No names or records are shown.</span></p>
+    <p>${pill(DIRECTION_CHIP[sim.direction])} <span class="muted">Counts only. No names or records are shown.</span></p>
     <p><strong>Needs ${draft.required} ${draft.required === 1 ? 'reviewer' : 'reviewers'}.</strong> ${reviewerReason(policy, sim)}</p>`
 }
 
@@ -78,32 +79,29 @@ const renderDraftActions = (state, draft, policy, { author, reviewer }) => {
   if (author && draft.status === 'approved') {
     return html`<div class="row"><button type="button" class="btn btn--primary" data-action="publish-draft" data-id="${draft.id}">Publish version ${state.policies.find((entry) => entry.id === draft.policyId).version + 1}</button></div>`
   }
-  if (reviewer && draft.status === 'in-review') {
-    if (reviewed) return html`<p class="notice">You have recorded your review. ${draft.required - draft.approvals.length} more needed.</p>`
-    return html`<form data-form="review" data-id="${draft.id}" id="review-${draft.id}" class="decide">
-      <label for="note-${draft.id}">Reason (the author and the ledger record it)</label>
-      <textarea id="note-${draft.id}" name="note" rows="2" maxlength="500" required></textarea>
-      <div class="row">
-        <button type="submit" class="btn btn--primary" name="decision" value="approve">Approve</button>
-        <button type="submit" class="btn" name="decision" value="reject">Reject</button>
-      </div>
-    </form>`
+  if (reviewer && draft.status === 'in-review' && reviewed) {
+    return html`<p class="notice">You have recorded your review. ${draft.required - draft.approvals.length} more needed.</p>`
   }
   return ''
 }
 
 const renderDraft = (state, draft, can) => {
   const policy = policyById(draft.policyId)
-  return html`<article class="card" aria-labelledby="draft-${draft.id}">
-    <div class="row row--between"><h3 id="draft-${draft.id}" style="margin:0">${policy.name}: ${draft.currentValue} to ${draft.newValue} ${policy.param.unit}</h3>${chip(...DRAFT_CHIP[draft.status])}</div>
-    ${renderStepper(draft)}
+  const reviewing = can.reviewer && draft.status === 'in-review' && !draft.approvals.some((entry) => entry.role === state.role) && !can.author
+  return decisionCard({
+    id: `draft-${draft.id}`, title: html`${policy.name}: ${draft.currentValue} to ${draft.newValue} ${policy.param.unit}`, headingLevel: 3,
+    status: (([label, tone]) => ({ label, tone }))(DRAFT_CHIP[draft.status]),
+    body: html`${renderStepper(draft)}
     ${renderSimulation(policy, draft)}
     ${renderAssessment(policy, draft)}
     ${draft.approvals.length > 0 && html`<h3>Reviews</h3><ul>${draft.approvals.map((entry) => html`<li>${entry.by} (${roleLabel(entry.role)}): ${entry.note}</li>`)}</ul>`}
     ${draft.rejection && html`<p class="notice notice--warn">${draft.rejection.by} rejected this: ${draft.rejection.note}</p>`}
-    ${renderDraftActions(state, draft, policy, can)}
-    <details><summary>History</summary>${renderTimeline(draft.timeline)}</details>
-  </article>`
+    ${reviewing ? '' : renderDraftActions(state, draft, policy, can)}
+    <details><summary>History</summary>${renderTimeline(draft.timeline)}</details>`,
+    withForm: reviewing, form: { kind: 'review', data: { id: draft.id }, maxlength: 500 },
+    reasonId: `note-${draft.id}`, reasonName: 'note', reasonLabel: 'Reason (the author and the ledger record it)',
+    actions: [{ id: 'approve', label: 'Approve', kind: 'approve' }, { id: 'reject', label: 'Reject', kind: 'decline' }],
+  })
 }
 
 export const renderStudio = (state, meta) => {
@@ -123,7 +121,7 @@ export const renderStudio = (state, meta) => {
         ${POLICIES.map((policy) => {
           const current = state.policies.find((entry) => entry.id === policy.id)
           return html`<li class="reco">
-            <div><strong>${policy.name}</strong> ${policy.guard && chip('Guard policy', 'warn')} ${chip(`Version ${current.version}`)}
+            <div><strong>${policy.name}</strong> ${policy.guard && statusPill({ label: 'Guard policy', tone: 'warn' })} ${statusPill({ label: `Version ${current.version}` })}
               <p class="muted">${policy.summary}</p>
               <p class="muted">${AUTHORITY_LABEL[policy.authority]}. Purpose: ${policy.objective}</p>
               <p>${policy.param.label}: <strong>${current.value} ${policy.param.unit}</strong></p></div>
@@ -131,7 +129,7 @@ export const renderStudio = (state, meta) => {
               <div class="field"><label for="new-${policy.id}">New value (${policy.param.min} to ${policy.param.max})</label>
                 <input id="new-${policy.id}" name="value" type="number" inputmode="numeric" step="1" min="${policy.param.min}" max="${policy.param.max}" value="${current.value}" required /></div>
               <button type="submit" class="btn">Start a draft</button></form>`}
-            ${open(policy.id) && chip('Draft open', 'info')}
+            ${open(policy.id) && statusPill({ label: 'Draft open', tone: 'info' })}
           </li>`
         })}
       </ul>

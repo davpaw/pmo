@@ -1,5 +1,5 @@
-import { html, raw } from '@highered/shared-ui'
-import { LEDGER_FILTERS, chip, filterLedger, pausedNote, when } from '@highered/ui-kernel'
+import { html, raw, statusPill } from '@highered/shared-ui'
+import { LEDGER_FILTERS, filterLedger, pausedNote, when } from '@highered/ui-kernel'
 import { RETENTION } from './data.js'
 
 const number = (value) => new Intl.NumberFormat('en-US').format(value)
@@ -8,8 +8,8 @@ const isDegraded = (state) => state.platform.mode === 'degraded'
 const shortHash = (hash) => `${hash.slice(0, 8)}…`
 
 const integrityChip = (state) => {
-  if (!state.verification) return chip('Not verified yet', 'neutral')
-  return state.verification.ok ? chip('Chain intact', 'ok') : chip(`Chain broken at entry ${state.verification.brokenAt}`, 'danger')
+  if (!state.verification) return statusPill({ label: 'Not verified yet', tone: 'neutral' })
+  return state.verification.ok ? statusPill({ label: 'Chain intact', tone: 'ok' }) : statusPill({ label: `Chain broken at entry ${state.verification.brokenAt}`, tone: 'danger' })
 }
 
 export const renderAudit = (state) => {
@@ -43,7 +43,7 @@ export const renderAudit = (state) => {
         <tbody>
           ${entries.map((entry) => html`<tr class="${isDegraded(state) && entry.seq === state.platform.brokenAt ? 'is-broken' : ''}">
             <td>${entry.seq}</td><td>${when(entry.at)}</td><td>${entry.actor}</td><td>${entry.action}</td>
-            <td>${entry.restricted ? html`${chip('Restricted', 'warn')} Details withheld for your role.` : entry.summary}</td>
+            <td>${entry.restricted ? html`${statusPill({ label: 'Restricted', tone: 'warn' })} Details withheld for your role.` : entry.summary}</td>
             <td class="mono">${shortHash(entry.hash)}</td></tr>`)}
         </tbody></table></div>
     </section>
@@ -63,7 +63,7 @@ export const renderAudit = (state) => {
         <tbody>${RETENTION.map((item) => {
           const due = preview?.items.find((entry) => entry.id === item.id)
           return html`<tr><td><strong>${item.dataset}</strong><small>${item.note}</small></td><td>${item.keep}</td>
-            <td class="num">${item.restricted ? chip('Restricted', 'warn') : number(item.records)}</td>
+            <td class="num">${item.restricted ? statusPill({ label: 'Restricted', tone: 'warn' }) : number(item.records)}</td>
             <td class="num">${!due ? '–' : due.restricted ? 'Not visible' : number(due.expiring)}</td></tr>`
         })}</tbody></table></div>
       <div class="row"><button type="button" class="btn" data-action="preview-retention">Preview expiry</button>
