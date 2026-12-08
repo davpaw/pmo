@@ -18,3 +18,16 @@ test('the pilot hides records until consent and renders the full workflow withou
   output=toHtml(renderHealthPilot(workflow.view()))
   assert.doesNotMatch(output,/Synthetic Wellness Hall|demo-request/)
 })
+
+test('the staff Purpose select offers both purposes with well-formed options and marks the chosen one', () => {
+  const workflow=createHealthPilotWorkflow()
+  workflow.setRole('health-staff')
+  let output=toHtml(renderHealthPilot(workflow.view()))
+  assert.match(output,/<option value="student-request">Following up on a student request<\/option>/)
+  assert.match(output,/<option value="record-review">Reviewing status for the student<\/option>/)
+  assert.doesNotMatch(output,/<\/option value=/)
+  workflow.setPurpose('student-request')
+  output=toHtml(renderHealthPilot(workflow.view()))
+  assert.match(output,/<option value="student-request" selected>Following up on a student request<\/option>/)
+  assert.doesNotMatch(output,/<option value="record-review" selected>/)
+})

@@ -5777,7 +5777,8 @@
             },
             {
               "id": "8.17.2", "title": "Fix the malformed Purpose option in the health pilot staff view", "summary": "In packages/ui-health/src/views.js:6, the staff Purpose select reads <option value=\"\">Choose a purpose</option value=\"student-request\" ...>Following up on a student request</option>. The second <option> opening tag is missing, so browsers drop the 'student-request' choice and the label text. Staff can then pick only record-review, although pilot-workflow.setPurpose accepts both. Restore <option value=\"student-request\" ${selected}> and add a test in src/views.test.js.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-health"], "dependsOn": ["8.17.1"],
+              "status": "complete", "kind": "build", "modules": ["ui-health"], "dependsOn": ["8.17.1"],
+              "evidence": ["packages/ui-health/src/views.js", "packages/ui-health/src/views.test.js"], "completedAt": "2026-12-08",
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "A one-line markup fix in a synthetic pilot view. There is no data or API change." },
               "value": { "score": 3, "why": "One of the two purposes staff need for the consent-gated read is impossible to choose, which breaks the staff workflow and leaves the select with broken markup." },
