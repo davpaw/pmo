@@ -4970,6 +4970,49 @@
               "tags": ["demo-readiness"],
               "acceptance": ["Each listed module has been opened in a real browser at 320px and 1024px, and the departures from docs/DEMO-DESIGN-REFERENCE.md that remain are listed per module", "Approval or decision markup in these modules uses decisionCard, and status labels use statusPill", "No module copies the demo's CSS or introduces a hex colour or a token missing from tokens.css", "Every label, format and allowed value comes from the data dictionary or message catalogues, with no new hard-coded English, and the screens work with a keyboard, at 320px and with right-to-left (G-036)", "npm test and npm run pmo -- check --for-pr pass"],
               "onboarding": "none"
+            },
+            {
+              "id": "8.1.19", "title": "Move the ui-governance server policy review to the shared decision card", "summary": "Step 8.1.15 left the server policy-draft review in packages/ui-governance/src/api.js (a select for Approve or Reject plus a Record review button) because packages/ui-operations/src/operations.test.js asserts the \"Record review\" label and ui-operations was outside that step. Build the review from decisionCard in form mode with Approve and Decline buttons (the binding already reads event.submitter.value and falls back to the select value), update the ui-operations test to the new wording, and keep the request path, the rationale field and the decision values unchanged. Follow docs/DEMO-DESIGN-REFERENCE.md.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-governance", "ui-operations"], "dependsOn": ["8.1.15"],
+              "scope": { "crossModuleReason": "The ui-operations test asserts the review control the ui-governance screen renders, so both change together." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "A review button label and control change on an approval screen. Mitigate by keeping the submitted decision values and path, and by running the ui-operations and ui-governance tests." },
+              "value": { "score": 3, "why": "Removes the one approval screen the 8.1 alignment steps left on its own markup." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["The server policy review in ui-governance is built from decisionCard with Approve and Decline submit buttons, and the request path, rationale field and decision values are unchanged", "The ui-operations test and the ui-governance tests assert the new controls and pass", "Every label, format and allowed value comes from the data dictionary or message catalogues, with no new hard-coded English, and the screens work with a keyboard, at 320px and with right-to-left (G-036)", "npm test and npm run pmo -- check --for-pr pass"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.1.20", "title": "Fix the recruiting funnel bar layout", "summary": "In the step 8.1.18 browser check at 1024px the ui-recruiting pipeline funnel showed no visible bar track: the bar helper from ui-kernel renders inline spans, so the track needs a block or grid container. Wrap the funnel rows so the track and fill show with their widths, using existing kernel classes and tokens only, and check the screen at 320px and 1024px.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-recruiting"], "dependsOn": ["8.1.18"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Layout of one screen. Mitigate with a browser check at two widths." },
+              "value": { "score": 2, "why": "The pipeline funnel is the first chart a recruiter sees and currently has no bars." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["The funnel rows in the ui-recruiting pipeline show a visible bar track and fill at 320px and 1024px, checked in a real browser", "The ui-recruiting tests pass and no hex colour or new token is introduced", "npm test and npm run pmo -- check --for-pr pass"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.1.21", "title": "Correct the chip-tone finding in the UI design audit", "summary": "docs/UI-DESIGN-AUDIT-2026-12-08.md finding K4 says the kernel chip had ok, warn and danger tones only; the kernel also had .chip--info and .chip--consent. Step 8.1.12 has since moved .btn, .chip and .eyebrow onto the shared-ui patterns and steps 8.1.13 to 8.1.18 migrated the approval screens, so correct K4 and add a short note of what each step delivered and what remains (the plain .btn buttons are aliases; the rail width, the compact header and the demo bar are open owner decisions).",
+              "status": "roadmap", "kind": "build", "modules": ["shared-ui"], "dependsOn": ["8.1.18"],
+              "scope": { "docs": ["docs/UI-DESIGN-AUDIT-2026-12-08.md"] },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Documentation only." },
+              "value": { "score": 1, "why": "The audit is the record the alignment steps cite, so a wrong claim in it misleads later work." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["Finding K4 states the kernel chip tones accurately", "The audit records what steps 8.1.12 to 8.1.18 delivered and what remains open", "npm run pmo -- check --for-pr passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.1.22", "title": "Decide the wording of the frozen-studio banner", "summary": "The banner in src/app-render.js (and the matching frozen banners in packages/ui-prototype and packages/student-portal) says \"Frozen studio. No new features and not shown to buyers. The suite (ui-suite) is the demo surface.\" The owner now uses the root /demo app as the design reference and has had the student portal restored, so the claim may no longer match how the owner shows the product. Decide whether to keep the banners, reword them, or remove them; the freeze itself (step 7.10.30) is separate. This is a decision step: it changes no code.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-prototype"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Wording only, but the text is asserted by tests in three places and described in docs/EXPERIENCE-PACKAGE-DECISION.md, so a change needs a follow-up build step." },
+              "value": { "score": 2, "why": "A banner that contradicts how the product is shown confuses reviewers." },
+              "tags": ["demo-readiness"],
+              "questions": [{ "id": "Q1", "ask": "Keep, reword or remove the frozen-studio banners, and if reworded, what should they say?", "why": "The current text says the studios are not shown to buyers; the root demo and the restored portal are being shown.", "blocking": false, "default": "Keep the banners until the owner answers; no code change." }],
+              "acceptance": ["The owner decision is recorded in this step and a build step is added for any change it requires"],
+              "onboarding": "none"
             }
           ]
         },
