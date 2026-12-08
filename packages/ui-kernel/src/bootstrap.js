@@ -1,3 +1,5 @@
+import '@highered/shared-ui/patterns.css'
+import '@highered/shared-ui/preferences-panel.css'
 import '@highered/shared-ui/theme-menu.css'
 import './style.css'
 import { GLOBAL_THEME_STORAGE_KEY, PREFERENCES_STORAGE_KEY, readPreferences, storePreferences, applyPreferences } from '@highered/shared-personalization'

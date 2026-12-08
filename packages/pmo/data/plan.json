@@ -4881,7 +4881,9 @@
             },
             {
               "id": "8.1.12", "title": "Align the kernel shell with the demo design reference: buttons, chips and eyebrow", "summary": "The audit docs/UI-DESIGN-AUDIT-2026-12-08.md found that every ui-* module inherits its look from ui-kernel, and that three kernel styles differ from docs/DEMO-DESIGN-REFERENCE.md: .btn is pill-shaped where the demo uses rectangular 10px-radius buttons with approve and decline outlines; .eyebrow is 0.8rem at 0.06em tracking where the demo uses 12px bold at 0.14em; and .chip has ok, warn and danger tones only. Move .btn, .chip and .eyebrow onto the shared-ui button, statusPill and eyebrow patterns (docs/DEMO-DESIGN-REFERENCE.md, packages/shared-ui/src/patterns.js) so every module changes together and none needs its own edit for these three. Keep the existing class names working during the move, load patterns.css from the kernel bootstrap, and leave the rail width, the compact header and the demo bar to the owner decisions below.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "shared-ui"], "dependsOn": ["8.1.11"],
+              "status": "complete", "kind": "build", "modules": ["ui-kernel", "shared-ui"],
+              "evidence": ["packages/shared-ui/src/patterns.css", "packages/shared-ui/src/theme-menu.css", "packages/ui-kernel/src/style.css", "packages/ui-kernel/src/bootstrap.js"],
+              "completedAt": "2026-12-08", "dependsOn": ["8.1.11"],
               "scope": { "crossModuleReason": "The shell styles are in ui-kernel and the patterns they adopt are in shared-ui, so both change together to avoid two button styles." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "The kernel styles every ui-* module and the demo, so a shape change shows up everywhere at once. Mitigate by keeping class names, checking the student and suite modules in a real browser at 320px and 1024px in two themes, and running the browser tests that cover the header and preferences screens." },

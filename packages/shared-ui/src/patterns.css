@@ -10,25 +10,27 @@
   .ds-rail { border-inline-end: 0; border-block-end: 1px solid var(--border); }
 }
 
-/* Eyebrow. */
-.ds-eyebrow { margin: 0 0 var(--space-1-5); color: var(--text-muted); font-size: var(--size-2xs); font-weight: var(--weight-bold); letter-spacing: 0.14em; text-transform: uppercase; }
+/* Eyebrow. `.eyebrow` is the kernel's existing class name for the same pattern. */
+.ds-eyebrow, .eyebrow { margin: 0 0 var(--space-1-5); color: var(--text-muted); font-size: var(--size-2xs); font-weight: var(--weight-bold); letter-spacing: 0.14em; text-transform: uppercase; }
 
-/* Buttons: secondary is the default; approve and decline keep the demo's coloured outlines. */
-.ds-button { min-height: 44px; padding: var(--space-2-5) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-elev); color: var(--text); font: inherit; font-size: var(--size-sm); cursor: pointer; }
-.ds-button:hover { background: var(--surface-1); }
-.ds-button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-.ds-button:disabled { opacity: 0.5; cursor: not-allowed; }
-.ds-button--primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: var(--weight-semibold); }
-.ds-button--primary:hover { background: var(--accent-hover); }
+/* Buttons: secondary is the default; approve and decline keep the demo's coloured outlines.
+   `.btn`, `.btn--primary` are the kernel's existing class names, so every module takes the shape without an edit.
+   The border is --border-strong, not the demo's lighter one, so the control keeps 3:1 contrast against the page. */
+.ds-button, .btn { min-height: var(--tap-min); padding: var(--space-2-5) var(--space-3); border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg-elev); color: var(--text); font: inherit; cursor: pointer; transition: background var(--duration-base) var(--ease); }
+.ds-button:hover, .btn:hover { background: var(--surface-1); }
+.ds-button:focus-visible, .btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.ds-button:disabled, .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.ds-button--primary, .btn--primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: var(--weight-semibold); }
+.ds-button--primary:hover, .btn--primary:hover { background: var(--accent-hover); }
 .ds-button--approve { border-color: var(--ok); }
 .ds-button--decline { border-color: var(--warn); }
 
-/* Status pill: the label carries the meaning; tone only reinforces it. */
-.ds-pill { display: inline-flex; align-items: center; padding: var(--space-0-5) var(--space-2-5); border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface-2); color: var(--text-muted); font-size: var(--size-2xs); font-weight: var(--weight-semibold); white-space: nowrap; }
-.ds-pill--info { border-color: var(--info); background: var(--info-soft); color: var(--info-text); }
-.ds-pill--ok { border-color: var(--ok); background: var(--ok-soft); color: var(--ok-text); }
-.ds-pill--warn { border-color: var(--warn); background: var(--warn-soft); color: var(--warn-text); }
-.ds-pill--danger { border-color: var(--danger); background: var(--danger-soft); color: var(--danger-text); }
+/* Status pill: the label carries the meaning; tone only reinforces it. `.chip` and its tone modifiers are the kernel's names. */
+.ds-pill, .chip { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-0-5) var(--space-2-5); border: var(--border-width) solid var(--border); border-radius: var(--radius-pill); background: var(--surface-2); color: var(--text-muted); font-size: var(--size-2xs); font-weight: var(--weight-semibold); white-space: nowrap; }
+.ds-pill--info, .chip--info { border-color: var(--info); background: var(--info-soft); color: var(--info-text); }
+.ds-pill--ok, .chip--ok { border-color: var(--ok); background: var(--ok-soft); color: var(--ok-text); }
+.ds-pill--warn, .chip--warn { border-color: var(--warn); background: var(--warn-soft); color: var(--warn-text); }
+.ds-pill--danger, .chip--danger { border-color: var(--danger); background: var(--danger-soft); color: var(--danger-text); }
 
 /* Demo bar: a dashed strip above the shell. */
 .ds-demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-block-end: var(--space-3); padding: var(--space-2-5) var(--space-3); border: 1px dashed var(--border); border-radius: var(--radius-lg); background: var(--surface-2); font-size: var(--size-xs); }

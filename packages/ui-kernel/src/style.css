@@ -14,7 +14,6 @@ small { display: block; color: var(--text-muted); font-size: 0.8rem; }
 ul, ol { margin: 0 0 var(--space-2); padding-left: var(--space-5); }
 .plain { list-style: none; padding: 0; margin: 0; }
 .muted { color: var(--text-muted); }
-.eyebrow { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: var(--space-1); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip { position: absolute; left: var(--space-2); top: -100px; background: var(--accent); color: var(--on-accent); padding: var(--space-2) var(--space-4); border-radius: var(--radius-sm); z-index: 50; }
 .skip:focus { top: var(--space-2); }
@@ -69,16 +68,8 @@ main:focus { outline: none; }
 .notice--warn { background: var(--warn-soft); color: var(--warn-text); }
 
 /* Controls */
-.btn { min-height: var(--tap-min); padding: 0 var(--space-4); border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-pill); background: var(--surface-1); color: var(--text); font: inherit; cursor: pointer; transition: background var(--duration-base) var(--ease); }
-.btn:hover { background: var(--surface-3); }
-.btn--primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
-.btn--primary:hover { background: var(--accent-hover); }
+/* Buttons, chips and the eyebrow label are defined once, in @highered/shared-ui/patterns.css. */
 .btn--quiet { border-color: transparent; background: transparent; text-decoration: underline; }
-.chip { display: inline-flex; align-items: center; gap: var(--space-1); padding: 2px var(--space-2); border-radius: var(--radius-pill); border: var(--border-width) solid var(--border); background: var(--surface-3); color: var(--text); font: inherit; font-size: 0.78rem; }
-.chip--ok { background: var(--ok-soft); color: var(--ok-text); border-color: var(--ok); }
-.chip--warn { background: var(--warn-soft); color: var(--warn-text); border-color: var(--warn); }
-.chip--danger { background: var(--danger-soft); color: var(--danger-text); border-color: var(--danger); }
-.chip--info { background: var(--info-soft); color: var(--info-text); border-color: var(--info); }
 button.chip { min-height: 32px; cursor: pointer; }
 .chip--consent { background: var(--surface-2); border-color: var(--border-strong); }
 
