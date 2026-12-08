@@ -1,11 +1,12 @@
 /** Public, local preference contract. This contains display choices, never identity or domain records. */
 import { THEME_IDS, GLOBAL_THEME_STORAGE_KEY } from './index.js'
+import { DENSITIES, APPEARANCE_PROPERTIES, appearanceProperties, validBackground, validCustom } from './appearance.js'
 
 export const PREFERENCES_STORAGE_KEY = 'highered-preferences-v1'
 export const PREFERENCES_VERSION = 1
 export const TEXT_SIZES = Object.freeze([1, 1.25, 1.5, 2])
 export const MESSAGE_LANGUAGES = Object.freeze(['en-US', 'es-US'])
-const fields = ['language', 'locale', 'timeZone', 'dir', 'theme', 'textSize', 'reducedMotion']
+const fields = ['language', 'locale', 'timeZone', 'dir', 'theme', 'textSize', 'reducedMotion', 'density', 'custom', 'background']
 export const preferenceStorage = () => { try { return globalThis.localStorage } catch { return null } }
 const tag = value => {
   if (typeof value !== 'string' || value.length > 100) return null
@@ -25,6 +26,9 @@ const valid = (key, value) => {
   if (key === 'theme') return THEME_IDS.includes(value) ? value : null
   if (key === 'textSize') return TEXT_SIZES.includes(value) ? value : null
   if (key === 'reducedMotion') return typeof value === 'boolean' ? value : null
+  if (key === 'density') return DENSITIES.includes(value) ? value : null
+  if (key === 'custom') return validCustom(value)
+  if (key === 'background') return validBackground(value)
   return null
 }
 const choices = input => Object.fromEntries(fields.flatMap(key => {
@@ -51,7 +55,7 @@ const browserDefaults = () => {
 export const readPreferences = ({ storage = preferenceStorage(), institution = {}, browser = browserDefaults() } = {}) => {
   const user = saved(storage), sharedTheme = readThemePreference(storage)
   if (sharedTheme) user.theme = sharedTheme
-  const defaults = { language: 'en-US', locale: 'en-US', timeZone: 'UTC', theme: 'daylight', textSize: 1, reducedMotion: false }
+  const defaults = { language: 'en-US', locale: 'en-US', timeZone: 'UTC', theme: 'daylight', textSize: 1, reducedMotion: false, density: 'comfortable', custom: false, background: false }
   const layers = [choices(browser), choices(institution), user]
   const result = { ...defaults }
   let explicitDir
@@ -105,7 +109,15 @@ export const storeThemePreference = (theme, storage = preferenceStorage()) => st
 export const applyPreferences = (preferences = readPreferences(), documentRoot = globalThis.document?.documentElement) => {
   const values = readPreferences({ storage: null, browser: {}, institution: preferences })
   if (!documentRoot) return values
-  for (const [key, value] of Object.entries({ lang: values.language, dir: values.dir, 'data-theme': values.theme, 'data-text-size': String(values.textSize), 'data-reduced-motion': String(values.reducedMotion) })) documentRoot.setAttribute(key, value)
+  for (const [key, value] of Object.entries({ lang: values.language, dir: values.dir, 'data-theme': values.theme, 'data-text-size': String(values.textSize), 'data-reduced-motion': String(values.reducedMotion), 'data-density': values.density })) documentRoot.setAttribute(key, value)
   documentRoot.style?.setProperty('--preference-text-scale', String(values.textSize))
+  const overrides = appearanceProperties(values)
+  for (const property of APPEARANCE_PROPERTIES) {
+    if (Object.hasOwn(overrides, property)) documentRoot.style?.setProperty(property, overrides[property])
+    else documentRoot.style?.removeProperty?.(property)
+  }
+  const background = values.background ? (values.background.kind === 'image' ? 'image' : values.background.id) : null
+  if (background) documentRoot.setAttribute('data-background', background); else documentRoot.removeAttribute?.('data-background')
+  if (values.custom) documentRoot.setAttribute('data-custom-theme', 'true'); else documentRoot.removeAttribute?.('data-custom-theme')
   return values
 }

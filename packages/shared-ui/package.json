@@ -10,16 +10,22 @@
     "./escape": "./src/escape.js",
     "./html": "./src/html.js",
     "./theme-menu": "./src/theme-menu.js",
-    "./theme-menu.css": "./src/theme-menu.css"
+    "./theme-menu.css": "./src/theme-menu.css",
+    "./preferences-panel": "./src/preferences-panel.js",
+    "./preferences-panel.css": "./src/preferences-panel.css"
   },
   "scripts": {
     "test": "node --test src/*.test.js"
   },
   "license": "UNLICENSED",
   "sideEffects": [
-    "./src/theme-menu.css"
+    "./src/theme-menu.css",
+    "./src/preferences-panel.css"
   ],
   "devDependencies": {
     "@highered/student-portal": "file:../student-portal"
+  },
+  "dependencies": {
+    "@highered/shared-personalization": "file:../shared-personalization"
   }
 }

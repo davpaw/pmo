@@ -19,6 +19,11 @@ const pronounText = (field, state) => {
   if (field.value.kind === 'free-text') return field.value.text
   return field.value.sets.map(id => PERSON_VOCABULARIES['pronoun-set'].values.find(item => item.id === id)?.label || id).join(', ')
 }
+/** The pronouns this person has chosen, as text, or '' when none are shared. Read-only; editing stays on the profile screen. */
+export const pronounSummary = state => {
+  const field = profileRecord(state)?.profile?.pronouns
+  return field?.state === 'provided' ? pronounText(field, state) : ''
+}
 export const audiencePreview = profile => Object.keys(NAME_USE_RULES).map(context => resolveDisplayName({ profile, context }))
 const previewTable = (profile, state, draft = false) => html`<p>${t(state, 'previewHelp')}</p><p>${t(state, 'previewScroll')}</p><div tabindex="0" role="region" aria-label="${t(state, 'previewTitle')}" style="overflow-x:auto"><table aria-label="${t(state, 'previewTitle')}" style="min-inline-size:42rem"><thead><tr><th scope="col">${t(state, 'surface')}</th><th scope="col">${t(state, 'name')}</th><th scope="col">${t(state, 'pronounsShown')}</th><th scope="col">${t(state, 'pronunciationShown')}</th></tr></thead><tbody>${audiencePreview(profile).map(row => html`<tr><th scope="row">${t(state, row.context)}</th><td><span ${draft ? html`data-preview-name="${row.context}"` : ''}>${row.displayName}</span></td><td><span ${draft ? html`data-preview-pronouns="${row.context}"` : ''}>${pronounText(row.pronouns, state)}</span></td><td><span ${draft ? html`data-preview-pronunciation="${row.context}"` : ''}>${heldValue(row.pronunciation)?.text || t(state, 'hidden')}</span></td></tr>`)}</tbody></table></div>`
 

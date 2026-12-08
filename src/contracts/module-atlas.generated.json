@@ -3830,6 +3830,12 @@
       "href": "#/student/trust"
     },
     {
+      "role": "student",
+      "id": "preferences",
+      "label": "Preferences",
+      "href": "#/student/preferences"
+    },
+    {
       "role": "policy",
       "id": "studio",
       "label": "Overview",
@@ -3886,12 +3892,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "97dc3b5efb8a84d8bcbc7dd2b185ceb0153cd854",
-    "committedAt": "2026-12-07T22:04:38-05:00",
-    "sha256": "6b2803adc75aa804fd1ef779e0f70150b72088ff09c6993303c28454990556d0",
+    "commit": "f3d654b3db302e0354959314a8994b749f4373ee",
+    "committedAt": "2026-12-08T01:18:57-05:00",
+    "sha256": "6dcb03a8e5cfe5e777afa503a90dabfca5d5c77d487bac5218fb439af30986e2",
     "stepCounts": {
-      "complete": 513,
-      "roadmap": 152
+      "complete": 514,
+      "roadmap": 154
     },
     "modules": {
       "admissions": [
@@ -7537,6 +7543,12 @@
           "title": "Language, locale and display preferences in shared-personalization",
           "status": "complete",
           "completedAt": "2026-12-04"
+        },
+        {
+          "id": "8.38.3",
+          "title": "Preferences section: theme editor, background image, language, pronouns and other personal settings",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "shared-ui": [
@@ -8571,6 +8583,12 @@
         {
           "id": "8.1.10",
           "title": "Verify admissions enrollment and programs Atlas journeys and exclusions",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.1.11",
+          "title": "Extract the demo's shared patterns to shared-ui and audit each ui module against the demo design reference",
           "status": "roadmap",
           "completedAt": null
         }

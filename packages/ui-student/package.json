@@ -17,11 +17,14 @@
   "dependencies": {
     "@highered/ui-kernel": "file:../ui-kernel",
     "@highered/ui-requests": "file:../ui-requests",
-    "@highered/shared-ui": "file:../shared-ui"
+    "@highered/shared-ui": "file:../shared-ui",
+    "@highered/shared-personalization": "file:../shared-personalization"
   },
   "devDependencies": {
     "vite": "^8.2.2"
   },
   "license": "UNLICENSED",
-  "sideEffects": ["./src/dev.js"]
+  "sideEffects": [
+    "./src/dev.js"
+  ]
 }

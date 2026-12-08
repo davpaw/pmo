@@ -1,0 +1,28 @@
+/* Preferences form, background and density. Tokens only (G-011); a person's own colours arrive as token overrides on the root. */
+.prefs { display: grid; gap: var(--space-5); max-width: 44rem; }
+.prefs__intro, .prefs__help { margin: 0; color: var(--text-muted); font-size: var(--size-xs); }
+.prefs__group { display: grid; gap: var(--space-3); margin: 0; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-elev); }
+.prefs__group > legend { padding: 0 var(--space-2); font-size: var(--size-2xs); font-weight: var(--weight-bold); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }
+.prefs__field { display: grid; gap: var(--space-1); }
+.prefs__field label, .prefs__choice { font-size: var(--size-sm); }
+.prefs__choice { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; }
+.prefs__choices { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); }
+.prefs .btn { justify-self: start; }
+.prefs__colors { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--space-3); }
+.prefs__field--color input[type='color'] { width: 100%; min-height: 44px; padding: var(--space-0-5); border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-2); }
+.prefs select, .prefs input[type='text'], .prefs input:not([type]), .prefs input[type='file'] { min-height: 44px; padding: 0 var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-2); color: var(--text); font: inherit; }
+.prefs select:focus-visible, .prefs input:focus-visible, .prefs button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.prefs__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.prefs__status { margin: 0; min-height: 1.5em; font-size: var(--size-sm); }
+.prefs__issues { margin: 0; padding-inline-start: var(--space-5); color: var(--danger-text); font-size: var(--size-sm); }
+.prefs__issues:empty { display: none; }
+
+/* Bundled backgrounds are token gradients, so every theme gets a matching one. */
+:root[data-background='dawn'] { --preference-background-image: linear-gradient(160deg, var(--accent-soft), var(--bg)); }
+:root[data-background='slate'] { --preference-background-image: linear-gradient(160deg, var(--surface-3), var(--bg)); }
+:root[data-background='meadow'] { --preference-background-image: linear-gradient(160deg, var(--ok-soft), var(--bg)); }
+/* The scrim keeps text readable over any image; custom colours set their own scrim. */
+:root[data-background] body { background-image: linear-gradient(var(--scrim), var(--scrim)), var(--preference-background-image); background-size: cover; background-attachment: fixed; background-position: center; }
+
+/* Density changes the spacing scale only; sizes and colours stay on their own scales. */
+:root[data-density='compact'] { --space-3: 0.5rem; --space-4: 0.75rem; --space-5: 1rem; --space-6: 1.25rem; --space-8: 1.5rem; }

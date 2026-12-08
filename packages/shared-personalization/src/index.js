@@ -1,5 +1,6 @@
 import { preferenceStorage, readThemePreference, storeThemePreference } from './preferences.js'
-export { PREFERENCES_STORAGE_KEY, PREFERENCES_VERSION, TEXT_SIZES, MESSAGE_LANGUAGES, readPreferences, storePreferences, applyPreferences } from './preferences.js'
+export * from './appearance.js'
+export { PREFERENCES_STORAGE_KEY, PREFERENCES_VERSION, TEXT_SIZES, MESSAGE_LANGUAGES, preferenceStorage, readPreferences, storePreferences, applyPreferences } from './preferences.js'
 
 /**
  * Shared personalization contract.

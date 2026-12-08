@@ -1740,11 +1740,13 @@
       "dependsOn": [],
       "dependents": [
         "pmo",
+        "shared-ui",
         "student-portal",
         "suite-showcase",
         "ui-health",
         "ui-kernel",
-        "ui-prototype"
+        "ui-prototype",
+        "ui-student"
       ],
       "policies": [
         "A theme is a complete set of THEME_TOKENS. A surface must not read a colour that is not one of them, and must not define a colour literal outside them.",
@@ -1778,7 +1780,9 @@
       "path": "packages/shared-ui",
       "hasTests": true,
       "dev": null,
-      "dependsOn": [],
+      "dependsOn": [
+        "shared-personalization"
+      ],
       "dependents": [
         "intent-experience",
         "pmo",
@@ -3491,6 +3495,7 @@
         "base": "/"
       },
       "dependsOn": [
+        "shared-personalization",
         "shared-ui",
         "ui-kernel",
         "ui-requests"

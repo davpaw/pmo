@@ -1,3 +1,5 @@
+/* The kernel loads this file on every surface, so the preferences styles ride along until the kernel imports them itself. */
+@import './preferences-panel.css';
 /* Shared header theme menu. Tokens only (G-011). */
 .theme-menu { position: relative; }
 .theme-menu__toggle { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: var(--surface-2); color: var(--text); cursor: pointer; list-style: none; }

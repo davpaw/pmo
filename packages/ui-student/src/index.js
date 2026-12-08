@@ -8,6 +8,7 @@ import { nextMoveFor, studentAssistant } from './logic.js'
 import { renderHome, renderRequests, renderSchedule, renderTrust } from './views.js'
 import { renderMoney, renderProgress } from './views-money.js'
 import { renderAcademicSupport } from './support-view.js'
+import { preferencesBindings, renderPreferences } from './preferences-view.js'
 import { applyProfileChanges, profileBindings, profileResource, profileAccessResource, renderProfile, studentProfileDomain } from './profile.js'
 import { profileMessage } from './profile-copy.js'
 import { validatePersonProfile } from '../../../src/contracts/person-profile.js'
@@ -26,6 +27,7 @@ export const STUDENT_ROUTES = Object.freeze([
   { id: 'academic-support', label: 'Support', icon: '+' },
   { id: 'trust', label: 'Privacy', icon: '◐' },
   { id: 'profile', label: 'My profile', icon: '◉' },
+  { id: 'preferences', label: 'Preferences', icon: '⚙' },
 ])
 
 /** Buttons the student sees on an answer: open the request, turn on a missing permission, see what was sent. */
@@ -128,6 +130,7 @@ export const studentModule = defineModule({
     'academic-support': renderAcademicSupport,
     trust: renderTrust,
     profile: state => html`<section class="card"><h1>${profileMessage(state, 'title')}</h1>${renderProfile(state.localProfile, state)}</section>`,
+    preferences: renderPreferences,
   },
   reads: STUDENT_READ_UNITS,
   grants: [],
@@ -136,6 +139,7 @@ export const studentModule = defineModule({
   drawers,
   state: () => ({ selectedOption: null, lastAI: null, localProfile: { version: 0, profile: { personId: STUDENT.id, names: { legal: { full: STUDENT.name } } } } }),
   actions: (ctx) => ({
+    notePreferences({ status, issues, stored }) { ctx.set({ prefsStatus: status, prefsIssues: issues, prefsStored: stored }); return { ok: true } },
     saveLocalProfile(changes) {
       const state = ctx.get()
       if (state.role !== 'student') return { ok: false }
@@ -152,8 +156,10 @@ export const studentModule = defineModule({
     },
   }),
   bindings: {
+    change: preferencesBindings.change,
     click: {
       ...profileBindings.click,
+      ...preferencesBindings.click,
       'choose-option': (store, el) => store.chooseOption(el.dataset.option),
       withdraw: (store, el) => store.withdrawRequest(el.dataset.id),
       'toggle-consent': (store, el) => store.toggleConsent(el.dataset.scope),
@@ -162,7 +168,7 @@ export const studentModule = defineModule({
         store.ask(el.dataset.text)
       },
     },
-    submit: profileBindings.submit,
+    submit: { ...profileBindings.submit, ...preferencesBindings.submit },
   },
   tour: [
     'Ask “Switch me to computer science and graduate by May 2029”. A request is drafted for your advisor.',
