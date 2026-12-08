@@ -116,7 +116,7 @@ Baseline state is retained so a deliberate interaction decision cannot be mistak
 | student-health | health-staff | no-screen-open-work | 8.17.3 | Decision verified (8.17.3): retain the consent-, assignment- and purpose-bound appointment/immunization status reads and the review of typed requests as proposals; no suite shell, clinical view or private AI context, and no new access. `ui-health` remains a synthetic status-only pilot and is not composed into the suite; 8.17.2 retains the Purpose-option repair. Student-health stays a protected workspace (health-staff only, assignment required). Live availability of the reads is not claimed. See decision 8.17.3 below. |
 | student-id | admin | no-screen-open-work | 8.26.6 | Scope correction: no new student-id screen or entitlement for this job; the existing id-office module (`idofficemodule` in `packages/ui-services`) serves card work; the administrator gets no student-id view. See decision 8.26.6 below; access remains policy-defined independently of UI. |
 | student-id | access-admin | no-screen-open-work | 8.26.7 | Scope correction: no new student-id screen or entitlement for this job; served by the existing access-admin client. See decision 8.26.7 below; access remains policy-defined independently of UI. |
-| student-id | proxy | no-screen-open-work | 8.26.8 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
+| student-id | proxy | no-screen-open-work | 8.26.8 | Deliberate suite-UI exclusion for beta: consent-bound read API only; no proxy shell, alias or proposal. See decision 8.26.8 below; delivered 3.5.7 owns consent-bound authorization. |
 | people | student | no-screen-open-work | 8.26.9 | Existing contextual read: highered.people.directory. Own record only (public catalog/program/directory reads contain no peer records). No dedicated screen; shared Ask/read result suffices. |
 | dorms | admin | gap | 8.14.2 | Scope correction: no dorms screen and no new entitlement for the Operations administrator. The housing coordinator is the only named viewer of residents' records; the administrator sees counts, not subjects. See decision 8.14.2 below; the broad `institution-admin` workspace scope stays with 7.4.7. |
 | dorms | access-admin | gap | 8.14.3 | Scope correction: no dorms screen and no new entitlement for the access administrator. The access administrator's job is who holds access, not residents' housing records; the housing coordinator is the only named viewer of those records. See decision 8.14.3 below; the broad `institution-admin` workspace scope stays with 7.4.7. |
@@ -1258,6 +1258,22 @@ Implementation handoff: No build step. 7.4.8 keeps a refusal test that a access-
 G-036 note: Any later label, format or allowed value comes from the data dictionary or message catalogues, and the preferences, locale and language of the person apply; this decision adds no copy.
 
 Evidence: src/contracts/pilot-roles.js, src/contracts/gw-mcp-work-units.js and src/contracts/module-atlas.js; packages/platform-server/src/auth.js and access-scope.js; packages/platform-server/src/authorization-matrix-expectations.js; packages/ui-services/src/index.js
+
+## 8.26.8 — student-id for proxy
+
+Intent: A proxy asks about the covered student's card status.
+
+Outcome: Retain the consent-bound read API only; no proxy shell, student alias, proposal or private AI context for student-id. The consent-bound read API serves credential status; card production stays with the id-office.
+
+Current path and boundaries: A proxy acts only through consent-bound authorization (delivered 3.5.7) with read scope; the 8.1.8 decision excludes a proxy shell and proxy proposals. The authorization matrix gives a covered proxy 200 on read units and 403 on proposal units. `student-id` is in the proxy workspace list with read scope only, so the 8.14.7 pattern applies.
+
+Intent-to-outcome verification: The outcome follows the AI-first rule (G-037): the intent is served without a new screen by the existing path named above, and the evaluated access result matches the outcome. No Ask client is claimed wired for the proxy here.
+
+Implementation handoff: No build step. No follow-up beyond 8.1.8.
+
+G-036 note: Any later label, format or allowed value comes from the data dictionary or message catalogues, and the preferences, locale and language of the person apply; this decision adds no copy.
+
+Evidence: src/contracts/pilot-roles.js, src/contracts/gw-mcp-work-units.js and src/contracts/module-atlas.js; packages/platform-server/src/auth.js and access-scope.js; packages/platform-server/src/authorization-matrix-expectations.js; packages/student-id/src/service.js
 
 ## Connected delivery follow-up — 2026-12-07
 
