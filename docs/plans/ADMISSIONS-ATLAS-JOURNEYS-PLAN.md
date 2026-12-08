@@ -27,3 +27,7 @@ Build 8.9.14 owns student and registrar integration, shared lifecycle presentati
 G-036 acceptance includes dictionary status values, English/Spanish messages, locale dates/numbers, logical layout and saved language/theme/text-size/motion/direction. Native controls support keyboard and narrow layouts. Loading, unknown, empty, stale, offline and denied states must remain distinct. G-037 acceptance is the verified intent-to-result journey above; a new navigation destination needs a separately justified structured task.
 
 Atlas delivery must stay honest: a server API or completed decision is not a shipped client. Actual registered served screens alone change screen state. A contextual result or deliberate exclusion needs distinct linked delivery evidence, not a fabricated route or a new role entitlement. Final evidence and generation are owned by 8.1.10.
+
+## Contextual read inputs (delivered by 8.1.9)
+
+The shared intent flow now collects the typed inputs a registered read declares in `src/contracts/contextual-read.js`: for `highered.admissions.application-status`, `highered.admissions.requirements` and the admissions reads that take them, the optional `subject` and `accessReason` (staff only; a self-service reader leaves them empty and the server binds the caller) and, for requirements, a bounded `major`. The page and the server both validate; a refused field is named, never echoed; no proposal or write happens through a read.

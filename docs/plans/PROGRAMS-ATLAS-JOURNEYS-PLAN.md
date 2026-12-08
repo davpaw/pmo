@@ -26,3 +26,7 @@ Named definitions are rendered locally. No individual record is loaded or append
 After 8.1.9, implement 8.21.9 and run all four journeys against real authenticated APIs. Assert named requirements and aggregate counts, invalid/unknown major behavior, missing data, identity-switch clearing, no operational writes and the catalog-manager's unchanged student-record denial. Native keyboard and narrow-layout operation, English/Spanish labels, dictionary values, locale dates/counts and saved language/theme/text-size/motion/direction cover G-036. The explicit intent → selection/confirmation → result flow covers G-037; a dedicated new route is not justified by an empty cell alone.
 
 Final 8.1.10 joins these four positive journeys with the two exclusions, administrative no-grant/revocation coverage under 7.4.8 and existing proxy authorization/withdrawal boundaries. It updates the evidence ledger and Atlas generation without treating an API, completed decision or generic chat as a new dedicated screen. Actual registered routes and contextual delivery remain separately identifiable.
+
+## Contextual read inputs (delivered by 8.1.9)
+
+`highered.programs.program-details` takes a bounded `major` name and `highered.programs.curriculum-map` a bounded `revisionId`, each with the optional staff `subject` and `accessReason`, declared in `src/contracts/contextual-read.js`. An unknown name still answers `found: false` from the unit; the declaration only bounds what may be asked. Responses stay local to the page and are never added to model context.

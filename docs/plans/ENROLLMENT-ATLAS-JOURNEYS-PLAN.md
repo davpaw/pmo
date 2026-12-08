@@ -31,3 +31,7 @@ Results remain local to the authorized session; no student offer or aid facts ar
 G-036 covers dictionary offer/status fields, English/Spanish messages, locale dates/numbers, logical layout and existing preferences. Keyboard/narrow-layout, loading, stale/offline, empty, missing-source and denied tests are required. G-037 requires an observable intent → explicit authorized read → result/refusal journey, without a second shell or automatic service execution.
 
 Atlas screen state changes only for actual registered served routes. Contextual delivery and exclusions must be recorded separately and must not be renamed “live screen” to remove a gap icon. Build 8.1.10 owns the independent matrix and final evidence.
+
+## Contextual read inputs (delivered by 8.1.9)
+
+`highered.enrollment.offer` and `highered.enrollment.matriculation` declare the optional `subject` and `accessReason` in `src/contracts/contextual-read.js`. A person reading their own record sends nothing; a staff reader names the person and a reason, and the server still applies assignment, purpose, consent and policy and audits the cross-person read. Selecting a service is never treated as a completed delivery.

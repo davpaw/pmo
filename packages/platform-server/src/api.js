@@ -57,6 +57,7 @@ import { ImportError, createImportStore } from './data-import.js'
 import { StateError, createStateStore } from './state-store.js'
 import { proposalEffect } from './proposal-effects.js'
 import { createPersonMatcher } from './person-match.js'
+import { CONTEXTUAL_READ_VERSION, readParametersFor, validateReadQuery } from '../../../src/contracts/contextual-read.js'
 
 /**
  * The platform API as a pure function of a request: no sockets, so it is tested
@@ -953,7 +954,7 @@ export const createPlatformApi = ({
       transcript: done.data.transcript,
       source: reading.source,
       confidence: reading.confidence,
-      service: chosen ? { workUnitId: chosen.id, label: chosen.label, effect: chosen.effect, method: chosen.api.method, path: chosen.api.path } : null,
+      service: chosen ? { workUnitId: chosen.id, label: chosen.label, effect: chosen.effect, method: chosen.api.method, path: chosen.api.path, ...(chosen.effect === 'read' && readParametersFor(chosen.id).length ? { parameters: readParametersFor(chosen.id), parameterContract: CONTEXTUAL_READ_VERSION } : {}) } : null,
       candidate: reading.candidate && catalogUnits.some((unit) => unit.id === reading.candidate) ? reading.candidate : null,
       clarify: reading.clarify,
       modelUsed: reading.source === 'model',
@@ -1623,6 +1624,9 @@ export const createPlatformApi = ({
   const performRead = async (unit, context) => {
     const gate = gatewayCheck(context.actor, unit, context.channel)
     if (!gate.allowed) return failure(403, gate.code, gate.reason)
+    // A read with declared typed inputs accepts only those inputs, within their bounds. Refused fields are named, never echoed.
+    const typed = validateReadQuery(unit.id, context.query ?? {})
+    if (!typed.ok) return failure(400, 'READ_PARAMETER_INVALID', 'One or more inputs for this read are missing or not allowed.', { fields: typed.errors })
     const entry = readHandlers[unit.id]
     // A role-restricted read is refused before anything is resolved or logged about another person.
     if (Array.isArray(entry?.roles) && !hasRole(context.actor, ...entry.roles)) return failure(403, 'ROLE_REQUIRED', 'Your role does not permit this.')

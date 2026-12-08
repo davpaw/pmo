@@ -6,6 +6,7 @@ import { mobileMessage } from './mobile-copy.js'
 import { initialHostPreferences, validatePreferencePatch } from './preferences.js'
 import { THEME_IDS } from '@highered/shared-personalization'
 import { toProfileDisplay, fromProfileDisplay } from './display-sync.js'
+import { readUrl, subjectNeedsReason, validateReadQuery } from '../../../src/contracts/contextual-read.js'
 
 /** A suggestion for one of these services goes to the server agent that owns it; the browser never interprets the request itself. */
 export const AGENT_SERVICES = Object.freeze({ '/v1/schedule-optimizer/scenario-approval': 'scheduling' })
@@ -190,13 +191,22 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
         emit({ answer: result, suggestion: result.status === 'loaded' && service ? { ...service, utterance } : null })
       } finally { mutationInFlight = false; busy(false) }
     },
-    async submitSuggestion() {
+    async submitSuggestion(values = {}) {
       if (blocked()) return blocked()
       if (current().platform?.readOnly) return { ok: false, code: 'READ_ONLY' }
       if (!permitted(current()) || pending || !state.suggestion || state.submission) return { ok: false, code: 'NOT_READY' }
       const suggestion = state.suggestion
       const generation = epoch
-      if (!['GET', 'POST'].includes(suggestion.method) || !suggestion.path?.startsWith('/v1/')) return { ok: false, code: 'INVALID_SERVICE' }
+      if (!['GET', 'POST'].includes(suggestion.method) || !suggestion.path?.startsWith('/v1/') || suggestion.path.includes('?')) return { ok: false, code: 'INVALID_SERVICE' }
+      // A read with declared inputs is called only with those inputs, checked here and again by the server. Nothing the model
+      // or the page supplied can become another path: the base path is the registered one and only declared names are sent.
+      let target = suggestion.path
+      if (suggestion.effect === 'read' && suggestion.method === 'GET' && suggestion.parameters?.length) {
+        const typed = validateReadQuery(suggestion.workUnitId, values)
+        const errors = typed.ok ? (subjectNeedsReason(typed.query) ? [{ field: 'accessReason', code: 'READ_PARAMETER_REQUIRED' }] : []) : typed.errors
+        if (errors.length) { emit({ suggestion: { ...suggestion, values, errors } }); return { ok: false, code: 'READ_PARAMETER_INVALID', fields: errors } }
+        target = readUrl(suggestion.path, typed.query)
+      }
       mutationInFlight = suggestion.method !== 'GET'
       busy(true)
       emit({ submission: { status: 'loading' } })
@@ -204,7 +214,7 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
         const agent = suggestion.method === 'POST' && Object.hasOwn(AGENT_SERVICES, suggestion.path) ? AGENT_SERVICES[suggestion.path] : null
         const response = agent
           ? await request(`/v1/platform/agents/${agent}/ask`, { method: 'POST', body: { request: suggestion.utterance } })
-          : await request(suggestion.path, { method: suggestion.method, ...(suggestion.method === 'GET' ? {} : { body: { utterance: suggestion.utterance, goal: suggestion.label } }) })
+          : await request(target, { method: suggestion.method, ...(suggestion.method === 'GET' ? {} : { body: { utterance: suggestion.utterance, goal: suggestion.label } }) })
         if (generation !== epoch) return response
         // The ask answers with the proposal's id and status; its rationale and citations are read back from the stored proposal.
         let stored = null
@@ -281,6 +291,7 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
     'api-reconcile': () => store.reconcileConnection(),
     'api-submit': () => store.submitSuggestion(),
   }
+  meta.bindings.submit['read-inputs'] = (_store, form) => store.submitSuggestion(Object.fromEntries([...new FormData(form).entries()].filter(([, value]) => typeof value === 'string')))
   for (const module of eligible) {
     const bindings = module.platform?.domain?.bindings || {}
     Object.assign(meta.bindings.click, bindings.click)

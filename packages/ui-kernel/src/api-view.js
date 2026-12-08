@@ -5,6 +5,7 @@ import { shellMessage as t } from './shell-copy.js'
 import { renderConnectionStatus } from './mobile-runtime.js'
 import { mobileMessage } from './mobile-copy.js'
 import { renderReadNotice } from './reads.js'
+import { READ_PARAMETER_TYPES } from '../../../src/contracts/contextual-read.js'
 import { activeStateLabel, hostViewEntryText, renderStateLabel, roleEntryText } from './state-label.js'
 
 /** Escaped, bounded records; individual domains can replace this with their own presentation. */
@@ -81,6 +82,19 @@ const resourceView = (resource, result, state, config) => {
   const custom = config.domain?.render?.(resource.id, result.data, state)
   return html`<section class="card" data-stale="${String(Boolean(result.stale))}"><h2>${resource.label}</h2>${result.stale ? html`<p role="status">${mobileMessage('stale', state.preferences?.language || state.locale)}</p>` : ''}${result.status === 'partial' ? renderReadNotice({ label: resource.label }, result, resource.id, state.preferences) : ''}${custom ?? renderApiRecord(result.data?.data ?? result.data, 0, state.preferences)}</section>`
 }
+/** The typed inputs of a contextual read: labels and errors come from the shell catalogue, limits from the read contract. */
+const renderReadInputs = (state) => {
+  const suggestion = state.suggestion
+  const problems = new Map((suggestion.errors || []).map((item) => [item.field, item.code]))
+  return html`<section class="card" aria-labelledby="read-inputs-title"><h2 id="read-inputs-title">${suggestion.label}</h2><p>${t(state, 'readInputsIntro')}</p>
+    <form data-form="read-inputs">
+      ${suggestion.parameters.map((item) => html`<div class="field"><label for="read-input-${item.name}">${t(state, item.label)}</label>
+        <input id="read-input-${item.name}" name="${item.name}" value="${suggestion.values?.[item.name] ?? ''}" maxlength="${READ_PARAMETER_TYPES[item.type]?.maxLength ?? 200}" autocomplete="off" ${problems.has(item.name) ? raw(`aria-invalid="true" aria-describedby="read-error-${item.name}"`) : ''}>
+        ${problems.has(item.name) ? html`<p id="read-error-${item.name}" role="alert" class="field-error">${t(state, `read.error.${problems.get(item.name)}`)}</p>` : ''}</div>`)}
+      <button class="btn" type="submit" ${state.submission ? raw('disabled') : ''}>${t(state, 'readRecord')}</button>
+    </form></section>`
+}
+
 export const renderApiApp = (state, meta, tools = '') => {
   const config = meta.platform[state.role]
   const allowed = meta.roles.filter((role) => state.actor && meta.platform[role.id]?.roles?.some((id) => state.actor.roles.includes(id)))
@@ -118,7 +132,7 @@ export const renderApiApp = (state, meta, tools = '') => {
       ${!ready ? html`${renderReadNotice({ label: toHtml(t(state, 'yourAccount')) }, state.identity, '', state.preferences)}${state.connection?.online === false ? '' : html`<a class="btn" href="${meta.loginUrl}">${t(state, 'signIn')}</a>`}` : html`
         ${config.readOnly ? html`<p>${t(state, 'readOnly')}</p>` : html`${compact ? '' : html`<form class="intent" data-form="ask"><label for="intent-input">${t(state, 'askCollege')}</label><input id="intent-input" name="utterance" maxlength="280" /><button class="btn" type="submit">${t(state, 'ask')}</button></form>`}
         ${state.answer && !['loaded', 'partial'].includes(state.answer.status) ? renderReadNotice({ label: toHtml(t(state, 'yourRequest')) }, state.answer, '', state.preferences) : ''}
-        ${state.suggestion ? html`<section class="card"><h2>${state.suggestion.label}</h2><p>${state.suggestion.effect === 'read' ? t(state, 'readCurrent') : t(state, 'submitExplanation')}</p><button class="btn" data-action="api-submit" ${state.submission ? raw('disabled') : ''}>${state.suggestion.effect === 'read' ? t(state, 'readRecord') : t(state, 'submitRequest')}</button></section>` : ''}
+        ${state.suggestion ? (state.suggestion.effect === 'read' && state.suggestion.parameters?.length ? renderReadInputs(state) : html`<section class="card"><h2>${state.suggestion.label}</h2><p>${state.suggestion.effect === 'read' ? t(state, 'readCurrent') : t(state, 'submitExplanation')}</p><button class="btn" data-action="api-submit" ${state.submission ? raw('disabled') : ''}>${state.suggestion.effect === 'read' ? t(state, 'readRecord') : t(state, 'submitRequest')}</button></section>`) : ''}
         ${state.answer?.status === 'loaded' && !state.suggestion ? html`<p role="status">${state.answer.data?.clarify || t(state, 'noService')}</p>` : ''}
         ${state.submission?.agent && state.submission.status !== 'loading' && state.submission.status !== 'session-expired' ? renderAgentResult(state) : ''}
         ${state.submission && !(state.submission.agent && state.submission.status !== 'loading' && state.submission.status !== 'session-expired') ? (['loaded', 'partial'].includes(state.submission.status) ? html`<section class="card"><h2>${t(state, 'serverResponse')}</h2>${renderApiRecord(state.submission.data, 0, state.preferences)}</section>` : renderReadNotice({ label: toHtml(t(state, 'yourSubmission')) }, state.submission, '', state.preferences)) : ''}
