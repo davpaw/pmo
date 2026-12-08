@@ -117,7 +117,7 @@ Baseline state is retained so a deliberate interaction decision cannot be mistak
 | student-id | admin | no-screen-open-work | 8.26.6 | Scope correction: no new student-id screen or entitlement for this job; the existing id-office module (`idofficemodule` in `packages/ui-services`) serves card work; the administrator gets no student-id view. See decision 8.26.6 below; access remains policy-defined independently of UI. |
 | student-id | access-admin | no-screen-open-work | 8.26.7 | Scope correction: no new student-id screen or entitlement for this job; served by the existing access-admin client. See decision 8.26.7 below; access remains policy-defined independently of UI. |
 | student-id | proxy | no-screen-open-work | 8.26.8 | Deliberate suite-UI exclusion for beta: consent-bound read API only; no proxy shell, alias or proposal. See decision 8.26.8 below; delivered 3.5.7 owns consent-bound authorization. |
-| people | student | no-screen-open-work | 8.26.9 | Existing contextual read: highered.people.directory. Own record only (public catalog/program/directory reads contain no peer records). No dedicated screen; shared Ask/read result suffices. |
+| people | student | no-screen-open-work | 8.26.9 | Contextual directory read intended but not served: the handler refuses students (ROLE_REQUIRED). Follow-up build step in packages/people; profile stays own-record only. See decision 8.26.9 below. |
 | dorms | admin | gap | 8.14.2 | Scope correction: no dorms screen and no new entitlement for the Operations administrator. The housing coordinator is the only named viewer of residents' records; the administrator sees counts, not subjects. See decision 8.14.2 below; the broad `institution-admin` workspace scope stays with 7.4.7. |
 | dorms | access-admin | gap | 8.14.3 | Scope correction: no dorms screen and no new entitlement for the access administrator. The access administrator's job is who holds access, not residents' housing records; the housing coordinator is the only named viewer of those records. See decision 8.14.3 below; the broad `institution-admin` workspace scope stays with 7.4.7. |
 | dorms | proxy | gap | 8.14.4 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
@@ -1306,6 +1306,22 @@ Implementation handoff: No build step. 7.4.8 keeps a refusal test that a staff c
 G-036 note: Any later label, format or allowed value comes from the data dictionary or message catalogues, and the preferences, locale and language of the person apply; this decision adds no copy.
 
 Evidence: src/contracts/pilot-roles.js, src/contracts/gw-mcp-work-units.js and src/contracts/module-atlas.js; packages/platform-server/src/auth.js and access-scope.js; packages/platform-server/src/authorization-matrix-expectations.js; packages/student-support/src/service.js
+
+## 8.26.9 — people for student
+
+Intent: A student asks who to contact (a person's name, role and office).
+
+Outcome: A contextual directory read (name, role and scope only) is intended for students but is not served today. No new screen; a build step in `packages/people` is recorded. The profile unit stays own-record only.
+
+Current path and boundaries: A proxy acts only through consent-bound authorization (delivered 3.5.7) with read scope; the 8.1.8 decision excludes a proxy shell and proxy proposals. The authorization matrix gives a covered proxy 200 on read units and 403 on proposal units. The Atlas row says `highered.people.directory` is an existing contextual read for students, but the real handler in `packages/people/src/service.js` has `roles: ['institution-admin','department-admin']`, so a student gets `ROLE_REQUIRED` 403, and `services.test.js:98` asserts this; `scope-split.test.js` passes only because it stubs the handler.
+
+Intent-to-outcome verification: The outcome follows the AI-first rule (G-037): the intent is served without a new screen by the existing path named above, and the evaluated access result matches the outcome. No Ask client is claimed wired for the student here.
+
+Implementation handoff: No build step. 7.4.8 keeps a refusal test that a student cannot read an individual people record, and the access question stays with institution policy independent of any UI. The follow-up plan change adds a build step in `packages/people` to let students read the directory (name, role and scope only); it must check overlap with 7.10.55 (directory attribute classification).
+
+G-036 note: Any later label, format or allowed value comes from the data dictionary or message catalogues, and the preferences, locale and language of the person apply; this decision adds no copy.
+
+Evidence: src/contracts/pilot-roles.js, src/contracts/gw-mcp-work-units.js and src/contracts/module-atlas.js; packages/platform-server/src/auth.js and access-scope.js; packages/platform-server/src/authorization-matrix-expectations.js; packages/people/src/service.js; packages/ui-services/src/services.test.js
 
 ## Connected delivery follow-up — 2026-12-07
 
