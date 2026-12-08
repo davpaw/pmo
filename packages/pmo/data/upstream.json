@@ -7,6 +7,71 @@
   "revision": "8c2e388da5a8cb956de74894adca501585ad741c",
   "contributions": [
     {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 59,
+        "commit": "f1f5283e36c0553b3d106ce5c719d061e5821146"
+      },
+      "files": [
+        {
+          "path": "src/node/plan-assets.test.js",
+          "sha256": "f26ccf9a2a0508a4c3200880ae723f365b52785d7dd65a5c0d376fe89c871447",
+          "upstreamPath": "pmo/src/node/plan-assets.test.js"
+        }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 57,
+        "commit": "966a146bbd98b6e88e79b86b19a72ee1c236422e"
+      },
+      "files": [
+        {
+          "path": "src/load-plan-data.js",
+          "sha256": "1ea8844241f13aa30a72b2771501db8d333545756f31c6f0c99f55c8b4888022",
+          "upstreamPath": "pmo/src/load-plan-data.js"
+        },
+        {
+          "path": "src/load-plan-data.test.js",
+          "sha256": "63b05b2cca82fa8a236dfc454f842f710d44dd04e71d7063da18182cb7dc27aa",
+          "upstreamPath": "pmo/src/load-plan-data.test.js"
+        },
+        {
+          "path": "src/node/plan-assets.js",
+          "sha256": "f9c963f340b4f14d3839db150974448f8fc768ee2cd191fc3c8ae830aa1b90b8",
+          "upstreamPath": "pmo/src/node/plan-assets.js"
+        },
+        {
+          "path": "src/node/plan-assets.test.js",
+          "sha256": "2cf48407aee5d2b5649e585a295263a0bbba13b7dfb48873159b8af5b2f20d02",
+          "upstreamPath": "pmo/src/node/plan-assets.test.js"
+        },
+        {
+          "path": "src/node/entity-scan.js",
+          "sha256": "d37bce02f582e74f3a4506ac0c6c92ef196d224d7ad3e6f75e44c0ed4f4fe49d",
+          "upstreamPath": "pmo/src/node/entity-scan.js"
+        },
+        {
+          "path": "src/node/entity-scan-cache.test.js",
+          "sha256": "42eeb805d5a7525e55c23c992475027867e02b10f7435598436cf5d46a7903e8",
+          "upstreamPath": "pmo/src/node/entity-scan-cache.test.js"
+        },
+        {
+          "path": "vite.config.js",
+          "sha256": "6554a13927e9b4a3ded430df1a07aef3338768f87010b7c29e3eceedf89afe91",
+          "upstreamPath": "pmo/vite.config.js"
+        },
+        {
+          "path": "index.html",
+          "sha256": "fba7a74ae25056b3db26d6fb4937db5b7108712e52c1a50a1702ef93e0cc1a07",
+          "upstreamPath": "pmo/index.html"
+        }
+      ]
+    },
+    {
       "kind": "host-specific",
       "reason": "Approved step 6.1.66 isolates the HigherEd-only UI brief regression fixture for ui-prototype ownership, onboarding reasons and gateway gaps. The standalone upstream views.test.js has no corresponding host case; no generic PMO behavior changes.",
       "files": [
