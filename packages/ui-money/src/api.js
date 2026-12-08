@@ -1,4 +1,4 @@
-import { html } from '@highered/shared-ui'
+import { button, decisionCard, html } from '@highered/shared-ui'
 import { SMALL_COUNT, ELIGIBILITY_RULE_LIMITS, validateEligibilityRule } from '@highered/aid-eligibility'
 import { renderApiRecord } from '@highered/ui-kernel'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
@@ -68,9 +68,17 @@ const once = (store, path, body) => {
 const outcome = state => { const response = outcomes.get(state.actor); return response ? html`<section role="status"><h3>${copy(state).result}</h3>${renderApiRecord(response.body?.proposal ? { id: response.body.proposal.id, status: response.body.proposal.status } : { code: response.body?.error?.code || response.code || 'NOT_CONFIRMED' }, 0, state.preferences)}</section>` : '' }
 const card = (item, state, decisions) => {
  const t = copy(state)
- return html`<article class="card"><h3>${item.id}</h3>${renderApiRecord(display({ status: item.status, decision: item.decision }, state), 0, state.preferences)}
-  ${decisions && item.revision && ['awaiting_approval', 'approved'].includes(item.status) ? html`<form data-form="money-decision" data-id="${item.id}" data-revision="${item.revision}"><label>${t.reason}<textarea name="rationale" required minlength="3" maxlength="2000"></textarea></label>${item.status === 'awaiting_approval' ? html`<button class="btn" name="decision" value="approve">${t.approve}</button><button class="btn" name="decision" value="reject">${t.reject}</button>` : html`<p>${t.execution}</p><button class="btn" name="decision" value="execute">${t.execute}</button>`}</form>` : ''}
- </article>`
+ const open = decisions && item.revision && ['awaiting_approval', 'approved'].includes(item.status)
+ return decisionCard({
+  id: item.id, title: item.id, headingLevel: 3,
+  body: renderApiRecord(display({ status: item.status, decision: item.decision }, state), 0, state.preferences),
+  withForm: Boolean(open), form: { kind: 'money-decision', data: { id: item.id, revision: item.revision }, minlength: 3, maxlength: 2000 },
+  reasonId: `money-reason-${item.id}`, reasonName: 'rationale', reasonLabel: t.reason,
+  note: item.status === 'approved' ? html`<p>${t.execution}</p>` : '',
+  actions: item.status === 'awaiting_approval'
+   ? [{ id: 'approve', label: t.approve, kind: 'approve' }, { id: 'reject', label: t.reject, kind: 'decline' }]
+   : [{ id: 'execute', label: t.execute, kind: 'primary' }],
+ })
 }
 export const moneyApi = Object.freeze({
  allows(path, method) {
@@ -86,11 +94,11 @@ export const moneyApi = Object.freeze({
    if (data.byKind) aggregate.byKind = Object.fromEntries(Object.entries(data.byKind).map(([kind, item]) => [kind, { accounts: item.accounts, differenceCents: item.differenceCents }]))
    return html`${renderApiRecord(display(aggregate, state, '', undefined, true), 0, state.preferences)}<p>${t.amounts}</p>`
   }
-  if (id === lookup.id) return html`<p>${t.gaps}</p>${ready(state, id) && lookupKinds(state).length ? html`<form data-form="money-lookup"><label>${t.kind}<select name="kind">${lookupKinds(state).map(key => html`<option value="${key}">${unit(key).label}</option>`)}</select></label><label>${t.subject}<input name="subject" required maxlength="100" /></label><label>${t.access}<textarea name="accessReason" required minlength="3" maxlength="500"></textarea></label>${state.role === 'student-accounts' ? html`<label>${t.installments}<input name="installments" type="number" min="2" max="24" step="1" /></label>` : ''}<button class="btn" type="submit">${t.read}</button></form>` : ''}`
+  if (id === lookup.id) return html`<p>${t.gaps}</p>${ready(state, id) && lookupKinds(state).length ? html`<form data-form="money-lookup"><label>${t.kind}<select name="kind">${lookupKinds(state).map(key => html`<option value="${key}">${unit(key).label}</option>`)}</select></label><label>${t.subject}<input name="subject" required maxlength="100" /></label><label>${t.access}<textarea name="accessReason" required minlength="3" maxlength="500"></textarea></label>${state.role === 'student-accounts' ? html`<label>${t.installments}<input name="installments" type="number" min="2" max="24" step="1" /></label>` : ''}${button({ label: t.read, type: 'submit' })}</form>` : ''}`
   if ([inbox.id, proposals.id].includes(id)) {
    const items = rows(state, id)
    return html`${outcome(state)}<p>${t.gaps}</p><p>${t.execution}</p>${items.length ? items.map(item => card(item, state, id === inbox.id && ready(state, id))) : html`<p>${t.empty}</p>`}
-    ${id === proposals.id && state.role === 'aid-reviewer' && state.route === 'eligibility' && ready(state, id) && Array.isArray(data.proposals) ? html`<form data-form="money-rule"><p>${t.preview}</p><label>${t.gpa}<input name="minGpa" type="number" min="${ELIGIBILITY_RULE_LIMITS.minGpa.min}" max="${ELIGIBILITY_RULE_LIMITS.minGpa.max}" step="0.01" required /></label><label>${t.pace}<input name="minPace" type="number" min="${ELIGIBILITY_RULE_LIMITS.minPace.min}" max="${ELIGIBILITY_RULE_LIMITS.minPace.max}" step="0.1" required /></label><label>${t.reason}<textarea name="rationale" required minlength="3" maxlength="2000"></textarea></label><button class="btn" type="submit">${t.simulate}</button></form>` : ''}`
+    ${id === proposals.id && state.role === 'aid-reviewer' && state.route === 'eligibility' && ready(state, id) && Array.isArray(data.proposals) ? html`<form data-form="money-rule"><p>${t.preview}</p><label>${t.gpa}<input name="minGpa" type="number" min="${ELIGIBILITY_RULE_LIMITS.minGpa.min}" max="${ELIGIBILITY_RULE_LIMITS.minGpa.max}" step="0.01" required /></label><label>${t.pace}<input name="minPace" type="number" min="${ELIGIBILITY_RULE_LIMITS.minPace.min}" max="${ELIGIBILITY_RULE_LIMITS.minPace.max}" step="0.1" required /></label><label>${t.reason}<textarea name="rationale" required minlength="3" maxlength="2000"></textarea></label>${button({ label: t.simulate, type: 'submit' })}</form>` : ''}`
   }
  },
  bindings: { submit: {

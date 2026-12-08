@@ -1,5 +1,5 @@
 import { createLifecycleApi } from '@highered/ui-lifecycle'
-import { html } from '@highered/shared-ui'
+import { button, decisionCard, html } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 
 const lifecycle = createLifecycleApi({ actions: ['releaseAid'] })
@@ -29,11 +29,15 @@ const once = (store, path, body) => {
   }))
   return calls.get(key)
 }
-const card = (proposal, canDecide) => html`<article class="card"><h3>${proposal.intent?.goal || proposal.id}</h3>
-  <p>Server request ${proposal.id}: <strong>${proposal.status}</strong></p>
-  ${renderApiRecord({ workUnitIds: proposal.workUnitIds || proposal.steps?.map(step => step.workUnitId), decision: proposal.decision, delivery: proposal.delivery })}
-  ${canDecide && proposal.status === 'awaiting_approval' && proposal.revision ? html`<form data-form="aid-review" data-id="${proposal.id}" data-revision="${proposal.revision}"><label>Reason for decision<textarea name="rationale" required minlength="3" maxlength="2000"></textarea></label><button class="btn" name="decision" value="approve">Approve request</button><button class="btn" name="decision" value="reject">Reject request</button></form>` : ''}
-</article>`
+const card = (proposal, canDecide) => decisionCard({
+  id: proposal.id, title: proposal.intent?.goal || proposal.id, headingLevel: 3,
+  body: html`<p>Server request ${proposal.id}: <strong>${proposal.status}</strong></p>
+  ${renderApiRecord({ workUnitIds: proposal.workUnitIds || proposal.steps?.map(step => step.workUnitId), decision: proposal.decision, delivery: proposal.delivery })}`,
+  withForm: Boolean(canDecide && proposal.status === 'awaiting_approval' && proposal.revision),
+  form: { kind: 'aid-review', data: { id: proposal.id, revision: proposal.revision }, minlength: 3, maxlength: 2000 },
+  reasonId: `aid-reason-${proposal.id}`, reasonName: 'rationale', reasonLabel: 'Reason for decision',
+  actions: [{ id: 'approve', label: 'Approve request', kind: 'approve' }, { id: 'reject', label: 'Reject request', kind: 'decline' }],
+})
 
 export const aidApi = Object.freeze({
   allows(path, method) {
@@ -53,9 +57,9 @@ export const aidApi = Object.freeze({
       const recent = (body.recent || []).filter(relevant)
       const decision = actor && lastDecision.get(actor)
       return html`${state.route === 'aid' ? html`<p>Review a person’s applicant status and aid award separately. The server requires a record reference and an access reason.</p>
-        <form data-form="aid-lookup"><label>Record type<select name="kind"><option value="application">Applicant status</option><option value="award">Aid award summary</option><option value="eligibility">Continuing-student eligibility</option></select></label><label>Person record reference<input name="subject" required maxlength="100" /></label><label>Reason for access<input name="accessReason" required minlength="3" maxlength="500" /></label><button class="btn">Read authorized record</button></form>
+        <form data-form="aid-lookup"><label>Record type<select name="kind"><option value="application">Applicant status</option><option value="award">Aid award summary</option><option value="eligibility">Continuing-student eligibility</option></select></label><label>Person record reference<input name="subject" required maxlength="100" /></label><label>Reason for access<input name="accessReason" required minlength="3" maxlength="500" /></label>${button({ label: 'Read authorized record', type: 'submit' })}</form>
         <p role="status">Package release and hold require the current authorized award record, independent approval and server execution.</p>
-        ${actor?.roles?.includes('financial_aid_reviewer') ? html`<form data-form="aid-rule-simulation"><h3>Propose an eligibility rule simulation</h3><label>Review goal<textarea name="summary" required minlength="3" maxlength="500"></textarea></label><button class="btn">Submit proposal</button></form>` : ''}` : ''}
+        ${actor?.roles?.includes('financial_aid_reviewer') ? html`<form data-form="aid-rule-simulation"><h3>Propose an eligibility rule simulation</h3><label>Review goal<textarea name="summary" required minlength="3" maxlength="500"></textarea></label>${button({ label: 'Submit proposal', type: 'submit' })}</form>` : ''}` : ''}
         <h3>${state.route === 'aid-appeals' ? 'Aid appeals and exceptions awaiting review' : 'Aid decisions awaiting review'}</h3>
         ${waiting.length ? waiting.map(item => card(item, true)) : html`<p>No aid decisions are waiting in your server inbox.</p>`}
         ${recent.length ? html`<h3>Recent aid decisions</h3>${recent.map(item => card(item, false))}` : ''}

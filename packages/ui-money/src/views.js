@@ -1,5 +1,5 @@
-import { html } from '@highered/shared-ui'
-import { chip, pausedNote } from '@highered/ui-kernel'
+import { button, html, statusPill } from '@highered/shared-ui'
+import { pausedNote } from '@highered/ui-kernel'
 import { ELIGIBILITY_RULE_LIMITS, IMPACT_GATE_CEILING } from '@highered/aid-eligibility'
 import { DEFAULT_PLAN_TERMS, PLAN_TERM_LIMITS } from '@highered/finance-operations'
 import { SAP_TERM_LIMITS } from '../../../src/contracts/money-policies.js'
@@ -12,7 +12,7 @@ const renderChanges = (state) => (state.eligibilityChanges.length === 0
   ? html`<p class="small muted">No threshold change has been sent yet.</p>`
   : html`<ul class="plain">${state.eligibilityChanges.map((change) => {
     const [label, tone] = STATUS_CHIP[changeStatus(state, change)]
-    return html`<li class="row row--between" data-change="${change.id}"><span>${ruleText(change.rule)}</span>${chip(label, tone)}</li>`
+    return html`<li class="row row--between" data-change="${change.id}"><span>${ruleText(change.rule)}</span>${statusPill({ label, tone })}</li>`
   })}</ul>`)
 
 const renderPreview = (state) => {
@@ -20,7 +20,7 @@ const renderPreview = (state) => {
   if (!preview) return ''
   const { simulation } = preview
   return html`<div class="card" aria-live="polite">
-    <div class="row row--between"><h3>Modeled effect</h3>${chip(preview.allowed ? 'Within the limit' : 'Over the limit', preview.allowed ? 'ok' : 'warn')}</div>
+    <div class="row row--between"><h3>Modeled effect</h3>${statusPill({ label: preview.allowed ? 'Within the limit' : 'Over the limit', tone: preview.allowed ? 'ok' : 'warn' })}</div>
     <p class="small muted">${ruleText(preview.rule)}. Modeled from current standing; counts under five are shown as a floor.</p>
     <dl class="impact">
       <div><dt>Students considered</dt><dd>${simulation.considered}</dd></div>
@@ -60,8 +60,8 @@ export const renderEligibility = (state) => {
       </div>
       <p class="small muted">The aid director allows a change to newly put at most ${state.impactGate.maxNewlyAtRiskPct}% of students at risk.</p>
       <div class="row">
-        <button type="submit" class="btn" name="intent" value="preview">Preview the effect</button>
-        <button type="submit" class="btn btn--primary" name="intent" value="send">Send to the aid director</button>
+        ${button({ label: 'Preview the effect', type: 'submit', name: 'intent', value: 'preview' })}
+        ${button({ label: 'Send to the aid director', kind: 'primary', type: 'submit', name: 'intent', value: 'send' })}
       </div>
     </form>
     ${renderPreview(state)}` : ''}
@@ -83,7 +83,7 @@ export const renderImpactGate = (state) => {
             <input id="gate-pct" name="maxNewlyAtRiskPct" type="number" min="0" max="${IMPACT_GATE_CEILING}" step="0.5" value="${gate.maxNewlyAtRiskPct}" /></div>
         </div>
         <p class="small muted">The most allowed is ${IMPACT_GATE_CEILING}%. It applies to new proposals; one already sent keeps what it was checked against.</p>
-        <button type="submit" class="btn btn--primary">Save</button>
+        ${button({ label: 'Save', kind: 'primary', type: 'submit' })}
       </form>
       <div class="card"><h3>Changes</h3>${renderChanges(state)}</div>`
       : html`<div class="card">
@@ -131,7 +131,7 @@ export const renderPlanTerms = (state) => {
           <input id="terms-floor" name="minBalance" type="number" min="${floor.min / 100}" max="${floor.max / 100}" step="10" value="${terms.minBalanceCents / 100}" /></div>
       </div>
       <p class="small muted">Between ${count.min} and ${count.max} installments, and a smallest balance up to ${dollars(floor.max)}. Each change is recorded.</p>
-      <button type="submit" class="btn btn--primary">Save</button>
+      ${button({ label: 'Save', kind: 'primary', type: 'submit' })}
     </form>
     <div class="card">
       <h3>Effect on who qualifies</h3>
@@ -198,10 +198,10 @@ export const renderPlanCheck = (state) => {
           <input id="check-count" name="installments" type="number" min="0" max="24" step="1" value="${check && check.requested !== null ? check.requested : state.planTerms.maxInstallments}" /></div>
       </div>
       <p class="small muted">Under the terms now in force: up to ${state.planTerms.maxInstallments} installments, for a balance of at least ${dollars(state.planTerms.minBalanceCents)}. This decides nothing; a plan is requested by the student and decided by this office.</p>
-      <button type="submit" class="btn btn--primary">Check</button>
+      ${button({ label: 'Check', kind: 'primary', type: 'submit' })}
     </form>
     ${check && html`<div class="card" aria-live="polite">
-      <div class="row row--between"><h3>Result</h3>${chip(check.fits ? 'Fits the terms' : 'Does not fit', check.fits ? 'ok' : 'warn')}</div>
+      <div class="row row--between"><h3>Result</h3>${statusPill({ label: check.fits ? 'Fits the terms' : 'Does not fit', tone: check.fits ? 'ok' : 'warn' })}</div>
       ${check.fits
         ? html`<ol class="plain">${check.schedule.map((item) => html`<li class="row row--between"><span>Installment ${item.number}${item.dueOn ? html`, due ${item.dueOn}` : ''}</span><span>${dollars(item.amountCents)}</span></li>`)}</ol>`
         : html`<ul class="plain">${check.reasons.map((code) => html`<li>${PLAN_REASON[code] || code}</li>`)}</ul>`}

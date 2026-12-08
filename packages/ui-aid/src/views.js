@@ -1,6 +1,6 @@
-import { html } from '@highered/shared-ui'
+import { decisionCard, html } from '@highered/shared-ui'
 import { money, renderTimeline } from '@highered/ui-kernel'
-import { COST_OF_ATTENDANCE, packageAid, stageChip, renderPackage, queueButton } from '@highered/ui-lifecycle'
+import { COST_OF_ATTENDANCE, packageAid, stageChipFor, renderPackage, queueButton } from '@highered/ui-lifecycle'
 
 const AID_GROUPS = Object.freeze([
   ['To package', (app) => ['needs-package', 'on-hold'].includes(app.aid.status)],
@@ -11,9 +11,9 @@ const AID_GROUPS = Object.freeze([
 export const renderAidDetail = (state, app) => {
   const pkg = app.aid.package || packageAid(app)
   const open = ['needs-package', 'on-hold'].includes(app.aid.status) && app.offer.status !== 'declined'
-  return html`<article class="card" aria-labelledby="aid-detail-title">
-    <div class="row row--between"><h2 id="aid-detail-title">${app.name}</h2>${stageChip(app)}</div>
-    <dl class="impact">
+  return decisionCard({
+    id: 'aid-detail', title: app.name, headingLevel: 2, status: (([label, tone]) => ({ label, tone }))(stageChipFor(app)),
+    body: html`<dl class="impact">
       <div><dt>Cost of attendance</dt><dd>${money(COST_OF_ATTENDANCE)}</dd></div>
       <div><dt>Financial need</dt><dd>${money(app.need)}</dd></div>
       <div><dt>Grade average</dt><dd>${app.gpa.toFixed(1)}</dd></div>
@@ -22,17 +22,12 @@ export const renderAidDetail = (state, app) => {
     ${renderPackage(pkg)}
     ${app.aid.status === 'on-hold' && html`<p class="notice notice--warn">Held: ${app.aid.note}</p>`}
     ${['accepted', 'declined'].includes(app.aid.status) && html`<p class="notice">The student ${app.aid.status === 'declined' ? 'declined aid' : app.aid.loanAccepted ? 'accepted everything, including the loan' : 'accepted the grant and scholarship, not the loan'}.</p>`}
-    ${open ? html`<form data-form="aid-release" data-id="${app.id}" class="decide">
-      <label for="aid-note-${app.id}">Reason (kept in the record)</label>
-      <textarea id="aid-note-${app.id}" name="note" rows="3" maxlength="500" required></textarea>
-      <div class="row">
-        <button type="submit" class="btn btn--primary" name="decision" value="release">Release the package</button>
-        <button type="submit" class="btn" name="decision" value="hold">Hold for review</button>
-      </div>
-    </form>` : ''}
     <p class="muted">Amounts reach the student only in their account. Email and text carry none.</p>
-    ${renderTimeline(app.timeline)}
-  </article>`
+    ${renderTimeline(app.timeline)}`,
+    withForm: open, form: { kind: 'aid-release', data: { id: app.id }, maxlength: 500 },
+    reasonId: `aid-note-${app.id}`, reasonName: 'note', reasonLabel: 'Reason (kept in the record)',
+    actions: [{ id: 'release', label: 'Release the package', kind: 'approve' }, { id: 'hold', label: 'Hold for review', kind: 'decline' }],
+  })
 }
 
 export const renderAidQueue = (state) => {
