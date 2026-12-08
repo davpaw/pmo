@@ -114,7 +114,7 @@ Baseline state is retained so a deliberate interaction decision cannot be mistak
 | support | admin | no-screen-open-work | 8.26.4 | Scope correction: no new support screen or entitlement for this job; exclusion with rationale: refer the administrator to the support office; routing counts are restricted to `support-coach`. See decision 8.26.4 below; access remains policy-defined independently of UI. |
 | support | access-admin | no-screen-open-work | 8.26.5 | Scope correction: no new support screen or entitlement for this job; served by the existing people and access journey in `packages/ui-services`. See decision 8.26.5 below; access remains policy-defined independently of UI. |
 | student-health | health-staff | no-screen-open-work | 8.17.3 | Decision verified (8.17.3): retain the consent-, assignment- and purpose-bound appointment/immunization status reads and the review of typed requests as proposals; no suite shell, clinical view or private AI context, and no new access. `ui-health` remains a synthetic status-only pilot and is not composed into the suite; 8.17.2 retains the Purpose-option repair. Student-health stays a protected workspace (health-staff only, assignment required). Live availability of the reads is not claimed. See decision 8.17.3 below. |
-| student-id | admin | no-screen-open-work | 8.26.6 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| student-id | admin | no-screen-open-work | 8.26.6 | Scope correction: no new student-id screen or entitlement for this job; the existing id-office module (`idofficemodule` in `packages/ui-services`) serves card work; the administrator gets no student-id view. See decision 8.26.6 below; access remains policy-defined independently of UI. |
 | student-id | access-admin | no-screen-open-work | 8.26.7 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
 | student-id | proxy | no-screen-open-work | 8.26.8 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
 | people | student | no-screen-open-work | 8.26.9 | Existing contextual read: highered.people.directory. Own record only (public catalog/program/directory reads contain no peer records). No dedicated screen; shared Ask/read result suffices. |
@@ -1226,6 +1226,22 @@ Implementation handoff: No build step. 7.4.8 keeps a refusal test that a access-
 G-036 note: Any later label, format or allowed value comes from the data dictionary or message catalogues, and the preferences, locale and language of the person apply; this decision adds no copy.
 
 Evidence: src/contracts/pilot-roles.js, src/contracts/gw-mcp-work-units.js and src/contracts/module-atlas.js; packages/platform-server/src/auth.js and access-scope.js; packages/platform-server/src/authorization-matrix-expectations.js; packages/ui-services/src/index.js; packages/student-support/src/service.js
+
+## 8.26.6 — student-id for admin
+
+Intent: An administrator asks how card production is going, not about one cardholder.
+
+Outcome: Scope correction, no new screen. The existing id-office module (`idOfficeModule` in `packages/ui-services`) serves card work; the administrator gets no student-id view. The admin gets no student-id screen and no new entitlement for this job; a missing Atlas screen alone is not a task, accessibility, structured-input or visual-comparison reason to create one, and a private AI data path is not accepted implicitly.
+
+Current path and boundaries: The pilot `admin` role maps to the platform `operations-manager` role (`PILOT_PLATFORM_ROLES` in `src/contracts/pilot-roles.js`), not to `institution-admin`. Since 7.4.8 runtime access comes only from a published, effective-dated institution access policy and fails closed; `WORKSPACE_ACCESS_BY_ROLE` in `packages/platform-server/src/auth.js` is historical reference data. Older 8.14.x sections that describe an `institution-admin` mapping are stale on this point and are corrected in the follow-up plan change. `highered.identity.card-production` declares `roles: ['id-office']`, so an administrator is refused even if policy grants the workspace; `credential-status` has no role gate, and student-id is not protected, so a role policy lets in would get office-basis reach to cardholders.
+
+Intent-to-outcome verification: The outcome follows the AI-first rule (G-037): the intent is served without a new screen by the existing path named above, and the evaluated access result matches the outcome. No Ask client is claimed wired for the admin here.
+
+Implementation handoff: No build step. 7.4.8 keeps a refusal test that a admin cannot read an individual student-id record, and the access question stays with institution policy independent of any UI. The follow-up plan change asks whether `credential-status` needs a role gate.
+
+G-036 note: Any later label, format or allowed value comes from the data dictionary or message catalogues, and the preferences, locale and language of the person apply; this decision adds no copy.
+
+Evidence: src/contracts/pilot-roles.js, src/contracts/gw-mcp-work-units.js and src/contracts/module-atlas.js; packages/platform-server/src/auth.js and access-scope.js; packages/platform-server/src/authorization-matrix-expectations.js; packages/ui-services/src/index.js; packages/student-id/src/service.js
 
 ## Connected delivery follow-up — 2026-12-07
 
