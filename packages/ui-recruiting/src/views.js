@@ -1,5 +1,5 @@
-import { html } from '@highered/shared-ui'
-import { bar, chip, pausedNote } from '@highered/ui-kernel'
+import { html, statusPill } from '@highered/shared-ui'
+import { bar, pausedNote } from '@highered/ui-kernel'
 import { CHANNELS, POOLS } from '@highered/recruiting'
 import { STATUS_CHIP, audienceOf, campaignStatus, pipelineOf } from './data.js'
 
@@ -48,7 +48,7 @@ const filterSummary = (kind) => {
   return entries.length === 0 ? 'Everyone in the pool' : entries.map(([key, value]) => `${FILTER_LABELS[key]?.replace(/ \(.*\)/, '') ?? key}: ${commas(value)}`).join(' · ')
 }
 
-const approvalChip = (approval) => (approval.required ? chip('Approval needed', 'warn') : chip('Recruiter may send', 'ok'))
+const approvalChip = (approval) => (approval.required ? statusPill({ label: 'Approval needed', tone: 'warn' }) : statusPill({ label: 'Recruiter may send', tone: 'ok' }))
 
 export const renderPipeline = (state) => {
   const kind = activeKind(state)
@@ -61,7 +61,7 @@ export const renderPipeline = (state) => {
       <h3>${kind.label}</h3>
       <p class="muted">${kind.summary}</p>
       <p class="small">${POOLS[kind.pool].label} · ${filterSummary(kind)}</p>
-      <p class="chips">${kind.privacy.regimes.map((regime) => chip(regime, 'info'))}</p>
+      <p class="chips">${kind.privacy.regimes.map((regime) => statusPill({ label: regime, tone: 'info' }))}</p>
       <p class="small muted">${kind.privacy.note}</p>
     </div>
     <div class="card">
@@ -92,7 +92,7 @@ const campaignCard = (state, campaign) => {
   const [label, tone] = STATUS_CHIP[status]
   const kind = state.targetKinds.find((item) => item.id === campaign.kindId)
   return html`<article class="card" data-campaign="${campaign.id}">
-    <div class="row row--between"><h3>${campaign.name}</h3>${chip(label, tone)}</div>
+    <div class="row row--between"><h3>${campaign.name}</h3>${statusPill({ label: label, tone: tone })}</div>
     <p class="small muted">${campaign.kindLabel} · ${campaign.channel} · ${campaign.audienceSize} contacts${kind ? '' : ' · target kind removed'}</p>
     <p>${campaign.subject}</p>
     ${status === 'ready' && html`<button type="button" class="btn btn--primary" data-action="send-campaign" data-id="${campaign.id}">Send to ${campaign.audienceSize} contacts</button>`}

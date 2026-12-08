@@ -58,6 +58,9 @@ test('only server-assigned campaign decisions can be made with the current revis
   await manager.ready
   assert.match(page(manager), /campaign-2/)
   assert.doesNotMatch(page(manager), /other-2/)
+  assert.match(page(manager), /data-form="recruiting-decision" data-id="campaign-2" data-revision="r2"/)
+  assert.deepEqual([...page(manager).matchAll(/name="decision" value="([a-z]+)"/g)].map((match) => match[1]), ['approve', 'reject'])
+  assert.doesNotMatch(page(manager), /class="btn" name="decision"/)
   const binding = manager.meta.bindings.submit['recruiting-decision']
   const input = form({ rationale: 'Reviewed consent and audience' }, { id: item.id, revision: item.revision })
   await binding(manager, input, { submitter: { value: 'approve' } })

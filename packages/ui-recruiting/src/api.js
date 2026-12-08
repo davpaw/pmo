@@ -1,4 +1,4 @@
-import { html } from '@highered/shared-ui'
+import { decisionCard, html } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 
 // Inventory: pipeline/targets read authorized cohorts; campaign requests and
@@ -52,9 +52,13 @@ const outcome = state => {
 }
 const card = (item, state, review = false) => {
  const t = copy(state)
- return html`<article class="card"><h3>${item.intent?.goal || item.id}</h3>${renderApiRecord({ id: item.id, status: item.status, workUnitIds: units(item), decision: item.decision, delivery: item.delivery }, 0, state.preferences)}
-  ${review && item.status === 'awaiting_approval' && item.revision ? html`<form data-form="recruiting-decision" data-id="${item.id}" data-revision="${item.revision}"><label>${t.reason}<textarea name="rationale" required minlength="3" maxlength="2000"></textarea></label><button class="btn" name="decision" value="approve">${t.approve}</button><button class="btn" name="decision" value="reject">${t.reject}</button></form>` : ''}
- </article>`
+ return decisionCard({
+  id: item.id, title: item.intent?.goal || item.id, headingLevel: 3,
+  body: renderApiRecord({ id: item.id, status: item.status, workUnitIds: units(item), decision: item.decision, delivery: item.delivery }, 0, state.preferences),
+  withForm: Boolean(review && item.status === 'awaiting_approval' && item.revision), form: { kind: 'recruiting-decision', data: { id: item.id, revision: item.revision }, minlength: 3, maxlength: 2000 },
+  reasonId: `recruiting-reason-${item.id}`, reasonName: 'rationale', reasonLabel: t.reason,
+  actions: [{ id: 'approve', label: t.approve, kind: 'approve' }, { id: 'reject', label: t.reject, kind: 'decline' }],
+ })
 }
 export const recruitingApi = Object.freeze({
  allows(path, method) {

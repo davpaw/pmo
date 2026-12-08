@@ -1,6 +1,8 @@
-import { html, raw } from '@highered/shared-ui'
-import { chip, money, renderTimeline, when } from '@highered/ui-kernel'
+import { eyebrow, html, raw, statusPill } from '@highered/shared-ui'
+import { money, renderTimeline, when } from '@highered/ui-kernel'
 import { FILE_ITEMS, FIRST_TERM_OPTIONS, JOURNEY_STEPS, OFFER_DEADLINE, PROGRAM, STAGES, TERM, journeyIndex, matriculation, missingItems, nextStepFor, stageChip, mineOf, CHANNEL_LABEL, renderPackage } from '@highered/ui-lifecycle'
+
+const pill = ([label, tone = 'neutral']) => statusPill({ label, tone })
 
 export const renderSteps = (app) => {
   const current = journeyIndex(app)
@@ -17,7 +19,7 @@ export const renderFile = (app) => {
   return html`<section class="card" aria-labelledby="file-title">
     <h2 id="file-title">Your file</h2>
     <ul class="plain">${rows.map((row) => html`<li class="request-row" data-item="${row.id}"><span>${row.label}</span>
-      <span class="row">${chip(row.done ? 'Received' : 'Missing', row.done ? 'ok' : 'warn')}
+      <span class="row">${statusPill({ label: row.done ? 'Received' : 'Missing', tone: row.done ? 'ok' : 'warn' })}
       ${!row.done && editable && html`<button type="button" class="btn" data-action="upload-item" data-item="${row.id}">Add it (demo)</button>`}</span></li>`)}</ul>
     ${app.stage === 'prospect' && html`<div class="row"><button type="button" class="btn btn--primary" data-action="submit-application">Submit application</button>
       ${missing.length > 0 && html`<span class="muted">You can submit now and add the rest after.</span>`}</div>`}
@@ -28,7 +30,7 @@ export const renderDecision = (app) => {
   if (!app.decision) return ''
   return html`<section class="card" aria-labelledby="decision-title">
     <h2 id="decision-title">Your decision</h2>
-    <p>${chip(...STAGES[app.stage === 'enrolled' || app.stage === 'registered' ? 'admitted' : app.stage])} <span class="muted">${app.decision.by}, ${when(app.decision.at)}</span></p>
+    <p>${pill(STAGES[app.stage === 'enrolled' || app.stage === 'registered' ? 'admitted' : app.stage])} <span class="muted">${app.decision.by}, ${when(app.decision.at)}</span></p>
     <p>${app.decision.reason}</p>
   </section>`
 }
@@ -56,7 +58,7 @@ export const renderAid = (app) => {
     body = html`<p>${app.aid.status === 'declined' ? 'You declined aid.' : app.aid.loanAccepted ? 'You accepted everything, including the loan.' : 'You accepted the grant and scholarship, not the loan.'}</p>
       ${app.aid.package && renderPackage(app.aid.package)}`
   } else {
-    body = html`<p>${chip('Being prepared', 'info')} The aid office is building your package. You will get a notice.</p>`
+    body = html`<p>${statusPill({ label: 'Being prepared', tone: 'info' })} The aid office is building your package. You will get a notice.</p>`
   }
   return html`<section class="card" aria-labelledby="aid-title"><h2 id="aid-title">Financial aid</h2>${body}
     <p class="muted">Amounts show only here. Email and text never include them.</p></section>`
@@ -68,7 +70,7 @@ export const renderMatriculation = (app) => {
   return html`<section class="card" aria-labelledby="matric-title">
     <h2 id="matric-title">Enrollment checklist</h2>
     <ul class="plain">${list.items.map((item) => html`<li class="request-row" data-step="${item.id}"><span>${item.label}</span>
-      <span class="row">${chip(item.done ? 'Done' : 'To do', item.done ? 'ok' : 'warn')}
+      <span class="row">${statusPill({ label: item.done ? 'Done' : 'To do', tone: item.done ? 'ok' : 'warn' })}
       ${!item.done && item.manual && app.stage === 'admitted' && html`<button type="button" class="btn" data-action="complete-step" data-step="${item.id}">${item.id === 'health' ? 'Send form (demo)' : 'Sign up (demo)'}</button>`}</span></li>`)}</ul>
     ${list.complete ? html`<p class="notice">Every item is done. You are enrolled.</p>` : html`<p class="muted">You are enrolled as soon as every item is done.</p>`}
   </section>`
@@ -84,7 +86,7 @@ export const renderRegistration = (app) => {
       return html`<article class="card option ${chosen ? 'is-selected' : ''}" aria-labelledby="first-${option.id}">
         <h3 id="first-${option.id}">${option.name}</h3><p class="muted">${option.credits} credits</p>
         <ul class="plain">${option.courses.map((course) => html`<li class="today"><strong>${course.code}</strong><span>${course.title}<small>${course.time}</small></span></li>`)}</ul>
-        ${app.stage === 'registered' ? (chosen ? chip('Your schedule', 'ok') : '') : html`<button type="button" class="btn btn--primary" data-action="register" data-option="${option.id}">Register for this schedule</button>`}
+        ${app.stage === 'registered' ? (chosen ? statusPill({ label: 'Your schedule', tone: 'ok' }) : '') : html`<button type="button" class="btn btn--primary" data-action="register" data-option="${option.id}">Register for this schedule</button>`}
       </article>`
     })}</div>
   </section>`
@@ -96,7 +98,7 @@ export const renderJourney = (state) => {
   return html`<div class="stack">
     <header><h1>My application</h1><p class="muted">${PROGRAM}, ${TERM}. ${stageChip(app)}</p></header>
     ${renderSteps(app)}
-    <section class="card card--hero" aria-labelledby="step-title"><p class="eyebrow">Your next step</p><h2 id="step-title">${step.title}</h2><p>${step.detail}</p></section>
+    <section class="card card--hero" aria-labelledby="step-title">${eyebrow({ text: 'Your next step' })}<h2 id="step-title">${step.title}</h2><p>${step.detail}</p></section>
     ${['prospect', 'more_info_needed', 'applicant'].includes(app.stage) && renderFile(app)}
     ${renderDecision(app)}
     ${renderOffer(app)}
@@ -123,7 +125,7 @@ export const renderNotices = (state) => {
     <section class="card" aria-labelledby="prefs-title">
       <h2 id="prefs-title">How we reach you</h2>
       <ul class="plain consent-list">
-        <li class="consent"><div><strong>In your account</strong><p class="muted">Always on. This is where the details live.</p></div>${chip('Always on', 'ok')}</li>
+        <li class="consent"><div><strong>In your account</strong><p class="muted">Always on. This is where the details live.</p></div>${statusPill({ label: 'Always on', tone: 'ok' })}</li>
         ${prefSwitch(state, 'email', 'Email', 'A short note for every update. Details of decisions and aid stay in your account.')}
         ${prefSwitch(state, 'sms', 'Text message', 'Only for urgent items such as a deadline. Needs your opt-in.')}
       </ul>
@@ -131,7 +133,7 @@ export const renderNotices = (state) => {
     <section class="card" aria-labelledby="inbox-title">
       <div class="row row--between"><h2 id="inbox-title">Inbox</h2>${unread > 0 && html`<button type="button" class="btn btn--quiet" data-action="read-notices">Mark all read</button>`}</div>
       ${own.length ? html`<ol class="log">${own.map((notice) => html`<li data-notice="${notice.event}">
-        <div class="row row--between"><strong>${notice.title}</strong>${!notice.read && chip('New', 'info')}</div>
+        <div class="row row--between"><strong>${notice.title}</strong>${!notice.read && statusPill({ label: 'New', tone: 'info' })}</div>
         <p>${notice.body}</p>
         <p class="muted"><time datetime="${notice.at}">${when(notice.at)}</time> · Sent: ${notice.channels.map((channel) => CHANNEL_LABEL[channel]).join(', ')}${notice.withheld ? '. Email and text carry no details.' : ''}</p>
       </li>`)}</ol>` : html`<p class="muted">Nothing yet. Submit your application and updates appear here.</p>`}
