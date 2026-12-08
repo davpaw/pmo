@@ -111,7 +111,7 @@ Baseline state is retained so a deliberate interaction decision cannot be mistak
 | aid-eligibility | proxy | no-screen-open-work | 8.18.11 | Decision verified (8.18.11): retain the 8.1.8 beta suite-UI exclusion; existing consent-bound read API only (eligibility and renewal for the named student; exception-review and rule-simulation refused). No student alias, proposal, private AI context or shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. See decision 8.18.11 below. |
 | support | advisor | no-screen-open-work | 8.26.2 | Decision verified: no dedicated advisor screen or support entitlement. An assigned advisor may receive subject-bound contextual case-status only where the existing relationship and consent checks allow it; case routing is restricted to support-coach and unassigned students are refused. Shared Ask/contexture read suffices for beta. |
 | support | staff | no-screen-open-work | 8.26.3 | API-only support.case-status for the caller’s own case; general staff cannot inspect student counselling or act as a coach. No new suite shell. |
-| support | admin | no-screen-open-work | 8.26.4 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| support | admin | no-screen-open-work | 8.26.4 | Scope correction: no new support screen or entitlement for this job; exclusion with rationale: refer the administrator to the support office; routing counts are restricted to `support-coach`. See decision 8.26.4 below; access remains policy-defined independently of UI. |
 | support | access-admin | no-screen-open-work | 8.26.5 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
 | student-health | health-staff | no-screen-open-work | 8.17.3 | Decision verified (8.17.3): retain the consent-, assignment- and purpose-bound appointment/immunization status reads and the review of typed requests as proposals; no suite shell, clinical view or private AI context, and no new access. `ui-health` remains a synthetic status-only pilot and is not composed into the suite; 8.17.2 retains the Purpose-option repair. Student-health stays a protected workspace (health-staff only, assignment required). Live availability of the reads is not claimed. See decision 8.17.3 below. |
 | student-id | admin | no-screen-open-work | 8.26.6 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
@@ -1194,6 +1194,22 @@ Implementation handoff: No build step. The schedule-optimizer follow-up in 8.25.
 G-036 note: Any later label, format or allowed value comes from the data dictionary or message catalogues, and the preferences, locale and language of the person apply; this decision adds no copy.
 
 Evidence: src/contracts/pilot-roles.js, src/contracts/gw-mcp-work-units.js and src/contracts/module-atlas.js; packages/platform-server/src/auth.js and access-scope.js; packages/platform-server/src/authorization-matrix-expectations.js; packages/schedule-optimizer/src/service.js
+
+## 8.26.4 — support for admin
+
+Intent: An administrator asks how the support office is doing, not about any student's case.
+
+Outcome: Scope correction, no new screen. Exclusion with rationale: refer the administrator to the support office; routing counts are restricted to `support-coach`. The admin gets no support screen and no new entitlement for this job; a missing Atlas screen alone is not a task, accessibility, structured-input or visual-comparison reason to create one, and a private AI data path is not accepted implicitly.
+
+Current path and boundaries: The pilot `admin` role maps to the platform `operations-manager` role (`PILOT_PLATFORM_ROLES` in `src/contracts/pilot-roles.js`), not to `institution-admin`. Since 7.4.8 runtime access comes only from a published, effective-dated institution access policy and fails closed; `WORKSPACE_ACCESS_BY_ROLE` in `packages/platform-server/src/auth.js` is historical reference data. Older 8.14.x sections that describe an `institution-admin` mapping are stale on this point and are corrected in the follow-up plan change. Support is protected and names only `support-coach` and `advisor`; `crossSubjectAccess` refuses `operations-manager` with `WORKSPACE_ROLE`.
+
+Intent-to-outcome verification: The outcome follows the AI-first rule (G-037): the intent is served without a new screen by the existing path named above, and the evaluated access result matches the outcome. No Ask client is claimed wired for the admin here.
+
+Implementation handoff: No build step. 7.4.8 keeps a refusal test that a admin cannot read an individual support record, and the access question stays with institution policy independent of any UI. 7.4.8 keeps a refusal test for a support-case read by this role.
+
+G-036 note: Any later label, format or allowed value comes from the data dictionary or message catalogues, and the preferences, locale and language of the person apply; this decision adds no copy.
+
+Evidence: src/contracts/pilot-roles.js, src/contracts/gw-mcp-work-units.js and src/contracts/module-atlas.js; packages/platform-server/src/auth.js and access-scope.js; packages/platform-server/src/authorization-matrix-expectations.js; packages/student-support/src/service.js
 
 ## Connected delivery follow-up — 2026-12-07
 
