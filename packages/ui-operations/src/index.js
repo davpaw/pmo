@@ -38,12 +38,12 @@ const operationsApi = {
 /**
  * Operations module: platform health, the audit ledger's integrity, and the
  * demo fault that proves the platform pauses every write when the record
- * cannot be trusted. Operations is also a policy reviewer.
+ * cannot be trusted. Policy review needs its separately assigned canonical role.
  */
 export const operationsModule = defineModule({
   id: 'operations',
   platform: {
-    roles: ['institution-admin', 'policy-reviewer'],
+    roles: ['operations-manager', 'institution-admin', 'policy-reviewer'],
     routes: { ops: operationsResources, studio: [governanceResources.policies, governanceResources.drafts] },
     domain: operationsApi,
   },

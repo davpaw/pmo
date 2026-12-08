@@ -397,7 +397,8 @@
       "person": "Sam Okafor",
       "pilotPackage": "ui-operations",
       "platformRoles": [
-        "institution-admin"
+        "institution-admin",
+        "operations-manager"
       ],
       "demoPersonas": [
         "institution-admin"
@@ -423,7 +424,7 @@
       "person": "Daniel Ferreira",
       "pilotPackage": "ui-services",
       "platformRoles": [
-        "institution-admin"
+        "access-admin"
       ],
       "demoPersonas": []
     },
@@ -1940,14 +1941,6 @@
     },
     {
       "module": "admissions",
-      "role": "access-admin",
-      "pilotPages": [],
-      "demoRoutes": [],
-      "access": "propose",
-      "designed": null
-    },
-    {
-      "module": "admissions",
       "role": "proxy",
       "pilotPages": [],
       "demoRoutes": [],
@@ -2038,14 +2031,6 @@
           "href": "demo.html#institution/recruiting"
         }
       ],
-      "access": "propose",
-      "designed": null
-    },
-    {
-      "module": "recruiting",
-      "role": "access-admin",
-      "pilotPages": [],
-      "demoRoutes": [],
       "access": "propose",
       "designed": null
     },
@@ -2142,14 +2127,6 @@
     {
       "module": "enrollment",
       "role": "admin",
-      "pilotPages": [],
-      "demoRoutes": [],
-      "access": "propose",
-      "designed": null
-    },
-    {
-      "module": "enrollment",
-      "role": "access-admin",
       "pilotPages": [],
       "demoRoutes": [],
       "access": "propose",
@@ -2307,14 +2284,6 @@
     },
     {
       "module": "programs",
-      "role": "access-admin",
-      "pilotPages": [],
-      "demoRoutes": [],
-      "access": "propose",
-      "designed": null
-    },
-    {
-      "module": "programs",
       "role": "proxy",
       "pilotPages": [],
       "demoRoutes": [],
@@ -2377,14 +2346,6 @@
     {
       "module": "registration",
       "role": "admin",
-      "pilotPages": [],
-      "demoRoutes": [],
-      "access": "propose",
-      "designed": null
-    },
-    {
-      "module": "registration",
-      "role": "access-admin",
       "pilotPages": [],
       "demoRoutes": [],
       "access": "propose",
@@ -2467,14 +2428,6 @@
     {
       "module": "academics",
       "role": "admin",
-      "pilotPages": [],
-      "demoRoutes": [],
-      "access": "propose",
-      "designed": null
-    },
-    {
-      "module": "academics",
-      "role": "access-admin",
       "pilotPages": [],
       "demoRoutes": [],
       "access": "propose",
@@ -2584,14 +2537,6 @@
     },
     {
       "module": "catalog",
-      "role": "access-admin",
-      "pilotPages": [],
-      "demoRoutes": [],
-      "access": "propose",
-      "designed": null
-    },
-    {
-      "module": "catalog",
       "role": "proxy",
       "pilotPages": [],
       "demoRoutes": [],
@@ -2662,14 +2607,6 @@
     },
     {
       "module": "schedule-optimizer",
-      "role": "access-admin",
-      "pilotPages": [],
-      "demoRoutes": [],
-      "access": "propose",
-      "designed": null
-    },
-    {
-      "module": "schedule-optimizer",
       "role": "proxy",
       "pilotPages": [],
       "demoRoutes": [],
@@ -2731,14 +2668,6 @@
     {
       "module": "records",
       "role": "admin",
-      "pilotPages": [],
-      "demoRoutes": [],
-      "access": "propose",
-      "designed": null
-    },
-    {
-      "module": "records",
-      "role": "access-admin",
       "pilotPages": [],
       "demoRoutes": [],
       "access": "propose",
@@ -2823,14 +2752,6 @@
     {
       "module": "finances",
       "role": "admin",
-      "pilotPages": [],
-      "demoRoutes": [],
-      "access": "propose",
-      "designed": null
-    },
-    {
-      "module": "finances",
-      "role": "access-admin",
       "pilotPages": [],
       "demoRoutes": [],
       "access": "propose",
@@ -2937,14 +2858,6 @@
     },
     {
       "module": "student-aid",
-      "role": "access-admin",
-      "pilotPages": [],
-      "demoRoutes": [],
-      "access": "propose",
-      "designed": null
-    },
-    {
-      "module": "student-aid",
       "role": "proxy",
       "pilotPages": [],
       "demoRoutes": [],
@@ -3008,14 +2921,6 @@
     {
       "module": "aid-eligibility",
       "role": "admin",
-      "pilotPages": [],
-      "demoRoutes": [],
-      "access": "propose",
-      "designed": null
-    },
-    {
-      "module": "aid-eligibility",
-      "role": "access-admin",
       "pilotPages": [],
       "demoRoutes": [],
       "access": "propose",
@@ -3139,14 +3044,6 @@
       "designed": null
     },
     {
-      "module": "support",
-      "role": "access-admin",
-      "pilotPages": [],
-      "demoRoutes": [],
-      "access": "propose",
-      "designed": null
-    },
-    {
       "module": "student-health",
       "role": "student",
       "pilotPages": [],
@@ -3223,14 +3120,6 @@
     {
       "module": "student-id",
       "role": "admin",
-      "pilotPages": [],
-      "demoRoutes": [],
-      "access": "propose",
-      "designed": null
-    },
-    {
-      "module": "student-id",
-      "role": "access-admin",
       "pilotPages": [],
       "demoRoutes": [],
       "access": "propose",
@@ -3343,7 +3232,7 @@
         }
       ],
       "demoRoutes": [],
-      "access": "propose",
+      "access": null,
       "designed": null
     },
     {
@@ -3393,14 +3282,6 @@
     {
       "module": "dorms",
       "role": "admin",
-      "pilotPages": [],
-      "demoRoutes": [],
-      "access": "propose",
-      "designed": null
-    },
-    {
-      "module": "dorms",
-      "role": "access-admin",
       "pilotPages": [],
       "demoRoutes": [],
       "access": "propose",
@@ -3461,14 +3342,6 @@
     {
       "module": "food-plans",
       "role": "admin",
-      "pilotPages": [],
-      "demoRoutes": [],
-      "access": "propose",
-      "designed": null
-    },
-    {
-      "module": "food-plans",
-      "role": "access-admin",
       "pilotPages": [],
       "demoRoutes": [],
       "access": "propose",
@@ -3544,14 +3417,6 @@
     },
     {
       "module": "parking",
-      "role": "access-admin",
-      "pilotPages": [],
-      "demoRoutes": [],
-      "access": "propose",
-      "designed": null
-    },
-    {
-      "module": "parking",
       "role": "proxy",
       "pilotPages": [],
       "demoRoutes": [],
@@ -3607,14 +3472,6 @@
           "href": "demo.html#institution/safety"
         }
       ],
-      "access": "propose",
-      "designed": null
-    },
-    {
-      "module": "safety",
-      "role": "access-admin",
-      "pilotPages": [],
-      "demoRoutes": [],
       "access": "propose",
       "designed": null
     },
@@ -3685,14 +3542,6 @@
     {
       "module": "campus-life",
       "role": "admin",
-      "pilotPages": [],
-      "demoRoutes": [],
-      "access": "propose",
-      "designed": null
-    },
-    {
-      "module": "campus-life",
-      "role": "access-admin",
       "pilotPages": [],
       "demoRoutes": [],
       "access": "propose",
@@ -3778,14 +3627,6 @@
           "href": "demo.html#institution/reports"
         }
       ],
-      "access": "propose",
-      "designed": null
-    },
-    {
-      "module": "reports",
-      "role": "access-admin",
-      "pilotPages": [],
-      "demoRoutes": [],
       "access": "propose",
       "designed": null
     },
@@ -3893,14 +3734,6 @@
       "designed": "primary"
     },
     {
-      "module": "operations",
-      "role": "access-admin",
-      "pilotPages": [],
-      "demoRoutes": [],
-      "access": "propose",
-      "designed": null
-    },
-    {
       "module": "compliance",
       "role": "educator",
       "pilotPages": [],
@@ -3940,14 +3773,6 @@
           "href": "demo.html#institution/compliance"
         }
       ],
-      "access": "propose",
-      "designed": null
-    },
-    {
-      "module": "compliance",
-      "role": "access-admin",
-      "pilotPages": [],
-      "demoRoutes": [],
       "access": "propose",
       "designed": null
     },
@@ -4052,10 +3877,10 @@
     "source": "packages/pmo/data/plan.json",
     "commit": null,
     "committedAt": null,
-    "sha256": "37be0f404cd538dcab19256e728cf9983a305446d81c9ac04a5235587d864f86",
+    "sha256": "20f772afe0c187e0da4a40c5c7bcd29b0ba395528e3e349e47182ba3b9fd0de9",
     "stepCounts": {
-      "complete": 500,
-      "roadmap": 155
+      "complete": 512,
+      "roadmap": 152
     },
     "modules": {
       "admissions": [
@@ -4100,6 +3925,12 @@
           "title": "Close lifecycle server gaps required by experience parity",
           "status": "complete",
           "completedAt": "2026-12-05"
+        },
+        {
+          "id": "8.1.10",
+          "title": "Verify admissions enrollment and programs Atlas journeys and exclusions",
+          "status": "roadmap",
+          "completedAt": null
         },
         {
           "id": "8.9.1",
@@ -4178,6 +4009,12 @@
           "title": "Resolve Atlas gap: enrollment for proxy",
           "status": "complete",
           "completedAt": "2026-12-05"
+        },
+        {
+          "id": "8.9.15",
+          "title": "Deliver contextual enrollment offers for advisors and admissions directors",
+          "status": "roadmap",
+          "completedAt": null
         },
         {
           "id": "8.41.1",
@@ -4286,6 +4123,12 @@
           "completedAt": "2026-12-05"
         },
         {
+          "id": "8.1.10",
+          "title": "Verify admissions enrollment and programs Atlas journeys and exclusions",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.9.1",
           "title": "UI review and backlog for ui-admissions",
           "status": "complete",
@@ -4364,6 +4207,12 @@
           "completedAt": "2026-12-05"
         },
         {
+          "id": "8.9.15",
+          "title": "Deliver contextual enrollment offers for advisors and admissions directors",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.46.1",
           "title": "Decide the UI surface for enrollment",
           "status": "complete",
@@ -4406,6 +4255,12 @@
           "title": "Programs pilot on the platform API",
           "status": "complete",
           "completedAt": "2026-12-05"
+        },
+        {
+          "id": "8.1.10",
+          "title": "Verify admissions enrollment and programs Atlas journeys and exclusions",
+          "status": "roadmap",
+          "completedAt": null
         },
         {
           "id": "8.21.1",
@@ -4454,6 +4309,12 @@
           "title": "Resolve Atlas gap: programs for proxy",
           "status": "complete",
           "completedAt": "2026-12-05"
+        },
+        {
+          "id": "8.21.9",
+          "title": "Deliver named-program contextual results for four authorized roles",
+          "status": "roadmap",
+          "completedAt": null
         },
         {
           "id": "8.51.1",
@@ -4510,6 +4371,30 @@
           "title": "The approver sees what the agent read and why",
           "status": "complete",
           "completedAt": "2026-12-06"
+        },
+        {
+          "id": "7.10.57",
+          "title": "The provost and student demo journeys open designed views",
+          "status": "complete",
+          "completedAt": "2026-12-06"
+        },
+        {
+          "id": "8.1.10",
+          "title": "Verify admissions enrollment and programs Atlas journeys and exclusions",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.9.14",
+          "title": "Deliver contextual admissions status for students and registrars",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.21.9",
+          "title": "Deliver named-program contextual results for four authorized roles",
+          "status": "roadmap",
+          "completedAt": null
         },
         {
           "id": "8.23.1",
@@ -4622,6 +4507,18 @@
           "completedAt": "2026-10-27"
         },
         {
+          "id": "8.1.10",
+          "title": "Verify admissions enrollment and programs Atlas journeys and exclusions",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.9.15",
+          "title": "Deliver contextual enrollment offers for advisors and admissions directors",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.10.1",
           "title": "UI review and backlog for ui-advisor",
           "status": "complete",
@@ -4654,6 +4551,12 @@
         {
           "id": "8.10.6",
           "title": "Resolve Atlas gap: academics for proxy",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.21.9",
+          "title": "Deliver named-program contextual results for four authorized roles",
           "status": "roadmap",
           "completedAt": null
         }
@@ -4802,6 +4705,12 @@
           "title": "Resolve Atlas gap: catalog for proxy",
           "status": "complete",
           "completedAt": "2026-12-05"
+        },
+        {
+          "id": "8.21.9",
+          "title": "Deliver named-program contextual results for four authorized roles",
+          "status": "roadmap",
+          "completedAt": null
         },
         {
           "id": "8.32.1",
@@ -4998,6 +4907,30 @@
           "title": "The approver sees what the agent read and why",
           "status": "complete",
           "completedAt": "2026-12-06"
+        },
+        {
+          "id": "7.10.57",
+          "title": "The provost and student demo journeys open designed views",
+          "status": "complete",
+          "completedAt": "2026-12-06"
+        },
+        {
+          "id": "8.1.10",
+          "title": "Verify admissions enrollment and programs Atlas journeys and exclusions",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.9.14",
+          "title": "Deliver contextual admissions status for students and registrars",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.21.9",
+          "title": "Deliver named-program contextual results for four authorized roles",
+          "status": "roadmap",
+          "completedAt": null
         },
         {
           "id": "8.23.1",
@@ -5488,6 +5421,12 @@
           "completedAt": "2026-12-05"
         },
         {
+          "id": "7.4.8",
+          "title": "Enforce policy-defined platform access independent of role identity",
+          "status": "complete",
+          "completedAt": "2026-12-07"
+        },
+        {
           "id": "8.26.1",
           "title": "UI review and backlog for ui-services",
           "status": "complete",
@@ -5672,6 +5611,12 @@
           "completedAt": "2026-11-10"
         },
         {
+          "id": "7.4.8",
+          "title": "Enforce policy-defined platform access independent of role identity",
+          "status": "complete",
+          "completedAt": "2026-12-07"
+        },
+        {
           "id": "7.9.3",
           "title": "One display-name resolver, used by every surface that names a person",
           "status": "complete",
@@ -5830,6 +5775,12 @@
           "completedAt": "2026-12-05"
         },
         {
+          "id": "7.4.8",
+          "title": "Enforce policy-defined platform access independent of role identity",
+          "status": "complete",
+          "completedAt": "2026-12-07"
+        },
+        {
           "id": "7.9.3",
           "title": "One display-name resolver, used by every surface that names a person",
           "status": "complete",
@@ -5966,32 +5917,32 @@
         {
           "id": "8.14.2",
           "title": "Resolve Atlas gap: dorms for admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.3",
           "title": "Resolve Atlas gap: dorms for access-admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.4",
           "title": "Resolve Atlas gap: dorms for proxy",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.5",
           "title": "Resolve Atlas gap: food-plans for admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.6",
           "title": "Resolve Atlas gap: food-plans for access-admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.7",
@@ -6154,32 +6105,32 @@
         {
           "id": "8.14.2",
           "title": "Resolve Atlas gap: dorms for admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.3",
           "title": "Resolve Atlas gap: dorms for access-admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.4",
           "title": "Resolve Atlas gap: dorms for proxy",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.5",
           "title": "Resolve Atlas gap: food-plans for admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.6",
           "title": "Resolve Atlas gap: food-plans for access-admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.7",
@@ -6318,32 +6269,32 @@
         {
           "id": "8.14.2",
           "title": "Resolve Atlas gap: dorms for admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.3",
           "title": "Resolve Atlas gap: dorms for access-admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.4",
           "title": "Resolve Atlas gap: dorms for proxy",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.5",
           "title": "Resolve Atlas gap: food-plans for admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.6",
           "title": "Resolve Atlas gap: food-plans for access-admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.7",
@@ -6476,32 +6427,32 @@
         {
           "id": "8.14.2",
           "title": "Resolve Atlas gap: dorms for admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.3",
           "title": "Resolve Atlas gap: dorms for access-admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.4",
           "title": "Resolve Atlas gap: dorms for proxy",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.5",
           "title": "Resolve Atlas gap: food-plans for admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.6",
           "title": "Resolve Atlas gap: food-plans for access-admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.7",
@@ -6664,32 +6615,32 @@
         {
           "id": "8.14.2",
           "title": "Resolve Atlas gap: dorms for admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.3",
           "title": "Resolve Atlas gap: dorms for access-admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.4",
           "title": "Resolve Atlas gap: dorms for proxy",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.5",
           "title": "Resolve Atlas gap: food-plans for admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.6",
           "title": "Resolve Atlas gap: food-plans for access-admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.7",
@@ -6928,6 +6879,12 @@
           "title": "Operations pilot on the platform API",
           "status": "complete",
           "completedAt": "2026-11-28"
+        },
+        {
+          "id": "7.4.8",
+          "title": "Enforce policy-defined platform access independent of role identity",
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.19.1",
@@ -7763,6 +7720,18 @@
           "title": "Resolve Atlas gap: enrollment for proxy",
           "status": "complete",
           "completedAt": "2026-12-05"
+        },
+        {
+          "id": "8.9.14",
+          "title": "Deliver contextual admissions status for students and registrars",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.9.15",
+          "title": "Deliver contextual enrollment offers for advisors and admissions directors",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-advisor": [
@@ -7873,32 +7842,32 @@
         {
           "id": "8.14.2",
           "title": "Resolve Atlas gap: dorms for admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.3",
           "title": "Resolve Atlas gap: dorms for access-admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.4",
           "title": "Resolve Atlas gap: dorms for proxy",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.5",
           "title": "Resolve Atlas gap: food-plans for admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.6",
           "title": "Resolve Atlas gap: food-plans for access-admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.7",
@@ -8267,6 +8236,12 @@
           "title": "Resolve Atlas gap: programs for proxy",
           "status": "complete",
           "completedAt": "2026-12-05"
+        },
+        {
+          "id": "8.21.9",
+          "title": "Deliver named-program contextual results for four authorized roles",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-prototype": [
@@ -8561,6 +8536,18 @@
           "title": "Decide the missing Atlas suite role: proxy",
           "status": "complete",
           "completedAt": "2026-12-04"
+        },
+        {
+          "id": "8.1.9",
+          "title": "Complete parameterized contextual reads in the shared intent flow",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.1.10",
+          "title": "Verify admissions enrollment and programs Atlas journeys and exclusions",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-workflow": [
@@ -8574,49 +8561,44 @@
     },
     "pendingPackages": {},
     "states": {
-      "admissions|student": "gap",
+      "admissions|student": "no-screen-open-work",
       "admissions|applicant": "live-api",
       "admissions|prospect": "demo-only",
-      "admissions|registrar": "gap",
+      "admissions|registrar": "no-screen-open-work",
       "admissions|admissions": "live-api",
-      "admissions|admin": "gap",
-      "admissions|access-admin": "gap",
-      "admissions|proxy": "gap",
+      "admissions|admin": "no-screen-open-work",
+      "admissions|proxy": "no-screen-open-work",
       "recruiting|recruiter": "live-api",
       "recruiting|enrollment-manager": "live-api",
       "recruiting|talent-lead": "live-api",
       "recruiting|staff": "demo-only",
       "recruiting|admin": "demo-only",
-      "recruiting|access-admin": "no-screen-open-work",
       "enrollment|student": "demo-only",
       "enrollment|applicant": "demo-only",
-      "enrollment|advisor": "gap",
+      "enrollment|advisor": "no-screen-open-work",
       "enrollment|registrar": "live-api",
-      "enrollment|admissions": "gap",
+      "enrollment|admissions": "no-screen-open-work",
       "enrollment|enrollment-manager": "live-api",
-      "enrollment|aid": "gap",
-      "enrollment|aid-reviewer": "gap",
-      "enrollment|admin": "gap",
-      "enrollment|access-admin": "gap",
-      "enrollment|proxy": "gap",
-      "programs|student": "gap",
-      "programs|advisor": "gap",
+      "enrollment|aid": "no-screen-open-work",
+      "enrollment|aid-reviewer": "no-screen-open-work",
+      "enrollment|admin": "no-screen-open-work",
+      "enrollment|proxy": "no-screen-open-work",
+      "programs|student": "no-screen-open-work",
+      "programs|advisor": "no-screen-open-work",
       "programs|educator": "demo-only",
-      "programs|registrar": "gap",
+      "programs|registrar": "no-screen-open-work",
       "programs|curriculum-lead": "live-api",
       "programs|curriculum-committee": "live-api",
       "programs|dean": "live-api",
-      "programs|catalog-manager": "gap",
+      "programs|catalog-manager": "no-screen-open-work",
       "programs|staff": "demo-only",
       "programs|admin": "demo-only",
-      "programs|access-admin": "gap",
-      "programs|proxy": "gap",
+      "programs|proxy": "no-screen-open-work",
       "registration|student": "live-api",
       "registration|advisor": "no-screen-open-work",
       "registration|registrar": "live-api",
       "registration|scheduler": "no-screen-open-work",
       "registration|admin": "no-screen-open-work",
-      "registration|access-admin": "no-screen-open-work",
       "registration|proxy": "no-screen-open-work",
       "academics|student": "live-api",
       "academics|advisor": "live-api",
@@ -8624,7 +8606,6 @@
       "academics|registrar": "no-screen-open-work",
       "academics|dean": "no-screen-open-work",
       "academics|admin": "no-screen-open-work",
-      "academics|access-admin": "no-screen-open-work",
       "academics|proxy": "no-screen-open-work",
       "catalog|student": "no-screen-open-work",
       "catalog|advisor": "no-screen-open-work",
@@ -8635,28 +8616,24 @@
       "catalog|scheduler": "no-screen-open-work",
       "catalog|staff": "no-screen-open-work",
       "catalog|admin": "no-screen-open-work",
-      "catalog|access-admin": "no-screen-open-work",
       "catalog|proxy": "no-screen-open-work",
       "schedule-optimizer|student": "no-screen-open-work",
       "schedule-optimizer|advisor": "no-screen-open-work",
       "schedule-optimizer|registrar": "live-api",
       "schedule-optimizer|scheduler": "live-api",
       "schedule-optimizer|admin": "no-screen-open-work",
-      "schedule-optimizer|access-admin": "no-screen-open-work",
       "schedule-optimizer|proxy": "no-screen-open-work",
       "records|student": "demo-only",
       "records|advisor": "no-screen-open-work",
       "records|educator": "demo-only",
       "records|registrar": "live-api",
       "records|admin": "no-screen-open-work",
-      "records|access-admin": "no-screen-open-work",
       "records|proxy": "no-screen-open-work",
       "finances|student": "live-api",
       "finances|aid": "no-screen-open-work",
       "finances|aid-reviewer": "no-screen-open-work",
       "finances|student-accounts": "live-api",
       "finances|admin": "no-screen-open-work",
-      "finances|access-admin": "no-screen-open-work",
       "finances|proxy": "no-screen-open-work",
       "student-aid|student": "no-screen-open-work",
       "student-aid|aid": "live-api",
@@ -8664,14 +8641,12 @@
       "student-aid|aid-director": "live-api",
       "student-aid|student-accounts": "no-screen-open-work",
       "student-aid|admin": "no-screen-open-work",
-      "student-aid|access-admin": "no-screen-open-work",
       "student-aid|proxy": "no-screen-open-work",
       "aid-eligibility|student": "no-screen-open-work",
       "aid-eligibility|aid": "no-screen-open-work",
       "aid-eligibility|aid-reviewer": "live-api",
       "aid-eligibility|aid-director": "live-api",
       "aid-eligibility|admin": "no-screen-open-work",
-      "aid-eligibility|access-admin": "no-screen-open-work",
       "aid-eligibility|proxy": "no-screen-open-work",
       "support|student": "live-api",
       "support|applicant": "demo-only",
@@ -8681,14 +8656,12 @@
       "support|support-coach": "live-api",
       "support|staff": "no-screen-open-work",
       "support|admin": "no-screen-open-work",
-      "support|access-admin": "no-screen-open-work",
       "student-health|student": "demo-only",
       "student-health|health-staff": "no-screen-open-work",
       "student-id|student": "demo-only",
       "student-id|applicant": "demo-only",
       "student-id|id-office": "live-api",
       "student-id|admin": "no-screen-open-work",
-      "student-id|access-admin": "no-screen-open-work",
       "student-id|proxy": "no-screen-open-work",
       "people|student": "live-api",
       "people|staff": "demo-only",
@@ -8699,32 +8672,27 @@
       "dorms|applicant": "demo-only",
       "dorms|housing-coordinator": "live-api",
       "dorms|admin": "no-screen-open-work",
-      "dorms|access-admin": "no-screen-open-work",
       "dorms|proxy": "no-screen-open-work",
       "food-plans|student": "demo-only",
       "food-plans|applicant": "demo-only",
       "food-plans|dining-manager": "live-api",
       "food-plans|admin": "no-screen-open-work",
-      "food-plans|access-admin": "no-screen-open-work",
       "food-plans|proxy": "no-screen-open-work",
       "parking|student": "demo-only",
       "parking|applicant": "demo-only",
       "parking|parking-manager": "live-api",
       "parking|student-affairs": "no-screen-open-work",
       "parking|admin": "no-screen-open-work",
-      "parking|access-admin": "no-screen-open-work",
       "parking|proxy": "no-screen-open-work",
       "safety|student": "no-screen-open-work",
       "safety|safety-responder": "live-api",
       "safety|staff": "demo-only",
       "safety|admin": "demo-only",
-      "safety|access-admin": "no-screen-open-work",
       "campus-life|student": "no-screen-open-work",
       "campus-life|events-moderator": "live-api",
       "campus-life|student-affairs": "live-api",
       "campus-life|staff": "no-screen-open-work",
       "campus-life|admin": "no-screen-open-work",
-      "campus-life|access-admin": "no-screen-open-work",
       "campus-life|proxy": "no-screen-open-work",
       "reports|educator": "demo-only",
       "reports|registrar": "no-screen-open-work",
@@ -8733,17 +8701,14 @@
       "reports|enrollment-manager": "no-screen-open-work",
       "reports|staff": "demo-only",
       "reports|admin": "demo-only",
-      "reports|access-admin": "no-screen-open-work",
       "reports|executive": "live-api",
       "reports|institutional-research": "live-api",
       "reports|data-steward": "live-api",
       "operations|staff": "demo-only",
       "operations|admin": "live-api",
-      "operations|access-admin": "no-screen-open-work",
       "compliance|educator": "demo-only",
       "compliance|staff": "demo-only",
       "compliance|admin": "demo-only",
-      "compliance|access-admin": "no-screen-open-work",
       "compliance|auditor": "live-api",
       "compliance|compliance-officer": "no-screen-open-work"
     },
@@ -8751,8 +8716,8 @@
       "live-api": 43,
       "pilot-fixture": 0,
       "demo-only": 34,
-      "no-screen-open-work": 77,
-      "gap": 18
+      "no-screen-open-work": 73,
+      "gap": 0
     }
   }
 }

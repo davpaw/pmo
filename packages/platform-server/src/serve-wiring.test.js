@@ -1,3 +1,4 @@
+import {publishFixtureAccess} from './access-policy.test-support.mjs'
 import { createDictionaryStore } from './dictionary-store.js'
 import { createPlatformStorage } from './file-storage.js'
 import test from 'node:test'
@@ -45,6 +46,7 @@ const startServer = async (extraEnv = {}, policyData, preserveData = false) => {
     }
     await new Promise((resolve) => setTimeout(resolve, 50))
   }
+  await publishFixtureAccess({url:`http://127.0.0.1:${port}`,authorToken:new RegExp('^\\s+admin-demo\\s+\\S+\\s+(\\S+)','m').exec(output)?.[1],reviewerToken:new RegExp('^\\s+reviewer-1\\s+\\S+\\s+(\\S+)','m').exec(output)?.[1]})
   const token = /institution-admin\s+(\S+)/.exec(output)[1]
   const exited = new Promise((resolve) => child.once('exit', resolve))
   const get = (pathname, query = {}) => fetch(`http://127.0.0.1:${port}${pathname}?${new URLSearchParams(query)}`, { headers: { authorization: `Bearer ${token}` } })

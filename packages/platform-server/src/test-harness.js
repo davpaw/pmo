@@ -1,3 +1,4 @@
+import {installFixtureAccess} from './access-policy.test-support.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -67,7 +68,7 @@ export const ACTORS = [
 export const DEFAULT_ASSIGNMENTS = Object.freeze(['advisor-1', 'coach-1', 'health-1'].map((staffId) => Object.freeze({ staffId, studentIds: ['student-1', 'student-2', 'S1000001'] })))
 
 export const createHarness = ({
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'highered-platform-')), seedPolicies = TEST_POLICIES, apiOptions = {}, fsImpl = fs,
+  accessPolicy = true, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'highered-platform-')), seedPolicies = TEST_POLICIES, apiOptions = {}, fsImpl = fs,
   /** Who the caseload roles are assigned to: { staffId, studentIds }. Pass [] to start with none. */
   assignments = DEFAULT_ASSIGNMENTS,
 } = {}) => {
@@ -82,13 +83,13 @@ export const createHarness = ({
   const now = () => new Date(clock.time).toISOString()
   const issued = ACTORS.map((actor) => ({ actor, ...issueToken({ ...actor, expiresAt: null, issuedAt: now() }) }))
   const tokens = Object.fromEntries(issued.map((item) => [item.actor.id, item.token]))
-  const build = () => createPlatformApi({
+  const build = () => {const api=createPlatformApi({
     storage: createPlatformStorage({ root: dir, fsImpl }),
     authenticator: createTokenAuthenticator({ entries: issued.map((item) => item.entry), now }),
     seedPolicies,
     now,
     ...apiOptions,
-  })
+  });if(accessPolicy)installFixtureAccess(api);return api}
   const harness = {
     dir,
     clock,

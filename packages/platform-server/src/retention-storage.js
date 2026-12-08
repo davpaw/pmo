@@ -78,7 +78,7 @@ export const storedRetentionRecords = (storage) => {
               r.updatedAt,
               [person],
             )
-      else if (key === 'policy-registry-v1') {
+      else if (key === 'policy-registry-v1' || key === 'institution-access-v1') {
         for (const r of value.published || []) add('policy.history', r.id, r, r.publishedAt)
         for (const r of value.drafts || []) add('policy.drafts', r.id, r, r.createdAt)
       } else if (key === 'audit-v1' || key === 'events-v1')

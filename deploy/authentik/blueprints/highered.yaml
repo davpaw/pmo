@@ -8,6 +8,12 @@ metadata:
     blueprints.goauthentik.io/instantiate: "true"
 entries:
   - model: authentik_core.group
+    id: group-operations-manager
+    identifiers: {name: operations-manager}
+  - model: authentik_core.group
+    id: group-access-admin
+    identifiers: {name: access-admin}
+  - model: authentik_core.group
     id: group-student
     identifiers: {name: student}
   - model: authentik_core.group

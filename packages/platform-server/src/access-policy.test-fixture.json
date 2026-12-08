@@ -1,0 +1,1407 @@
+{
+  "schemaVersion": "2026-12-07.access-policy.v1",
+  "id": "institution-access",
+  "version": 1,
+  "title": "Synthetic reviewed fixture access",
+  "effectiveFrom": "1970-01-01",
+  "effectiveUntil": null,
+  "rules": [
+    {
+      "id": "fixture-student",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "student"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "admissions",
+          "enrollment",
+          "registration",
+          "academics",
+          "programs",
+          "records",
+          "finances",
+          "student-aid",
+          "aid-eligibility",
+          "support",
+          "student-health",
+          "dorms",
+          "food-plans",
+          "student-id",
+          "parking",
+          "safety",
+          "catalog",
+          "schedule-optimizer",
+          "campus-life"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-proxy",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "proxy"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "admissions",
+          "enrollment",
+          "registration",
+          "academics",
+          "programs",
+          "records",
+          "finances",
+          "student-aid",
+          "aid-eligibility",
+          "dorms",
+          "food-plans",
+          "student-id",
+          "parking",
+          "catalog",
+          "schedule-optimizer",
+          "campus-life"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-advisor",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "advisor"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "academics",
+          "registration",
+          "programs",
+          "records",
+          "schedule-optimizer",
+          "support",
+          "catalog",
+          "enrollment"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-registrar",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "registrar"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "registration",
+          "records",
+          "academics",
+          "enrollment",
+          "programs",
+          "catalog",
+          "schedule-optimizer",
+          "admissions"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-financial_aid_reviewer",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "financial_aid_reviewer"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "student-aid",
+          "aid-eligibility",
+          "finances"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-student-accounts",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "student-accounts"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "finances"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-aid-director",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "aid-director"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "aid-eligibility",
+          "student-aid"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-support-coach",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "support-coach"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "support"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-id-office",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "id-office"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "student-id"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-department-admin",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "department-admin"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "people"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-safety-lead",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "safety-lead"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "safety"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-staff",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "staff"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "catalog",
+          "campus-life",
+          "support",
+          "operations"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-admissions-reader",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "admissions-reader"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "admissions"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-admissions-director",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "admissions-director"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "admissions",
+          "enrollment"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-recruiter",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "recruiter"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "recruiting"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-talent-lead",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "talent-lead"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "recruiting"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-enrollment-manager",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "enrollment-manager"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "enrollment",
+          "recruiting"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-curriculum-lead",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "curriculum-lead"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "programs",
+          "catalog"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-curriculum-committee",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "curriculum-committee"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "programs",
+          "catalog"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-dean",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "dean"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "programs",
+          "academics"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-catalog-manager",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "catalog-manager"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "catalog",
+          "programs"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-scheduler",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "scheduler"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "schedule-optimizer",
+          "registration",
+          "catalog"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-health-staff",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "health-staff"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "student-health"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-housing-coordinator",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "housing-coordinator"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "dorms"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-dining-manager",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "dining-manager"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "food-plans"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-parking-manager",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "parking-manager"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "parking"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-safety-responder",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "safety-responder"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "safety"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-events-moderator",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "events-moderator"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "campus-life"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-student-affairs",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "student-affairs"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "campus-life",
+          "parking"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-institutional-research",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "institutional-research"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "reports"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-data-steward",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "data-steward"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "reports"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-executive",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "executive"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "reports"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-institution-admin",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "institution-admin"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "admissions",
+          "recruiting",
+          "enrollment",
+          "registration",
+          "academics",
+          "people",
+          "programs",
+          "records",
+          "finances",
+          "student-aid",
+          "aid-eligibility",
+          "support",
+          "dorms",
+          "food-plans",
+          "student-id",
+          "parking",
+          "safety",
+          "operations",
+          "catalog",
+          "schedule-optimizer",
+          "campus-life",
+          "compliance",
+          "reports"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-read-student",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "student"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "people"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-read-registrar",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "registrar"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "reports"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-read-dean",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "dean"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "reports"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-read-admissions-director",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "admissions-director"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "reports"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-read-enrollment-manager",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "enrollment-manager"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "reports"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-auditor-metadata",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "auditor"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "admissions",
+          "enrollment",
+          "registration",
+          "academics",
+          "programs",
+          "records",
+          "finances",
+          "student-aid",
+          "aid-eligibility",
+          "support",
+          "student-health",
+          "dorms",
+          "food-plans",
+          "student-id",
+          "parking",
+          "safety",
+          "catalog",
+          "schedule-optimizer",
+          "campus-life",
+          "people",
+          "operations",
+          "recruiting",
+          "reports",
+          "compliance"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "inspect"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-explicit-operations-manager",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "operations-manager"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "operations"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-explicit-access-admin",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "access-admin"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "people"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-aid-offer-strategy-approval",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "financial_aid_reviewer"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [],
+        "workUnits": [
+          "highered.enrollment.offer-strategy"
+        ]
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-reviewed-task-participants",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "prospect",
+          "applicant",
+          "student",
+          "educator",
+          "staff",
+          "advisor",
+          "registrar",
+          "policy-author",
+          "policy-reviewer",
+          "auditor",
+          "compliance-officer",
+          "operations-manager",
+          "access-admin",
+          "institution-admin",
+          "executive",
+          "admissions-reader",
+          "admissions-director",
+          "financial_aid_reviewer",
+          "aid-director",
+          "student-accounts",
+          "recruiter",
+          "enrollment-manager",
+          "talent-lead",
+          "curriculum-lead",
+          "curriculum-committee",
+          "dean",
+          "catalog-manager",
+          "scheduler",
+          "support-coach",
+          "health-staff",
+          "id-office",
+          "department-admin",
+          "housing-coordinator",
+          "dining-manager",
+          "parking-manager",
+          "safety-responder",
+          "safety-lead",
+          "events-moderator",
+          "student-affairs",
+          "institutional-research",
+          "data-steward"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [],
+        "workUnits": [
+          "highered.admissions.application-submit",
+          "highered.admissions.document-submission",
+          "highered.admissions.interview",
+          "highered.admissions.decision-appeal",
+          "highered.admissions.decision",
+          "highered.recruiting.campaign",
+          "highered.recruiting.outreach",
+          "highered.recruiting.event-registration",
+          "highered.recruiting.duplicate-resolution",
+          "highered.enrollment.acceptance",
+          "highered.enrollment.deposit",
+          "highered.enrollment.onboarding-task",
+          "highered.enrollment.offer-strategy",
+          "highered.registration.schedule-plan",
+          "highered.registration.registration-change",
+          "highered.registration.waitlist",
+          "highered.registration.hold-clearance",
+          "highered.registration.override-request",
+          "highered.academics.academic-plan",
+          "highered.academics.advisor-appointment",
+          "highered.academics.learning-support",
+          "highered.people.role-request",
+          "highered.people.access-review",
+          "highered.programs.requirement-change",
+          "highered.programs.program-review",
+          "highered.records.record-request",
+          "highered.records.record-correction",
+          "highered.records.disclosure",
+          "highered.records.certificate-conferral",
+          "highered.finances.payment",
+          "highered.finances.payment-plan",
+          "highered.student-aid.aid-document",
+          "highered.student-aid.package-release",
+          "highered.student-aid.package-response",
+          "highered.student-aid.loan-decision",
+          "highered.student-aid.aid-appeal",
+          "highered.aid-eligibility.exception-review",
+          "highered.aid-eligibility.rule-simulation",
+          "highered.support.service-request",
+          "highered.support.appointment",
+          "highered.support.case-message",
+          "highered.support.referral",
+          "highered.student-health.appointment-request",
+          "highered.student-health.secure-message",
+          "highered.student-health.accommodation-note",
+          "highered.housing.ra-message",
+          "highered.housing.laundry-reservation",
+          "highered.housing.visitor-registration",
+          "highered.housing.maintenance-request",
+          "highered.dining.dietary-accommodation",
+          "highered.dining.plan-change",
+          "highered.dining.dining-feedback",
+          "highered.identity.replacement",
+          "highered.identity.lost-card",
+          "highered.identity.access-issue",
+          "highered.parking.permit-request",
+          "highered.parking.visitor-parking",
+          "highered.parking.citation",
+          "highered.safety.incident-report",
+          "highered.safety.escort-request",
+          "highered.safety.lost-property",
+          "highered.operations.work-order",
+          "highered.operations.event-service",
+          "highered.operations.vendor-request",
+          "highered.catalog.source-review",
+          "highered.catalog.release-publication",
+          "highered.schedule-optimizer.planning-input",
+          "highered.schedule-optimizer.scenario-approval",
+          "highered.schedule-optimizer.scheduler-handoff",
+          "highered.campus-life.event-rsvp",
+          "highered.campus-life.club-membership",
+          "highered.campus-life.campus-message",
+          "highered.compliance.consent",
+          "highered.compliance.incident",
+          "highered.compliance.evidence-export",
+          "highered.reports.report-build",
+          "highered.reports.report-export",
+          "highered.reports.report-subscription",
+          "highered.support.case-consent",
+          "highered.support.case-route",
+          "highered.identity.card-advance",
+          "highered.people.role-decision",
+          "highered.people.access-certification",
+          "highered.housing.roommate-decision",
+          "highered.housing.maintenance-schedule",
+          "highered.parking.fine-payment",
+          "highered.safety.disclosure-decision",
+          "highered.campus-life.content-decision",
+          "highered.support.record-intake",
+          "highered.identity.record-intake",
+          "highered.housing.record-intake",
+          "highered.parking.record-intake",
+          "highered.safety.record-intake",
+          "highered.campus-life.record-intake"
+        ]
+      },
+      "operations": [
+        "inspect",
+        "read",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
+      "id": "fixture-unclassified-event-metadata",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "access-admin",
+          "admissions-director",
+          "admissions-reader",
+          "advisor",
+          "aid-director",
+          "applicant",
+          "auditor",
+          "catalog-manager",
+          "compliance-officer",
+          "curriculum-committee",
+          "curriculum-lead",
+          "data-steward",
+          "dean",
+          "department-admin",
+          "dining-manager",
+          "educator",
+          "enrollment-manager",
+          "events-moderator",
+          "executive",
+          "financial_aid_reviewer",
+          "health-staff",
+          "housing-coordinator",
+          "id-office",
+          "institution-admin",
+          "institutional-research",
+          "operations-manager",
+          "parking-manager",
+          "policy-author",
+          "policy-reviewer",
+          "prospect",
+          "proxy",
+          "recruiter",
+          "registrar",
+          "safety-lead",
+          "safety-responder",
+          "scheduler",
+          "staff",
+          "student",
+          "student-accounts",
+          "student-affairs",
+          "support-coach",
+          "talent-lead"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [],
+        "workUnits": [
+          "platform.events-unclassified"
+        ]
+      },
+      "operations": [
+        "inspect"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    }
+  ]
+}

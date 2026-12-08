@@ -7,15 +7,15 @@
  * Only roles that have a platform counterpart are listed. A pilot role with no entry has no platform decisions yet,
  * and `platformRolesOf` says so with an empty list instead of guessing that the names match.
  *
- * Two pilot roles may stand for the same platform role: `access-admin` and `admin` (operations) both act with
- * `institution-admin`. The pilot keeps them apart because they see different screens; the platform grants them
- * the same reach.
+ * Operations and access administration map to their own canonical identities. Institution-wide
+ * administration is a separately assigned identity; no display alias grants its privileges.
  */
 export const PILOT_PLATFORM_ROLES = Object.freeze({
   'aid-reviewer': Object.freeze(['financial_aid_reviewer']),
   'support-coach': Object.freeze(['support-coach']),
   'id-office': Object.freeze(['id-office']),
-  'access-admin': Object.freeze(['institution-admin']),
+  admin: Object.freeze(['operations-manager']),
+  'access-admin': Object.freeze(['access-admin']),
   'housing-coordinator': Object.freeze(['housing-coordinator']),
   'dining-manager': Object.freeze(['dining-manager']),
   'parking-manager': Object.freeze(['parking-manager']),
@@ -68,7 +68,7 @@ export const CANONICAL_ROLE_DEFINITIONS = Object.freeze([
   definition('auditor', 'Reads audit evidence; distinct from managing compliance work.'),
   definition('compliance-officer', 'Owns compliance work; does not inherit auditor authority.'),
   definition('operations-manager', 'Operations function; not an alias granting institution-wide administration.'),
-  definition('access-admin', 'Access administration function; permission narrowing is decided in 7.4.7.'),
+  definition('access-admin', 'Access administration identity; institution policy grants its tasks under 7.4.8.'),
   definition('institution-admin', 'Institution-wide administrative permission; distinct from an operations or access job.'),
   definition('executive', 'Institution leadership.'),
   definition('admissions-reader', 'Reviews applications; distinct from director authority.'),

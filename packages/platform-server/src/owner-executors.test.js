@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ACADEMIC_POLICIES } from '../../../src/contracts/academic-policies.js'
-import { createHarness, TEST_POLICIES } from './test-harness.js'
+import { createHarness, TEST_POLICIES, ACTORS } from './test-harness.js'
 
 // The owning packages' own executors are tested beside their code; here a stand-in with the same contract shows what the
 // platform does around any executor: it is reached only through the proposal gate, and every executed step is in the ledger.
@@ -29,7 +29,7 @@ const rig = (actionHandlers) => {
 
 const propose = async (h, who, path) => (await h.call(who, 'POST', path, { body: { summary: 'Please review.', payload: { sectionId: 'SEC-1' } } })).body.proposal.id
 const approve = (h, who, id) => h.call(who, 'POST', `/v1/platform/proposals/${id}/approve`, { body: { rationale: 'Reasonable.' } })
-const run = (h, who, id) => h.api.executeApprovedProposal(id, { actor: { id: who, kind: 'person' }, session: { authenticated: true, subjectId: who, scopes: ['highered:*'], stepUpVerified: true } })
+const run = (h, who, id) => h.api.executeApprovedProposal(id, { actor: { id: who, kind: 'person', roles:ACTORS.find(actor=>actor.id===who).roles }, session: { authenticated: true, subjectId: who, scopes: ['highered:*'], stepUpVerified: true } })
 const executions = (h) => h.api.audit.entries().map((entry) => entry.event).filter((event) => event.type === 'platform.action_executed')
 
 for (const [unit, { path, proposer, approver }] of Object.entries(UNITS)) {

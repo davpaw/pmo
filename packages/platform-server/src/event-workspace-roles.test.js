@@ -28,6 +28,8 @@ const readsIn = (actor, workspaceId, extra) => {
 
 // What each role may be expected to read by hand: the workspaces it works in, less the protected ones it is not named in.
 const EXPECTED = {
+  'operations-manager':[],
+  'access-admin':[],
   advisor: ['academics', 'registration', 'programs', 'records', 'schedule-optimizer', 'support', 'catalog', 'enrollment'],
   registrar: ['registration', 'records', 'academics', 'enrollment', 'programs', 'catalog', 'schedule-optimizer', 'admissions'],
   financial_aid_reviewer: ['student-aid', 'aid-eligibility', 'finances'],
@@ -48,7 +50,7 @@ const EXPECTED = {
 
 test('the table of what each office role reads covers every cross-student role', () => {
   assert.deepEqual(Object.keys(EXPECTED).sort(), CROSS_SUBJECT_ROLES.filter((role) => role !== 'institution-admin').sort())
-  for (const role of Object.keys(EXPECTED)) assert.deepEqual(EXPECTED[role], WORKSPACE_ACCESS_BY_ROLE[role], role)
+  for (const role of Object.keys(EXPECTED)) assert.deepEqual(EXPECTED[role], WORKSPACE_ACCESS_BY_ROLE[role]||[], role)
 })
 
 test('every cross-student role reads an event in a workspace it works in, and none in another', () => {
@@ -94,7 +96,7 @@ test('no role gains a read it lacked: whatever is read with a declared workspace
 test('an event that names no workspace is not narrowed, so what reports today keeps being read', () => {
   const event = about()
   const store = storeWith([event])
-  for (const role of CROSS_SUBJECT_ROLES) assert.equal(reads(store, person(`${role}-x`, role), event), true, role)
+  for (const role of CROSS_SUBJECT_ROLES) assert.equal(reads(store, person(`${role}-x`, role), event), !['operations-manager','access-admin'].includes(role), role)
 })
 
 test('the spanning rule is named, and an event in several workspaces is read by a role that works in one of them', () => {

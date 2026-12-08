@@ -4,7 +4,8 @@ import { PILOT_PLATFORM_ROLES, pilotRoleMapErrors, pilotRolesOf, platformRolesOf
 
 test('a pilot role names the platform roles it acts with', () => {
   assert.deepEqual(platformRolesOf('aid-reviewer'), ['financial_aid_reviewer'])
-  assert.deepEqual(platformRolesOf('access-admin'), ['institution-admin'])
+  assert.deepEqual(platformRolesOf('access-admin'), ['access-admin'])
+  assert.deepEqual(platformRolesOf('admin'), ['operations-manager'])
   assert.deepEqual(platformRolesOf('dining-manager'), ['dining-manager'])
 })
 
@@ -15,7 +16,7 @@ test('a pilot role with no platform counterpart gets none, not a guess', () => {
 
 test('a platform role finds the pilot roles that stand for it', () => {
   assert.deepEqual(pilotRolesOf('financial_aid_reviewer'), ['aid-reviewer'])
-  assert.deepEqual(pilotRolesOf('institution-admin'), ['access-admin'])
+  assert.deepEqual(pilotRolesOf('institution-admin'), [])
   assert.deepEqual(pilotRolesOf('support-coach'), ['support-coach'])
   assert.deepEqual(pilotRolesOf('registrar'), [])
 })

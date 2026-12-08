@@ -1,3 +1,4 @@
+import {publishFixtureAccess} from './access-policy.test-support.mjs'
 /** Real-process browser fixture. Only the local TLS identity provider and college input records are fixtures. */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -70,7 +71,7 @@ export async function collegeFixture(databaseUrl, cleanup) {
   await new Promise(resolve => idp.listen(0, '127.0.0.1', resolve))
   cleanup.push(() => new Promise(resolve => { idp.closeAllConnections(); idp.close(resolve) }))
   const issuer = `https://127.0.0.1:${idp.address().port}`
-  const roles = ['student', 'advisor', 'registrar', 'catalog-manager', 'institution-admin', 'data-steward']
+  const roles = ['student', 'advisor', 'registrar', 'catalog-manager', 'institution-admin', 'data-steward','policy-reviewer']
   const tokens = Object.fromEntries(roles.flatMap(role => {
     const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url')
     const token = mfa => {
@@ -92,6 +93,7 @@ export async function collegeFixture(databaseUrl, cleanup) {
     }, 'real server startup')
   }
   await start()
+  await publishFixtureAccess({url:apiOrigin,authorToken:tokens['institution-admin'],reviewerToken:tokens['policy-reviewer']})
   const call = async (role, method, pathname, body) => {
     const response = await fetch(`${apiOrigin}${pathname}`, { method, headers: { authorization: `Bearer ${tokens[role]}`, ...(body === undefined ? {} : { 'content-type': 'application/json' }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) })
     return { status: response.status, body: await response.json() }

@@ -1,3 +1,13 @@
+import {readFileSync as readAccessFixture} from 'node:fs'
+// Explicit synthetic policy data is independently reviewed through the real authenticated API.
+const installAccessFixture=async(root,port,output)=>{
+ const token=id=>new RegExp(`^\\s+${id}\\s+\\S+\\s+(\\S+)`,'m').exec(output)?.[1]
+ const policy=JSON.parse(readAccessFixture(`${root}/packages/platform-server/src/access-policy.test-fixture.json`,'utf8'))
+ const call=async(credential,path,body)=>{const response=await fetch(`http://127.0.0.1:${port}/v1/platform/access-policy/${path}`,{method:'POST',headers:{authorization:`Bearer ${credential}`,'content-type':'application/json'},body:JSON.stringify(body)});const result=await response.json();assert.ok(response.ok,`Fixture access setup: ${response.status} ${result.error?.code}`);return result}
+ const {draft}=await call(token('admin-demo'),'drafts',{policy,changeNote:'Explicit synthetic regression policy; never a live default.'})
+ await call(token('reviewer-1'),`drafts/${draft.id}/review`,{expectedRevision:draft.revision,rationale:'Independent review of the synthetic regression access matrix.'})
+ await call(token('admin-demo'),`drafts/${draft.id}/publish`,{expectedRevision:draft.revision})
+}
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
@@ -23,6 +33,7 @@ test('advisor experience reads and decides real server proposals without executi
   t.after(async () => { child.kill(); await exited; await rm(dir, { recursive: true, force: true }) })
   const deadline = Date.now() + 30000
   while (!/^\s+exec-demo[^\n]+\n/m.test(output)) { assert.ok(child.exitCode === null && Date.now() < deadline, 'isolated real platform starts'); await new Promise(resolve => setTimeout(resolve, 50)) }
+  await installAccessFixture(root,port,output)
   const tokens = Object.fromEntries([...output.matchAll(/^\s+(\S+-(?:demo|full))\s+\S+\s+(\S+)\s*$/gm)].map(match => [match[1], match[2]]))
   output = ''
   const base = `http://127.0.0.1:${port}`

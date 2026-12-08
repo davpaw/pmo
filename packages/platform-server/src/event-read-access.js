@@ -159,9 +159,9 @@ export const SPANNING_WORKSPACE_RULE = 'works-in-one-and-named-for-each-private'
 const rolesWorkingIn = (roles, declared, covered = new Set()) => (declared.length
   ? roles.filter((role) => role === PLATFORM_ROLES.ADMIN || declared.some((workspaceId) => covered.has(workspaceId)
     || (Object.hasOwn(WORKSPACE_ACCESS_BY_ROLE, role) && WORKSPACE_ACCESS_BY_ROLE[role].includes(workspaceId))))
-  : roles)
+  : roles.filter(role=>role===PLATFORM_ROLES.ADMIN||Object.hasOwn(WORKSPACE_ACCESS_BY_ROLE,role)))
 
-export const createEventReadAccess = ({ log, assignments, lookups, workspaces: registry = createWorkspaceRegistry(), resolveSubscriber = null } = {}) => {
+export const createEventReadAccess = ({ log, assignments, lookups, workspaces: registry = createWorkspaceRegistry(), resolveSubscriber = null, workspaceRoles = null } = {}) => {
   if (!log) throw new TypeError('createEventReadAccess needs an event log.')
   if (!assignments) throw new TypeError('createEventReadAccess needs assignments.')
   if (typeof lookups !== 'function') throw new TypeError('createEventReadAccess needs lookups, so an event can be placed in a workspace.')
@@ -174,7 +174,7 @@ export const createEventReadAccess = ({ log, assignments, lookups, workspaces: r
     if (!hasRole(actor, ...CROSS_SUBJECT_ROLES)) return false
     const assigned = assignments.covers(actor.id, subject).ok
     const places = workspaces.length ? workspaces : [undefined]
-    const roles = rolesWorkingIn(actor.roles || [], declared, covered)
+    const roles = workspaceRoles?(actor.roles||[]).filter(role=>(declared.length?declared:[undefined]).some(workspace=>workspaceRoles(actor,workspace,subject).includes(role))):rolesWorkingIn(actor.roles || [], declared, covered)
     return places.every((workspaceId) => crossSubjectAccess({ roles, workspaceId, assigned, lookup: registry.viewersOf }).allowed)
   }
 
@@ -182,9 +182,11 @@ export const createEventReadAccess = ({ log, assignments, lookups, workspaces: r
     const { subjects, unresolved } = subjectsOf(event, context)
     if (unresolved) return false
     const places = workspacesOf(event, context, registry)
+    const declared = declaredWorkspacesOf(event, context, registry)
+    if(workspaceRoles&&subjects.length&&!declared.length&&subjects.some(subject=>!workspaceRoles(actor,undefined,subject).length))return false
+    if(workspaceRoles&&declared.length){for(const subject of subjects.length?subjects:[actor?.id]){if(!declared.some(workspace=>workspaceRoles(actor,workspace,subject).length)||places.some(workspace=>registry.viewersOf(workspace)&&!workspaceRoles(actor,workspace,subject).length))return false}}
     // Nobody is named: a protected workspace's own roles may read it, everyone else only what is in no protected workspace.
     if (!subjects.length) return places.every((workspaceId) => hasRole(actor, ...(registry.viewersOf(workspaceId) || [])))
-    const declared = declaredWorkspacesOf(event, context, registry)
     const covered = approverWorkspacesOf(event, actor, context, registry)
     return subjects.every((subject) => maySee(actor, subject, places, declared, covered))
   }

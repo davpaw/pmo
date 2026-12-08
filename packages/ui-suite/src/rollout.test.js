@@ -228,7 +228,7 @@ test('all 33 composed roles have a real applicable proposal journey or explicit 
     },
     'id-office': async store => review(store, await prepare('student', 'identity/replacement'), 'services-decision'),
     'department-admin': async () => accessRequest(),
-    'access-admin': async store => review(store, await accessRequest(), 'services-decision'),
+    'access-admin': async store => {const request=await accessRequest();const denied=await store.change(`/v1/platform/proposals/${request.id}/approve`,{rationale:reason});assert.ok([403,404].includes(denied.status),'Access administration does not impersonate the institution-admin approver.');await binding(store,'services-lookup',{subject:fixture.identities['department-admin'].id,accessReason:reason});return confirmed(await binding(store,'services-request',{scope:'Science',rationale:reason},{operation:'people.access-review'}))},
     'housing-coordinator': async store => review(store, await prepare('student', 'housing/visitor-registration'), 'campus-decision'),
     'dining-manager': async store => review(store, await prepare('student', 'dining/plan-change'), 'campus-decision'),
     'parking-manager': async store => review(store, await prepare('student', 'parking/permit-request'), 'campus-decision'),

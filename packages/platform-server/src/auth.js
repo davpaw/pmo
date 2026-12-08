@@ -1,6 +1,6 @@
 import { credentialHash, withAuthContext } from './auth-context.js'
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
-import { platformRolesOf } from '../../../src/contracts/pilot-roles.js'
+import { CANONICAL_ROLE_DEFINITIONS, platformRolesOf } from '../../../src/contracts/pilot-roles.js'
 
 /**
  * Who is calling, and what that role may touch.
@@ -72,6 +72,7 @@ const SELF_SERVICE = [
 const everything = (list, operations = ['read', 'propose']) => list.flatMap((workspace) => operations.map((operation) => `highered:workspace:${workspace}:${operation}`))
 
 /**
+ * Historical migration/reference data only. Runtime grants come from published institution access policy.
  * Least privilege by role. Staff roles reach the workspaces their job needs;
  * student-health is reachable only by the person themselves and health staff,
  * and the institution administrator does not get it by default.
@@ -116,7 +117,7 @@ export const WORKSPACE_ACCESS_BY_ROLE = Object.freeze({
 })
 
 /** Roles allowed to act on another person's record (always logged as cross-subject access). */
-export const CROSS_SUBJECT_ROLES = Object.freeze(['advisor', 'registrar', 'financial_aid_reviewer', 'student-accounts', 'support-coach', 'id-office', 'health-staff', 'housing-coordinator', 'dining-manager', 'parking-manager', 'institution-admin', 'admissions-reader', 'admissions-director', 'department-admin', 'safety-responder', 'safety-lead', 'events-moderator'])
+export const CROSS_SUBJECT_ROLES = Object.freeze(['operations-manager','access-admin','advisor', 'registrar', 'financial_aid_reviewer', 'student-accounts', 'support-coach', 'id-office', 'health-staff', 'housing-coordinator', 'dining-manager', 'parking-manager', 'institution-admin', 'admissions-reader', 'admissions-director', 'department-admin', 'safety-responder', 'safety-lead', 'events-moderator'])
 
 /** Roles that can read but never propose a change. */
 export const READ_ONLY_ROLES = Object.freeze([PLATFORM_ROLES.PROXY])
@@ -145,7 +146,7 @@ export const scopesForRoles = (roles = []) => [...new Set(roles.flatMap(scopesFo
 export const hasRole = (actor, ...roles) => roles.some((role) => (actor?.roles || []).includes(role))
 
 /** Every role the platform knows: those that reach workspaces and the platform's own administration roles. */
-export const KNOWN_PLATFORM_ROLES = Object.freeze([...new Set([...Object.keys(WORKSPACE_ACCESS_BY_ROLE), ...Object.values(PLATFORM_ROLES)])])
+export const KNOWN_PLATFORM_ROLES = Object.freeze([...new Set([...CANONICAL_ROLE_DEFINITIONS.filter(role=>role.kind==='person'&&role.id!=='guest').map(role=>role.id), ...Object.keys(WORKSPACE_ACCESS_BY_ROLE), ...Object.values(PLATFORM_ROLES)])])
 
 /** The roles an actor carries when it acts as a pilot role, from the one pilot-to-platform map; none for a pilot role with no counterpart. */
 export const rolesForPilotRole = (pilotRole) => platformRolesOf(pilotRole)

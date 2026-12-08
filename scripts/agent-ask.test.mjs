@@ -35,6 +35,14 @@ const start = async ({ env = {}, expectExit = false } = {}) => {
     try { if ((await fetch(`${base}/v1/platform/health`)).status === 200) break } catch { /* not up yet */ }
     await new Promise((resolve) => setTimeout(resolve, 200))
   }
+  if (env.PLATFORM_OIDC_STUB !== 'false') {
+    const author = await signIn(base, 'admin'), reviewer = await signIn(base, 'reviewer-1')
+    const policy = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages/platform-server/src/access-policy.test-fixture.json'), 'utf8'))
+    const made = await author('/v1/platform/access-policy/drafts', {policy,changeNote:'Explicit synthetic scheduling-agent test access policy.'})
+    assert.equal(made.status, 201, JSON.stringify(made.body));const {draft} = made.body
+    assert.equal((await reviewer(`/v1/platform/access-policy/drafts/${draft.id}/review`, {expectedRevision:draft.revision,rationale:'Independently reviewed the scheduling-agent test policy.'})).status, 200)
+    assert.equal((await author(`/v1/platform/access-policy/drafts/${draft.id}/publish`, {expectedRevision:draft.revision})).status, 200)
+  }
   return { base, log: () => log, stop: async () => { if (!exited) { try { process.kill(-child.pid, 'SIGTERM') } catch { /* gone */ } for (let i = 0; i < 20 && !exited; i += 1) await new Promise((resolve) => setTimeout(resolve, 200)) } fs.rmSync(dataDir, { recursive: true, force: true }) } }
 }
 

@@ -31,7 +31,7 @@
     "test:root": "node scripts/test-groups.mjs run root pmo-entity release-tools",
     "check:test-coverage": "node scripts/check-test-coverage.mjs",
     "test:packages": "node scripts/test-groups.mjs run packages",
-    "validate:gw-mcp-work-units": "node scripts/validate-gw-mcp-work-units.mjs",
+    "validate:gw-mcp-work-units": "node scripts/validate-gw-mcp-work-units.mjs && npm run validate:access-policy",
     "validate:gw-mcp-api-management": "node scripts/validate-gw-mcp-api-management.mjs",
     "check:oidc": "node scripts/check-oidc.mjs",
     "validate:lti": "node scripts/validate-lti.mjs",
@@ -87,7 +87,8 @@
     "dev:ui-money": "npm --workspace @highered/ui-money run dev",
     "dev:ui-services": "npm --workspace @highered/ui-services run dev",
     "dev:ui-campus": "npm --workspace @highered/ui-campus run dev",
-    "dev:ui-workflow": "npm --workspace @highered/ui-workflow run dev"
+    "dev:ui-workflow": "npm --workspace @highered/ui-workflow run dev",
+    "validate:access-policy": "node scripts/validate-access-policy.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

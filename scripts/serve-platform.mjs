@@ -195,6 +195,8 @@ const actors = [
   { id: 'registrar-demo', roles: ['registrar'] },
   { id: 'aid-demo', roles: ['financial_aid_reviewer'] },
   { id: 'admin-demo', roles: ['institution-admin'] },
+  { id: 'operations-demo', roles: ['operations-manager'] },
+  { id: 'access-demo', roles: ['access-admin'] },
   { id: 'auditor-demo', roles: ['auditor'] },
   { id: 'service-demo', roles: ['service'] },
   { id: 'author-demo', roles: ['policy-author'] },

@@ -1,3 +1,5 @@
+import {createInstitutionAccess} from './institution-access.js'
+import {ACCESS_CONTROL_RESOURCES} from '../../../src/contracts/access-policy.js'
 import {createPolicyAssurance} from './policy-assurance-monitor.js'
 import { WorkflowError, createWorkflowRegistry } from './workflow-registry.js'
 import { WORKFLOW_CONTROL_POLICY } from '../../../src/contracts/workflow.js'
@@ -35,7 +37,7 @@ import { minimizeAIRouterRequest } from '../../../src/contracts/ai-context.js'
 import { createMaskingRulesProvider } from './masking-rules.js'
 import { createEvent, validateEvent } from '../../../src/contracts/event.js'
 import { createIntent } from '../../../src/contracts/intent.js'
-import { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, hasRole, scopesForRoles } from './auth.js'
+import { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, hasRole, KNOWN_PLATFORM_ROLES, READ_ONLY_ROLES, NON_PROXY_WORKSPACES } from './auth.js'
 import { createEventReadAccess, isUndeclared, subjectsOf } from './event-read-access.js'
 import { ASSIGNED_ROLES, crossSubjectAccess } from './access-scope.js'
 import { WorkspaceError, createWorkspaceRegistry } from './workspace-registry.js'
@@ -455,17 +457,37 @@ export const createPlatformApi = ({
   const anyone = () => null
 
   /** Whose record is this about? Defaults to the caller; another person needs a staff role and is logged. */
-  const resolveSubject = (actor, requested, unit, reason) => {
+  let accessFactsHead=null,accessFacts=[]
+  const institutionAccess=createInstitutionAccess({storage:storage.policy,workUnits,knownRoles:KNOWN_PLATFORM_ROLES,now,
+    publicationFacts:()=>{if(!ledgerIntact)return[];const head=audit.head();if(head!==accessFactsHead){accessFacts=audit.entries().filter(row=>['access_policy.published','access_policy.revoked'].includes(row.event.type)).map(row=>({...row.event.payload,type:row.event.type.endsWith('published')?'published':'revoked'}));accessFactsHead=head}return accessFacts},
+    reviewerAuthorized:review=>personRoles({id:review.actorId,kind:'person',roles:review.roles},now()).some(role=>['institution-admin','policy-reviewer'].includes(role)),
+    audit:(type,actor,payload)=>auditEvent(type,actor,[],payload),
+  })
+  const currentAccessActor=actor=>{const roles=personRoles(actor,now()),value={...actor,roles:Array.isArray(roles)?roles:[]};if(actor?.[AUTH_CONTEXT])Object.defineProperty(value,AUTH_CONTEXT,{value:actor[AUTH_CONTEXT]});return value}
+  const accessContext=actor=>({issuedAt:actor?.[AUTH_CONTEXT]?.issuedAt})
+  const accessFloors=(result,unit,operation)=>{
+    if(!result.allowed)return result
+    const roles=result.roles.filter(role=>!(!['read','inspect'].includes(operation)&&READ_ONLY_ROLES.includes(role))&&!(role===PLATFORM_ROLES.PROXY&&NON_PROXY_WORKSPACES.includes(unit.workspaceId)))
+    return roles.length?{...result,roles}:{...result,allowed:false,code:'ACCESS_POLICY_DENIED',roles:[]}
+  }
+  const accessVerdict=(actor,unit,operation,context={})=>accessFloors(institutionAccess.decide({...accessContext(actor),...context,actor:currentAccessActor(actor),unit,operation}),unit,operation)
+  const policyScopes=actor=>institutionAccess.scopes(actor,accessContext(actor),(result,unit,operation)=>accessFloors(result,unit,operation).allowed)
+  const capability=(actor,unit,operation,channel='web')=>accessVerdict(actor,unit,operation,{capability:true,channel})
+  const accessFailure=(actor,unit,result)=>{auditEvent('access.policy_denied',actor,[],{workUnitId:unit.id,code:result.code,policyVersion:result.policyVersion});return failure(403,result.code,'Published institution policy does not permit this operation.')}
+  const recordAccess=(actor,record,operation)=>{actor=currentAccessActor(actor);return record.steps.every(step=>{const unit=workUnits.find(unit=>unit.id===step.workUnitId);return unit&&accessVerdict(actor,unit,operation,{subject:record.intent.subject.id,assigned:assignments.covers(actor.id,record.intent.subject.id).ok,purpose:requesterOf(record)===actor.id||isOnTask(actor,record)}).allowed})}
+  const resolveSubject = (actor, requested, unit, reason, recordTouch = true) => {
+    actor = currentAccessActor(actor)
     const subject = text(requested, 100) || actor.id
-    if (subject === actor.id) return { subject }
+    const granted=(delegated=false)=>{const result=accessVerdict(actor,unit,unit.effect==='read'?'read':'propose',{subject,assigned:assignments.covers(actor.id,subject).ok,delegated,purpose:text(reason,500).length>=ACCESS_REASON_MIN});if(!result.allowed)return{response:accessFailure(actor,unit,result)};return{subject}}
+    if (subject === actor.id) return granted()
     // A proxy reads only what the student's signed authorization covers, only while it stands, and only to read.
     if (unit.effect === 'read' && hasRole(actor, PLATFORM_ROLES.PROXY)) {
       const verdict = authorizations.check({ proxyId: actor.id, studentId: subject, workUnitId: unit.id })
       if (verdict.ok) {
         // Logged before the record is touched, in the student's own access log; the read stops if it cannot be written.
-        auditEvent('access.proxy', actor, [{ type: 'person', id: subject }], { byPersonId: actor.id, workUnitId: unit.id, mode: unit.effect, authorizationId: verdict.authorization.id })
+        if (recordTouch) auditEvent('access.proxy', actor, [{ type: 'person', id: subject }], { byPersonId: actor.id, workUnitId: unit.id, mode: unit.effect, authorizationId: verdict.authorization.id })
         if (storage.failed()) return { response: failure(503, 'STORAGE_UNAVAILABLE', 'Access is paused because the access could not be recorded.') }
-        return { subject }
+        return granted(true)
       }
       if (!hasRole(actor, ...CROSS_SUBJECT_ROLES)) {
         // Why it failed is for the reviewer; the proxy is only told that nothing current covers this.
@@ -484,8 +506,7 @@ export const createPlatformApi = ({
     // Only a role that itself works in this workspace can carry the reach into another person's record there. Roles are not
     // pooled: a student who also holds a staff role elsewhere (a student worker in parking) reaches their own finances through
     // the student role and nobody else's, because the parking role does not work in finances (security review 7.4.2, finding F1).
-    const scope = `highered:workspace:${unit.workspaceId}:${unit.effect === 'read' ? 'read' : 'propose'}`
-    const workingRoles = (actor.roles || []).filter((role) => scopesForRoles([role]).includes(scope))
+    const workingRoles = capability(actor,unit,unit.effect==='read'?'read':'propose').roles || []
     const access = crossSubjectAccess({ roles: workingRoles, workspaceId: unit.workspaceId, assigned: assigned.ok, lookup: viewersOf })
     if (!access.allowed) {
       auditEvent('access.denied', actor, [{ type: 'person', id: actor.id }], { workUnitId: unit.id, attemptedSubject: subject, via: 'staff', code: access.code })
@@ -495,21 +516,21 @@ export const createPlatformApi = ({
     if (why.length < ACCESS_REASON_MIN) return { response: failure(400, 'ACCESS_REASON_REQUIRED', `State why you need this person's record (at least ${ACCESS_REASON_MIN} characters) in accessReason.`) }
     // The record being touched is logged before it is touched, and the touch stops if the log cannot be written.
     // The reason is kept in the free-text store, owned by the person whose record it is; the ledger holds its reference and hash.
+    if (recordTouch) {
     const kept = freeText.keep(why, { kind: 'access-reason', owner: { type: 'person', id: subject } })
     auditEvent('access.cross_subject', actor, [{ type: 'person', id: subject }], {
       byPersonId: actor.id, workUnitId: unit.id, mode: unit.effect, ...freeText.fields('reason', kept), basis: access.basis, ...(access.basis === 'assignment' ? { assignmentId: assigned.assignmentId } : {}),
     })
+    }
     if (storage.failed()) return { response: failure(503, 'STORAGE_UNAVAILABLE', 'Access is paused because the access could not be recorded.') }
-    return { subject }
+    return granted()
   }
 
-  const gatewayCheck = (actor, unit, channel) => authorizeGatewayMcpRequest({
-    session: { authenticated: true, scopes: scopesForRoles(actor.roles) },
-    workspaceId: unit.workspaceId,
-    channel,
-    mode: unit.effect === 'read' ? 'answer' : 'propose_action',
-    now: now(),
-  })
+  const gatewayCheck = (actor, unit, channel) => {
+    const result=capability(actor,unit,unit.effect==='read'?'read':'propose',channel)
+    if(!result.allowed)return{allowed:false,code:result.code,reason:'Published institution access policy does not permit this work unit.'}
+    return authorizeGatewayMcpRequest({session:{authenticated:true,scopes:[`highered:workspace:${unit.workspaceId}:${unit.effect==='read'?'read':'propose'}`]},workspaceId:unit.workspaceId,channel,mode:unit.effect==='read'?'answer':'propose_action',now:now()})
+  }
 
   const taskRoles = (record) => record.approvalTasks.filter((task) => task.status === 'open').flatMap((task) => [task.role, task.escalatedTo]).filter(Boolean)
   const isSubjectOf = (actor, record) => record.intent.subject.id === actor.id
@@ -539,15 +560,19 @@ export const createPlatformApi = ({
     return viewing.some((role) => !ASSIGNED_ROLES.includes(role)) || assignments.covers(actor.id, record.intent.subject.id).ok
   }
   const canSeeProposal = (actor, record) => {
+    actor=currentAccessActor(actor)
+    if(!recordAccess(actor,record,'inspect'))return false
     if (isSubjectOf(actor, record) || requesterOf(record) === actor.id || isOnTask(actor, record)) return true
     // Requests in a protected workspace are not opened to the administrator or auditor by role alone.
     if (touchesRestricted(record)) return restrictedViewer(actor, record)
     return hasRole(actor, PLATFORM_ROLES.ADMIN, PLATFORM_ROLES.AUDITOR)
   }
   // Admin and auditor see that a request exists and how it was decided, not the payload or the facts behind it.
-  const canReadDetail = (actor, record) => isSubjectOf(actor, record) || requesterOf(record) === actor.id || isOnTask(actor, record)
+  const canReadDetail = (actor, record) => {actor=currentAccessActor(actor);return recordAccess(actor,record,'read') && (isSubjectOf(actor, record) || requesterOf(record) === actor.id || isOnTask(actor, record))}
   // In a protected workspace the administrator does not decide; with no role named on the task, the workspace's own roles do.
   const canDecideProposal = (actor, record) => {
+    actor=currentAccessActor(actor)
+    if(!recordAccess(actor,record,'approve'))return false
     if (isSubjectOf(actor, record) || requesterOf(record) === actor.id) return false
     if (hasRole(actor, ...taskRoles(record))) return true
     if (touchesRestricted(record)) return !taskRoles(record).length && restrictedViewer(actor, record)
@@ -638,7 +663,7 @@ export const createPlatformApi = ({
       return respond(200, { signedOut: true }, { 'set-cookie': cookies })
     }, { lti: { action: 'self' } })
   }
-  route('GET', '/v1/platform/auth/session', anyone, ({ actor }) => respond(200, { stepUpVerified: hasRecentStepUp(actor, now()), actor: { id: actor.id, roles: actor.roles, ...(actor.person ? { person: actor.person } : {}) }, scopes: actor.lti ? [] : scopesForRoles(actor.roles), ...(actor.lti ? { lti: { course: actor.lti.contextId, roles: [...actor.lti.ltiRoles] } } : {}) }), { lti: { action: 'self' } })
+  route('GET', '/v1/platform/auth/session', anyone, ({ actor }) => respond(200, { stepUpVerified: hasRecentStepUp(actor, now()), actor: { id: actor.id, roles: actor.roles, ...(actor.person ? { person: actor.person } : {}) }, scopes: actor.lti ? [] : policyScopes(actor), ...(actor.lti ? { lti: { course: actor.lti.contextId, roles: [...actor.lti.ltiRoles] } } : {}) }), { lti: { action: 'self' } })
   if (stubIdentityProvider) {
     // The token endpoint is reached in memory by the platform itself (stubIdentityProvider.fetch), never over HTTP.
     const prefix = '/v1/platform/stub-idp'
@@ -1120,6 +1145,7 @@ export const createPlatformApi = ({
   // events: the store answers who may read an event about a student (event-read-access.js)
   const eventStore = createEventReadAccess({
     log: events,
+    workspaceRoles:(actor,workspace,subject)=>accessVerdict(actor?.kind?actor:{...actor,kind:'person'},workspace?{id:`event-feed:${workspace}`,workspaceId:workspace}:ACCESS_CONTROL_RESOURCES.find(unit=>unit.id==='platform.events-unclassified'),'inspect',{subject,assigned:assignments.covers(actor?.id,subject).ok,purpose:false}).roles||[],
     resolveSubscriber: (headers, { initial }) => {
       if (storage.failed() || !ledgerIntact) return null
       accessSessions.observe(headers)
@@ -1198,6 +1224,13 @@ export const createPlatformApi = ({
     return respond(200, { events: shown.map((item) => item.projected), total: list.length, ...(withheld && !entity ? { withheld } : {}), ...(Object.keys(protectedCounts).length ? { protectedCounts } : {}) })
   })
 
+  route('GET','/v1/platform/access-policy',requireRole(PLATFORM_ROLES.ADMIN,PLATFORM_ROLES.POLICY_REVIEWER,PLATFORM_ROLES.AUDITOR),({actor})=>respond(200,institutionAccess.list(actor)))
+  route('POST','/v1/platform/access-policy/drafts',requireRole(PLATFORM_ROLES.ADMIN),({actor,body})=>respond(201,{draft:institutionAccess.draft(actor,body)}),{writes:true})
+  route('PUT','/v1/platform/access-policy/drafts/:id',requireRole(PLATFORM_ROLES.ADMIN),({actor,params,body})=>respond(200,{draft:institutionAccess.draft(actor,{...body,id:params.id})}),{writes:true})
+  route('POST','/v1/platform/access-policy/drafts/:id/review',requireRole(PLATFORM_ROLES.ADMIN,PLATFORM_ROLES.POLICY_REVIEWER),({actor,params,body})=>respond(200,{draft:institutionAccess.review(actor,params.id,body)}),{writes:true})
+  route('POST','/v1/platform/access-policy/drafts/:id/publish',requireRole(PLATFORM_ROLES.ADMIN),({actor,params,body})=>respond(200,{publication:institutionAccess.publish(actor,params.id,body)}),{writes:true})
+  route('POST','/v1/platform/access-policy/revoke',requireRole(PLATFORM_ROLES.ADMIN),({actor,body})=>respond(200,{publication:institutionAccess.revoke(actor,body)}),{writes:true})
+
   // audit ledger
   route('GET', '/v1/platform/audit', requireRole(PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN), ({ actor, query }) => {
     const after = intParam(query.after, 0, Number.MAX_SAFE_INTEGER)
@@ -1210,7 +1243,7 @@ export const createPlatformApi = ({
     const protectedCounts = countHidden(shown)
     return respond(200, { entries: shown.map((item) => item.projected), head: audit.head(), ...(Object.keys(protectedCounts).length ? { protectedCounts } : {}) })
   })
-  route('GET', '/v1/platform/audit/verify', requireRole(PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN), () => respond(200, verifyLedger()))
+  route('GET', '/v1/platform/audit/verify', actor=>{if(hasRole(actor,PLATFORM_ROLES.AUDITOR,PLATFORM_ROLES.ADMIN))return null;const unit=ACCESS_CONTROL_RESOURCES[0],result=accessVerdict(actor,unit,'read',{subject:actor.id});return result.allowed?null:accessFailure(actor,unit,result)}, () => respond(200, verifyLedger()))
 
   // free text: kept outside the ledger by reference. A reader gets the text only if they could read what it belongs to;
   // an auditor or administrator gets what the ledger needs (kind, time, hash, whether it was redacted) and whether it still matches.
@@ -1279,8 +1312,8 @@ export const createPlatformApi = ({
     if (!hasRecentStepUp(actor, now())) return failure(403, 'STEP_UP_REQUIRED', 'Sign in with recent multi-factor verification before executing.')
     const lost = consentLost(record)
     if (lost.length) return failure(409, 'CONSENT_WITHDRAWN', 'Consent was withdrawn after approval.', { scopes: lost })
-    const held = scopesForRoles(actor.roles)
-    const writable = record.steps.map(workspaceOfStep).filter(id => id && held.includes(`highered:workspace:${id}:propose`)).map(id => `highered:workspace:${id}:write`)
+    const held = policyScopes(actor)
+    const writable = record.steps.map(workspaceOfStep).filter(id => id && record.steps.some(step=>{const unit=workUnits.find(unit=>unit.id===step.workUnitId);return unit?.workspaceId===id&&capability(actor,unit,'execute').allowed})).map(id => `highered:workspace:${id}:write`)
     try {
       const done = await api.executeApprovedProposal(params.id, { actor, channel,
         session: { authenticated: true, subjectId: actor.id, roles: actor.roles, scopes: [...held, ...writable], stepUpVerified: true } })
@@ -1387,6 +1420,8 @@ export const createPlatformApi = ({
         }
         if (current.status === 'rejected') return failure(403, 'POLICY_DENIED', 'Current authoritative evidence does not permit approval; submit a new request.')
       }
+      actor=currentAccessActor(actor)
+      if(!withdrawal&&!canDecideProposal(actor,current))return failure(403,'ACCESS_POLICY_DENIED','Current access or approval authority changed; reload the request.')
       const role = actor.roles.find((item) => taskRoles(current).includes(item)) || actor.roles[0]
       const record = proposals[action](params.id, { actor: { ...actor, role }, rationale: text(body.rationale, 2000) })
       if (action === 'approve' && OUTBOX_PROPOSAL_STATUSES.includes(record.status)) {
@@ -1462,8 +1497,8 @@ export const createPlatformApi = ({
     if (lost.length) return failure(409, 'CONSENT_WITHDRAWN', 'The person withdrew consent after this was approved; it will not be carried out.', { scopes: lost })
     try {
       // A role that reaches a workspace is admitted to write there only through this approved grant; no other route gives the write scope.
-      const held = scopesForRoles(actor.roles)
-      const writable = record.steps.map(workspaceOfStep).filter((workspaceId) => workspaceId && held.includes(`highered:workspace:${workspaceId}:propose`)).map((workspaceId) => `highered:workspace:${workspaceId}:write`)
+      const held = policyScopes(actor)
+      const writable = record.steps.map(workspaceOfStep).filter((workspaceId) => workspaceId && record.steps.some(step=>{const unit=workUnits.find(unit=>unit.id===step.workUnitId);return unit?.workspaceId===workspaceId&&capability(actor,unit,'execute').allowed})).map((workspaceId) => `highered:workspace:${workspaceId}:write`)
       const done = await api.executeApprovedProposal(params.id, {
         actor,
         channel,
@@ -1612,6 +1647,11 @@ export const createPlatformApi = ({
       data = classified.data
       policy = classified.policy
     }
+    const finalActor = currentAccessActor(context.actor)
+    if (Array.isArray(entry?.roles) && !hasRole(finalActor, ...entry.roles)) return failure(403, 'ROLE_REQUIRED', 'Your role does not permit this.')
+    const finalAccess = resolveSubject(finalActor, resolved.subject, unit, context.query.accessReason, false)
+    if (finalAccess.response) return finalAccess.response
+    if (requiredConsent && !consent.scopesFor(resolved.subject).includes(requiredConsent)) return failure(403, 'CONSENT_REQUIRED', 'The student’s consent is required before health status is read.')
     return respond(200, { workUnitId: unit.id, data, ...(policy ? { policy } : {}) })
   }
 
@@ -1621,6 +1661,11 @@ export const createPlatformApi = ({
    */
   const draftForReview = async ({ context, unit, resolved, agent, intent, steps, rationale, citations = [], payload }) => {
     const serverFacts = await factsProvider({ unit, subject: resolved.subject, actor: context.actor, requester: context.actor, payload })
+    const finalActor = currentAccessActor(context.actor)
+    const finalAccess = resolveSubject(finalActor, resolved.subject, unit, context.body?.accessReason ?? context.query?.accessReason, false)
+    if (finalAccess.response) return finalAccess.response
+    const staffOnly = { 'highered.student-aid.package-release': ['financial_aid_reviewer', 'aid-director'], 'highered.registration.hold-clearance': ['registrar', 'institution-admin'] }
+    if (staffOnly[unit.id] && !hasRole(finalActor, ...staffOnly[unit.id])) return failure(403, 'ROLE_REQUIRED', 'This operation belongs to the owning office.')
     const drafted = proposals.draft({
       intent,
       agentId: agent.id,
@@ -1744,6 +1789,7 @@ export const createPlatformApi = ({
     const auditTrace = { mode: info.mode, source: result.trace.route?.source ?? null, connection: result.trace.route?.connection ?? null, fallbackUsed: Boolean(result.trace.route?.fallbackUsed), promptVersion: info.promptVersion, reads: info.reads, durationMs: info.durationMs }
     if (result.declined) { record('declined', auditTrace); return respond(200, { declined: true, reason: result.reason, agent: info }) }
     if (!result.steps.length) { record('refused', { code: 'NO_STEPS' }); return failure(422, 'AGENT_OUTPUT_REFUSED', 'The agent drafted nothing.', { code: 'NO_STEPS' }) }
+    if (!hasRole(currentAccessActor(context.actor), ...runner.roles)) return failure(403, 'ROLE_REQUIRED', 'Your role no longer permits asking this agent.')
     const response = await draftForReview({ context, unit, resolved, agent: owner, intent, steps: result.steps, rationale: result.rationale, citations: result.citations, payload: result.steps[0].payload })
     const proposalId = response.body?.proposal?.id
     record(response.status < 300 ? 'drafted' : 'not_submitted', { ...auditTrace, ...(response.status < 300 ? {} : { code: response.body?.error?.code }) }, proposalId ? [{ type: 'proposal', id: proposalId }] : [])
@@ -1778,6 +1824,7 @@ export const createPlatformApi = ({
     }
     if (error instanceof ProposalError) return failure(PROPOSAL_STATUS[error.code] || 409, error.code, error.message, error.details)
     if (error.code === 'SIMULATION_INVALID') return failure(400, error.code, error.message)
+    if (error instanceof PolicyWorkflowError && error.code.startsWith('ACCESS_POLICY_')) return failure(error.code==='ACCESS_POLICY_CORRUPT'?503:error.code==='ACCESS_POLICY_INVALID'?400:error.code==='ACCESS_POLICY_NOT_FOUND'?404:403,error.code,error.message)
     if (error instanceof PolicyWorkflowError) return failure(POLICY_STATUS[error.code] || 409, error.code, error.message)
     if (error instanceof RetentionError) return failure(error.status, error.code, error.message)
     if (error instanceof DictionaryApiError) return failure(error.status, error.code, error.message)
@@ -1795,18 +1842,20 @@ export const createPlatformApi = ({
 
   const executionsInFlight = new Set()
   const api = {
-    audit, eventStore, dictionary, consent, authorizations, assignments, privateWorkspaces, policies, policyCatalog, policyFindings, policyAssurance, proposals, imports, profiles, state, freeText, retention, workflows, notifications: notifier,
+    audit, eventStore, dictionary, consent, authorizations, assignments, privateWorkspaces, policies, policyCatalog, policyFindings, policyAssurance, institutionAccess, proposals, imports, profiles, state, freeText, retention, workflows, notifications: notifier,
     /** An owner calls after its successful decision is persisted. Disconnected owners are refused, not simulated. */
     recordOwnerDecision: (owner, id) => serviceEvents.record(owner, id),
     /** Consent a server-side caller (for example an AIRouter egress) must use for this person. */
     consentFor: (subjectId) => consent.scopesFor(subjectId),
     /** Trusted gateway seam for an approved action; the proposal service records execution or failure in the audit chain. */
     async executeApprovedProposal(id, { actor, session, channel = 'web' }) {
+      const accessRecord=proposals.snapshot().find(row=>row.id===id)
+      if(!accessRecord||!recordAccess(actor,accessRecord,'execute'))throw new PolicyWorkflowError('ACCESS_POLICY_DENIED','Current institution policy does not permit execution.')
       if (executionsInFlight.has(id)) throw new ProposalError('EXECUTION_IN_PROGRESS', 'This proposal is already being executed.')
       executionsInFlight.add(id)
       try {
         return await proposals.execute(id, { actor, session, channel,
-          executor: ({ proposal, grant }) => createProposalExecutor(actionHandlers, { onExecuted: recordExecution })({ proposal, grant, actor }) })
+          executor: ({ proposal, grant }) => {if(!recordAccess(actor,proposal,'execute'))throw new PolicyWorkflowError('ACCESS_POLICY_DENIED','Access changed before dispatch.');return createProposalExecutor(actionHandlers, { onExecuted: recordExecution })({ proposal, grant, actor })} })
       } finally { executionsInFlight.delete(id) }
     },
 

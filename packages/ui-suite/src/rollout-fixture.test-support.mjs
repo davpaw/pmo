@@ -59,6 +59,11 @@ export async function rolloutFixture(t, { demonstration = false, browserOrigin =
     trace.push({ identity, method, path: pathname, status: response.status })
     return { status: response.status, body: await response.json() }
   }
+  const accessPolicy=JSON.parse(fs.readFileSync(path.join(root,'packages/platform-server/src/access-policy.test-fixture.json'),'utf8'))
+  const accessDraft=await call('institution-admin','POST','/v1/platform/access-policy/drafts',{policy:accessPolicy,changeNote:'Explicit synthetic rollout access policy.'})
+  assert.equal(accessDraft.status,201,JSON.stringify(accessDraft.body));const access=accessDraft.body.draft
+  assert.equal((await call('policy-reviewer','POST',`/v1/platform/access-policy/drafts/${access.id}/review`,{expectedRevision:access.revision,rationale:'Independent review of the synthetic rollout matrix.'})).status,200)
+  assert.equal((await call('institution-admin','POST',`/v1/platform/access-policy/drafts/${access.id}/publish`,{expectedRevision:access.revision})).status,200)
   const publish = async (entity, rows) => {
     const staged = await call('institution-admin', 'POST', '/v1/platform/imports', { entity, rows })
     assert.equal(staged.status, 201, `${entity}: ${JSON.stringify(staged.body.error || {})}`)

@@ -18,7 +18,7 @@ export const profileServer = async (t, origin = '') => {
   const idp = https.createServer({ key: readFileSync(join(dir, 'private.pem')), cert: readFileSync(join(dir, 'ca.pem')) }, (_request, response) => { response.setHeader('content-type', 'application/json'); response.end(JSON.stringify({ keys: [jwk] })) })
   await new Promise(resolve => idp.listen(0, '127.0.0.1', resolve))
   const issuer = `https://127.0.0.1:${idp.address().port}`
-  const roles = { 'student-full': 'student', 'student-limited': 'student', 'registrar-demo': 'registrar', 'admin-demo': 'institution-admin', 'steward-demo': 'data-steward' }
+  const roles = { 'student-full': 'student', 'student-limited': 'student', 'registrar-demo': 'registrar', 'admin-demo': 'institution-admin', 'steward-demo': 'data-steward', 'access-reviewer':'policy-reviewer' }
   const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url')
   const tokens = Object.fromEntries(Object.entries(roles).map(([id, role]) => {
     const now = Math.floor(Date.now() / 1000), content = `${encode({ alg: 'RS256', kid: jwk.kid })}.${encode({ iss: issuer, aud: 'profile-fixture', sub: id, email: `${id}@example.test`, email_verified: true, groups: [role], iat: now, exp: now + 900, amr: ['mfa'], auth_time: now })}`
@@ -35,6 +35,11 @@ export const profileServer = async (t, origin = '') => {
     const response = await fetch(`${url}${path}`, { method, headers: { authorization: `Bearer ${tokens[actor]}`, ...(body ? { 'content-type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) })
     return { status: response.status, body: await response.json() }
   }
+  const accessPolicy=JSON.parse(readFileSync(join(root,'packages/platform-server/src/access-policy.test-fixture.json'),'utf8'))
+  const accessDraft=await call('admin-demo','/v1/platform/access-policy/drafts','POST',{policy:accessPolicy,changeNote:'Explicit synthetic profile fixture access.'})
+  assert.equal(accessDraft.status,201,JSON.stringify(accessDraft.body));const access=accessDraft.body.draft
+  assert.equal((await call('access-reviewer',`/v1/platform/access-policy/drafts/${access.id}/review`,'POST',{expectedRevision:access.revision,rationale:'Independently reviewed profile regression access.'})).status,200)
+  assert.equal((await call('admin-demo',`/v1/platform/access-policy/drafts/${access.id}/publish`,'POST',{expectedRevision:access.revision})).status,200)
   const publish = async (entity, rows) => {
     const staged = await call('admin-demo', '/v1/platform/imports', 'POST', { entity, rows }); assert.equal(staged.status, 201)
     const reviewed = await call('steward-demo', `/v1/platform/imports/${staged.body.import.id}/publish`, 'POST', { rationale: 'Independent review of synthetic profile test records.' }); assert.equal(reviewed.status, 200)

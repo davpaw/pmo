@@ -1,5 +1,6 @@
 /** Explicit onboarding ownership. Update alongside adapter changes; never derive this from adapters at runtime. */
 export const SETUP_COVERAGE = {
+  'access-policy':{prompts:['access_policy_json','access_policy_identity_review','access_policy_independent_review'],environment:[],step:'deploy.platform'},
   institution: { prompts: ['institution_id', 'institution_display_name', 'institution_store_review'], environment: ['HIGHERED_INSTITUTION_ID', 'HIGHERED_INSTITUTION_NAME', 'PLATFORM_OIDC_ROLE_MAP_JSON'], step: 'deploy.institution' },
   "workflow": { "prompts": ["workflow_storage_confirmed", "workflow_identity_confirmed"], "environment": [], "step": "deploy.database" },
   'policy-catalog': { prompts: ['policy_catalog_owner', 'policy_requirements_owner', 'policy_catalog_scope_review', 'policy_assurance_mode', 'policy_assurance_json'], environment: [], step: 'deploy.platform' },

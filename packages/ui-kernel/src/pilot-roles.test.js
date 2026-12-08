@@ -8,6 +8,7 @@ test('every mapped pilot role is a role in the directory', () => {
 
 test('the kernel answers from the shared map', () => {
   assert.deepEqual(platformRolesOf('aid-reviewer'), ['financial_aid_reviewer'])
-  assert.deepEqual(pilotRolesOf('institution-admin'), ['access-admin'])
-  assert.deepEqual(platformRolesOf('admin'), [], 'operations has no platform role decided here')
+  assert.deepEqual(pilotRolesOf('institution-admin'), [])
+  assert.deepEqual(pilotRolesOf('access-admin'), ['access-admin'])
+  assert.deepEqual(platformRolesOf('admin'), ['operations-manager'])
 })

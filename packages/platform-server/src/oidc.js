@@ -1,7 +1,7 @@
 import { credentialHash, withAuthContext } from './auth-context.js'
 import { createPublicKey, verify } from 'node:crypto'
 import { ROLE_MAP_STYLES } from './idp-profiles.js'
-import { PLATFORM_ROLES, WORKSPACE_ACCESS_BY_ROLE } from './auth.js'
+import { KNOWN_PLATFORM_ROLES } from './auth.js'
 
 /**
  * Sign-in with the college's own identity provider (OpenID Connect).
@@ -37,7 +37,7 @@ export class OidcConfigError extends Error {
   }
 }
 
-const KNOWN_ROLES = new Set([...Object.keys(WORKSPACE_ACCESS_BY_ROLE), ...Object.values(PLATFORM_ROLES)])
+const KNOWN_ROLES = new Set(KNOWN_PLATFORM_ROLES)
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
 import { supportCoachModule, idOfficeModule, departmentAdminModule, accessAdminModule } from './index.js'
 const modules = { 'support-coach': supportCoachModule, 'id-office': idOfficeModule, 'department-admin': departmentAdminModule, 'access-admin': accessAdminModule }
-const authority = { 'support-coach': 'support-coach', 'id-office': 'id-office', 'department-admin': 'department-admin', 'access-admin': 'institution-admin' }
+const authority = { 'support-coach': 'support-coach', 'id-office': 'id-office', 'department-admin': 'department-admin', 'access-admin': 'access-admin' }
 const reads = { 'support-coach': ['/v1/support/case-status', 'highered.support.case-status'], 'id-office': ['/v1/identity/credential-status', 'highered.identity.credential-status'], 'department-admin': ['/v1/people/profile', 'highered.people.profile'], 'access-admin': ['/v1/people/profile', 'highered.people.profile'] }
 const response = (body, status = 200) => ({ status, json: async () => body })
 const form = (values, dataset = {}) => ({ dataset, elements: { namedItem: name => ({ value: values[name] || '' }) } })

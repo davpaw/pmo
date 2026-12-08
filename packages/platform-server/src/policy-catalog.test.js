@@ -125,6 +125,13 @@ test('policy comparison and replay are server scoped, synthetic by default, and 
   assert.equal(JSON.stringify(h.api.proposals.list()), before)
   assert.equal(h.api.policies.history('north-rule').length, 1)
   assert.equal((await h.call('student-1', 'POST', '/v1/platform/policies/compare', { body: { draftIds: [id], at: '2026-12-10' } })).status, 403)
+  // Replay of an author's separately owned request now also needs explicit institution access.
+  const control={id:'fixture-access-author',kind:'person',roles:['institution-admin']},independent={id:'fixture-access-reviewer',kind:'person',roles:['policy-reviewer']}
+  const access=structuredClone(h.api.institutionAccess.list(control).published.at(-1).policy)
+  access.rules.push({id:'explicit-own-request-replay',effect:'allow',principals:{roles:[],actors:['author-1']},scope:{workspaces:[],workUnits:['highered.records.disclosure']},operations:['read','inspect'],subjects:{mode:'any'}})
+  const draft=h.api.institutionAccess.draft(control,{policy:access,changeNote:'Permit this actor to read their separately owned disclosure request.'})
+  h.api.institutionAccess.review(independent,draft.id,{expectedRevision:draft.revision,rationale:'Independent narrow read grant for replay regression.'})
+  h.api.institutionAccess.publish(control,draft.id,{expectedRevision:draft.revision})
   h.api.proposals.draft({ intent: createIntent({ subject: { id: 'student-2', roles: ['student'] }, goal: 'Authorized review.', consentScopes: [], createdAt: '2026-10-18T12:00:00Z' }), agentId: getAgentForWorkUnit('highered.records.disclosure').id, steps: [{ workUnitId: 'highered.records.disclosure', payload: {} }], facts: { requestedBy: { id: 'author-1' }, policyScope: { institutionId: 'north', organizationId: 'dept', ancestorIds: ['campus', 'north'] } }, rationale: 'Requested by the author in a separate domain role.' })
   const permitted = await h.call('author-1', 'POST', `/v1/platform/policies/drafts/${id}/simulate`, { body: { replay: true } })
   assert.equal(permitted.status, 200)

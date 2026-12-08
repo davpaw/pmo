@@ -37,5 +37,11 @@
   ],
   "proxy": [
     "proxy"
+  ],
+  "operations-manager": [
+    "operations-manager"
+  ],
+  "access-admin": [
+    "access-admin"
   ]
 }

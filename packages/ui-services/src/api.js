@@ -12,7 +12,7 @@ const unit = key => GW_MCP_WORK_UNIT_REGISTRY.find(item => item.id === `highered
 const resource = key => ({ id: key, label: unit(key).label, path: unit(key).api.path })
 const inbox = { id: 'services-inbox', label: 'Service decisions', path: '/v1/platform/inbox' }
 const requests = { id: 'services-requests', label: 'Service requests', path: '/v1/platform/proposals' }
-const roles = { 'support-coach': 'support-coach', 'id-office': 'id-office', 'department-admin': 'department-admin', 'access-admin': 'institution-admin' }
+const roles = { 'support-coach': 'support-coach', 'id-office': 'id-office', 'department-admin': 'department-admin', 'access-admin': 'access-admin' }
 const personal = { 'support-coach': 'support.case-status', 'id-office': 'student-id.credential-status', 'department-admin': 'people.profile', 'access-admin': 'people.profile' }
 const operations = {
  'support.referral': { fields: ['caseId', 'summary'] },

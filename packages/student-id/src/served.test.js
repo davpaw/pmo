@@ -21,10 +21,21 @@ const startServer = async () => {
   child.stdout.on('data', (chunk) => { output += chunk })
   child.stderr.on('data', (chunk) => { output += chunk })
   const end = Date.now() + 30_000
-  while (!/Development tokens/.test(output) || !/exec-demo\s+\S+\s+\S+/.test(output)) {
+  while (!/reviewer-1\s+\S+\s+\S+/.test(output) || !/Development tokens/.test(output) || !/exec-demo\s+\S+\s+\S+/.test(output)) {
     if (Date.now() > end || child.exitCode !== null) { child.kill(); throw new Error(`the server did not start: ${output.replace(/[A-Za-z0-9_-]{24,}/g, '[token]').slice(0, 300)}`) }
     await new Promise((resolve) => setTimeout(resolve, 50))
   }
+  // Explicit synthetic institutional approval belongs to this test, never to server startup.
+  const fixturePolicy = JSON.parse(fs.readFileSync(path.join(root, 'packages/platform-server/src/access-policy.test-fixture.json'), 'utf8'))
+  const fixtureToken = id => output.match(new RegExp(`^\\s+${id}\\s+\\S+\\s+(\\S+)`, 'm'))?.[1]
+  const accessCall = async (token, endpoint, body) => {
+    const response = await fetch(`http://127.0.0.1:${port}/v1/platform/access-policy${endpoint}`, {method:'POST',headers:{authorization:`Bearer ${token}`,'content-type':'application/json'},body:JSON.stringify(body)})
+    const value = await response.json();assert.ok(response.ok, JSON.stringify(value));return value
+  }
+  const author = fixtureToken('admin-demo'), reviewer = fixtureToken('reviewer-1')
+  const {draft} = await accessCall(author, '/drafts', {policy:fixturePolicy,changeNote:'Install explicit synthetic policy for this served-read test.'})
+  await accessCall(reviewer, `/drafts/${draft.id}/review`, {expectedRevision:draft.revision,rationale:'Independently reviewed this synthetic served-read fixture.'})
+  await accessCall(author, `/drafts/${draft.id}/publish`, {expectedRevision:draft.revision})
   const tokens = Object.fromEntries([...output.matchAll(/^\s+(\S+-(?:demo|full))\s+\S+\s+(\S+)\s*$/gm)].map((match) => [match[1], match[2]]))
   const call = (actorId, method, pathname, { query = {}, body } = {}) => fetch(`http://127.0.0.1:${port}${pathname}?${new URLSearchParams(query)}`, {
     method, headers: { authorization: `Bearer ${tokens[actorId]}`, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined,

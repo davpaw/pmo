@@ -13,7 +13,7 @@ const REPORT_BUILD = unit('highered.reports.report-build')
 const harness = () => createHarness({
   apiOptions: { readHandlers: { [DIRECTORY.id]: () => ({ entries: [] }), [METRIC.id]: () => ({ value: 1 }) } },
 })
-const denied = (response) => response.status === 403 && response.body.error.code === 'AUTHORIZATION_DENIED'
+const denied = (response) => response.status === 403 && response.body.error.code === 'ACCESS_POLICY_DENIED'
 
 // The scopes every role held before reads and proposals were split: both together, and read only for a proxy.
 const before = (role) => (WORKSPACE_ACCESS_BY_ROLE[role] || []).flatMap((workspace) => (READ_ONLY_ROLES.includes(role) ? ['read'] : ['read', 'propose']).map((operation) => `highered:workspace:${workspace}:${operation}`))
