@@ -431,6 +431,10 @@ G-036: this is a documented no-new-screen decision, so it adds no dictionary fie
 
 Evidence: src/contracts/pilot-roles.js and gw-mcp-work-units.js; packages/ui-campus/src/index.js; packages/ui-suite/src/suite.js; packages/platform-server/src/auth.js, access-scope.js and authorization-matrix-expectations.js. Registry membership is not service-health evidence. The dated Atlas baseline is retained; this decision does not relabel an API read as a suite screen.
 
+## Correction to earlier decisions (2026-12-08)
+
+Sections 8.14.3 to 8.14.9 and some older rows say the pilot `admin` and `access-admin` roles map to `institution-admin` and inherit its workspace scope. That is out of date. The pilot `admin` role maps to the platform `operations-manager` role and `access-admin` to its own identity (`PILOT_PLATFORM_ROLES` in `src/contracts/pilot-roles.js`), and since 7.4.8 runtime access comes only from a published, effective-dated institution access policy that fails closed (`WORKSPACE_ACCESS_BY_ROLE` is historical reference). The outcomes of those decisions (no new screen, no new entitlement) stand; their access reasoning is superseded by the sections written from 8.14.10 on, and the follow-up build and decision steps are in epic 7.4 (matrix cases, schedule-optimizer scope, cross-subject roles for unprotected workspaces, the student directory read, the compliance-officer role).
+
 ## 8.14.3 — dorms for access-admin
 
 Intent: An access administrator checks who is allowed to work with housing records and whether the housing coordinator role is assigned correctly, without reading any resident's assignment, roommate, repair or message.

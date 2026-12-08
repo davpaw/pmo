@@ -3541,6 +3541,56 @@
               "completedAt": "2026-12-07",
               "notes": "Published, effective-dated institution access policy replaces runtime workspace inheritance. Operations/access administration are distinct identities. Independent review and signed publication/revocation receipts bind grants; missing, expired, revoked or tampered state fails closed. Current policy/roles are rechecked after awaited reads/facts and before proposal, approval, owner dispatch and event delivery. Existing protected-subject, assignment, consent and approval floors remain. Setup exports an unapproved policy and identity/credential migration instructions; real UI/OIDC tests explicitly publish synthetic policy, with no production fixture or fallback. No deployment performed.",
               "onboarding": "config"
+            },
+            {
+              "id": "7.4.9", "title": "Narrow schedule-optimizer out of the student, advisor and proxy reference scopes", "summary": "Decisions 8.25.2, 8.25.3 and 8.25.6 found that schedule-optimizer scenario and simulation reads and the three planning proposal units are held by the student, advisor and proxy fixtures and reference scopes, though the Atlas treats them as staff work. Remove schedule-optimizer from fixture-student, fixture-advisor and fixture-proxy and from the student, advisor and proxy reference scopes, change the matching authorization matrix expectations to refusals, and add refusal tests.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["7.4.8"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Removing a scope can break a flow that relied on it; run the matrix and the module tests that call these units." },
+              "value": { "score": 4, "why": "Stops a student, advisor or proxy holding a planning unit that is staff work." },
+              "tags": ["atlas", "follow-up"],
+              "acceptance": ["The student, advisor and proxy are refused scenario, simulation and the three planning proposal units, with tests", "The authorization matrix expectations match and the matrix test passes", "npm test and npm run pmo -- check --for-pr pass"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.4.10", "title": "Add authorization matrix cases and refusal tests for the Atlas gap decisions", "summary": "The Atlas gap decisions evaluated these results but the matrix does not assert them: scheduler on registration; advisor, staff, admin and access-admin on support; student on aid-eligibility rule-simulation (the matrix expects 202); admin and access-admin on individual registration and safety records; and campus-life moderation-queue, where stub read handlers make non-moderator columns read as 200 (authorization-matrix.test.js). Add the cases, fix the moderation-queue expectation or harness, and keep a refusal test for each.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["7.4.8"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Matrix changes can mask a real gap if the expectation is wrong; derive each from the handler and policy, not from the current output." },
+              "value": { "score": 4, "why": "Turns evaluated access results into tests that fail if access widens." },
+              "tags": ["atlas", "follow-up"],
+              "acceptance": ["Each listed case is asserted in the authorization matrix", "The moderation-queue expectation reflects the real handler role gate", "The student rule-simulation expectation is a refusal or the decision to keep it is recorded", "npm test and npm run pmo -- check --for-pr pass"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.4.11", "title": "Decide whether operations-manager and access-admin stay cross-subject roles for unprotected workspaces", "summary": "Parking, campus-life and registration are not protected workspaces, so a broad policy grant to operations-manager or access-admin would give office-basis reach to individual records (decisions 8.14.10, 8.14.16, 8.23.5). Decide whether those roles stay in CROSS_SUBJECT_ROLES for unprotected workspaces, or whether a grant is limited to availability work units with a negative test.",
+              "status": "roadmap", "kind": "decision", "modules": ["platform-server"], "dependsOn": ["7.4.8"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "A decision, but a wrong answer widens access to individual records." },
+              "value": { "score": 4, "why": "Closes a breadth the Atlas decisions found." },
+              "tags": ["atlas", "follow-up"],
+              "acceptance": ["The decision is recorded with the evaluated crossSubjectAccess results for both roles", "A build step is added if the answer is to narrow", "npm run pmo -- check --for-pr passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.4.12", "title": "Let students read the people directory with name, role and scope only", "summary": "Decision 8.26.9 found that highered.people.directory is intended as a contextual read for students, but the handler in packages/people/src/service.js allows only institution-admin and department-admin, so a student gets ROLE_REQUIRED and services.test.js asserts it. Allow a student the directory with name, role and scope only, keep the profile unit own-record only, and check overlap with the directory attribute classification step 7.10.55.",
+              "status": "roadmap", "kind": "build", "modules": ["people"], "dependsOn": ["7.4.8"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "The directory is personal data; the allowed attributes must stay minimal and be classified." },
+              "value": { "score": 3, "why": "Delivers the contextual read the Atlas row promises." },
+              "tags": ["atlas", "follow-up"],
+              "acceptance": ["A student reads the directory limited to name, role and scope, and no other attribute", "The profile unit stays own-record only, with a test", "npm test and npm run pmo -- check --for-pr pass"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.4.13", "title": "Decide an operational compliance-officer platform role", "summary": "Decision 8.19.5 found compliance-officer exists only as a design identity: it is not in PLATFORM_ROLES, the auth workspace scopes or the authorization matrix. Decide whether an operational compliance-officer role is wanted and, if so, add a build step with its scopes, refusal tests and matrix cases.",
+              "status": "roadmap", "kind": "decision", "modules": ["platform-server"], "dependsOn": ["7.4.8", "8.19.5"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "A new role carries authority; it must be least privilege." },
+              "value": { "score": 3, "why": "Resolves a design role with no platform identity." },
+              "tags": ["atlas", "follow-up"],
+              "acceptance": ["The decision is recorded, with a build step if a role is wanted", "npm run pmo -- check --for-pr passes"],
+              "onboarding": "none"
             }
           ]
         },
@@ -6875,6 +6925,27 @@
               "value": { "score": 4, "why": "Screens show the institution's own field names and values in the user's language, consistently across modules." },
               "tags": ["ui", "i18n", "data-dictionary"],
               "acceptance": ["A recorded decision names where translated labels and value labels live, how customer-defined entities supply them, and the resolve helper surfaces call.", "The build steps the decision implies are added as roadmap steps, with dependencies on the preference and formatting steps."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.37.4", "title": "Add the label catalog contract and the resolveLabel helper", "summary": "Implements decision 8.37.3: translated labels and value labels live in per-locale catalogs keyed by data dictionary ids (entity.attribute.label, entity.attribute.description, vocabulary.value), not in dictionary entries, so a translation ships without a dictionary version change. Add src/contracts/label-catalog.js (the catalog shape, key rules, a validator that rejects a customer key outside its x_<college>_ namespace, and the fallback chain: user locale, then its language, then the default locale) and resolveLabel and formatValue helpers in shared-ui that surfaces call instead of literals. A missing label falls back to the dictionary name and is reported, never silently blank.",
+              "status": "roadmap", "kind": "build", "modules": ["shared-ui"], "dependsOn": ["8.37.2", "8.37.3"],
+              "scope": { "contracts": ["src/contracts/label-catalog.js", "src/contracts/label-catalog.test.js"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Pure functions over supplied catalogs with no storage; the risk is key drift, covered by a validator against the dictionary." },
+              "value": { "score": 4, "why": "Gives every surface one way to get a field label, value label and format for the user locale." },
+              "tags": ["atlas", "follow-up"],
+              "acceptance": ["A catalog validator rejects unknown dictionary ids and customer keys outside their namespace, with tests", "resolveLabel follows user locale, language, default locale in that order and reports a missing key", "formatValue uses the locale, currency and time zone of the person, with tests in en-US and es-US and a right-to-left locale", "Every label, format and allowed value comes from the data dictionary or message catalogues, with no new hard-coded English (G-036)", "npm test and npm run pmo -- check --for-pr pass"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.37.5", "title": "Adopt the label resolver in the student module as the first surface", "summary": "Moves the student module field labels and value labels onto resolveLabel and formatValue (step 8.37.4) as the proof surface, with en-US and es-US catalogs keyed by dictionary ids. The other modules follow once this is accepted.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student"], "dependsOn": ["8.37.4", "8.1.23"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "One module, behind existing tests; the risk is a label that no longer matches a test string." },
+              "value": { "score": 3, "why": "Proves the resolver on a real surface before every module moves." },
+              "tags": ["atlas", "follow-up"],
+              "acceptance": ["No label or value label in ui-student is a literal that a dictionary id or catalog could supply, and a test fails if one is added", "Every label, format and allowed value comes from the data dictionary or message catalogues, with no new hard-coded English (G-036)", "The student module renders in en-US and es-US from the catalogs", "npm test and npm run pmo -- check --for-pr pass"],
               "onboarding": "none"
             }
           ]
