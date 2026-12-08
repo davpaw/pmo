@@ -31,7 +31,7 @@ import {
   lockDegreeAuditRuleset,
 } from './degree-audit-rulesets.js'
 import { applyDegreeAuditRuleProposal, interpretDegreeAuditRuleLanguage } from './rule-authoring-nlp.js'
-import { html, toHtml } from '@highered/shared-ui'
+import { html, raw, toHtml } from '@highered/shared-ui'
 import { createBrowserInstallationRegistry } from '@highered/setup-orchestrator'
 import { createPittCatalogPrototype } from './pitt-catalog-prototype.js'
 
@@ -273,9 +273,9 @@ const renderScheduleConstruction = () => {
     <section class="schedule-construction" aria-label="Schedule construction interview">
       <header class="schedule-construction-head"><div><p class="eyebrow">Schedule construction</p><h2>Build a draft for ${interview.academicPlan.title}</h2><p class="muted">For Morgan Cole · ${interview.academicPlan.programId}. Start from valid program requirements; registration reviews any chosen draft before enrollment.</p></div><span class="audit-designer-readonly">${interview.state === 'complete' ? 'Requirements selected' : 'Planning draft'}</span></header>
       <div class="schedule-mode-picker" role="group" aria-label="Schedule construction mode">
-        <button type="button" class="${state.scheduleConstructionMode === 'auto' ? 'is-selected' : ''}" data-action="start-schedule-interview" data-mode="auto"><strong>Auto build</strong><span>Compare three valid options</span></button>
-        <button type="button" class="${state.scheduleConstructionMode === 'guided' ? 'is-selected' : ''}" data-action="start-schedule-interview" data-mode="guided"><strong>Guided build</strong><span>Choose each requirement in turn</span></button>
-        <button type="button" class="${state.scheduleConstructionMode === 'nlp' ? 'is-selected' : ''}" data-action="start-schedule-interview" data-mode="nlp"><strong>Talk it through</strong><span>State a constraint; answer only what is missing</span></button>
+        <button type="button" aria-pressed="${state.scheduleConstructionMode === 'auto' ? 'true' : 'false'}" class="${state.scheduleConstructionMode === 'auto' ? 'is-selected' : ''}" data-action="start-schedule-interview" data-mode="auto"><strong>Auto build</strong><span>Compare three valid options</span></button>
+        <button type="button" aria-pressed="${state.scheduleConstructionMode === 'guided' ? 'true' : 'false'}" class="${state.scheduleConstructionMode === 'guided' ? 'is-selected' : ''}" data-action="start-schedule-interview" data-mode="guided"><strong>Guided build</strong><span>Choose each requirement in turn</span></button>
+        <button type="button" aria-pressed="${state.scheduleConstructionMode === 'nlp' ? 'true' : 'false'}" class="${state.scheduleConstructionMode === 'nlp' ? 'is-selected' : ''}" data-action="start-schedule-interview" data-mode="nlp"><strong>Talk it through</strong><span>State a constraint; answer only what is missing</span></button>
       </div>
       ${state.scheduleConstructionMode === 'auto' ? html`
         <div class="schedule-auto-results"><p class="muted">${interview.autoMessage}</p><div class="schedule-option-grid">${interview.autoPlans.map((plan) => html`<article class="schedule-option-card"><p class="eyebrow">${plan.label} · ${plan.credits} credits</p><h3>${plan.courses.map((course) => course.sectionId).join(' + ')}</h3><ul>${plan.courses.map((course) => html`<li><strong>${course.courseId}</strong> · ${course.sectionId} · ${meetingLabel(course.meetings)}</li>`)}</ul><p>${plan.explanation.filter(Boolean).join(' · ')}</p></article>`)}</div></div>
@@ -318,7 +318,7 @@ const renderCalendar = () => {
         <section class="calendar-map-panel"><div><h3>Campus map</h3><p class="muted">${canSelectMapArea ? 'Rubber-band an area to inspect classes, rooms, and aggregate occupancy.' : 'Select a class marker to relate the schedule to its campus location.'}</p></div><div class="calendar-map-surface" data-calendar-map>${calendar.events.map((event) => {
           const bounds = sectionOccurrences.find((item) => item.id === event.occurrenceId)?.location?.spatialBounds
           const marker = bounds ? mapFeatureCenter({ bounds }) : { x: 0, y: 0 }
-          return html`<button type="button" class="calendar-map-marker ${selectedMapEvent?.occurrenceId === event.occurrenceId ? 'is-selected' : ''}" style="--map-x: ${marker.x}%; --map-y: ${marker.y}%;" title="${event.title} · ${location(event)}" data-action="select-calendar-map-event" data-occurrence-id="${event.occurrenceId}"><strong>${event.sectionId}</strong><span>${event.location?.roomId || 'Online'}</span></button>`
+          return html`<button type="button" aria-pressed="${selectedMapEvent?.occurrenceId === event.occurrenceId ? 'true' : 'false'}" class="calendar-map-marker ${selectedMapEvent?.occurrenceId === event.occurrenceId ? 'is-selected' : ''}" style="--map-x: ${marker.x}%; --map-y: ${marker.y}%;" title="${event.title} · ${location(event)}" data-action="select-calendar-map-event" data-occurrence-id="${event.occurrenceId}"><strong>${event.sectionId}</strong><span>${event.location?.roomId || 'Online'}</span></button>`
         })}${state.calendarSafetyBounds ? html`<span class="calendar-map-selection" style="--selection-x: ${state.calendarSafetyBounds.minX}%; --selection-y: ${state.calendarSafetyBounds.minY}%; --selection-w: ${state.calendarSafetyBounds.maxX - state.calendarSafetyBounds.minX}%; --selection-h: ${state.calendarSafetyBounds.maxY - state.calendarSafetyBounds.minY}%;"></span>` : ''}</div>${selectedMapEvent ? html`<aside class="calendar-map-detail"><p class="eyebrow">Selected class</p><h3>${selectedMapEvent.title}</h3><p><strong>${selectedMapEvent.sectionId}</strong> · ${time(selectedMapEvent.startAt)}–${time(selectedMapEvent.endAt)} · ${selectedMapEvent.deliveryMode.replace('_', ' ')}</p><p>${location(selectedMapEvent)}</p></aside>` : ''}${area ? html`<div class="calendar-area-results"><strong>${area.classes.length} class${area.classes.length === 1 ? '' : 'es'} in selected area</strong>${area.classes.map((event) => html`<span>${event.sectionId} · ${location(event)} · ${event.enrolledCount}/${event.capacity}</span>`)}</div>` : ''}</section>
       ` : html`
         <section class="calendar-list-panel"><div class="calendar-summary"><span>${calendar.events.length} visible class${calendar.events.length === 1 ? '' : 'es'}</span><span>${calendar.inProgress.length} in progress now</span></div>${calendar.events.length ? html`<ol class="calendar-event-list">${calendar.events.map((event) => html`<li><div class="calendar-event-time"><strong>${time(event.startAt)}</strong><span>to ${time(event.endAt)}</span></div><div><p class="eyebrow">${event.sectionId} · ${event.deliveryMode.replace('_', ' ')}</p><h3>${event.title}</h3><p>${location(event)}</p></div><span class="calendar-location-pill">${event.location?.campusId || 'online'}</span></li>`)}</ol>` : html`<p class="empty-state">No classes are visible to this role on the selected day.</p>`}</section>
@@ -458,7 +458,7 @@ const renderAuditFlow = () => {
                 const position = positions.get(flowNode.id)
                 const playbackState = auditPlaybackState(flowNode.id, playback.nodeIds, playbackStepIndex)
                 const route = routeByNodeId.get(flowNode.id)
-                return html`<button type="button" class="audit-flow-node audit-flow-node-${auditNodeTone(flowNode)} audit-flow-node-${playbackState} ${state.selectedAuditFlowNodeId === flowNode.id ? 'is-selected' : ''}" style="--audit-node-x: ${position.x}px; --audit-node-y: ${position.y}px;" data-action="select-audit-flow-node" data-node-id="${flowNode.id}"><span class="audit-flow-node-topline"><em>${flowNode.type}</em>${flowNode.id === 'transcript-entry' ? html`<b>entry</b>` : flowNode.id === 'audit-outcome' ? html`<b>end</b>` : ''}</span><strong>${flowNode.label}</strong><small>${auditNodePreview(flowNode)}</small><span class="audit-flow-node-badges">${flowNode.type === 'decision' ? html`<i>policy check</i>` : ''}${route ? html`<i class="${route.branch === 'included' ? 'is-included' : ''}">${route.branch}</i>` : ''}</span></button>`
+                return html`<button type="button" aria-pressed="${state.selectedAuditFlowNodeId === flowNode.id ? 'true' : 'false'}" class="audit-flow-node audit-flow-node-${auditNodeTone(flowNode)} audit-flow-node-${playbackState} ${state.selectedAuditFlowNodeId === flowNode.id ? 'is-selected' : ''}" style="--audit-node-x: ${position.x}px; --audit-node-y: ${position.y}px;" data-action="select-audit-flow-node" data-node-id="${flowNode.id}"><span class="audit-flow-node-topline"><em>${flowNode.type}</em>${flowNode.id === 'transcript-entry' ? html`<b>entry</b>` : flowNode.id === 'audit-outcome' ? html`<b>end</b>` : ''}</span><strong>${flowNode.label}</strong><small>${auditNodePreview(flowNode)}</small><span class="audit-flow-node-badges">${flowNode.type === 'decision' ? html`<i>policy check</i>` : ''}${route ? html`<i class="${route.branch === 'included' ? 'is-included' : ''}">${route.branch}</i>` : ''}</span></button>`
               })}
             </div>
           </div>
@@ -504,12 +504,12 @@ const render = () => {
       ${state.notice ? html`<p class="notice" role="status">${state.notice}</p>` : ''}
 
       <nav class="studio-tabs" aria-label="Catalog Studio views">
-        <button type="button" class="tab ${state.activeView === 'content' ? 'is-selected' : ''}" data-action="show-content">Content</button>
-        <button type="button" class="tab ${state.activeView === 'programs' ? 'is-selected' : ''}" data-action="show-programs">Programs</button>
-        <button type="button" class="tab ${state.activeView === 'calendar' ? 'is-selected' : ''}" data-action="show-calendar">Calendar</button>
-        <button type="button" class="tab ${state.activeView === 'pitt' ? 'is-selected' : ''}" data-action="show-pitt">Pitt catalog</button>
-        <button type="button" class="tab ${state.activeView === 'schedules' ? 'is-selected' : ''}" data-action="show-schedules">Fixed schedules</button>
-        <button type="button" class="tab ${state.activeView === 'audit' ? 'is-selected' : ''}" data-action="show-audit">Audit flow</button>
+        <button type="button" ${state.activeView === 'content' ? raw(' aria-current="page"') : ''} class="tab ${state.activeView === 'content' ? 'is-selected' : ''}" data-action="show-content">Content</button>
+        <button type="button" ${state.activeView === 'programs' ? raw(' aria-current="page"') : ''} class="tab ${state.activeView === 'programs' ? 'is-selected' : ''}" data-action="show-programs">Programs</button>
+        <button type="button" ${state.activeView === 'calendar' ? raw(' aria-current="page"') : ''} class="tab ${state.activeView === 'calendar' ? 'is-selected' : ''}" data-action="show-calendar">Calendar</button>
+        <button type="button" ${state.activeView === 'pitt' ? raw(' aria-current="page"') : ''} class="tab ${state.activeView === 'pitt' ? 'is-selected' : ''}" data-action="show-pitt">Pitt catalog</button>
+        <button type="button" ${state.activeView === 'schedules' ? raw(' aria-current="page"') : ''} class="tab ${state.activeView === 'schedules' ? 'is-selected' : ''}" data-action="show-schedules">Fixed schedules</button>
+        <button type="button" ${state.activeView === 'audit' ? raw(' aria-current="page"') : ''} class="tab ${state.activeView === 'audit' ? 'is-selected' : ''}" data-action="show-audit">Audit flow</button>
       </nav>
 
       ${state.activeView === 'content' ? renderRelease() : ''}

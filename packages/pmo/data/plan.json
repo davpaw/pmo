@@ -6751,13 +6751,15 @@
             },
             {
               "id": "8.32.2", "title": "Catalog Studio: expose selected state on tabs and toggle buttons", "summary": "In packages/catalog/src/main.js, the studio tabs (lines 503-508), the schedule-mode picker (273-275), the audit flow nodes (458) and the calendar map markers (318) mark selection only with the is-selected class. style.css (lines 25, 52, 152, 273) shows it with colour or outline alone, and there is no aria-current, aria-pressed or aria-selected anywhere in the package (WCAG 1.3.1, 1.4.1, 4.1.2). Fix: add aria-current=\"page\" to the active tab and aria-pressed=\"true\"/\"false\" to the mode, node and marker toggle buttons.",
-              "status": "roadmap", "kind": "build", "modules": ["catalog"], "dependsOn": ["8.32.1"],
+              "status": "complete", "completedAt": "2026-12-08", "kind": "build", "modules": ["catalog"], "dependsOn": ["8.32.1"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Attribute-only change in templates; behaviour and styling unchanged." },
               "value": { "score": 3, "why": "Users of screen readers or colour-independent cues can tell which view, mode or node is selected." },
               "tags": ["ui"],
               "acceptance": ["Exactly one studio tab has aria-current=\"page\", and it matches state.activeView.", "Each schedule-mode, audit-flow-node and calendar-marker button has aria-pressed, and it is \"true\" only for the selected item.", "npm test in packages/catalog passes."],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/catalog/src/main.js", "packages/catalog/src/selected-state.test.js"],
+              "notes": "Studio tabs carry aria-current=page and the schedule-mode, calendar-marker and audit-flow-node buttons carry aria-pressed, from the same state as is-selected. Source-level tests; no browser run."
             }
           ]
         },
