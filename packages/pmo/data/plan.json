@@ -3062,6 +3062,17 @@
               "onboarding": "none"
             },
             {
+              "id": "6.1.69", "title": "Upstream PMO: diagnose minimum-Node physical-diagram browser flakiness", "summary": "During 7.4.8 validation, unchanged PMO source failed the physical ER/security browser test in minimum-Node 24.0.0 CI: run 47957469850 timed out at 45 seconds; run 47958981326 attempt 1 reached an assertion with a missing output value and attempt 2 passed. Preserve the failure and successful retry evidence without asserting a cause. Generic diagnostics and corrections belong in davpaw/pmo through its plan/step protocol first (G-033), followed by a content-bound HigherEd contribution receipt.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.60"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Keep assertions and runtime authorization intact. Diagnostics must omit credentials, private records and private configuration. A passing retry does not establish the root cause." },
+              "value": { "score": 4, "why": "Makes browser gates repeatable and failures diagnosable instead of relying on retries." },
+              "tags": ["testing", "reliability"],
+              "tasks": ["Create the scoped investigation/fix step in the PMO source repository before generic source edits; reproduce the exact Node 24.0.0 and Chrome test boundary under normal suite load.", "Capture bounded non-secret page readiness, result state and timings to distinguish browser startup, rendering and assertion failures; inspect both failing runs and the passing retry.", "Correct a demonstrated cause upstream, preserve physical/security/accessibility assertions, merge upstream first, and record the verified content-bound contribution receipt in HigherEd."],
+              "acceptance": ["Failure and retry evidence from the named runs is linked, with a reproduced root cause or a bounded documented investigation; no unverified timing explanation is presented as fact.", "A scoped upstream PMO step/PR is merged before HigherEd adopts generic source changes, and its content-bound contribution receipt verifies against remote main.", "Repeated minimum-Node and normal-Node browser runs pass under normal test concurrency without hiding assertions through silent retries, skipped browser coverage or weakened security/accessibility checks."],
+              "onboarding": "none"
+            },
+            {
               "id": "6.1.70", "title": "Adopt upstream PMO public-data assets and faster evidence verification", "summary": "Integrate the reusable fix from davpaw/pmo step 6.1.21 after its PR reaches upstream main. The HigherEd PMO build currently emits a 2.37 MB entry chunk and spends about 9.9 seconds in highered-entity-artifact generateBundle. Apply the public-data asset plugin/loader and per-scan evidence caching with content-bound upstream receipts, preserving HigherEd bindings, archived plans, current-source checks and all default warning thresholds.",
               "status": "complete", "kind": "build", "modules": ["pmo"],
               "effort": { "size": "M" },
@@ -3819,6 +3830,17 @@
               "tags": ["testing", "reliability"],
               "tasks": ["Capture sanitized identity status, role, connection state and request timing when asRole cannot select registrar; retain no credentials or record values.", "Reproduce in the complete suite and isolated matrix; verify any request-budget or timing explanation rather than infer it.", "Correct the proven fixture or boundary cause with deterministic regression coverage; do not add silent retries or raise runtime limits to make the gate pass."],
               "acceptance": ["A reproducible failure or a bounded documented investigation identifies the actual identity/selection refusal state and preserves both failing and passing evidence.", "Any correction keeps existing authentication, subject, consent, separation-of-duties and rate-limit assertions intact.", "Full suite and isolated matrix pass on the corrected head, with no secret-bearing diagnostic output."],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.6.6", "title": "Diagnose Policy workspace browser initialization flakiness", "summary": "The first full local 7.4.8 run failed workspace-browser.test.js:153 because its browser evaluation could not call setConnection on the workspace object; the existing automatic retry passed. Record the concrete readiness failure separately from PostgreSQL journey and registrar identity findings. No authorization or startup root cause is established.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-policy"], "dependsOn": ["7.6.2"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Keep assertions and runtime authorization intact. Diagnostics must omit credentials, private records and private configuration. A passing retry does not establish the root cause." },
+              "value": { "score": 4, "why": "Makes browser gates repeatable and failures diagnosable instead of relying on retries." },
+              "tags": ["testing", "reliability"],
+              "tasks": ["Capture bounded non-secret readiness and initialization state when the workspace object is absent before setConnection.", "Reproduce the complete-suite failure and focused passing case under normal browser concurrency, and determine the actual initialization boundary.", "Correct a demonstrated cause with meaningful regression coverage while retaining keyboard filters, detail navigation, preserved filters and author/reviewer assertions."],
+              "acceptance": ["The missing workspace initialization state is reproduced or investigated with retained sanitized failing and passing evidence.", "Any fix preserves current policy, identity and independent review behavior and all existing browser assertions.", "Repeated focused and full-suite browser runs pass without masking an assertion failure through added automatic retries or reduced coverage."],
               "onboarding": "none"
             }
           ]
