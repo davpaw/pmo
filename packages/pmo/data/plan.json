@@ -3060,6 +3060,17 @@
               "tags": ["pmo", "ui-development"],
               "acceptance": ["pmo upstream check --verify-remote passes with a receipt for the changed source files", "The PMO app shows workstream 8 in the module-kind groups and the group counts add up to 74 epics and 206 steps", "npm run pmo:validate passes and plan.json epic and step ids are unchanged"],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.70", "title": "Adopt upstream PMO public-data assets and faster evidence verification", "summary": "Integrate the reusable fix from davpaw/pmo step 6.1.21 after its PR reaches upstream main. The HigherEd PMO build currently emits a 2.37 MB entry chunk and spends about 9.9 seconds in highered-entity-artifact generateBundle. Apply the public-data asset plugin/loader and per-scan evidence caching with content-bound upstream receipts, preserving HigherEd bindings, archived plans, current-source checks and all default warning thresholds.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Preserve archive fidelity, current-content/commit verification, ignored-path rejection and private-data exclusion. Never suppress size/timing checks or reuse verification across scans." },
+              "value": { "score": 4, "why": "Removes multi-megabyte plan data from executable JavaScript and repeated Git process work from static metadata generation." },
+              "tags": ["performance", "build", "pmo"],
+              "tasks": ["Merge the scoped upstream product change before editing the attached source and record its exact current-file hashes, PR and merge commit in data/upstream.json.", "Wire the generic public-data asset plugin into HigherEd Vite configuration without changing local ports, authenticated APIs, static metadata binding or host ownership.", "Rebuild with the current large HigherEd plan and archives; measure executable chunk sizes and metadata-hook timing against the captured baseline, preserving public evidence and archive fidelity.", "Run loader/scanner regressions, PMO tests, production-preview browser checks, standard build and PMO upstream/finish checks; retain existing in-progress work and private configuration."],
+              "acceptance": ["The exact adopted files have a verified content-bound receipt from the merged davpaw/pmo PR, and the HigherEd binding/configuration changes retain their existing host behavior.", "The PMO production build has no executable JavaScript chunk over the existing 500 kB warning budget; data assets preserve all current plan and archived-step records.", "Repeated Git work is removed from entity scanning, with recorded before/after metadata-hook timings on the same host; any remaining cost is described rather than hidden by warning suppression.", "Development and built preview load the plan, navigate to lazy diagrams and show accessible missing/invalid-data errors without exposing private data.", "Required tests/builds, pmo validation/scope/upstream checks pass and the implementation is committed, pushed and linked to its PR. No deployment is performed."],
+              "onboarding": "none"
             }
           ]
         },
