@@ -175,6 +175,37 @@ export const SURFACES = [
     },
   },
   {
+    name: 'student-portal',
+    // healthy node-count floor per route: a large drop means the render broke
+    minNodes: { '': 110 },
+    workspace: '@highered/student-portal',
+    dist: 'packages/student-portal/dist',
+    // served under this path by scripts/serve-demo.mjs, so every surface
+    // shares one origin and therefore shares state
+    mount: '/portal/',
+    routes: [''],
+    fixtures: {
+      'highered-student-portal-branding-v1': {
+        enrollee: {
+          motto: X('brand.motto'),
+          headingFont: X('brand.headingFont'),
+          bodyFont: X('brand.bodyFont'),
+          brandingSourceDomain: X('brand.sourceDomain'),
+          brandingLogoUrl: 'javascript:parent.__xss("brand.logoUrl")',
+          brandingBackgroundUrl: 'javascript:parent.__xss("brand.bgUrl")',
+        },
+      },
+      'highered-student-portal-support-ticket-v1': {
+        enrollee: {
+          projectKey: X('ticket.projectKey'),
+          summary: X('ticket.summary'),
+          description: X('ticket.description'),
+          labels: X('ticket.labels'),
+        },
+      },
+    },
+  },
+  {
     name: 'campus-life',
     // healthy node-count floor per route: a large drop means the render broke
     minNodes: { '': 50 },
@@ -394,6 +425,45 @@ export const sweepRoutes = async (surface) => {
       .map((m) => ({ route: m[1], nodes: Number(m[2]), err: m[3].trim() }))
     const checked = Number((text.match(/checked (\d+) routes/) || [])[1] || 0)
     return { checked, dead }
+  } finally {
+    stopServer(server)
+    removeProbe()
+  }
+}
+
+
+/**
+ * Walk narrative B across the student portal and the shell at the same time.
+ *
+ * @returns {Promise<{beats: Array<Record<string, unknown>>, unapprovedLeaked: boolean}>}
+ */
+export const walkNarrativeB = async () => {
+  const chrome = findChrome()
+  if (!chrome) throw new Error('no Chrome available')
+
+  // the probe lives on the root mount and reaches the portal mount by path,
+  // which is only possible because both are one origin
+  const shell = SURFACES.find((surface) => surface.name === 'opening-portal')
+  const removeProbe = installProbe(shell, 'narrative.html', ['demo-state.js'])
+  const server = startServer()
+  try {
+    if (!(await waitForPort(DEMO_PORT))) {
+      throw new Error(`demo server did not answer on ${DEMO_PORT}`)
+    }
+    const dom = runChrome(chrome, [
+      '--headless=new', '--disable-gpu', '--no-sandbox', '--hide-scrollbars',
+      '--window-size=1400,1100', '--virtual-time-budget=45000', '--dump-dom',
+      `http://127.0.0.1:${DEMO_PORT}/_smoke/narrative.html`,
+    ])
+
+    const match = dom.match(/<pre id="result">([\s\S]*?)<\/pre>/)
+    if (!match) throw new Error('narrative probe produced no result block')
+    const raw = match[1]
+      .replace(/&quot;/g, '"').replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'")
+      .trim()
+    if (raw === 'PENDING') throw new Error('narrative probe never reported')
+    return JSON.parse(raw)
   } finally {
     stopServer(server)
     removeProbe()

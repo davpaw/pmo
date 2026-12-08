@@ -1,0 +1,278 @@
+/**
+ * Student Portal — responsive, input and output layers
+ *
+ * ONE strategy: mobile-first, min-width only. Components in style.css carry
+ * their small-screen layout as the base; every rule here only ever *widens*.
+ *
+ * This replaces the previous split, where style.css used max-width
+ * breakpoints (920 / 700 / 640 / 480) and mobile-styles.css used min-width
+ * (768 / 1024 / 1280) — opposite directions, non-matching values, two files.
+ *
+ * Breakpoints: 640 (wide phone / tablet portrait), 1024 (desktop), 1280 (wide).
+ */
+
+/* ============================================================
+   TAP TARGETS — pointer-scoped
+   ------------------------------------------------------------
+   These used to apply at base level to every a[href], [role=button] and
+   [tabindex]:not([tabindex="-1"]). Interactive cards carry tabindex="0", so a
+   44px min-size plus `padding: max(8px, …)` inflated card padding on desktop
+   too. Coarse pointers only.
+   ============================================================ */
+
+@media (pointer: coarse) {
+  button,
+  a[href],
+  [role='button'],
+  input[type='button'],
+  input[type='submit'] {
+    min-height: var(--tap-min);
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* iOS zooms the page when a font-size under 16px receives focus. */
+input,
+select,
+textarea {
+  font-size: max(var(--size-sm), 16px);
+}
+
+@media (min-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: var(--size-sm);
+  }
+}
+
+/* ============================================================
+   640px — wide phone / tablet portrait
+   ============================================================ */
+
+@media (min-width: 640px) {
+  .hero-panel {
+    grid-template-columns: 1.35fr 0.65fr;
+    align-items: center;
+  }
+
+  .hero-actions {
+    grid-template-columns: auto auto;
+    justify-content: end;
+  }
+
+  .home-top-row,
+  .module-status-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .needs-attention-head,
+  .needs-attention-action-row,
+  .module-status-head,
+  .module-status-action-row,
+  .portal-ai-head,
+  .selector-footer {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .module-status-action {
+    width: auto;
+    justify-self: end;
+    text-align: start;
+  }
+
+  .attention-card-list {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .portal-ai-entry {
+    grid-template-columns: 1fr auto auto;
+  }
+
+  .icon-grid {
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  }
+
+  .calendar-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+/* ============================================================
+   1024px — desktop
+   ============================================================ */
+
+@media (min-width: 1024px) {
+  .module-status-grid {
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  }
+
+  .metric-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  /* Classes dialog has a deliberate single-card mode. Do not let the
+     desktop two-column rule leave that card stranded at half width. */
+  .class-layout:not(.class-layout-single),
+  .extensions-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .icon-grid {
+    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  }
+
+  .menu-button {
+    position: absolute;
+    inset-block-start: var(--space-3);
+    inset-inline-end: var(--space-3);
+  }
+}
+
+/* ============================================================
+   1280px — wide
+   ============================================================ */
+
+@media (min-width: 1280px) {
+  .module-status-grid {
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  }
+}
+
+/* ============================================================
+   MODAL SHEET — bottom sheet on phones, centred dialog above
+   ============================================================ */
+
+.widget-overlay {
+  align-items: end;
+  padding: var(--space-2) var(--space-2) 0;
+}
+
+.widget-sheet,
+.widget-dialog {
+  width: min(100%, 460px);
+  max-height: min(82vh, 760px);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  padding: var(--space-3) var(--space-3) var(--space-4);
+}
+
+@media (min-width: 640px) {
+  .widget-overlay {
+    align-items: center;
+    padding: var(--space-4);
+  }
+
+  .widget-sheet,
+  .widget-dialog {
+    border-radius: var(--radius-lg);
+    padding: var(--space-4);
+    max-height: min(86vh, 720px);
+  }
+}
+
+/* ============================================================
+   ACCESSIBILITY
+   ============================================================ */
+
+.skip-link {
+  position: absolute;
+  inset-block-start: -100%;
+  inset-inline-start: 0;
+  z-index: 1000;
+  padding: var(--space-2) var(--space-4);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  border-end-end-radius: var(--radius-sm);
+}
+
+.skip-link:focus-visible {
+  inset-block-start: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px; /* not spacing: part of the sr-only clip trick */
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Borders carry more of the load when the user asks for higher contrast. */
+@media (prefers-contrast: more) {
+  :root {
+    --border: var(--border-strong);
+    --border-width: 2px;
+  }
+}
+
+/* ============================================================
+   MOTION
+   ------------------------------------------------------------
+   One reduced-motion block for the whole portal (there were three,
+   in two files, with different rules).
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .icon-badge-live {
+    animation: none;
+  }
+}
+
+/* ============================================================
+   PRINT
+   ============================================================ */
+
+@media print {
+  :root {
+    --bg: #ffffff;
+    --surface-1: #ffffff;
+    --surface-2: #ffffff;
+    --surface-3: #ffffff;
+    --text: #000000;
+    --text-muted: #333333;
+    --border: #999999;
+    --shadow-1: none;
+    --shadow-2: none;
+    --shadow-3: none;
+    --photo-image: none;
+  }
+
+  .skip-link,
+  .hero-actions,
+  .dock,
+  .icon-grid,
+  .widget-overlay,
+  .portal-ai-entry,
+  [data-action] {
+    display: none !important;
+  }
+
+  .widget,
+  .card {
+    break-inside: avoid;
+  }
+}

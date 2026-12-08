@@ -18,5 +18,8 @@
   "license": "UNLICENSED",
   "sideEffects": [
     "./src/theme-menu.css"
-  ]
+  ],
+  "devDependencies": {
+    "@highered/student-portal": "file:../student-portal"
+  }
 }

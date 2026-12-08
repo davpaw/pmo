@@ -51,9 +51,6 @@ export const suitePackagesByRole = async () => {
   return byRole
 }
 
-/** Packages the project has retired, from its module renames; their UI epics remain in the plan as history. */
-const retiredPackages = () => (JSON.parse(readFileSync(join(root, 'packages/pmo/data/project.json'), 'utf8')).moduleRenames || []).map((rename) => rename.from)
-
 const planSteps = (plan) => {
   const steps = []
   const walk = (node) => {
@@ -119,7 +116,7 @@ export const buildAtlas = async ({ planText = expandedPlanText(), catalogText = 
     suitePackages: pkgOfRole,
     planStepIds: steps.map((step) => step.id),
   })
-  errors.push(...atlasPackageErrors({ packageIds: catalog.map((pkg) => pkg.id), epics, pendingPackageIds: [...pending.keys()], retiredPackageIds: retiredPackages() }))
+  errors.push(...atlasPackageErrors({ packageIds: catalog.map((pkg) => pkg.id), epics, pendingPackageIds: [...pending.keys()] }))
   if (errors.length) return { errors }
 
   // Platform role -> atlas roles: pilot-roles.js first, then the atlas's own additions.

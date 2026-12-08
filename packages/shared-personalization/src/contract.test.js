@@ -157,6 +157,7 @@ test('every surface stylesheet resolves against the shared token contract', () =
   ])
 
   const SHEETS = [
+    ['student-portal', 'style.css'], ['student-portal', 'responsive.css'],
     ['campus-life', 'style.css'], ['file-ingestion-manager', 'style.css'],
   ]
   const offenders = []
@@ -177,6 +178,7 @@ test('student-facing surfaces contain no literal colours', () => {
   const LITERAL = /rgba?\([^)]*\)|#[0-9a-fA-F]{3,8}\b/g
   const offenders = []
   for (const [pkg, file] of [
+    ['student-portal', 'style.css'], ['student-portal', 'responsive.css'],
     ['campus-life', 'style.css'], ['file-ingestion-manager', 'style.css'],
   ]) {
     const path = fileURLToPath(new URL(`../../${pkg}/src/${file}`, import.meta.url))

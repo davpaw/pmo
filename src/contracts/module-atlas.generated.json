@@ -1464,6 +1464,17 @@
       }
     },
     {
+      "id": "student-portal",
+      "title": "Student portal",
+      "kind": "app",
+      "rendersUi": true,
+      "modules": [],
+      "uiEpic": {
+        "id": "8.5",
+        "title": "student-portal UI"
+      }
+    },
+    {
       "id": "student-records",
       "title": "Student records",
       "kind": "domain",
@@ -3875,11 +3886,11 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": null,
-    "committedAt": null,
-    "sha256": "20f772afe0c187e0da4a40c5c7bcd29b0ba395528e3e349e47182ba3b9fd0de9",
+    "commit": "97dc3b5efb8a84d8bcbc7dd2b185ceb0153cd854",
+    "committedAt": "2026-12-07T22:04:38-05:00",
+    "sha256": "6b2803adc75aa804fd1ef779e0f70150b72088ff09c6993303c28454990556d0",
     "stepCounts": {
-      "complete": 512,
+      "complete": 513,
       "roadmap": 152
     },
     "modules": {
@@ -5947,8 +5958,8 @@
         {
           "id": "8.14.7",
           "title": "Resolve Atlas gap: food-plans for proxy",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.8",
@@ -6135,8 +6146,8 @@
         {
           "id": "8.14.7",
           "title": "Resolve Atlas gap: food-plans for proxy",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.8",
@@ -6299,8 +6310,8 @@
         {
           "id": "8.14.7",
           "title": "Resolve Atlas gap: food-plans for proxy",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.8",
@@ -6457,8 +6468,8 @@
         {
           "id": "8.14.7",
           "title": "Resolve Atlas gap: food-plans for proxy",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.8",
@@ -6645,8 +6656,8 @@
         {
           "id": "8.14.7",
           "title": "Resolve Atlas gap: food-plans for proxy",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.8",
@@ -7588,6 +7599,20 @@
           "completedAt": "2026-12-03"
         }
       ],
+      "student-portal": [
+        {
+          "id": "8.5.1",
+          "title": "UI review and backlog for student-portal",
+          "status": "complete",
+          "completedAt": "2026-12-03"
+        },
+        {
+          "id": "8.5.2",
+          "title": "Make the role=button status cards keyboard-operable and give them one accessible name",
+          "status": "complete",
+          "completedAt": "2026-12-03"
+        }
+      ],
       "student-records": [
         {
           "id": "8.60.1",
@@ -7872,8 +7897,8 @@
         {
           "id": "8.14.7",
           "title": "Resolve Atlas gap: food-plans for proxy",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-07"
         },
         {
           "id": "8.14.8",

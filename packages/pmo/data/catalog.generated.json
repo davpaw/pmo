@@ -4,9 +4,9 @@
     "workUnitRegistry": "2026-10-21.work-units.v2"
   },
   "counts": {
-    "modules": 73,
+    "modules": 74,
     "byKind": {
-      "app": 4,
+      "app": 5,
       "domain": 24,
       "platform": 1,
       "shared": 16,
@@ -495,6 +495,7 @@
         "intent-experience",
         "platform-server",
         "proposals",
+        "student-portal",
         "student-shell",
         "suite-showcase",
         "ui-kernel",
@@ -949,7 +950,9 @@
         "shared-ui",
         "simulation"
       ],
-      "dependents": [],
+      "dependents": [
+        "student-portal"
+      ],
       "policies": [
         "Staff start in the inbox and everyone can start from the intent bar; module screens are drill-down, not the front door.",
         "Every channel produces the same Intent and Proposal objects; the desk adds no rules of its own.",
@@ -1737,6 +1740,7 @@
       "dependsOn": [],
       "dependents": [
         "pmo",
+        "student-portal",
         "suite-showcase",
         "ui-health",
         "ui-kernel",
@@ -2083,6 +2087,50 @@
         },
         "version": "0.0.0"
       }
+    },
+    {
+      "id": "student-portal",
+      "name": "@highered/student-portal",
+      "title": "Student portal",
+      "summary": "Composition layer for the student-facing HigherEd experience, composing the shared personalization defaults with each student domain module.",
+      "kind": "app",
+      "scope": "student",
+      "version": "0.1.0",
+      "maturity": "delivered",
+      "tags": [
+        "lifecycle",
+        "messaging",
+        "post-beta",
+        "ui"
+      ],
+      "phase": "post-beta",
+      "path": "packages/student-portal",
+      "hasTests": true,
+      "dev": {
+        "command": "npm run dev:student-portal",
+        "port": 5171,
+        "previewPort": 4171,
+        "base": "/portal/"
+      },
+      "dependsOn": [
+        "demo-state",
+        "intent-experience",
+        "shared-personalization"
+      ],
+      "dependents": [],
+      "policies": [
+        "The portal composes domain modules and must not re-implement their decision logic.",
+        "Only the next required action is surfaced when the student needs to act; everything else stays progressive.",
+        "All colour comes from the @highered/shared-personalization token contract, never a literal.",
+        "Any value from form input or stored state is escaped before it reaches markup."
+      ],
+      "excluded": {
+        "classification": "composition",
+        "reason": "Student composition layer; child modules own actions."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null
     },
     {
       "id": "student-records",
@@ -5874,6 +5922,11 @@
       "module": "root-app",
       "dev": 5170,
       "preview": 4170
+    },
+    {
+      "module": "student-portal",
+      "dev": 5171,
+      "preview": 4171
     },
     {
       "module": "campus-life",

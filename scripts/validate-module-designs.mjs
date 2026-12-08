@@ -5,7 +5,7 @@ import { MODULE_DESIGNS, gapPlanErrors, validateModuleDesigns } from '../src/con
 import { validateFrontDoorPolicies } from '../src/contracts/front-door-policies.js'
 import { validateAcademicPolicies } from '../src/contracts/academic-policies.js'
 import { validateCompliancePolicies } from '../src/contracts/compliance-policies.js'
-import { DESIGN_WIDGET_IDS } from '../packages/ui-student/src/widget-vocabulary.js'
+import { WIDGET_REGISTRY } from '../packages/student-portal/src/constants.js'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const exists = (path) => access(path).then(() => true, () => false)
@@ -26,7 +26,7 @@ const collectSteps = (node) => {
 collectSteps(JSON.parse(await readFile(join(root, 'packages', 'pmo', 'data', 'plan.json'), 'utf8')))
 
 const errors = [...gapPlanErrors({ steps: planSteps }), ...validateFrontDoorPolicies(), ...validateAcademicPolicies(), ...validateCompliancePolicies(), ...validateModuleDesigns({
-  knownWidgets: [...DESIGN_WIDGET_IDS],
+  knownWidgets: WIDGET_REGISTRY.map((widget) => widget.id),
   knownStudios,
   knownPilots,
 })]

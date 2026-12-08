@@ -1074,7 +1074,7 @@ export const financeWorkspaceModel = {
       label: 'Billing core',
       summary: 'Statement generation, charge posting, due-date controls, and hold-safe balance snapshots with guaranteed account credit + journal posting.',
       route: 'billing',
-      packageName: '@highered/ui-student',
+      packageName: '@highered/student-portal',
       status: 'Scaffolded',
     },
     {

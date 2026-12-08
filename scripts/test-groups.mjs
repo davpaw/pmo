@@ -17,7 +17,7 @@
 //   root            everything else under test/, src/ and scripts/ (the root app, contracts and the tooling)
 //   pmo             packages/pmo
 //   platform-server packages/platform-server
-//   ui              packages/ui-*, suite-showcase, shared-ui, shared-personalization, map-views, campus-life
+//   ui              packages/ui-*, student-portal, suite-showcase, shared-ui, shared-personalization, map-views, campus-life
 //   domain          every other package
 //
 // Package files run from their package directory, as `npm test` does; root files run from the repository root.
@@ -32,7 +32,7 @@ export const GROUPS = Object.freeze(['root', 'pmo-entity', 'release-tools', 'pmo
 const RETRY_GROUPS = new Set(['e2e', 'pmo-entity'])
 const PACKAGE_GROUPS = ['pmo', 'platform-server', 'ui', 'domain', 'e2e']
 const NEEDS_BROWSER_OR_DATABASE = /google-chrome|remote-debugging|HIGHERED_TEST_DATABASE_URL|openBrowser|collegeFixture|smoke\/runner/
-const UI_PACKAGES = /^(ui-.+|suite-showcase|shared-ui|shared-personalization|map-views|campus-life)$/
+const UI_PACKAGES = /^(ui-.+|student-portal|suite-showcase|shared-ui|shared-personalization|map-views|campus-life)$/
 
 export function listTestFiles(root = ROOT) {
   let files
