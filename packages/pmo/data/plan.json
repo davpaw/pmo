@@ -3489,41 +3489,14 @@
               "onboarding": "none"
             },
             {
-              "id": "7.4.5",
-              "title": "Accessibility audit and fixes for the three beta screens",
-              "summary": "Audit the student, advisor and registrar screens against WCAG 2.1 AA (keyboard, focus, contrast, labels, errors, motion, zoom) and fix what fails.",
-              "status": "roadmap",
-              "kind": "build",
-              "modules": [
-                "ui-student",
-                "ui-advisor",
-                "ui-registrar",
-                "shared-ui"
-              ],
-              "dependsOn": [
-                "7.6.1"
-              ],
-              "scope": {
-                "crossModuleReason": "The screens are three pilot packages plus the shared UI they use."
-              },
-              "effort": {
-                "size": "M"
-              },
-              "risk": {
-                "level": "medium",
-                "notes": "A college may not deploy screens that fail accessibility rules."
-              },
-              "value": {
-                "score": 4,
-                "why": "Required by most colleges' procurement."
-              },
-              "tags": [
-                "beta"
-              ],
-              "acceptance": [
-                "No WCAG 2.1 AA failure remains on the three screens' main journeys",
-                "Automated checks run in CI and a manual keyboard and screen-reader pass is recorded"
-              ],
+              "id": "7.4.5", "title": "Accessibility audit and fixes for the three beta screens", "summary": "Audit the student, advisor and registrar screens against WCAG 2.1 AA (keyboard, focus, contrast, labels, errors, motion, zoom) and fix what fails. Follow docs/DEMO-DESIGN-REFERENCE.md and use the shared-ui patterns (patterns.js) for any control or layout the accessibility fixes change, so fixes do not add a third button or chip style.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student", "ui-advisor", "ui-registrar", "shared-ui"], "dependsOn": ["7.6.1"],
+              "scope": { "crossModuleReason": "The screens are three pilot packages plus the shared UI they use." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "A college may not deploy screens that fail accessibility rules." },
+              "value": { "score": 4, "why": "Required by most colleges' procurement." },
+              "tags": ["beta"],
+              "acceptance": ["No WCAG 2.1 AA failure remains on the three screens' main journeys", "Automated checks run in CI and a manual keyboard and screen-reader pass is recorded", "New or changed screens follow docs/DEMO-DESIGN-REFERENCE.md and use the shared-ui patterns instead of module-specific buttons, chips or cards"],
               "onboarding": "none"
             },
             {
@@ -4905,6 +4878,84 @@
               "tags": ["demo-readiness"],
               "acceptance": ["shared-ui exports the rail layout, demo bar, eyebrow, status pill, ask box, decision card and secondary button, styled only with shared-personalization tokens, each with a test", "docs/DEMO-DESIGN-REFERENCE.md is updated to name each extracted component and the file it lives in", "A written audit lists, for every ui-* package, where it departs from the reference and which open step should fix it", "npm test and npm run pmo -- check --for-pr pass"],
               "onboarding": "none"
+            },
+            {
+              "id": "8.1.12", "title": "Align the kernel shell with the demo design reference: buttons, chips and eyebrow", "summary": "The audit docs/UI-DESIGN-AUDIT-2026-12-08.md found that every ui-* module inherits its look from ui-kernel, and that three kernel styles differ from docs/DEMO-DESIGN-REFERENCE.md: .btn is pill-shaped where the demo uses rectangular 10px-radius buttons with approve and decline outlines; .eyebrow is 0.8rem at 0.06em tracking where the demo uses 12px bold at 0.14em; and .chip has ok, warn and danger tones only. Move .btn, .chip and .eyebrow onto the shared-ui button, statusPill and eyebrow patterns (docs/DEMO-DESIGN-REFERENCE.md, packages/shared-ui/src/patterns.js) so every module changes together and none needs its own edit for these three. Keep the existing class names working during the move, load patterns.css from the kernel bootstrap, and leave the rail width, the compact header and the demo bar to the owner decisions below.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "shared-ui"], "dependsOn": ["8.1.11"],
+              "scope": { "crossModuleReason": "The shell styles are in ui-kernel and the patterns they adopt are in shared-ui, so both change together to avoid two button styles." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "The kernel styles every ui-* module and the demo, so a shape change shows up everywhere at once. Mitigate by keeping class names, checking the student and suite modules in a real browser at 320px and 1024px in two themes, and running the browser tests that cover the header and preferences screens." },
+              "value": { "score": 4, "why": "One change gives all 26 ui-* packages the reference buttons, chips and eyebrow." },
+              "tags": ["demo-readiness"],
+              "questions": [{ "id": "Q1", "ask": "Should the kernel rail change from 200px inside a 1280px column to the demo's 340px full-width rail, and should the student module keep its compact header and menu?", "why": "The student compact header is tested at 320px and may have been chosen for mobile; a wider rail changes every module's layout.", "blocking": false, "default": "Leave the layout as it is; this step changes buttons, chips and eyebrow only, and the layout question is raised again after the owner reviews the result." }, { "id": "Q2", "ask": "Should the suite modules get a demo bar with scenario and user pickers like the root demo?", "why": "It changes what a buyer sees at the top of every module and needs the personas from step 7.10.40.", "blocking": false, "default": "No; the demoBar component exists but is not mounted by this step." }],
+              "acceptance": ["ui-kernel renders buttons, chips and eyebrow labels with the shared-ui patterns, existing class names still work, and no module source needs editing for these three", "Primary, secondary, approve and decline buttons and the five chip tones match docs/DEMO-DESIGN-REFERENCE.md in the daylight, midnight and access themes", "The student and suite modules are checked in a real browser at 320px and 1024px, and the existing header, preferences and profile browser tests pass", "Every label, format and allowed value comes from the data dictionary or message catalogues, with no new hard-coded English, and the screens work with a keyboard, at 320px and with right-to-left (G-036)", "The kernel bootstrap loads patterns.css, the preferences styles move out of theme-menu.css into the kernel import, and npm test and npm run pmo -- check --for-pr pass"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.1.13", "title": "Use the shared decision card in the ui-requests approval screens", "summary": "ui-requests renders the proposal and approval screens with its own markup (the most Approve and Decline markup of any non-frozen module in the audit). Replace the card, reason field and action row with decisionCard from shared-ui, keep the existing data-action names working or map them in one place, and use statusPill for state and askBox where a request is typed. Follow docs/DEMO-DESIGN-REFERENCE.md: plan, reasons, policy and impact sections, a required reason before Approve, and Approve and Decline outlines. Do not change what a decision does or who may make it; only how the card is built and laid out.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-requests", "shared-ui"], "dependsOn": ["8.1.11", "8.1.12"],
+              "scope": { "crossModuleReason": "decisionCard may need a small addition in shared-ui (for example another section type); both packages change together so ui-requests never copies the card." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Approval screens carry authority: a changed button must still send the same action to the same handler, and a reason must still be required before Approve. Mitigate by keeping every existing test and adding one that compares the actions a card emits before and after." },
+              "value": { "score": 4, "why": "The approval screen the owner chose as the reference is the first module to use the shared card." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["Every proposal and approval screen in ui-requests is built from decisionCard, statusPill and button, and its action names and handlers are unchanged", "Approve still needs a reason and Decline and Adjust behave as before, covered by tests that run before and after the change", "No markup for a card, pill or button remains in ui-requests outside the shared components", "Every label, format and allowed value comes from the data dictionary or message catalogues, with no new hard-coded English, and the screens work with a keyboard, at 320px and with right-to-left (G-036)", "npm test and npm run pmo -- check --for-pr pass, and a browser check of the approval screen is recorded"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.1.14", "title": "Align the money and aid modules with the demo design reference", "summary": "The audit docs/UI-DESIGN-AUDIT-2026-12-08.md found no open step that changes how ui-money (3 Approve or Decline mentions) and ui-aid (1) look. After the kernel step has aligned buttons, chips and eyebrow, review each screen of these modules in a real browser against docs/DEMO-DESIGN-REFERENCE.md and fix what still differs: layout and alignment, menu placement, heading and content wording, status pills, and any approval markup, which moves to decisionCard from shared-ui. Use the shared patterns; do not copy the demo's CSS. Record what was checked and what was left, per module. Atlas gap steps for these modules are separate data work and are not changed.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-money", "ui-aid"], "dependsOn": ["8.1.11", "8.1.12", "8.1.13"],
+              "scope": { "crossModuleReason": "The listed modules share one family and one reference; they change together so each follows the same rules and a single review covers them." },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Visual and structural changes inside modules that already pass their tests; the risk is regressions in screens a test does not cover. Mitigate with a browser check per module at 320px and 1024px." },
+              "value": { "score": 3, "why": "Brings modules the audit found no step for up to the same look as the reference." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["Each listed module has been opened in a real browser at 320px and 1024px, and the departures from docs/DEMO-DESIGN-REFERENCE.md that remain are listed per module", "Approval or decision markup in these modules uses decisionCard, and status labels use statusPill", "No module copies the demo's CSS or introduces a hex colour or a token missing from tokens.css", "Every label, format and allowed value comes from the data dictionary or message catalogues, with no new hard-coded English, and the screens work with a keyboard, at 320px and with right-to-left (G-036)", "npm test and npm run pmo -- check --for-pr pass"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.1.15", "title": "Align the governance, policy and auditor modules with the demo design reference", "summary": "The audit docs/UI-DESIGN-AUDIT-2026-12-08.md found no open step that changes how ui-governance (3 Approve or Decline mentions), ui-policy and ui-auditor look. After the kernel step has aligned buttons, chips and eyebrow, review each screen of these modules in a real browser against docs/DEMO-DESIGN-REFERENCE.md and fix what still differs: layout and alignment, menu placement, heading and content wording, status pills, and any approval markup, which moves to decisionCard from shared-ui. Use the shared patterns; do not copy the demo's CSS. Record what was checked and what was left, per module. Atlas gap steps for these modules are separate data work and are not changed.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-governance", "ui-policy", "ui-auditor"], "dependsOn": ["8.1.11", "8.1.12", "8.1.13"],
+              "scope": { "crossModuleReason": "The listed modules share one family and one reference; they change together so each follows the same rules and a single review covers them." },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Visual and structural changes inside modules that already pass their tests; the risk is regressions in screens a test does not cover. Mitigate with a browser check per module at 320px and 1024px." },
+              "value": { "score": 3, "why": "Brings modules the audit found no step for up to the same look as the reference." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["Each listed module has been opened in a real browser at 320px and 1024px, and the departures from docs/DEMO-DESIGN-REFERENCE.md that remain are listed per module", "Approval or decision markup in these modules uses decisionCard, and status labels use statusPill", "No module copies the demo's CSS or introduces a hex colour or a token missing from tokens.css", "Every label, format and allowed value comes from the data dictionary or message catalogues, with no new hard-coded English, and the screens work with a keyboard, at 320px and with right-to-left (G-036)", "npm test and npm run pmo -- check --for-pr pass"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.1.16", "title": "Align the reports and executive modules with the demo design reference", "summary": "The audit docs/UI-DESIGN-AUDIT-2026-12-08.md found no open step that changes how ui-reports (3 Approve or Decline mentions) and ui-executive look. After the kernel step has aligned buttons, chips and eyebrow, review each screen of these modules in a real browser against docs/DEMO-DESIGN-REFERENCE.md and fix what still differs: layout and alignment, menu placement, heading and content wording, status pills, and any approval markup, which moves to decisionCard from shared-ui. Use the shared patterns; do not copy the demo's CSS. Record what was checked and what was left, per module. Atlas gap steps for these modules are separate data work and are not changed.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-reports", "ui-executive"], "dependsOn": ["8.1.11", "8.1.12", "8.1.13"],
+              "scope": { "crossModuleReason": "The listed modules share one family and one reference; they change together so each follows the same rules and a single review covers them." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Visual and structural changes inside modules that already pass their tests; the risk is regressions in screens a test does not cover. Mitigate with a browser check per module at 320px and 1024px." },
+              "value": { "score": 3, "why": "Brings modules the audit found no step for up to the same look as the reference." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["Each listed module has been opened in a real browser at 320px and 1024px, and the departures from docs/DEMO-DESIGN-REFERENCE.md that remain are listed per module", "Approval or decision markup in these modules uses decisionCard, and status labels use statusPill", "No module copies the demo's CSS or introduces a hex colour or a token missing from tokens.css", "Every label, format and allowed value comes from the data dictionary or message catalogues, with no new hard-coded English, and the screens work with a keyboard, at 320px and with right-to-left (G-036)", "npm test and npm run pmo -- check --for-pr pass"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.1.17", "title": "Align the operations, campus and services modules with the demo design reference", "summary": "The audit docs/UI-DESIGN-AUDIT-2026-12-08.md found no open step that changes how ui-operations, ui-campus (2 Approve or Decline mentions) and ui-services (3) look. After the kernel step has aligned buttons, chips and eyebrow, review each screen of these modules in a real browser against docs/DEMO-DESIGN-REFERENCE.md and fix what still differs: layout and alignment, menu placement, heading and content wording, status pills, and any approval markup, which moves to decisionCard from shared-ui. Use the shared patterns; do not copy the demo's CSS. Record what was checked and what was left, per module. Atlas gap steps for these modules are separate data work and are not changed.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-operations", "ui-campus", "ui-services"], "dependsOn": ["8.1.11", "8.1.12", "8.1.13"],
+              "scope": { "crossModuleReason": "The listed modules share one family and one reference; they change together so each follows the same rules and a single review covers them." },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Visual and structural changes inside modules that already pass their tests; the risk is regressions in screens a test does not cover. Mitigate with a browser check per module at 320px and 1024px." },
+              "value": { "score": 3, "why": "Brings modules the audit found no step for up to the same look as the reference." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["Each listed module has been opened in a real browser at 320px and 1024px, and the departures from docs/DEMO-DESIGN-REFERENCE.md that remain are listed per module", "Approval or decision markup in these modules uses decisionCard, and status labels use statusPill", "No module copies the demo's CSS or introduces a hex colour or a token missing from tokens.css", "Every label, format and allowed value comes from the data dictionary or message catalogues, with no new hard-coded English, and the screens work with a keyboard, at 320px and with right-to-left (G-036)", "npm test and npm run pmo -- check --for-pr pass"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.1.18", "title": "Align the applicant and recruiting modules with the demo design reference", "summary": "The audit docs/UI-DESIGN-AUDIT-2026-12-08.md found no open step that changes how ui-applicant (4 Approve or Decline mentions) and ui-recruiting (2) look. After the kernel step has aligned buttons, chips and eyebrow, review each screen of these modules in a real browser against docs/DEMO-DESIGN-REFERENCE.md and fix what still differs: layout and alignment, menu placement, heading and content wording, status pills, and any approval markup, which moves to decisionCard from shared-ui. Use the shared patterns; do not copy the demo's CSS. Record what was checked and what was left, per module. Atlas gap steps for these modules are separate data work and are not changed.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-applicant", "ui-recruiting"], "dependsOn": ["8.1.11", "8.1.12", "8.1.13"],
+              "scope": { "crossModuleReason": "The listed modules share one family and one reference; they change together so each follows the same rules and a single review covers them." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Visual and structural changes inside modules that already pass their tests; the risk is regressions in screens a test does not cover. Mitigate with a browser check per module at 320px and 1024px." },
+              "value": { "score": 3, "why": "Brings modules the audit found no step for up to the same look as the reference." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["Each listed module has been opened in a real browser at 320px and 1024px, and the departures from docs/DEMO-DESIGN-REFERENCE.md that remain are listed per module", "Approval or decision markup in these modules uses decisionCard, and status labels use statusPill", "No module copies the demo's CSS or introduces a hex colour or a token missing from tokens.css", "Every label, format and allowed value comes from the data dictionary or message catalogues, with no new hard-coded English, and the screens work with a keyboard, at 320px and with right-to-left (G-036)", "npm test and npm run pmo -- check --for-pr pass"],
+              "onboarding": "none"
             }
           ]
         },
@@ -5153,7 +5204,7 @@
               "archived": { "file": "archive/8.json", "sha256": "8de34b4aa85bca57386be3e239dff1156f01981e4b272e6b21f895718df2a709" }
             },
             {
-              "id": "8.9.14", "title": "Deliver contextual admissions status for students and registrars", "summary": "Implement accepted API-only decisions 8.9.2 and 8.9.3 as actual client journeys for admissions|student and admissions|registrar. Reuse the shared intent/result area for highered.admissions.application-status; do not expose the admissions-reader/director office queue or decision controls to these roles.",
+              "id": "8.9.14", "title": "Deliver contextual admissions status for students and registrars", "summary": "Implement accepted API-only decisions 8.9.2 and 8.9.3 as actual client journeys for admissions|student and admissions|registrar. Reuse the shared intent/result area for highered.admissions.application-status; do not expose the admissions-reader/director office queue or decision controls to these roles. Build any new status area from the shared-ui patterns (statusPill, button, decisionCard) and follow docs/DEMO-DESIGN-REFERENCE.md.",
               "status": "roadmap", "kind": "build", "modules": ["ui-student", "ui-registrar", "ui-lifecycle", "ui-kernel", "platform-server"], "dependsOn": ["8.1.9", "8.9.2", "8.9.3"],
               "scope": { "docs": ["docs/plans/ADMISSIONS-ATLAS-JOURNEYS-PLAN.md", "docs/plans/ENROLLMENT-ATLAS-JOURNEYS-PLAN.md", "docs/plans/PROGRAMS-ATLAS-JOURNEYS-PLAN.md"], "crossModuleReason": "Existing student and registrar shells consume shared lifecycle presentation and kernel contextual-read inputs; platform scope/subject checks remain authoritative.", "onboardingReason": "Existing platform/identity and lifecycle setup covers this read-only client; no new configuration, credential or data import is added." },
               "effort": { "size": "L" },
@@ -5162,11 +5213,11 @@
               "tags": ["atlas", "ai-first", "contextual-read"],
               "tasks": ["Wire the registered application-status read into the current student and registrar intent/result experience using 8.1.9. Show dictionary-based status, source freshness and a truthful not-loaded result.", "Bind students to their own record. Require registrars to choose a permitted subject and explicit access reason, with existing office/policy and access audit checks.", "Keep admissions queue, admit/reject/waitlist actions and protected application-file data outside these status results. Reference the existing applicant journey instead of duplicating it.", "Record served UI/API/audit evidence for the two named Atlas cells and test other-subject and no-purpose refusals."],
               "env": { "node": ">=24.0.0" },
-              "acceptance": ["G-036: use registered work-unit labels, dictionary fields and allowed values; English/Spanish messages, locale date/number formatting, logical layout and saved language/theme/text-size/motion/direction preferences are verified.", "G-037: intent and an explicit authorized contextual read lead to a visible result or truthful refusal/not-loaded state. Reuse the current role shell and shared intent/result area; no extra role shell or navigation destination is inferred from an empty Atlas cell.", "Browser and real authenticated API tests prove allowed/refused outcomes, stale/offline/loading/error/empty states, keyboard operation, narrow layouts and identity/role-switch clearing. Responses and private record context do not go to a model.", "No publication, offer decision, enrollment transition, program revision or new grant occurs through these read journeys. Existing consent, assignment, purpose, policy, independent approval and audit floors remain server-owned.", "Student A can explicitly read only A’s application status; a request for B is refused with no B data in the DOM, cache or model context.", "A registrar receives only the permitted status for an explicit subject/reason; missing purpose, invalid subject and callers without admissions scope are refused. No admissions office decision control appears."],
+              "acceptance": ["G-036: use registered work-unit labels, dictionary fields and allowed values; English/Spanish messages, locale date/number formatting, logical layout and saved language/theme/text-size/motion/direction preferences are verified.", "G-037: intent and an explicit authorized contextual read lead to a visible result or truthful refusal/not-loaded state. Reuse the current role shell and shared intent/result area; no extra role shell or navigation destination is inferred from an empty Atlas cell.", "Browser and real authenticated API tests prove allowed/refused outcomes, stale/offline/loading/error/empty states, keyboard operation, narrow layouts and identity/role-switch clearing. Responses and private record context do not go to a model.", "No publication, offer decision, enrollment transition, program revision or new grant occurs through these read journeys. Existing consent, assignment, purpose, policy, independent approval and audit floors remain server-owned.", "Student A can explicitly read only A’s application status; a request for B is refused with no B data in the DOM, cache or model context.", "A registrar receives only the permitted status for an explicit subject/reason; missing purpose, invalid subject and callers without admissions scope are refused. No admissions office decision control appears.", "New or changed screens follow docs/DEMO-DESIGN-REFERENCE.md and use the shared-ui patterns instead of module-specific buttons, chips or cards"],
               "onboarding": "none"
             },
             {
-              "id": "8.9.15", "title": "Deliver contextual enrollment offers for advisors and admissions directors", "summary": "Implement accepted API-only decisions 8.9.7 and 8.9.8 as connected offer-read journeys. enrollment|advisor is assigned-caseload/purpose-bound; enrollment|admissions must distinguish admissions-director from admissions-reader despite their shared presentation alias.",
+              "id": "8.9.15", "title": "Deliver contextual enrollment offers for advisors and admissions directors", "summary": "Implement accepted API-only decisions 8.9.7 and 8.9.8 as connected offer-read journeys. enrollment|advisor is assigned-caseload/purpose-bound; enrollment|admissions must distinguish admissions-director from admissions-reader despite their shared presentation alias. Build any new offer area from the shared-ui patterns (statusPill, button, decisionCard) and follow docs/DEMO-DESIGN-REFERENCE.md.",
               "status": "roadmap", "kind": "build", "modules": ["ui-advisor", "ui-admissions", "ui-lifecycle", "ui-kernel", "platform-server"], "dependsOn": ["8.1.9", "8.9.7", "8.9.8"],
               "scope": { "docs": ["docs/plans/ADMISSIONS-ATLAS-JOURNEYS-PLAN.md", "docs/plans/ENROLLMENT-ATLAS-JOURNEYS-PLAN.md", "docs/plans/PROGRAMS-ATLAS-JOURNEYS-PLAN.md"], "crossModuleReason": "Advisor and admissions shells share lifecycle offer presentation and contextual input handling; the platform resolves canonical roles, caseload, purpose and policy.", "onboardingReason": "Existing lifecycle offer imports and platform/identity setup already own source/configuration and credential rotation; no new service or key is introduced." },
               "effort": { "size": "L" },
@@ -5175,7 +5226,7 @@
               "tags": ["atlas", "ai-first", "contextual-read"],
               "tasks": ["Wire highered.enrollment.offer through explicit contextual read confirmation in the existing advisor and admissions role shells. Present real offer status and freshness without creating an enrollment management screen.", "Require an assigned student and access reason for advisors; verify NOT_ASSIGNED denial for unassigned subjects with the existing audit evidence.", "Gate the admissions journey on canonical admissions-director authority, never the admissions UI alias. admissions-reader receives a truthful refusal/handoff without querying unauthorized offer data.", "Do not accept/deposit/withdraw an offer, execute matriculation or infer aid authority; preserve the existing applicant, registrar and enrollment-manager journeys."],
               "env": { "node": ">=24.0.0" },
-              "acceptance": ["G-036: use registered work-unit labels, dictionary fields and allowed values; English/Spanish messages, locale date/number formatting, logical layout and saved language/theme/text-size/motion/direction preferences are verified.", "G-037: intent and an explicit authorized contextual read lead to a visible result or truthful refusal/not-loaded state. Reuse the current role shell and shared intent/result area; no extra role shell or navigation destination is inferred from an empty Atlas cell.", "Browser and real authenticated API tests prove allowed/refused outcomes, stale/offline/loading/error/empty states, keyboard operation, narrow layouts and identity/role-switch clearing. Responses and private record context do not go to a model.", "No publication, offer decision, enrollment transition, program revision or new grant occurs through these read journeys. Existing consent, assignment, purpose, policy, independent approval and audit floors remain server-owned.", "Assigned advisor offer read succeeds or truthfully reports not loaded; the same read for an unassigned student is denied with no offer data and the expected access audit.", "Admissions-director can explicitly read the permitted offer with subject/purpose. admissions-reader cannot read it even when rendered in the same admissions shell; role switching never elevates authority."],
+              "acceptance": ["G-036: use registered work-unit labels, dictionary fields and allowed values; English/Spanish messages, locale date/number formatting, logical layout and saved language/theme/text-size/motion/direction preferences are verified.", "G-037: intent and an explicit authorized contextual read lead to a visible result or truthful refusal/not-loaded state. Reuse the current role shell and shared intent/result area; no extra role shell or navigation destination is inferred from an empty Atlas cell.", "Browser and real authenticated API tests prove allowed/refused outcomes, stale/offline/loading/error/empty states, keyboard operation, narrow layouts and identity/role-switch clearing. Responses and private record context do not go to a model.", "No publication, offer decision, enrollment transition, program revision or new grant occurs through these read journeys. Existing consent, assignment, purpose, policy, independent approval and audit floors remain server-owned.", "Assigned advisor offer read succeeds or truthfully reports not loaded; the same read for an unassigned student is denied with no offer data and the expected access audit.", "Admissions-director can explicitly read the permitted offer with subject/purpose. admissions-reader cannot read it even when rendered in the same admissions shell; role switching never elevates authority.", "New or changed screens follow docs/DEMO-DESIGN-REFERENCE.md and use the shared-ui patterns instead of module-specific buttons, chips or cards"],
               "onboarding": "none"
             }
           ]
@@ -7076,13 +7127,13 @@
           "summary": "UI development and review for the workflow authoring and independent review surface created by 5.2.24. The package is pending until that step delivers it; a missing screen alone never justifies new UI.",
           "steps": [
             {
-              "id": "8.74.1", "title": "UI review and backlog for ui-workflow", "summary": "Review the delivered workflow experience against its real platform journeys, AI-first G-037, render safety, shared tokens, G-036 dictionary/locale/preferences and keyboard accessibility. Record only verified follow-up gaps; reuse the shared intent and review surfaces before proposing screens.",
+              "id": "8.74.1", "title": "UI review and backlog for ui-workflow", "summary": "Review the delivered workflow experience against its real platform journeys, AI-first G-037, render safety, shared tokens, G-036 dictionary/locale/preferences and keyboard accessibility. Record only verified follow-up gaps; reuse the shared intent and review surfaces before proposing screens. The review also records where ui-workflow departs from docs/DEMO-DESIGN-REFERENCE.md, using docs/UI-DESIGN-AUDIT-2026-12-08.md as the starting point.",
               "status": "roadmap", "kind": "decision", "modules": ["ui-workflow"], "dependsOn": ["5.2.24"],
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "An editor must clearly distinguish draft, simulation, review and active configuration, and never present a local fixture as a recorded platform result." },
               "value": { "score": 3, "why": "Keeps workflow UI follow-ups owned and makes the new package visible in the Atlas without declaring it built before delivery." },
               "tags": ["ui", "ai-first"],
-              "acceptance": ["Record an evidence-backed review of platform draft/edit/simulate/change-proposal/review/activation journeys, including empty, failure, expired-session and stale-version states.", "Apply AI-first G-037: assess intent, reviewable diffs and the shared approval inbox first; justify dedicated graph views for structural and approval-path inspection.", "Assess dictionary labels/values, locale formatting, whole-message translation and saved language/theme/text-size/motion preferences under G-036, naming any unavailable shared foundation explicitly.", "Assess safe rendering, tokens and keyboard/label/focus behavior; add each verified gap as a scoped roadmap step in this epic with acceptance and evidence, or record that no further task is needed."],
+              "acceptance": ["Record an evidence-backed review of platform draft/edit/simulate/change-proposal/review/activation journeys, including empty, failure, expired-session and stale-version states.", "Apply AI-first G-037: assess intent, reviewable diffs and the shared approval inbox first; justify dedicated graph views for structural and approval-path inspection.", "Assess dictionary labels/values, locale formatting, whole-message translation and saved language/theme/text-size/motion preferences under G-036, naming any unavailable shared foundation explicitly.", "Assess safe rendering, tokens and keyboard/label/focus behavior; add each verified gap as a scoped roadmap step in this epic with acceptance and evidence, or record that no further task is needed.", "New or changed screens follow docs/DEMO-DESIGN-REFERENCE.md and use the shared-ui patterns instead of module-specific buttons, chips or cards"],
               "onboarding": "none"
             }
           ]
