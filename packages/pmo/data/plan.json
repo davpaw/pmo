@@ -4769,7 +4769,9 @@
             },
             {
               "id": "7.10.60", "title": "Keep the student portal's one doorway to app-level modules, document it and guard it with a test", "summary": "Step 7.10.59 let packages/student-portal reach the root app's data and integration clients through one re-export file, src/contracts/student-portal-sources.js, because the import rules only allow relative imports of src/contracts/**. Moving the 6,000-plus lines behind it (portal-data*.js and three integration clients) to a package or to src/contracts would touch about 45 importers outside this step's scope, the institution-twin package and the root scripts, for a portal that is frozen. Instead keep the doorway as the intended boundary: replace its 'stopgap' comment with the real reason and the rule (the portal reads app-level modules only through this file; nothing else under packages/student-portal may import from src/ outside src/contracts), and add a test in src/contracts/student-portal-sources.test.js that scans packages/student-portal/src and fails if any file imports src/integrations, src/portal-data*.js or any other non-contract path of the root app, and fails if the barrel re-exports anything the portal does not import. The doorway is then one visible file to change if the portal is ever unfrozen, retired or given its own data package.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-student"], "dependsOn": ["7.10.59"],
+              "status": "complete", "kind": "build", "modules": ["ui-student"],
+              "evidence": ["src/contracts/student-portal-sources.js", "src/contracts/student-portal-sources.test.js"],
+              "completedAt": "2026-12-08", "dependsOn": ["7.10.59"],
               "scope": { "extra": ["src/contracts/student-portal-sources.js", "src/contracts/student-portal-sources.test.js"] },
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Comment and test only; no module moves. The scan test could fail on an unusual import form, so it resolves imports with the same pattern the import rules use." },

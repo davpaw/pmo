@@ -1,7 +1,11 @@
-// Re-exports the app-level modules the student portal package reads.
-// A package may reach outside itself only through src/contracts/**; this file
-// is that doorway. It is a stopgap: step 7.10.60 moves each module to a package
-// or to src/contracts and removes this file.
+// The student portal's one doorway to app-level modules.
+//
+// packages/student-portal reads the root app's data (src/portal-data*.js) and three integration
+// clients (src/integrations/{logmap,ai-router,jira}-client.js). A package may reach outside itself only
+// through src/contracts/**, so this file is the only place that coupling exists. The rule, enforced by
+// student-portal-sources.test.js: nothing under packages/student-portal imports a root src/ path other
+// than src/contracts/**, and this file exports only what the portal imports. If the portal is unfrozen,
+// retired or given its own data package, this is the one file to change or delete (step 7.10.60).
 export {
   financeModel,
   recordsWorkspaceModel,
