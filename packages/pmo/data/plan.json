@@ -6837,13 +6837,15 @@
             },
             {
               "id": "8.36.2", "title": "Feedback overlay: move focus to the toolbar when it opens", "summary": "In packages/feedback/src/overlay.js, startAnnotation (lines 133-148) adds the tinted layer and the toolbar ('Whole screen' and 'Cancel' buttons) to the end of the body but never moves focus. A keyboard user who opens it with Alt+Shift+F or the launcher button must tab through the whole host page, behind the overlay, to reach the only keyboard path ('Whole screen') (WCAG 2.4.3 Focus Order, 2.1.1). Fix: after doc.body.append(host), focus the 'Whole screen' button. Optionally keep Tab inside the overlay until it closes.",
-              "status": "roadmap", "kind": "build", "modules": ["feedback"], "dependsOn": ["8.36.1"],
+              "status": "complete", "completedAt": "2026-12-08", "kind": "build", "modules": ["feedback"], "dependsOn": ["8.36.1"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Focus is already restored to previousFocus on close, so this only adds the matching focus on open." },
               "value": { "score": 3, "why": "Keyboard-only reviewers can file screen feedback without tabbing through the whole page first." },
               "tags": ["ui"],
               "acceptance": ["After startAnnotation returns, the shadow root's activeElement is the 'Whole screen' button.", "A test in src/feedback.test.js asserts focus moves into the overlay on open and back to the previous element on close.", "npm test in packages/feedback passes."],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/feedback/src/overlay.js", "packages/feedback/src/screenshot-browser.test.js"],
+              "notes": "The overlay now focuses the Whole screen button when it opens; focus already returned to the previous element on close. The existing headless-Chrome test asserts both and fails without the fix."
             }
           ]
         },

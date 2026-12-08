@@ -144,14 +144,16 @@ export const startAnnotation = ({ doc = document, send, environment, module = nu
   const layer = el(doc, 'div', { class: 'layer' })
   const box = el(doc, 'div', { class: 'box', hidden: '' })
   const hint = el(doc, 'span', { text: 'Drag to circle the area you mean.' })
+  const wholeScreen = el(doc, 'button', { type: 'button', text: 'Whole screen', onclick: (event) => { event.stopPropagation(); compose(null) } })
   const bar = el(doc, 'div', { class: 'bar', role: 'status' }, [
     hint,
-    el(doc, 'button', { type: 'button', text: 'Whole screen', onclick: (event) => { event.stopPropagation(); compose(null) } }),
+    wholeScreen,
     el(doc, 'button', { type: 'button', text: 'Cancel', onclick: (event) => { event.stopPropagation(); close() } }),
   ])
   layer.append(box, bar)
   shadow.append(layer)
   doc.body.append(host)
+  wholeScreen.focus()
 
   let start = null
   let area = null

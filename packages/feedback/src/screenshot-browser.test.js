@@ -39,8 +39,10 @@ const probe = async () => {
     if (declined !== null || asked !== 1) throw Error('Unmarked page bypassed confirmation')
     privateNode.setAttribute('data-private', '')
     let sent
+    const opener = document.createElement('button'); opener.id = 'opener'; document.body.append(opener); opener.focus()
     const annotation = startAnnotation({ doc: document, environment: 'demo', send: async note => { sent = note; return { ok: true, key: 'TEST-1' } } })
     const shadow = document.getElementById('highered-feedback').shadowRoot
+    if (shadow.activeElement?.textContent !== 'Whole screen') throw Error('Focus did not move into the overlay on open: ' + shadow.activeElement?.textContent)
     ;[...shadow.querySelectorAll('button')].find(button => button.textContent === 'Whole screen').click()
     shadow.querySelector('textarea').value = 'Move the button'
     shadow.querySelector('#screenshot').checked = true
@@ -48,6 +50,7 @@ const probe = async () => {
     for (let n = 0; n < 100 && !sent; n++) await new Promise(resolve => setTimeout(resolve, 20))
     if (!sent?.screenshot?.data || sent.screenshot.mimeType !== 'image/png') throw Error('Composer did not send screenshot')
     annotation.close()
+    if (document.activeElement?.id !== 'opener') throw Error('Focus did not return to the previous element on close')
     document.querySelector('#result').textContent = JSON.stringify({ ok: true, publicPixel, privatePixel, confirmed: asked })
   } catch (error) { document.querySelector('#result').textContent = JSON.stringify({ error: error.stack }) }
 }
