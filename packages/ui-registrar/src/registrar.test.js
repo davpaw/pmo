@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHost, renderAppHtml, verifyLedger } from '@highered/ui-kernel'
 import { REGISTRAR_READS, registrarModule } from './index.js'
+import { toHtml } from '@highered/shared-ui'
+import { renderRecordCorrections } from './correction-view.js'
 
 const clock = () => new Date('2026-10-18T14:00:00Z')
 const standalone = () => createHost({ modules: [registrarModule], clock })
@@ -151,4 +153,11 @@ test('on the registrar screens, an ended session or step-up keeps the person whe
       assert.equal(store.getState().session, null)
     }
   }
+})
+
+test('the local corrections view has no button without a bound action or form', () => {
+  const out = toHtml(renderRecordCorrections())
+  const buttons = out.match(/<button\b[^>]*>/g) || []
+  assert.equal(buttons.filter(b => !/data-action=|data-form=|type="submit"/.test(b)).length, 0)
+  assert.match(out, /connected workspace/)
 })

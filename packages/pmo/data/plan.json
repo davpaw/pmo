@@ -6223,13 +6223,15 @@
             },
             {
               "id": "8.23.2", "title": "Remove the inert Open correction button on the local Corrections screen", "summary": "packages/ui-registrar/src/correction-view.js:2 renders the record-corrections route in local mode with a button 'Open correction' that has no data-action or form, so it does nothing. Replace it with a working action bound in the registrar module, or an honest note that corrections are handled in the connected workspace (src/api.js already renders the real request form there).",
-              "status": "roadmap", "kind": "build", "modules": ["ui-registrar"], "dependsOn": ["8.23.1"],
+              "status": "complete", "completedAt": "2026-12-08", "kind": "build", "modules": ["ui-registrar"], "dependsOn": ["8.23.1"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "One local view; the connected path in api.js is unchanged." },
               "value": { "score": 3, "why": "A registrar clicking a dead button gets no feedback and may assume the correction queue is broken." },
               "tags": ["ui"],
               "acceptance": ["renderRecordCorrections output contains no button without a bound data-action or enclosing data-form", "A test in registrar.test.js renders the corrections view and asserts it", "Connected-mode record-correction form tests in api-live.test.js still pass"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/ui-registrar/src/correction-view.js", "packages/ui-registrar/src/registrar.test.js"],
+              "notes": "Replaced the inert Open correction button with a note that corrections are opened in the connected workspace; added a test that no button lacks a bound action or form."
             },
             {
               "id": "8.23.3", "title": "Resolve Atlas gap: registration for advisor", "summary": "AI-first design governs this decision: begin with user intent, conversation, contextual answers and governed proposals; justify any dedicated screen. Atlas cell registration|advisor has no suite screen (baseline state no-screen-open-work, platform access propose, design intent also). Existing module-level work does not explicitly resolve this role's journey.",
