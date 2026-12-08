@@ -77,7 +77,7 @@ Baseline state is retained so a deliberate interaction decision cannot be mistak
 | schedule-optimizer | advisor | no-screen-open-work | 8.25.3 | Deliberate optimizer-screen exclusion: scenario/simulation are staff work, despite broad workspace scopes. Use existing registration.schedule read for own/assigned schedule; no optimization or scenario access inferred. |
 | schedule-optimizer | admin | no-screen-open-work | 8.25.4 | Scope correction: no new schedule-optimizer screen or entitlement for this job; scenario and simulation stay staff work for the scheduler; aggregate capacity answers come from reports. See decision 8.25.4 below; access remains policy-defined independently of UI. |
 | schedule-optimizer | access-admin | no-screen-open-work | 8.25.5 | Scope correction: no new schedule-optimizer screen or entitlement for this job; the task is role assignment, served by the existing access-admin client. See decision 8.25.5 below; access remains policy-defined independently of UI. |
-| schedule-optimizer | proxy | no-screen-open-work | 8.25.6 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
+| schedule-optimizer | proxy | no-screen-open-work | 8.25.6 | Deliberate suite-UI exclusion for beta: consent-bound read API only; no proxy shell, alias or proposal. See decision 8.25.6 below; delivered 3.5.7 owns consent-bound authorization. |
 | records | advisor | no-screen-open-work | 8.23.8 | Retain the existing contextual read (`highered.records.transcript`, `attendance`); no dedicated advisor records screen and no new entitlement. Records is a protected workspace and the advisor is a caseload role: another student's record is reachable only while an assignment covers that student, otherwise refused (`NOT_ASSIGNED`) and audited. See decision 8.23.8 below; access remains policy-defined independently of UI. |
 | records | admin | no-screen-open-work | 8.23.9 | Scope correction: no new records screen or entitlement for this job; count-level answers come from reports, not from the records workspace. See decision 8.23.9 below; access remains policy-defined independently of UI. |
 | records | access-admin | no-screen-open-work | 8.23.10 | Scope correction: no new records screen or entitlement for this job; the task is role assignment, served by the existing access-admin client in `packages/ui-services`. See decision 8.23.10 below; access remains policy-defined independently of UI. |
@@ -1178,6 +1178,22 @@ Implementation handoff: No build step. 7.4.8 keeps a refusal test that a access-
 G-036 note: Any later label, format or allowed value comes from the data dictionary or message catalogues, and the preferences, locale and language of the person apply; this decision adds no copy.
 
 Evidence: src/contracts/pilot-roles.js, src/contracts/gw-mcp-work-units.js and src/contracts/module-atlas.js; packages/platform-server/src/auth.js and access-scope.js; packages/platform-server/src/authorization-matrix-expectations.js; packages/ui-services/src/index.js; packages/platform-server/src/access-policy-expectations.js
+
+## 8.25.6 — schedule-optimizer for proxy
+
+Intent: A proxy asks about the covered student's schedule, not term-level planning.
+
+Outcome: Retain the consent-bound read API only; no proxy shell, student alias, proposal or private AI context for schedule-optimizer. The proxy keeps the consent-bound read API for schedule; schedule-optimizer is staff planning.
+
+Current path and boundaries: A proxy acts only through consent-bound authorization (delivered 3.5.7) with read scope; the 8.1.8 decision excludes a proxy shell and proxy proposals. The authorization matrix gives a covered proxy 200 on read units and 403 on proposal units. Scenario and simulation are term-level planning data; the matrix and `fixture-proxy` give a covered proxy read-only access, but the student's own questions are served by `highered.registration.schedule`.
+
+Intent-to-outcome verification: The outcome follows the AI-first rule (G-037): the intent is served without a new screen by the existing path named above, and the evaluated access result matches the outcome. No Ask client is claimed wired for the proxy here.
+
+Implementation handoff: No build step. The schedule-optimizer follow-up in 8.25.2 removes it from the proxy reference scope.
+
+G-036 note: Any later label, format or allowed value comes from the data dictionary or message catalogues, and the preferences, locale and language of the person apply; this decision adds no copy.
+
+Evidence: src/contracts/pilot-roles.js, src/contracts/gw-mcp-work-units.js and src/contracts/module-atlas.js; packages/platform-server/src/auth.js and access-scope.js; packages/platform-server/src/authorization-matrix-expectations.js; packages/schedule-optimizer/src/service.js
 
 ## Connected delivery follow-up — 2026-12-07
 
