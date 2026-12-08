@@ -49,7 +49,7 @@ Baseline state is retained so a deliberate interaction decision cannot be mistak
 | programs | access-admin | no-screen-open-work | 8.21.7 | Decision verified: exclude a new programs screen, private AI context or curriculum entitlement for the People/access job. 7.4.7 separates job identity from entitlement; open 7.4.8 owns policy enforcement. Current institution-admin inheritance still permits broad programs reads and is not narrowed by this decision. Intent, G-036, authorization, verification and implementation handoff are recorded in 8.21.7 PMO notes. |
 | programs | proxy | no-screen-open-work | 8.21.8 | Decision verified: retain the beta suite-UI exclusion and existing relationship/consent-bound read-only API. Delivered 3.5.7 authorizes delegated reads; open 3.4.8 owns invitation and verified-email first sign-in. No student alias, proposal, private AI context or new shell. Intent, G-036, authorization, verification and implementation handoff are recorded in 8.21.8 PMO notes. |
 | registration | advisor | no-screen-open-work | 8.23.3 | Existing contextual read: highered.registration.schedule and course-search, by assignment only (an unassigned student is refused, NOT_ASSIGNED). No dedicated screen; shared Ask/read result suffices. Holds are cleared by the registrar, not the advisor. See decision 8.23.3 below. |
-| registration | scheduler | no-screen-open-work | 8.23.4 | Existing contextual read: highered.registration.schedule. Existing office/workspace scope only; no new permission. No dedicated screen; shared Ask/read result suffices. |
+| registration | scheduler | no-screen-open-work | 8.23.4 | Scope correction: no new registration screen or entitlement for this job; the existing registration reads and the scheduler module (`packages/ui-scheduler`) cover section-level questions; no registration screen is added. See decision 8.23.4 below; access remains policy-defined independently of UI. |
 | registration | admin | no-screen-open-work | 8.23.5 | Scope correction: no new registration screen or entitlement for this job; the existing registration reads and the aggregate reports cover aggregate questions. See decision 8.23.5 below; access remains policy-defined independently of UI. |
 | registration | access-admin | no-screen-open-work | 8.23.6 | Scope correction: no new registration screen or entitlement for this job; the task is role assignment, served by the existing access-admin client in `packages/ui-services`. See decision 8.23.6 below; access remains policy-defined independently of UI. |
 | registration | proxy | no-screen-open-work | 8.23.7 | Deliberate suite-UI exclusion for beta: consent-bound read API only; no proxy shell, alias or proposal. See decision 8.23.7 below; delivered 3.5.7 owns consent-bound authorization. |
@@ -1082,6 +1082,22 @@ Implementation handoff: No build step. 7.4.8 keeps a refusal test that a access-
 G-036 note: Any later label, format or allowed value comes from the data dictionary or message catalogues, and the preferences, locale and language of the person apply; this decision adds no copy.
 
 Evidence: src/contracts/pilot-roles.js, src/contracts/gw-mcp-work-units.js and src/contracts/module-atlas.js; packages/platform-server/src/auth.js and access-scope.js; packages/platform-server/src/authorization-matrix-expectations.js; packages/ui-services/src/index.js; packages/ui-recruiting/src/views.js
+
+## 8.23.4 — registration for scheduler
+
+Intent: A scheduler asks which sections are full or short of seats, not one student's registration.
+
+Outcome: Scope correction, no new screen. The existing registration reads and the scheduler module (`packages/ui-scheduler`) cover section-level questions; no registration screen is added. The scheduler gets no registration screen and no new entitlement for this job; a missing Atlas screen alone is not a task, accessibility, structured-input or visual-comparison reason to create one, and a private AI data path is not accepted implicitly.
+
+Current path and boundaries: A proxy acts only through consent-bound authorization (delivered 3.5.7) with read scope; the 8.1.8 decision excludes a proxy shell and proxy proposals. The authorization matrix gives a covered proxy 200 on read units and 403 on proposal units. `scheduler` is not in `CROSS_SUBJECT_ROLES`, so a call naming another student is refused with `CROSS_SUBJECT_DENIED` and audited. The existing Atlas row's wording 'office/workspace scope only' overstates this and is corrected here; the authorization matrix has no registration case for the scheduler.
+
+Intent-to-outcome verification: The outcome follows the AI-first rule (G-037): the intent is served without a new screen by the existing path named above, and the evaluated access result matches the outcome. No Ask client is claimed wired for the scheduler here.
+
+Implementation handoff: No build step. 7.4.8 keeps a refusal test that a scheduler cannot read an individual registration record, and the access question stays with institution policy independent of any UI. The follow-up plan change adds a matrix case for the scheduler on registration.
+
+G-036 note: Any later label, format or allowed value comes from the data dictionary or message catalogues, and the preferences, locale and language of the person apply; this decision adds no copy.
+
+Evidence: src/contracts/pilot-roles.js, src/contracts/gw-mcp-work-units.js and src/contracts/module-atlas.js; packages/platform-server/src/auth.js and access-scope.js; packages/platform-server/src/authorization-matrix-expectations.js; packages/ui-scheduler/src/index.js; packages/registration/src/service.js
 
 ## Connected delivery follow-up — 2026-12-07
 
