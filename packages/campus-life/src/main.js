@@ -365,7 +365,7 @@ function renderOverview(messages, pendingReview) {
 
   return html`
     <div class="layout landing-layout">
-      <main class="panel">
+      <section class="panel">
         <div class="overview-header">
           <div>
             <p class="eyebrow">Campus experience</p>
@@ -406,7 +406,7 @@ function renderOverview(messages, pendingReview) {
             <p>Broadcast service changes, deadlines, and hours-of-operation updates across the student communication surface.</p>
           </article>
         </div>
-      </main>
+      </section>
 
       <aside class="panel message-panel">
         <div class="panel-head">
@@ -485,16 +485,18 @@ function render() {
       </header>
 
       <nav class="page-nav" aria-label="Campus Life navigation">
-        <button type="button" class="nav-link ${state.view === 'overview' ? 'active' : ''}" data-view="overview">Overview</button>
-        <button type="button" class="nav-link ${state.view === 'messages' ? 'active' : ''}" data-view="messages">Messages widget</button>
-        <button type="button" class="nav-link ${state.view === 'approvals' ? 'active' : ''}" data-view="approvals">Approvals</button>
-        <button type="button" class="nav-link ${state.view === 'compose' ? 'active' : ''}" data-view="compose">Create message</button>
+        <button type="button" class="nav-link ${state.view === 'overview' ? 'active' : ''}" data-view="overview"${state.view === 'overview' ? raw(' aria-current="page"') : ''}>Overview</button>
+        <button type="button" class="nav-link ${state.view === 'messages' ? 'active' : ''}" data-view="messages"${state.view === 'messages' ? raw(' aria-current="page"') : ''}>Messages widget</button>
+        <button type="button" class="nav-link ${state.view === 'approvals' ? 'active' : ''}" data-view="approvals"${state.view === 'approvals' ? raw(' aria-current="page"') : ''}>Approvals</button>
+        <button type="button" class="nav-link ${state.view === 'compose' ? 'active' : ''}" data-view="compose"${state.view === 'compose' ? raw(' aria-current="page"') : ''}>Create message</button>
       </nav>
 
-      ${state.view === 'overview' ? renderOverview(messages, pendingReview) : ''}
-      ${state.view === 'messages' ? renderMessagesView(messages) : ''}
-      ${state.view === 'approvals' ? renderApprovalsView(messages) : ''}
-      ${state.view === 'compose' ? renderMessageComposer() : ''}
+      <main id="main" tabindex="-1">
+        ${state.view === 'overview' ? renderOverview(messages, pendingReview) : ''}
+        ${state.view === 'messages' ? renderMessagesView(messages) : ''}
+        ${state.view === 'approvals' ? renderApprovalsView(messages) : ''}
+        ${state.view === 'compose' ? renderMessageComposer() : ''}
+      </main>
     </div>
   `)
 
