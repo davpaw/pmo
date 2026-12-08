@@ -1,5 +1,5 @@
 import { CONSENT_SCOPES } from './data.js'
-import { html, raw } from '@highered/shared-ui'
+import { button, decisionCard, html, raw } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 import { renderProposalReasoning } from './proposal-reasoning.js'
 import { decisionTitle, renderDecisionHeader } from './decision-header.js'
@@ -11,15 +11,22 @@ export const requestResources = Object.freeze({
   consent: { id: 'consent', label: 'Your permissions', path: '/v1/platform/consent' },
   access: { id: 'access', label: 'Who accessed your record', path: '/v1/platform/access-log' },
 })
-const proposalCard = (proposal, state) => html`<article class="card"><h3>${decisionTitle(proposal)}</h3>${renderDecisionHeader(proposal, state)}
-  <button class="btn" data-action="api-detail" data-id="${proposal.id}">Review current details</button>
-  ${proposal.intent ? html`<details><summary>Request, policy and audit details</summary>${renderApiRecord(proposal)}</details>` : ''}
-  ${proposal.revision && proposal.intent ? renderProposalReasoning(proposal, state) : ''}
-  ${proposal.revision && proposal.intent ? html`<form data-form="api-decision" data-id="${proposal.id}" data-revision="${proposal.revision}">
-    <label for="reason-${proposal.id}">Reason</label><textarea id="reason-${proposal.id}" name="rationale" required maxlength="2000"></textarea>
-    ${proposal.status === 'awaiting_approval' ? html`<button class="btn" name="decision" value="approve">Approve</button><button class="btn" name="decision" value="reject">Decline or withdraw</button>` : ''}
-    ${proposal.status === 'approved' ? html`<p>Approval is recorded. Execution requires a recent verified second factor and an approving role.</p><button class="btn" name="decision" value="execute">Execute approved request</button>` : ''}
-  </form>` : ''}</article>`
+const proposalCard = (proposal, state) => {
+  const decidable = Boolean(proposal.revision && proposal.intent)
+  const actions = proposal.status === 'awaiting_approval'
+    ? [{ id: 'approve', label: 'Approve', kind: 'approve' }, { id: 'reject', label: 'Decline or withdraw', kind: 'decline' }]
+    : proposal.status === 'approved' ? [{ id: 'execute', label: 'Execute approved request', kind: 'primary' }] : []
+  return decisionCard({
+    id: proposal.id, title: decisionTitle(proposal), headingLevel: 3,
+    body: html`${renderDecisionHeader(proposal, state)}
+      ${button({ label: 'Review current details', data: { action: 'api-detail', id: proposal.id } })}
+      ${proposal.intent ? html`<details><summary>Request, policy and audit details</summary>${renderApiRecord(proposal)}</details>` : ''}
+      ${decidable ? renderProposalReasoning(proposal, state) : ''}`,
+    withForm: decidable, form: { kind: 'api-decision', data: { id: proposal.id, revision: proposal.revision }, maxlength: 2000 },
+    reasonId: `reason-${proposal.id}`, reasonName: 'rationale', reasonLabel: 'Reason', actions,
+    note: proposal.status === 'approved' ? html`<p>Approval is recorded. Execution requires a recent verified second factor and an approving role.</p>` : '',
+  })
+}
 
 export const apiRequests = Object.freeze({
   allows: (path, method) => workflowReviewAllows(path, method) || (path === '/v1/platform/consent' && method === 'PUT') || (/^\/v1\/platform\/proposals\/[^/?#]+\/(approve|reject|execute)$/.test(path) && method === 'POST') || (/^\/v1\/platform\/proposals\/[^/?#]+$/.test(path) && method === 'GET'),

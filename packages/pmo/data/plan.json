@@ -4895,7 +4895,9 @@
             },
             {
               "id": "8.1.13", "title": "Use the shared decision card in the ui-requests approval screens", "summary": "ui-requests renders the proposal and approval screens with its own markup (the most Approve and Decline markup of any non-frozen module in the audit). Replace the card, reason field and action row with decisionCard from shared-ui, keep the existing data-action names working or map them in one place, and use statusPill for state and askBox where a request is typed. Follow docs/DEMO-DESIGN-REFERENCE.md: plan, reasons, policy and impact sections, a required reason before Approve, and Approve and Decline outlines. Do not change what a decision does or who may make it; only how the card is built and laid out.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-requests", "shared-ui"], "dependsOn": ["8.1.11", "8.1.12"],
+              "status": "complete", "kind": "build", "modules": ["ui-requests", "shared-ui"],
+              "evidence": ["packages/shared-ui/src/patterns.js", "packages/shared-ui/src/patterns.test.js", "packages/ui-requests/src/api.js", "packages/ui-requests/src/ui.js", "packages/ui-requests/src/workflow-review.js", "packages/ui-requests/src/decision-card.test.js"],
+              "completedAt": "2026-12-08", "dependsOn": ["8.1.11", "8.1.12"],
               "scope": { "crossModuleReason": "decisionCard may need a small addition in shared-ui (for example another section type); both packages change together so ui-requests never copies the card." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Approval screens carry authority: a changed button must still send the same action to the same handler, and a reason must still be required before Approve. Mitigate by keeping every existing test and adding one that compares the actions a card emits before and after." },

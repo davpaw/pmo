@@ -18,15 +18,15 @@ const inbox = (item, state = EN) => toHtml(apiRequests.render('inbox', { queue: 
 
 test('the state is a chip in words, with when it was asked and when it lapses, and whose approval it needs', () => {
   const out = toHtml(renderDecisionHeader(proposal(), EN, {}))
-  assert.match(out, /chip chip--warn" data-decision-status="awaiting_approval">Waiting for a decision/)
+  assert.match(out, /ds-pill ds-pill--warn" data-decision-status="awaiting_approval">Waiting for a decision/)
   assert.match(out, /Requested Dec 1, 2026, 3:30 PM/); assert.match(out, /Expires Dec 15, 2026, 3:30 PM/)
-  assert.match(out, /Needs approval from: <span class="chip">Registrar<\/span> <span class="chip">Department chair<\/span>/)
+  assert.match(out, /Needs approval from: <span class="ds-pill ds-pill--neutral">Registrar<\/span> <span class="ds-pill ds-pill--neutral">Department chair<\/span>/)
 })
 
 test('a decided proposal shows its outcome and no expiry; an unknown state is named, not hidden', () => {
   const approved = toHtml(renderDecisionHeader(proposal({ status: 'approved' }), EN, {}))
-  assert.match(approved, /chip--ok" data-decision-status="approved">Approved/); assert.doesNotMatch(approved, /Expires/)
-  assert.match(toHtml(renderDecisionHeader(proposal({ status: 'rejected' }), EN, {})), /chip--danger[^>]*>Declined/)
+  assert.match(approved, /ds-pill--ok" data-decision-status="approved">Approved/); assert.doesNotMatch(approved, /Expires/)
+  assert.match(toHtml(renderDecisionHeader(proposal({ status: 'rejected' }), EN, {})), /ds-pill--danger[^>]*>Declined/)
   assert.match(toHtml(renderDecisionHeader(proposal({ status: 'somethingnew' }), EN, {})), /Status: somethingnew/)
 })
 
@@ -39,7 +39,7 @@ test('it reads in Spanish and escapes what the server sends', () => {
 
 test('the inbox card opens with the title in words and the state as a chip, keeps its form, and no longer shows the raw id or status', () => {
   const out = inbox(proposal({ intent: { goal: '' } }))
-  assert.match(out, /<h3>Scenario approval<\/h3>/)
+  assert.match(out, /<h3 id="p1-title">Scenario approval<\/h3>/)
   assert.doesNotMatch(out, /<h3>p1<\/h3>|<p>Status: <strong>/)
   assert.ok(out.indexOf('data-decision-header') < out.indexOf('data-proposal-reasoning') && out.indexOf('data-proposal-reasoning') < out.indexOf('value="approve"'))
   assert.match(out, /data-form="api-decision" data-id="p1" data-revision="r1"/)

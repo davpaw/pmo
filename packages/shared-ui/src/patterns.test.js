@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { toHtml } from './html.js'
+import { raw, toHtml } from './html.js'
 import { askBox, button, decisionCard, demoBar, eyebrow, railLayout, statusPill } from './patterns.js'
 
 const out = value => toHtml(value)
@@ -105,6 +105,28 @@ test('decisionCard: attention opens the details; busy disables every action; fla
 test('decisionCard: anything that is not code is shown as text', () => {
   const html = out(card({ title: '<img src=x onerror=1>', summary: '<script>x</script>', sections: [{ title: '<b>', items: ['<i>'], text: '<u>' }], reasonValue: '"><svg>' }))
   assert.doesNotMatch(html, /<img|<script|<b>|<i>|<u>|<svg/)
+})
+
+test('decisionCard: form mode is a real form with a required reason and submit buttons', () => {
+  const html = out(card({ headingLevel: 3, reasonId: 'reason-p1', reasonName: 'rationale', form: { kind: 'api-decision', data: { id: 'p1', revision: 'r1' }, maxlength: 2000 }, note: raw('<p>Recorded.</p>'), actions: [{ id: 'approve', label: 'Approve', kind: 'approve' }, { id: 'reject', label: 'Decline', kind: 'decline' }, { id: 'trace', label: 'Trace', data: { action: 'open-drawer' } }] }))
+  assert.match(html, /<form class="ds-decision__form" data-form="api-decision" data-id="p1" data-revision="r1">/)
+  assert.match(html, /<h3 id="p1-title">/)
+  assert.match(html, /<textarea class="ds-decision__reason" id="reason-p1" name="rationale" required rows="3" maxlength="2000"><\/textarea>/)
+  assert.match(html, /<label class="ds-decision__reason-label" for="reason-p1">/)
+  assert.match(html, /type="submit" class="ds-button ds-button--approve" data-decision-action="approve" name="decision" value="approve"/)
+  assert.match(html, /type="submit" class="ds-button ds-button--decline"[^>]*name="decision" value="reject"/)
+  assert.match(html, /type="button" class="ds-button ds-button--secondary" data-action="open-drawer"/)
+  assert.match(html, /<p>Recorded.<\/p>/)
+  assert.doesNotMatch(out(card({ withForm: false })), /ds-decision__form|textarea|<input/)
+  assert.match(out(card({ headingLevel: 9 })), /<h4 /)
+})
+
+test('decisionCard: a section can carry trusted markup', () => {
+  assert.match(out(card({ sections: [{ title: 'Impact', body: raw('<dl><dt>Aid</dt></dl>') }] })), /<dl><dt>Aid<\/dt><\/dl>/)
+})
+
+test('statusPill takes data attributes', () => {
+  assert.equal(out(statusPill({ label: 'Done', tone: 'ok', data: { 'decision-status': 'executed' } })), '<span class="ds-pill ds-pill--ok" data-decision-status="executed">Done</span>')
 })
 
 test('no component carries copy of its own', () => {

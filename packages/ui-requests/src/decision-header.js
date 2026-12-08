@@ -1,10 +1,10 @@
-import { html } from '@highered/shared-ui'
+import { html, statusPill } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 
 /**
  * The top of a decision card: what is being decided, its state as a chip, who asked and when, when it lapses and whose
  * approval it needs, from the fields the server sends with every proposal. The full record stays one click away for audit.
- * Existing classes only (chip, muted), so every colour is a token.
+ * The state and approver roles are shared-ui status pills, so every colour is a token.
  */
 const WORDS = {
   en: {
@@ -37,10 +37,10 @@ export const renderDecisionHeader = (proposal, state, record) => {
   const needs = (proposal.decision?.requiredApprovals || []).map((item) => item?.role).filter(Boolean)
   const requested = when(proposal.createdAt, locale, zone), expires = when(proposal.expiresAt, locale, zone)
   return html`<div class="row" data-decision-header>
-    <span class="chip${tone ? ` chip--${tone}` : ''}" data-decision-status="${proposal.status ?? ''}">${label}</span>
+    ${statusPill({ label, tone: tone || 'neutral', data: { 'decision-status': proposal.status ?? '' } })}
     ${requested ? html`<span class="muted">${t.requested} ${requested}</span>` : ''}
     ${expires && proposal.status === 'awaiting_approval' ? html`<span class="muted">${t.expires} ${expires}</span>` : ''}
   </div>
-  ${needs.length ? html`<p class="muted">${t.needs}: ${needs.map((role) => html`<span class="chip">${roleLabel(role)}</span> `)}</p>` : ''}
+  ${needs.length ? html`<p class="muted">${t.needs}: ${needs.map((role) => html`${statusPill({ label: roleLabel(role) })} `)}</p>` : ''}
   ${record === undefined ? '' : html`<details><summary>${t.details}</summary>${renderApiRecord(record, 0, state?.preferences)}</details>`}`
 }

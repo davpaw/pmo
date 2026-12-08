@@ -1,4 +1,4 @@
-import { html } from '@highered/shared-ui'
+import { button, decisionCard, html } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 import { WORKFLOW_CONTRACT_VERSION, WORKFLOW_DICTIONARY } from '../../../src/contracts/workflow.js'
 
@@ -17,20 +17,19 @@ export const workflowReviewAllows = (path, method) => (/^\/v1\/platform\/workflo
 export const renderWorkflowReview = (review, { detail = false, actorId } = {}) => {
   const t = WORKFLOW_REVIEW_MESSAGES
   if (!review || review.contractVersion !== WORKFLOW_CONTRACT_VERSION) return html`<p role="status">${t.unavailable}</p>`
-  return html`<article class="card" aria-labelledby="workflow-review-${review.id}">
-    <h3 id="workflow-review-${review.id}">${t.title}: ${review.title}</h3><p>${review.status} · ${date(review.submittedAt)}</p>
-    ${!detail ? html`<button type="button" class="btn" data-action="api-workflow-detail" data-id="${review.id}">${t.open}</button>` : html`
+  const deciding = detail && actorId !== review.authorId && review.status === 'in_review'
+  const body = !detail ? button({ label: t.open, data: { action: 'api-workflow-detail', id: review.id } }) : html`
       <p>${t.effect}</p><details><summary>${t.version}</summary><p>${review.digest}</p></details>
       <section aria-labelledby="workflow-structure-${review.id}"><h4 id="workflow-structure-${review.id}">${t.structure}</h4>${renderApiRecord(review.workspace)}</section>
       <section aria-labelledby="workflow-diff-${review.id}"><h4 id="workflow-diff-${review.id}">${t.changes}</h4><ul>${(review.changes || []).map(change => html`<li>${renderApiRecord(change)}</li>`)}</ul></section>
       <section aria-labelledby="workflow-simulation-${review.id}"><h4 id="workflow-simulation-${review.id}">${t.simulation}</h4>${renderApiRecord(review.simulation)}</section>
-      ${actorId === review.authorId ? html`<p role="status">${t.self}</p>` : review.status === 'in_review' ? html`
-        <form data-form="api-workflow-decision" data-id="${review.id}" data-revision="${review.revision}" data-digest="${review.digest}">
-          <label for="workflow-reason-${review.id}">${t.reason}</label><textarea id="workflow-reason-${review.id}" name="rationale" required maxlength="500"></textarea>
-          <button type="submit" class="btn" name="decision" value="approve">${t.approve}</button><button type="submit" class="btn" name="decision" value="reject">${t.reject}</button>
-        </form>` : review.decision ? html`<p>${review.decision.rationale}</p>` : ''}
-    `}
-  </article>`
+      ${actorId === review.authorId ? html`<p role="status">${t.self}</p>` : review.status !== 'in_review' && review.decision ? html`<p>${review.decision.rationale}</p>` : ''}`
+  return decisionCard({
+    id: `workflow-review-${review.id}`, title: `${t.title}: ${review.title}`, headingLevel: 3, summary: `${review.status} · ${date(review.submittedAt)}`, body,
+    withForm: deciding, form: { kind: 'api-workflow-decision', data: { id: review.id, revision: review.revision, digest: review.digest }, maxlength: 500 },
+    reasonId: `workflow-reason-${review.id}`, reasonName: 'rationale', reasonLabel: t.reason,
+    actions: [{ id: 'approve', label: t.approve, kind: 'approve' }, { id: 'reject', label: t.reject, kind: 'decline' }],
+  })
 }
 export const workflowReviewBindings = {
   click: { 'api-workflow-detail': (store, element) => store.loadDetail(`/v1/platform/workflows/reviews/${encodeURIComponent(element.dataset.id)}`) },

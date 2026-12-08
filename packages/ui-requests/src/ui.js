@@ -1,4 +1,4 @@
-import { html, raw } from '@highered/shared-ui'
+import { button, decisionCard, html, raw, statusPill } from '@highered/shared-ui'
 import { BASE_ERRORS, OUTCOME, chip, personOf, renderTimeline, roleLabel, when } from '@highered/ui-kernel'
 import { ALWAYS_WITHHELD, CONSENT_SCOPES, REQUEST_ERRORS, SCOPE_FIELDS } from './data.js'
 
@@ -32,9 +32,11 @@ export const statusLine = (proposal) => {
 }
 
 /** A proposal's status. A pending one names who must decide it. */
-export const statusChip = (proposal) => (proposal.status === 'pending'
-  ? chip(`With ${roleLabel(proposal.approverRole).toLowerCase()}`, 'warn')
-  : chip(...(STATUS[proposal.status] || [proposal.status, 'neutral'])))
+const statusOf = (proposal) => {
+  const [label, tone] = proposal.status === 'pending' ? [`With ${roleLabel(proposal.approverRole).toLowerCase()}`, 'warn'] : STATUS[proposal.status] || [proposal.status, 'neutral']
+  return { label, tone }
+}
+export const statusChip = (proposal) => statusPill(statusOf(proposal))
 
 const IMPACT_LABELS = Object.freeze({ graduation: 'Graduation', aid: 'Aid', tuition: 'Tuition', seats: 'Seats' })
 const labelOf = (key) => IMPACT_LABELS[key] || `${key.charAt(0).toUpperCase()}${key.slice(1)}`
@@ -44,12 +46,12 @@ export const renderImpact = (impact) => html`<dl class="impact">
   ${Object.entries(impact).map(([key, value]) => html`<div><dt>${labelOf(key)}</dt><dd>${value}</dd></div>`)}
 </dl>`
 
-export const fieldChips = (fields, tone) => fields.length ? fields.map((field) => chip(field, tone)) : html`<span class="muted">none</span>`
+export const fieldChips = (fields, tone) => fields.length ? fields.map((field) => statusPill({ label: field, tone })) : html`<span class="muted">none</span>`
 
-export const consentChip = (scopes = []) => html`<button type="button" class="chip chip--consent" data-action="navigate" data-route="trust">
-  <span aria-hidden="true">◐</span>
-  ${scopes.length ? `Used: ${scopes.map(scopeLabel).join(', ')}` : 'No personal data used'}
-</button>`
+export const consentChip = (scopes = []) => button({
+  label: `◐ ${scopes.length ? `Used: ${scopes.map(scopeLabel).join(', ')}` : 'No personal data used'}`,
+  data: { action: 'navigate', route: 'trust' },
+})
 
 const renderDetail = (state, p) => {
   if (state.access?.proposalId === p.id && state.access.outcome === 'denied') {
@@ -58,27 +60,24 @@ const renderDetail = (state, p) => {
       <p>${state.access.code === 'CONSENT_REQUIRED' ? `${p.subjectName} has not allowed staff to open their academic plan.` : error.message}</p>
       <p class="muted">${state.access.code === 'CONSENT_REQUIRED' ? 'The attempt was logged and the student can see it.' : error.action}</p></div>`
   }
-  return html`<article class="card" aria-labelledby="detail-title">
-    <div class="row row--between"><h2 id="detail-title">${p.title}</h2>${statusChip(p)}</div>
-    <p class="muted">${p.subjectName} · requested ${when(p.requestedAt)}</p>
-    ${p.closedReason && html`<p class="notice notice--warn">${ERRORS[p.closedReason].message}</p>`}
-    <h3>Plan</h3><ul>${p.plan.map((step) => html`<li>${step}</li>`)}</ul>
-    <h3>Why</h3><ul>${p.rationale.map((line) => html`<li>${line}</li>`)}</ul>
-    <h3>If you approve</h3>${renderImpact(p.impact)}
-    <h3>Policy</h3>
-    <ul class="plain">${p.trace.map((item) => html`<li>${chip(...OUTCOME[item.outcome])} ${item.rule}</li>`)}</ul>
-    <p class="muted">Sources: ${p.citations.join(' · ')}</p>
-    ${p.status === 'pending' ? html`<form data-form="decide" data-id="${p.id}" class="decide">
-      <label for="reason">Reason (the requester can see it)</label>
-      <textarea id="reason" name="reason" rows="3" maxlength="500" required></textarea>
-      <div class="row">
-        <button type="submit" class="btn btn--primary" name="decision" value="approve">Approve</button>
-        <button type="submit" class="btn" name="decision" value="reject">Decline</button>
-        <button type="button" class="btn btn--quiet" data-action="open-drawer" data-topic="proposal" data-ref="${p.id}">Full policy trace</button>
-      </div>
-    </form>` : html`<div class="notice">${p.decision ? html`<strong>${p.decision.by} ${p.decision.decision === 'approve' ? 'approved' : 'declined'}:</strong> ${p.decision.reason}` : statusLine(p)}</div>`}
-    ${renderTimeline(p.timeline)}
-  </article>`
+  const pending = p.status === 'pending'
+  return decisionCard({
+    id: 'detail', title: p.title, headingLevel: 2, status: statusOf(p),
+    summary: html`${p.subjectName} · requested ${when(p.requestedAt)}`, open: true, detailsLabel: 'Plan, reasons, policy and impact',
+    body: html`${p.closedReason && html`<p class="notice notice--warn">${ERRORS[p.closedReason].message}</p>`}${!pending && html`<div class="notice">${p.decision ? html`<strong>${p.decision.by} ${p.decision.decision === 'approve' ? 'approved' : 'declined'}:</strong> ${p.decision.reason}` : statusLine(p)}</div>`}`,
+    sections: [
+      { title: 'Plan', items: p.plan, ordered: false },
+      { title: 'Why', items: p.rationale },
+      { title: 'If you approve', body: renderImpact(p.impact) },
+      { title: 'Policy', body: html`<ul class="plain">${p.trace.map((item) => html`<li>${chip(...OUTCOME[item.outcome])} ${item.rule}</li>`)}</ul>`, text: `Sources: ${p.citations.join(' · ')}` },
+      { title: 'History', body: renderTimeline(p.timeline) },
+    ],
+    withForm: pending, form: { kind: 'decide', data: { id: p.id }, maxlength: 500 }, reasonId: 'reason', reasonLabel: 'Reason (the requester can see it)',
+    actions: [
+      { id: 'approve', label: 'Approve', kind: 'approve' }, { id: 'reject', label: 'Decline', kind: 'decline' },
+      { id: 'trace', label: 'Full policy trace', data: { action: 'open-drawer', topic: 'proposal', ref: p.id } },
+    ],
+  })
 }
 
 /** The decision queue every approving role uses: what is waiting, and the detail with a reason form. */
@@ -88,7 +87,7 @@ export const renderDecisionInbox = (state) => {
   const decided = mine.filter((p) => p.status !== 'pending')
   const selected = mine.find((p) => p.id === state.selectedProposalId)
   const queueItem = (p) => html`<li><button type="button" class="queue-item" data-action="select-proposal" data-id="${p.id}" ${p.id === state.selectedProposalId ? raw('aria-current="true"') : ''}>
-    <span><strong>${p.title}</strong><small>${p.subjectName}</small></span>${p.status === 'pending' ? chip(`Due ${p.due}`, 'warn') : statusChip(p)}
+    <span><strong>${p.title}</strong><small>${p.subjectName}</small></span>${p.status === 'pending' ? statusPill({ label: `Due ${p.due}`, tone: 'warn' }) : statusChip(p)}
   </button></li>`
   return html`<div class="split">
     <section class="queue" aria-labelledby="queue-title">

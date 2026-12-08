@@ -22,7 +22,7 @@ export const PILL_TONES = Object.freeze(['neutral', 'info', 'ok', 'warn', 'dange
  * The one button. `secondary` is the demo's default (1px border, panel colour on hover);
  * `primary` is the filled call to action; `approve` and `decline` keep the demo's coloured outlines.
  */
-export const button = ({ label, kind = 'secondary', data = {}, type = 'button', disabled = false, title = '' }) => html`<button type="${type}" class="ds-button ds-button--${BUTTON_KINDS.includes(kind) ? kind : 'secondary'}"${dataAttributes(data)} ${disabled ? raw('disabled') : ''} ${title ? raw(`title="${escapeHtml(title)}"`) : ''}>${label}</button>`
+export const button = ({ label, kind = 'secondary', data = {}, type = 'button', disabled = false, title = '', name = '', value = '' }) => html`<button type="${type}" class="ds-button ds-button--${BUTTON_KINDS.includes(kind) ? kind : 'secondary'}"${dataAttributes(data)}${name ? raw(` name="${escapeHtml(name)}" value="${escapeHtml(value)}"`) : ''} ${disabled ? raw('disabled') : ''} ${title ? raw(`title="${escapeHtml(title)}"`) : ''}>${label}</button>`
 
 /** Small uppercase label above a title or group heading. */
 export const eyebrow = ({ text, as = 'p' }) => {
@@ -31,7 +31,7 @@ export const eyebrow = ({ text, as = 'p' }) => {
 }
 
 /** State or severity as a label. The words always carry the meaning; the tone only reinforces it. */
-export const statusPill = ({ label, tone = 'neutral' }) => html`<span class="ds-pill ds-pill--${PILL_TONES.includes(tone) ? tone : 'neutral'}">${label}</span>`
+export const statusPill = ({ label, tone = 'neutral', data = {} }) => html`<span class="ds-pill ds-pill--${PILL_TONES.includes(tone) ? tone : 'neutral'}"${dataAttributes(data)}>${label}</span>`
 
 /** A fixed rail beside a fluid main area. Below 768px the rail stacks above the content. */
 export const railLayout = ({ railLabel, rail, main, mainId = 'main' }) => html`<div class="ds-shell">
@@ -59,27 +59,48 @@ export const askBox = ({ id = 'ask-input', formKind = 'ask', fieldName = 'uttera
   ${suggestions.length ? html`<ul class="ds-ask__suggestions">${suggestions.map(text => html`<li>${button({ label: text, data: { action: 'ask-preset', text } })}</li>`)}</ul>` : ''}
 </form>`
 
-const sectionBody = section => html`${section.text ? html`<p>${section.text}</p>` : ''}${section.items?.length ? html`<${section.ordered ? 'ol' : 'ul'}>${section.items.map(item => html`<li>${item}</li>`)}</${section.ordered ? 'ol' : 'ul'}>` : ''}`
+const sectionBody = section => html`${section.body ?? ''}${section.text ? html`<p>${section.text}</p>` : ''}${section.items?.length ? html`<${section.ordered ? 'ol' : 'ul'}>${section.items.map(item => html`<li>${item}</li>`)}</${section.ordered ? 'ol' : 'ul'}>` : ''}`
+
+const HEADING_LEVELS = [2, 3, 4, 5]
+const reasonField = ({ id, reasonId, reasonName, reasonValue, form }) => form
+  ? html`<textarea class="ds-decision__reason" id="${reasonId}" name="${reasonName}" required rows="3"${form.maxlength ? raw(` maxlength="${Number(form.maxlength)}"`) : ''}${form.minlength ? raw(` minlength="${Number(form.minlength)}"`) : ''}>${reasonValue}</textarea>`
+  : html`<input class="ds-decision__reason" id="${reasonId}" name="${reasonName}" value="${reasonValue}" autocomplete="off">`
 
 /**
  * A decision: what is proposed, why, under which policy and with what effect, then the actions.
- * `sections` are `{ title, text?, items?, ordered? }`; `actions` are `{ id, label, kind, disabled?, title? }`
- * and report through `data-decision-action`. Approving needs a reason, so the reason field is part of the card.
+ * `sections` are `{ title, text?, items?, ordered?, body? }` (`body` is trusted markup, such as a figures list); `actions` are `{ id, label, kind, disabled?, title?, data? }`.
+ * By default an action reports through `data-decision-action` and the reason is a single-line field.
+ * Approving needs a reason, so the reason field is part of the card.
+ *
+ * `form: { kind, data?, maxlength?, minlength? }` makes the action area a real `<form data-form="kind">`: the reason is a
+ * required text area named `reasonName`, and each action without `data` is a submit button (`name="decision"`, `value` = its id),
+ * so a kernel submit binding reads the reason and `event.submitter.value`. An action with `data` stays a plain button.
+ * `body` is trusted markup shown between the summary and the details; `note` is shown above the actions;
+ * `withForm: false` leaves the reason and actions out (a decided card).
  */
-export const decisionCard = ({ id, title, ref = '', status = null, flags = [], summary = '', subject = '', attention = false, open = false, detailsLabel, sections = [], reasonLabel, reasonValue = '', actions = [], busy = false }) => html`<article class="ds-decision${attention ? ' ds-decision--attention' : ''}" data-decision-id="${id}" aria-labelledby="${id}-title">
+export const decisionCard = ({ id, title, headingLevel = 4, ref = '', status = null, flags = [], summary = '', subject = '', attention = false, open = false, detailsLabel, sections = [], body = '', reasonLabel, reasonId = `${id}-reason`, reasonName = 'reason', reasonValue = '', form = null, note = '', withForm = true, actions = [], busy = false }) => {
+  const level = HEADING_LEVELS.includes(headingLevel) ? headingLevel : 4
+  const actionButton = action => action.data
+    ? button({ label: action.label, kind: action.kind, data: action.data, disabled: action.disabled || busy, title: action.title })
+    : form
+      ? button({ label: action.label, kind: action.kind, type: 'submit', name: 'decision', value: action.id, data: { 'decision-action': action.id }, disabled: action.disabled || busy, title: action.title })
+      : button({ label: action.label, kind: action.kind, data: { 'decision-action': action.id }, disabled: action.disabled || busy, title: action.title })
+  const controls = html`<label class="ds-decision__reason-label" for="${reasonId}">${reasonLabel}</label>
+    ${reasonField({ id, reasonId, reasonName, reasonValue, form })}
+    ${note}
+    <div class="ds-decision__actions">${actions.map(actionButton)}</div>`
+  return html`<article class="ds-decision${attention ? ' ds-decision--attention' : ''}" data-decision-id="${id}" aria-labelledby="${id}-title">
   <header class="ds-decision__head">
-    <h4 id="${id}-title">${title}</h4>
+    ${raw(`<h${level} id="${escapeHtml(id)}-title">`)}${title}${raw(`</h${level}>`)}
     ${ref ? html`<span class="ds-decision__ref">${ref}</span>` : ''}
     ${status ? statusPill(status) : ''}
     ${flags.map(flag => statusPill({ label: flag, tone: 'warn' }))}
   </header>
   ${summary ? html`<p class="ds-decision__summary">${summary}${subject ? html` <span class="ds-decision__subject">${subject}</span>` : ''}</p>` : ''}
+  ${body}
   ${sections.length ? html`<details class="ds-decision__details" ${open || attention ? raw('open') : ''}><summary>${detailsLabel}</summary>
     ${sections.map(section => html`<section class="ds-decision__section" aria-label="${section.title}">${eyebrow({ text: section.title })}${sectionBody(section)}</section>`)}
   </details>` : ''}
-  <div class="ds-decision__form">
-    <label class="ds-decision__reason-label" for="${id}-reason">${reasonLabel}</label>
-    <input class="ds-decision__reason" id="${id}-reason" name="reason" value="${reasonValue}" autocomplete="off">
-    <div class="ds-decision__actions">${actions.map(action => button({ label: action.label, kind: action.kind, data: { 'decision-action': action.id }, disabled: action.disabled || busy, title: action.title }))}</div>
-  </div>
+  ${withForm ? (form ? html`<form class="ds-decision__form" data-form="${form.kind}"${dataAttributes(form.data)}>${controls}</form>` : html`<div class="ds-decision__form">${controls}</div>`) : ''}
 </article>`
+}
