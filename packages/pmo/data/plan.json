@@ -6918,14 +6918,16 @@
             },
             {
               "id": "8.37.3", "title": "Decide how UI labels, formats and translations come from the data dictionary", "summary": "Field labels, descriptions, allowed values and display formats should come from the data dictionary and its vocabularies (src/contracts/data-dictionary.js, vocabularies) instead of literals in each view, and they need translations (G-036). Decide where translated labels live (in the dictionary entries, in vocabulary entries, or in per-locale catalogs keyed by dictionary ids), how a college's own entities and extensions supply them, and which helper surfaces use to resolve a field's label and format for the user's locale. Record the decision and add the build steps it implies.",
-              "status": "roadmap", "kind": "decision", "modules": ["shared-ui"], "dependsOn": ["8.37.2"],
+              "status": "complete", "completedAt": "2026-12-08", "kind": "decision", "modules": ["shared-ui"], "dependsOn": ["8.37.2"],
               "scope": { "contracts": ["src/contracts/data-dictionary.js", "src/contracts/vocabularies.js"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Decision only. The dictionary contract changes in the build steps it adds, through classifyChange." },
               "value": { "score": 4, "why": "Screens show the institution's own field names and values in the user's language, consistently across modules." },
               "tags": ["ui", "i18n", "data-dictionary"],
               "acceptance": ["A recorded decision names where translated labels and value labels live, how customer-defined entities supply them, and the resolve helper surfaces call.", "The build steps the decision implies are added as roadmap steps, with dependencies on the preference and formatting steps."],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/shared-ui/docs/LABEL-RESOLUTION.md"],
+              "notes": "Decision: per-locale catalogs keyed by data dictionary ids (not dictionary or vocabulary entries); college catalogs use their x_<college>_ namespace; one resolveLabel/formatValue helper pair in shared-ui with a locale, language, default fallback. Build steps 8.37.4 and 8.37.5 added in plan PR 822."
             },
             {
               "id": "8.37.4", "title": "Add the label catalog contract and the resolveLabel helper", "summary": "Implements decision 8.37.3: translated labels and value labels live in per-locale catalogs keyed by data dictionary ids (entity.attribute.label, entity.attribute.description, vocabulary.value), not in dictionary entries, so a translation ships without a dictionary version change. Add src/contracts/label-catalog.js (the catalog shape, key rules, a validator that rejects a customer key outside its x_<college>_ namespace, and the fallback chain: user locale, then its language, then the default locale) and resolveLabel and formatValue helpers in shared-ui that surfaces call instead of literals. A missing label falls back to the dictionary name and is reported, never silently blank.",
