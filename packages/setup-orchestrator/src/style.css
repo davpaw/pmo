@@ -35,3 +35,6 @@ h1, h2 { font-family: var(--font-heading); }
 .plan-step.critical { border-left-color: var(--accent); }
 .plan-step.gap { border-left-color: var(--warn); }
 .plan-gap { background: var(--warn-soft); color: var(--warn-text); border-radius: var(--radius-sm); padding: var(--space-1) var(--space-2); }
+
+.choice-list { border: 0; margin: 0; padding: 0; min-width: 0; }
+.choice-list legend { padding: 0; }
