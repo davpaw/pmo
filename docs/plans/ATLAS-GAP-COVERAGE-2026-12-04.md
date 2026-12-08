@@ -76,7 +76,7 @@ Baseline state is retained so a deliberate interaction decision cannot be mistak
 | schedule-optimizer | student | no-screen-open-work | 8.25.2 | Deliberate optimizer-screen exclusion: scenario/simulation are staff work, despite broad workspace scopes. Use existing registration.schedule read for own/assigned schedule; no optimization or scenario access inferred. |
 | schedule-optimizer | advisor | no-screen-open-work | 8.25.3 | Deliberate optimizer-screen exclusion: scenario/simulation are staff work, despite broad workspace scopes. Use existing registration.schedule read for own/assigned schedule; no optimization or scenario access inferred. |
 | schedule-optimizer | admin | no-screen-open-work | 8.25.4 | Scope correction: no new schedule-optimizer screen or entitlement for this job; scenario and simulation stay staff work for the scheduler; aggregate capacity answers come from reports. See decision 8.25.4 below; access remains policy-defined independently of UI. |
-| schedule-optimizer | access-admin | no-screen-open-work | 8.25.5 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| schedule-optimizer | access-admin | no-screen-open-work | 8.25.5 | Scope correction: no new schedule-optimizer screen or entitlement for this job; the task is role assignment, served by the existing access-admin client. See decision 8.25.5 below; access remains policy-defined independently of UI. |
 | schedule-optimizer | proxy | no-screen-open-work | 8.25.6 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
 | records | advisor | no-screen-open-work | 8.23.8 | Retain the existing contextual read (`highered.records.transcript`, `attendance`); no dedicated advisor records screen and no new entitlement. Records is a protected workspace and the advisor is a caseload role: another student's record is reachable only while an assignment covers that student, otherwise refused (`NOT_ASSIGNED`) and audited. See decision 8.23.8 below; access remains policy-defined independently of UI. |
 | records | admin | no-screen-open-work | 8.23.9 | Scope correction: no new records screen or entitlement for this job; count-level answers come from reports, not from the records workspace. See decision 8.23.9 below; access remains policy-defined independently of UI. |
@@ -1162,6 +1162,22 @@ Implementation handoff: No build step. 7.4.8 keeps a refusal test that a admin c
 G-036 note: Any later label, format or allowed value comes from the data dictionary or message catalogues, and the preferences, locale and language of the person apply; this decision adds no copy.
 
 Evidence: src/contracts/pilot-roles.js, src/contracts/gw-mcp-work-units.js and src/contracts/module-atlas.js; packages/platform-server/src/auth.js and access-scope.js; packages/platform-server/src/authorization-matrix-expectations.js; packages/schedule-optimizer/src/service.js; packages/platform-server/src/access-policy-expectations.js
+
+## 8.25.5 — schedule-optimizer for access-admin
+
+Intent: An access administrator checks who holds scheduler roles.
+
+Outcome: Scope correction, no new screen. The task is role assignment, served by the existing access-admin client. The access-admin gets no schedule-optimizer screen and no new entitlement for this job; a missing Atlas screen alone is not a task, accessibility, structured-input or visual-comparison reason to create one, and a private AI data path is not accepted implicitly.
+
+Current path and boundaries: The pilot `access-admin` role maps to its own platform identity `access-admin` (`PILOT_PLATFORM_ROLES`), not to `institution-admin`, and holds no workspace scope from a role table: `scopesForRoles(['access-admin'])` is empty and, since 7.4.8, runtime access comes only from a published, effective-dated institution access policy that fails closed. Older sections that describe an `institution-admin` mapping are stale on this point. The fixture rules for `access-admin` do not include schedule-optimizer; without a grant the expected result is 403.
+
+Intent-to-outcome verification: The outcome follows the AI-first rule (G-037): the intent is served without a new screen by the existing path named above, and the evaluated access result matches the outcome. No Ask client is claimed wired for the access-admin here.
+
+Implementation handoff: No build step. 7.4.8 keeps a refusal test that a access-admin cannot read an individual schedule-optimizer record, and the access question stays with institution policy independent of any UI. No follow-up.
+
+G-036 note: Any later label, format or allowed value comes from the data dictionary or message catalogues, and the preferences, locale and language of the person apply; this decision adds no copy.
+
+Evidence: src/contracts/pilot-roles.js, src/contracts/gw-mcp-work-units.js and src/contracts/module-atlas.js; packages/platform-server/src/auth.js and access-scope.js; packages/platform-server/src/authorization-matrix-expectations.js; packages/ui-services/src/index.js; packages/platform-server/src/access-policy-expectations.js
 
 ## Connected delivery follow-up — 2026-12-07
 
