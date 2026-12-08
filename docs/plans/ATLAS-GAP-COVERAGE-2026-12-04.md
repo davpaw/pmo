@@ -137,7 +137,7 @@ Baseline state is retained so a deliberate interaction decision cannot be mistak
 | campus-life | staff | no-screen-open-work | 8.14.15 | Decision verified: no new general-staff suite role or screen. Staff may use permitted published event and club reads only; student-specific RSVP, membership, moderation and announcement authority remain excluded. |
 | campus-life | admin | no-screen-open-work | 8.14.16 | Scope correction: no new campus-life screen or entitlement for this job; the existing published-event and club reads (`packages/ui-campus`, `packages/campus-life/src/service. See decision 8.14.16 below; access remains policy-defined independently of UI. |
 | campus-life | access-admin | no-screen-open-work | 8.14.17 | Scope correction: no new campus-life screen or entitlement for this job; the task is role assignment, served by the existing access-admin client in `packages/ui-services` (role requests, separation rules and review schedule), which reads no campus-life data. See decision 8.14.17 below; access remains policy-defined independently of UI. |
-| campus-life | proxy | no-screen-open-work | 8.14.18 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
+| campus-life | proxy | no-screen-open-work | 8.14.18 | Deliberate suite-UI exclusion for beta: consent-bound read API only; no proxy shell, alias or proposal. See decision 8.14.18 below; delivered 3.5.7 owns consent-bound authorization. |
 | reports | registrar | no-screen-open-work | 8.24.2 | Decision verified: no dedicated registrar reports screen in beta. Retain aggregate contextual metric/dashboard reads only from published authorized data with suppression; no private rows or implicit exports/publication. |
 | reports | dean | no-screen-open-work | 8.24.3 | Existing contextual read: highered.reports.metric. The dean holds a deliberate read-only reports scope (no propose, no cross-subject reach); no new permission. No dedicated screen; shared Ask/read result suffices. See decision 8.24.3 below. |
 | reports | admissions | no-screen-open-work | 8.24.4 | Existing contextual reports.metric read for admissions-director only; admissions-reader gains no report scope. Read-only report access, no export/build/subscription. |
@@ -922,6 +922,22 @@ Implementation handoff: No build step. 7.4.8 keeps a refusal test that a access-
 G-036 note: Any later label, format or allowed value comes from the data dictionary or message catalogues, and the preferences, locale and language of the person apply; this decision adds no copy.
 
 Evidence: src/contracts/pilot-roles.js, src/contracts/gw-mcp-work-units.js and src/contracts/module-atlas.js; packages/platform-server/src/auth.js and access-scope.js; packages/platform-server/src/authorization-matrix-expectations.js; packages/ui-services/src/index.js; packages/campus-life/src/service.js
+
+## 8.14.18 — campus-life for proxy
+
+Intent: A proxy asks what campus events are on, on behalf of a covered student.
+
+Outcome: Retain the consent-bound read API only; no proxy shell, student alias, proposal or private AI context for campus-life. Published events and clubs are readable through the consent-bound read API.
+
+Current path and boundaries: A proxy acts only through consent-bound authorization (delivered 3.5.7) with read scope; the 8.1.8 decision excludes a proxy shell and proxy proposals. The authorization matrix gives a covered proxy 200 on read units and 403 on proposal units. The real moderation-queue handler is limited to `events-moderator` and `student-affairs`, so a proxy gets `ROLE_REQUIRED`; the matrix's 200 for `campus-life.moderation-queue` comes from stub read handlers in `authorization-matrix.test.js` and is not evidence.
+
+Intent-to-outcome verification: The outcome follows the AI-first rule (G-037): the intent is served without a new screen by the existing path named above, and the evaluated access result matches the outcome. No Ask client is claimed wired for the proxy here.
+
+Implementation handoff: No build step. The follow-up plan change fixes the matrix expectation or its harness for `moderation-queue`.
+
+G-036 note: Any later label, format or allowed value comes from the data dictionary or message catalogues, and the preferences, locale and language of the person apply; this decision adds no copy.
+
+Evidence: src/contracts/pilot-roles.js, src/contracts/gw-mcp-work-units.js and src/contracts/module-atlas.js; packages/platform-server/src/auth.js and access-scope.js; packages/platform-server/src/authorization-matrix-expectations.js; packages/campus-life/src/service.js; packages/platform-server/src/authorization-matrix.test.js
 
 ## Connected delivery follow-up — 2026-12-07
 
