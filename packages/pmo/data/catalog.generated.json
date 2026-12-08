@@ -418,7 +418,8 @@
         "synthetic-data"
       ],
       "dependents": [
-        "suite-showcase"
+        "suite-showcase",
+        "ui-operations"
       ],
       "policies": [
         "Reads are read-only over the synthetic dataset; projections omit what a role is not entitled to see.",
@@ -3056,6 +3057,7 @@
       },
       "dependsOn": [
         "business-operations",
+        "compliance",
         "shared-ui",
         "ui-governance",
         "ui-kernel"

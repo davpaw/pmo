@@ -1,6 +1,7 @@
 import { html, raw, statusPill } from '@highered/shared-ui'
 import { pausedNote, when } from '@highered/ui-kernel'
 import { PLATFORM_FACTS, campusDashboard, serviceHealth } from './data.js'
+import { renderComplianceOverview } from './compliance-overview.js'
 
 const pill = ([label, tone = 'neutral']) => statusPill({ label, tone })
 
@@ -66,6 +67,7 @@ export const renderOps = (state) => {
       <div class="row"><button type="button" class="btn" data-action="verify-ledger">Run integrity check</button></div>
     </section>
     ${renderCampus()}
+    <div id="compliance-demo">${renderComplianceOverview(state)}</div>
     <section class="card" aria-labelledby="reg-title">
       <h2 id="reg-title">What the assistant can do</h2>
       <dl class="stats">

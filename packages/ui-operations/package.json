@@ -18,7 +18,8 @@
     "@highered/business-operations": "file:../business-operations",
     "@highered/ui-kernel": "file:../ui-kernel",
     "@highered/ui-governance": "file:../ui-governance",
-    "@highered/shared-ui": "file:../shared-ui"
+    "@highered/shared-ui": "file:../shared-ui",
+    "@highered/compliance": "file:../compliance"
   },
   "devDependencies": {
     "vite": "^8.2.2"
