@@ -6285,7 +6285,10 @@
             },
             {
               "id": "8.24.3", "title": "Resolve Atlas gap: reports for dean", "summary": "AI-first design governs this decision: begin with user intent, conversation, contextual answers and governed proposals; justify any dedicated screen. Atlas cell reports|dean has no suite screen (baseline state no-screen-open-work, platform access read, design intent none). Existing module-level work does not explicitly resolve this role's journey.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-reports"], "dependsOn": ["5.2.28"],
+              "status": "complete", "kind": "decision", "modules": ["ui-reports"], "dependsOn": ["5.2.28"],
+              "evidence": ["docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md"],
+              "completedAt": "2026-12-08",
+              "notes": "Decision: retain the existing contextual reports.metric read, no new screen. The dean holds a deliberate read-only reports scope in READ_ONLY_WORKSPACE_ACCESS_BY_ROLE (no propose, not a cross-subject role, aggregate counts only); not inherited from institution-admin. No permission, source or navigation change. Parameterized shared-flow input remains open step 8.1.9.",
               "scope": { "docs": ["docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md"] },
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "An absent screen does not establish a permission to show protected records. Record the intended audience and access boundaries before implementation." },
