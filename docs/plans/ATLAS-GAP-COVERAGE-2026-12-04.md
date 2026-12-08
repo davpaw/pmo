@@ -81,7 +81,7 @@ Baseline state is retained so a deliberate interaction decision cannot be mistak
 | records | advisor | no-screen-open-work | 8.23.8 | Retain the existing contextual read (`highered.records.transcript`, `attendance`); no dedicated advisor records screen and no new entitlement. Records is a protected workspace and the advisor is a caseload role: another student's record is reachable only while an assignment covers that student, otherwise refused (`NOT_ASSIGNED`) and audited. See decision 8.23.8 below; access remains policy-defined independently of UI. |
 | records | admin | no-screen-open-work | 8.23.9 | Scope correction: no new records screen or entitlement for this job; count-level answers come from reports, not from the records workspace. See decision 8.23.9 below; access remains policy-defined independently of UI. |
 | records | access-admin | no-screen-open-work | 8.23.10 | Scope correction: no new records screen or entitlement for this job; the task is role assignment, served by the existing access-admin client in `packages/ui-services`. See decision 8.23.10 below; access remains policy-defined independently of UI. |
-| records | proxy | no-screen-open-work | 8.23.11 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
+| records | proxy | no-screen-open-work | 8.23.11 | Deliberate suite-UI exclusion for beta: consent-bound read API only; no proxy shell, alias or proposal. See decision 8.23.11 below; delivered 3.5.7 owns consent-bound authorization. |
 | finances | aid | no-screen-open-work | 8.18.2 | Existing contextual read: highered.finances.account-balance. Existing office/workspace scope only; no new permission. No dedicated screen; shared Ask/read result suffices. |
 | finances | aid-reviewer | no-screen-open-work | 8.18.3 | Decision verified (8.18.3): same financial_aid_reviewer identity and outcome as 8.18.2; retain the account-balance read, no finances screen or new permission. ui-money aidReviewerModule does not read it today. See decision 8.18.3 below. |
 
@@ -1050,6 +1050,22 @@ Implementation handoff: No build step. 7.4.8 keeps a refusal test that a access-
 G-036 note: Any later label, format or allowed value comes from the data dictionary or message catalogues, and the preferences, locale and language of the person apply; this decision adds no copy.
 
 Evidence: src/contracts/pilot-roles.js, src/contracts/gw-mcp-work-units.js and src/contracts/module-atlas.js; packages/platform-server/src/auth.js and access-scope.js; packages/platform-server/src/authorization-matrix-expectations.js; packages/ui-services/src/index.js; packages/records/src/api.js
+
+## 8.23.11 — records for proxy
+
+Intent: A proxy asks to see the covered student's transcript or attendance.
+
+Outcome: Retain the consent-bound read API only; no proxy shell, student alias, proposal or private AI context for records. The consent-bound read API serves transcript and attendance; record-request, correction and disclosure proposals are refused for a proxy.
+
+Current path and boundaries: A proxy acts only through consent-bound authorization (delivered 3.5.7) with read scope; the 8.1.8 decision excludes a proxy shell and proxy proposals. The authorization matrix gives a covered proxy 200 on read units and 403 on proposal units. Records is not in `NON_PROXY_WORKSPACES`; the matrix gives a proxy 200 on transcript, attendance and directory and 403 on all proposals, the same shape as 8.14.7.
+
+Intent-to-outcome verification: The outcome follows the AI-first rule (G-037): the intent is served without a new screen by the existing path named above, and the evaluated access result matches the outcome. No Ask client is claimed wired for the proxy here.
+
+Implementation handoff: No build step. No follow-up beyond 8.1.8.
+
+G-036 note: Any later label, format or allowed value comes from the data dictionary or message catalogues, and the preferences, locale and language of the person apply; this decision adds no copy.
+
+Evidence: src/contracts/pilot-roles.js, src/contracts/gw-mcp-work-units.js and src/contracts/module-atlas.js; packages/platform-server/src/auth.js and access-scope.js; packages/platform-server/src/authorization-matrix-expectations.js; packages/records/src/api.js
 
 ## Connected delivery follow-up — 2026-12-07
 
