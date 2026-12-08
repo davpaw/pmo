@@ -7447,13 +7447,15 @@
           "steps": [
             {
               "id": "8.74.1", "title": "UI review and backlog for ui-workflow", "summary": "Review the delivered workflow experience against its real platform journeys, AI-first G-037, render safety, shared tokens, G-036 dictionary/locale/preferences and keyboard accessibility. Record only verified follow-up gaps; reuse the shared intent and review surfaces before proposing screens. The review also records where ui-workflow departs from docs/DEMO-DESIGN-REFERENCE.md, using docs/UI-DESIGN-AUDIT-2026-12-08.md as the starting point.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-workflow"], "dependsOn": ["5.2.24"],
+              "status": "complete", "completedAt": "2026-12-08", "kind": "decision", "modules": ["ui-workflow"], "dependsOn": ["5.2.24"],
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "An editor must clearly distinguish draft, simulation, review and active configuration, and never present a local fixture as a recorded platform result." },
               "value": { "score": 3, "why": "Keeps workflow UI follow-ups owned and makes the new package visible in the Atlas without declaring it built before delivery." },
               "tags": ["ui", "ai-first"],
               "acceptance": ["Record an evidence-backed review of platform draft/edit/simulate/change-proposal/review/activation journeys, including empty, failure, expired-session and stale-version states.", "Apply AI-first G-037: assess intent, reviewable diffs and the shared approval inbox first; justify dedicated graph views for structural and approval-path inspection.", "Assess dictionary labels/values, locale formatting, whole-message translation and saved language/theme/text-size/motion preferences under G-036, naming any unavailable shared foundation explicitly.", "Assess safe rendering, tokens and keyboard/label/focus behavior; add each verified gap as a scoped roadmap step in this epic with acceptance and evidence, or record that no further task is needed.", "New or changed screens follow docs/DEMO-DESIGN-REFERENCE.md and use the shared-ui patterns instead of module-specific buttons, chips or cards"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/ui-workflow/docs/UI-REVIEW-2026-12-08.md"],
+              "notes": "Source-and-test review of the workflow editor; no browser run. Two verified gaps added as 8.74.2 (stale/expired draft handling) and 8.74.3 (es-US catalog and label catalog). Rendering, tokens and the AI-first path need no step."
             },
             {
               "id": "8.74.2", "title": "Handle a stale or expired workflow draft in the platform editor", "summary": "The platform server answers a stale draft, change or review with 409 (WORKFLOW_CHANGE_STALE, WORKFLOW_REVIEW_STALE in packages/platform-server/src/workflow-registry.js), and commands send baseRevision. In packages/ui-workflow/src/api.js, send() reloads the draft only when the response carries a draft, and platform.test.js has no 409, 401 or empty-list case, so the editor shows no workflow-specific message and does not reload when another reviewer changed the draft. On a 409, reload the current draft and show a whole-message note that it changed; on an expired session or a refused read show the refusal and no stale graph; show an empty state for no drafts.",
