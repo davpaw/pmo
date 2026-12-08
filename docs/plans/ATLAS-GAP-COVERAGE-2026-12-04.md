@@ -135,7 +135,7 @@ Baseline state is retained so a deliberate interaction decision cannot be mistak
 | safety | access-admin | gap | 8.14.13 | Scope correction: no safety screen and no new entitlement for the access administrator, whose task is who holds access. Safety is a protected workspace that does not name the role, so even a broad grant gives no reach to individual reports. See decision 8.14.13 below. |
 | campus-life | student | no-screen-open-work | 8.14.14 | Retain the existing published-event API/contextual read; no new student campus-life suite screen. See decision 8.14.14 below; access remains policy-defined independently of UI. |
 | campus-life | staff | no-screen-open-work | 8.14.15 | Decision verified: no new general-staff suite role or screen. Staff may use permitted published event and club reads only; student-specific RSVP, membership, moderation and announcement authority remain excluded. |
-| campus-life | admin | no-screen-open-work | 8.14.16 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| campus-life | admin | no-screen-open-work | 8.14.16 | Scope correction: no new campus-life screen or entitlement for this job; the existing published-event and club reads (`packages/ui-campus`, `packages/campus-life/src/service. See decision 8.14.16 below; access remains policy-defined independently of UI. |
 | campus-life | access-admin | no-screen-open-work | 8.14.17 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
 | campus-life | proxy | no-screen-open-work | 8.14.18 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
 | reports | registrar | no-screen-open-work | 8.24.2 | Decision verified: no dedicated registrar reports screen in beta. Retain aggregate contextual metric/dashboard reads only from published authorized data with suppression; no private rows or implicit exports/publication. |
@@ -890,6 +890,22 @@ Implementation handoff: 8.19.2 owns the labelled aggregate fixture overview in u
 G-036: this is a no-new-authenticated-screen decision; the fixture overview in 8.19.2 must use dictionary display labels for obligation and policy fields, shared Intl formatting (8.37.2) for due dates and counts, translated controls, and the saved language/locale/time-zone/theme/text-size/motion preferences (8.2.2/8.38.2). Existing kernel shell preferences do not prove every compliance record is translated.
 
 Evidence: src/contracts/pilot-roles.js, gw-mcp-work-units.js and module-atlas.js; packages/platform-server/src/auth.js, access-scope.js, api.js (auditor routes) and authorization-matrix-expectations.js; packages/platform-server/src/access-policy.test-fixture.json; packages/ui-operations/src (no compliance view); step 8.19.2 and the 8.1.7 role decision. Registry membership is not service-health evidence. The dated Atlas baseline is retained; this decision does not relabel a fixture as a delivered screen.
+
+## 8.14.16 — campus-life for admin
+
+Intent: An administrator asks how campus events and clubs are doing, without reading any student's RSVP, membership or moderation record.
+
+Outcome: Scope correction, no new screen. The existing published-event and club reads (`packages/ui-campus`, `packages/campus-life/src/service.js`) cover aggregate questions. The admin gets no campus-life screen and no new entitlement for this job; a missing Atlas screen alone is not a task, accessibility, structured-input or visual-comparison reason to create one, and a private AI data path is not accepted implicitly.
+
+Current path and boundaries: The pilot `admin` role maps to the platform `operations-manager` role (`PILOT_PLATFORM_ROLES` in `src/contracts/pilot-roles.js`), not to `institution-admin`. Since 7.4.8 runtime access comes only from a published, effective-dated institution access policy and fails closed; `WORKSPACE_ACCESS_BY_ROLE` in `packages/platform-server/src/auth.js` is historical reference data. Older 8.14.x sections that describe an `institution-admin` mapping are stale on this point and are corrected in the follow-up plan change. Campus-life is not a protected workspace, so `operations-manager` is in `CROSS_SUBJECT_ROLES`: a broad grant with unrestricted subjects would give office-basis reach to individual records, which is breadth for 7.4.8 to narrow, not a reach held today.
+
+Intent-to-outcome verification: The outcome follows the AI-first rule (G-037): the intent is served without a new screen by the existing path named above, and the evaluated access result matches the outcome. No Ask client is claimed wired for the admin here.
+
+Implementation handoff: No build step. 7.4.8 keeps a refusal test that a admin cannot read an individual campus-life record, and the access question stays with institution policy independent of any UI. The follow-up plan change asks whether `operations-manager` should remain a cross-subject role for unprotected workspaces.
+
+G-036 note: Any later label, format or allowed value comes from the data dictionary or message catalogues, and the preferences, locale and language of the person apply; this decision adds no copy.
+
+Evidence: src/contracts/pilot-roles.js, src/contracts/gw-mcp-work-units.js and src/contracts/module-atlas.js; packages/platform-server/src/auth.js and access-scope.js; packages/platform-server/src/authorization-matrix-expectations.js; packages/ui-campus/src/api.js; packages/campus-life/src/service.js
 
 ## Connected delivery follow-up — 2026-12-07
 
