@@ -1173,6 +1173,7 @@ const render = () => {
         <p>${MODEL.summary}</p>
       </header>
 
+      <main class="shell-main">
       ${renderMetrics()}
 
       <section class="grid">
@@ -1405,6 +1406,7 @@ const render = () => {
           </table>
         </article>
       </section>
+      </main>
     </div>
   `)
 
