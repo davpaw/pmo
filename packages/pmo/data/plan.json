@@ -4973,7 +4973,9 @@
             },
             {
               "id": "8.1.19", "title": "Move the ui-governance server policy review to the shared decision card", "summary": "Step 8.1.15 left the server policy-draft review in packages/ui-governance/src/api.js (a select for Approve or Reject plus a Record review button) because packages/ui-operations/src/operations.test.js asserts the \"Record review\" label and ui-operations was outside that step. Build the review from decisionCard in form mode with Approve and Decline buttons (the binding already reads event.submitter.value and falls back to the select value), update the ui-operations test to the new wording, and keep the request path, the rationale field and the decision values unchanged. Follow docs/DEMO-DESIGN-REFERENCE.md.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-governance", "ui-operations"], "dependsOn": ["8.1.15"],
+              "status": "complete", "kind": "build", "modules": ["ui-governance", "ui-operations"],
+              "evidence": ["packages/ui-governance/src/api.js", "packages/ui-governance/src/decision-card.test.js", "packages/ui-operations/src/operations.test.js"],
+              "completedAt": "2026-12-08", "dependsOn": ["8.1.15"],
               "scope": { "crossModuleReason": "The ui-operations test asserts the review control the ui-governance screen renders, so both change together." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "A review button label and control change on an approval screen. Mitigate by keeping the submitted decision values and path, and by running the ui-operations and ui-governance tests." },

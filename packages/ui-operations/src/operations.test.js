@@ -112,7 +112,8 @@ test('connected policy review uses server draft ids once and never grants an adm
   await reviewer.ready
   reviewer.navigate('studio')
   await reviewer.load()
-  assert.match(page(reviewer), /Record review/)
+  assert.match(page(reviewer), /data-form="api-policy-review" data-id="server-draft"/)
+  assert.deepEqual([...page(reviewer).matchAll(/name="decision" value="([a-z]+)"/g)].map((match) => match[1]), ['approve', 'reject'])
   const domain = reviewer.meta.platform.admin.domain
   const path = '/v1/platform/policies/drafts/server-draft/review'
   assert.equal((await domain.submit(reviewer, path, { decision: 'approve', rationale: 'Independent review' })).status, 200)
@@ -124,7 +125,7 @@ test('connected policy review uses server draft ids once and never grants an adm
   await admin.ready
   admin.navigate('studio')
   await admin.load()
-  assert.doesNotMatch(page(admin), /Record review/)
+  assert.doesNotMatch(page(admin), /data-form="api-policy-review"/)
   const refused = await admin.meta.platform.admin.domain.submit(admin, path, { decision: 'approve', rationale: 'No role' })
   assert.equal(refused.code, 'ROLE_REQUIRED')
 })
