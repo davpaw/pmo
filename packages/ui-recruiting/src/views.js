@@ -67,7 +67,7 @@ export const renderPipeline = (state) => {
     <div class="card">
       <h3>Funnel <span class="count">${pipeline.total}</span></h3>
       <ul class="plain">
-        ${pipeline.stages.map((stage) => html`<li class="row row--between"><span>${stage.label}</span>${bar(stage.count, peak)}<span class="count">${stage.count}</span></li>`)}
+        ${pipeline.stages.map((stage) => html`<li class="bar-row"><span>${stage.label}</span>${bar(stage.count, peak)}<span class="num">${stage.count}</span></li>`)}
       </ul>
       <p class="small muted">Duplicate records are not counted.</p>
     </div>

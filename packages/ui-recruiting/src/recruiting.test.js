@@ -259,3 +259,10 @@ test('the package writes nothing to the page directly and holds no colour values
     assert.ok(!/#[0-9a-f]{3,8}\b/i.test(src.replace(/\/\/.*$/gm, '')), `${name} holds a colour value`)
   }
 })
+
+test('the funnel rows use the kernel bar-row grid so each bar has a visible track', () => {
+  const store = standalone()
+  const out = page(store)
+  assert.ok((out.match(/<li class="bar-row"><span>[^<]+<\/span><span class="bar-track"/g) || []).length >= 3)
+  assert.doesNotMatch(out, /row--between"><span>Inquiry/)
+})
