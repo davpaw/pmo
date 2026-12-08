@@ -847,12 +847,15 @@
             },
             {
               "id": "6.1.22", "title": "Verify public asset URLs across supported Vite versions", "summary": "The 6.1.21 synthetic build test assumes emitted JavaScript contains a literal absolute base URL. Vite 8.4.1 passes, while the host-pinned Vite 8.2.2 emits an equivalent relative URL and fails that string assertion. Verify emitted asset URL behavior and HTML base handling without coupling to one minifier representation. Runtime code and warning budgets remain unchanged.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.21"],
+              "status": "complete", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.21"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Test portability only; retain complete JSON, chunk budget and nested-base verification. No runtime or dependency change." },
               "value": { "score": 4, "why": "Lets attached hosts keep their supported pinned Vite version and run the upstream regression unchanged." },
               "tasks": ["Replace the literal-prefix assertion with output/base-path checks that accept equivalent valid URL representations.", "Verify the synthetic fixture with Vite 8.2.2 and 8.4.1, and verify a nested-base built page in a local browser.", "Keep both large-data reconstruction and the unchanged executable chunk budget assertions."],
               "acceptance": ["The same unmodified regression passes with both Vite 8.2.2 and 8.4.1.", "The generated HTML uses the configured nested base and emitted asset references resolve to the exact JSON files; original payloads remain intact and JavaScript stays under 500 kB.", "Local nested-base browser verification loads the complete fixture, and standalone tests/PMO validation pass without runtime, dependency or warning-threshold changes."],
+              "evidence": ["pmo/src/node/plan-assets.test.js"],
+              "completedAt": "2026-12-08",
+              "notes": "Generated entry code is executed with public fixture resources, proving actual nested-base URL resolution and full JSON round trip. The same regression passes with Vite 8.2.2 and 8.4.1. All 400 standalone tests and normal/lazy/missing/malformed nested-base built-browser probes pass. No runtime, dependency or warning-threshold changes.",
               "onboarding": "none"
             }
           ]

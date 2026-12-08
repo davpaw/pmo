@@ -4,6 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { build } from 'vite'
+import { runInNewContext } from 'node:vm'
 import { pmoPlanAssetsPlugin } from './plan-assets.js'
 
 test('large public plan/history become hashed JSON assets within the default JS budget and a nested base', async t => {
@@ -21,6 +22,21 @@ test('large public plan/history become hashed JSON assets within the default JS 
   assert.ok(objects.some(value => JSON.stringify(value) === JSON.stringify(plan)));assert.ok(objects.some(value => JSON.stringify(value) === JSON.stringify(archive)))
   const chunks = output.filter(file => file.type === 'chunk')
   assert.ok(chunks.length);assert.ok(chunks.every(file => Buffer.byteLength(file.code) < 500000))
-  assert.ok(chunks.some(file => file.code.includes('/nested/pmo/assets/')))
+  const page = new URL('https://example.invalid/nested/pmo/')
+  const entry = chunks.find(file => file.isEntry)
+  const html = output.find(file => file.type === 'asset' && file.fileName.endsWith('.html'))
+  assert.ok(html.source.includes(new URL(entry.fileName, page).pathname))
+  // Run the generated entry: equivalent absolute and import.meta-relative URLs must fetch the same emitted bytes.
+  const resources = new Map(json.map(file => [new URL(file.fileName, page).href, file.source])), requests = []
+  const window = {}, document = { baseURI: page.href, createElement: () => ({ relList: { supports: () => true } }) }
+  const fetch = async url => {
+    const resolved = new URL(url, page).href;requests.push(resolved)
+    assert.ok(resources.has(resolved), 'the generated URL must name an emitted asset under the configured base')
+    return { ok: true, json: async () => JSON.parse(resources.get(resolved)) }
+  }
+  const code = entry.code.replaceAll('import.meta.url', JSON.stringify(new URL(entry.fileName, page).href))
+  await runInNewContext(`(async()=>{${code}})()`, { window, document, fetch, URL }, { timeout: 1000 })
+  assert.equal(requests.length, json.length)
+  assert.deepEqual(JSON.parse(JSON.stringify(window.result)), { plan, archives: { './data/archive/1.json': archive } })
   assert.ok(chunks.every(file => !file.code.includes('history history history')))
 })
