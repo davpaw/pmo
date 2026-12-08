@@ -51,7 +51,7 @@ Baseline state is retained so a deliberate interaction decision cannot be mistak
 | registration | advisor | no-screen-open-work | 8.23.3 | Existing contextual read: highered.registration.schedule and course-search, by assignment only (an unassigned student is refused, NOT_ASSIGNED). No dedicated screen; shared Ask/read result suffices. Holds are cleared by the registrar, not the advisor. See decision 8.23.3 below. |
 | registration | scheduler | no-screen-open-work | 8.23.4 | Existing contextual read: highered.registration.schedule. Existing office/workspace scope only; no new permission. No dedicated screen; shared Ask/read result suffices. |
 | registration | admin | no-screen-open-work | 8.23.5 | Scope correction: no new registration screen or entitlement for this job; the existing registration reads and the aggregate reports cover aggregate questions. See decision 8.23.5 below; access remains policy-defined independently of UI. |
-| registration | access-admin | no-screen-open-work | 8.23.6 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| registration | access-admin | no-screen-open-work | 8.23.6 | Scope correction: no new registration screen or entitlement for this job; the task is role assignment, served by the existing access-admin client in `packages/ui-services`. See decision 8.23.6 below; access remains policy-defined independently of UI. |
 | registration | proxy | no-screen-open-work | 8.23.7 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
 | academics | registrar | no-screen-open-work | 8.10.2 | Existing contextual read: highered.academics.degree-progress. Existing office/workspace scope only; no new permission. No dedicated screen; shared Ask/read result suffices. |
 | academics | dean | no-screen-open-work | 8.10.3 | Scope correction to this row: the dean does not have the contextual read the baseline text implied. The dean holds academics workspace scope but is not a cross-subject role, so another student's `degree-progress` is refused today. No screen, no new permission; the dean's academic work is program-level requirement decisions. See decision 8.10.3 below. |
@@ -986,6 +986,22 @@ Implementation handoff: No build step. 7.4.8 keeps a refusal test that a admin c
 G-036 note: Any later label, format or allowed value comes from the data dictionary or message catalogues, and the preferences, locale and language of the person apply; this decision adds no copy.
 
 Evidence: src/contracts/pilot-roles.js, src/contracts/gw-mcp-work-units.js and src/contracts/module-atlas.js; packages/platform-server/src/auth.js and access-scope.js; packages/platform-server/src/authorization-matrix-expectations.js; packages/ui-registrar/src/index.js
+
+## 8.23.6 — registration for access-admin
+
+Intent: An access administrator checks who holds registration roles, without reading a student's registration.
+
+Outcome: Scope correction, no new screen. The task is role assignment, served by the existing access-admin client in `packages/ui-services`. The access-admin gets no registration screen and no new entitlement for this job; a missing Atlas screen alone is not a task, accessibility, structured-input or visual-comparison reason to create one, and a private AI data path is not accepted implicitly.
+
+Current path and boundaries: The pilot `access-admin` role maps to its own platform identity `access-admin` (`PILOT_PLATFORM_ROLES`), not to `institution-admin`, and holds no workspace scope from a role table: `scopesForRoles(['access-admin'])` is empty and, since 7.4.8, runtime access comes only from a published, effective-dated institution access policy that fails closed. Older sections that describe an `institution-admin` mapping are stale on this point. Registration is not protected and `access-admin` is a cross-subject office role; breadth for 7.4.8 to narrow.
+
+Intent-to-outcome verification: The outcome follows the AI-first rule (G-037): the intent is served without a new screen by the existing path named above, and the evaluated access result matches the outcome. No Ask client is claimed wired for the access-admin here.
+
+Implementation handoff: No build step. 7.4.8 keeps a refusal test that a access-admin cannot read an individual registration record, and the access question stays with institution policy independent of any UI. The same refusal test as 8.23.5 applies.
+
+G-036 note: Any later label, format or allowed value comes from the data dictionary or message catalogues, and the preferences, locale and language of the person apply; this decision adds no copy.
+
+Evidence: src/contracts/pilot-roles.js, src/contracts/gw-mcp-work-units.js and src/contracts/module-atlas.js; packages/platform-server/src/auth.js and access-scope.js; packages/platform-server/src/authorization-matrix-expectations.js; packages/ui-services/src/index.js
 
 ## Connected delivery follow-up — 2026-12-07
 
