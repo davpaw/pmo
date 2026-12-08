@@ -4998,7 +4998,9 @@
             },
             {
               "id": "8.1.21", "title": "Correct the chip-tone finding in the UI design audit", "summary": "docs/UI-DESIGN-AUDIT-2026-12-08.md finding K4 says the kernel chip had ok, warn and danger tones only; the kernel also had .chip--info and .chip--consent. Step 8.1.12 has since moved .btn, .chip and .eyebrow onto the shared-ui patterns and steps 8.1.13 to 8.1.18 migrated the approval screens, so correct K4 and add a short note of what each step delivered and what remains (the plain .btn buttons are aliases; the rail width, the compact header and the demo bar are open owner decisions).",
-              "status": "roadmap", "kind": "build", "modules": ["shared-ui"], "dependsOn": ["8.1.18"],
+              "status": "complete", "kind": "build", "modules": ["shared-ui"],
+              "evidence": ["docs/UI-DESIGN-AUDIT-2026-12-08.md"],
+              "completedAt": "2026-12-08", "dependsOn": ["8.1.18"],
               "scope": { "docs": ["docs/UI-DESIGN-AUDIT-2026-12-08.md"] },
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Documentation only." },

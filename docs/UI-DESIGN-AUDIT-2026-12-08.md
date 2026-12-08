@@ -16,7 +16,7 @@ Written for step 8.1.11 on 2026-12-08. It compares the `ui-*` packages with `doc
 | K1 | Layout | 340px rail beside a fluid main area, full width | `.layout` is a 200px rail inside a 1280px centred column; the student module uses a compact header with a menu and no rail |
 | K2 | Button shape | Rectangular, 10px radius (`--radius-md`), secondary by default, Approve and Decline with coloured outlines | `.btn` is pill-shaped (`--radius-pill`); primary and quiet variants only |
 | K3 | Eyebrow label | 12px, bold, 0.14em tracking, uppercase, muted | `.eyebrow` is 0.8rem, 0.06em tracking, normal weight |
-| K4 | Status chips | Pill with words and five tones (neutral, info, ok, warn, danger) | `.chip` with ok, warn and danger only, at 0.78rem; `ui-suite` adds its own `atlas-chip` |
+| K4 | Status chips | Pill with words and five tones (neutral, info, ok, warn, danger) | `.chip` with ok, warn, danger and info tones (plus `.chip--consent`, a neutral button chip), at 0.78rem; `ui-suite` adds its own `atlas-chip`. Corrected by step 8.1.21: the first version of this finding said ok, warn and danger only. |
 | K5 | Demo bar | Scenario and user pickers above the shell | No scenario or user picker bar found in the suite modules; they have a Reset demo link and a Demo path note |
 | K6 | Ask box | Body ask box with suggested requests | The header field and a home-screen question list, shaped differently |
 
@@ -68,6 +68,18 @@ Counts are from the script. "Open steps that change its screens" lists only step
 - No open step is about visual alignment. The nearest are 7.4.5 (accessibility audit of the student, advisor and registrar beta screens), 8.74.1 (UI review of `ui-workflow`) and the new-screen steps 8.9.14 and 8.9.15. New screens are the cheapest place to use the shared components, because nothing has to be migrated.
 - Thirteen packages have none of those and need their own step: `ui-aid`, `ui-applicant`, `ui-auditor`, `ui-campus`, `ui-executive`, `ui-governance`, `ui-money`, `ui-operations`, `ui-policy`, `ui-recruiting`, `ui-reports`, `ui-requests` and `ui-services`.
 - The shell findings K1 to K6 can only be fixed in `ui-kernel`, which is not in the scope of this step. They need one step that lists `ui-kernel`, and that step decides K1 (rail or menu) with the owner, because the student module's compact header is tested at a 320px width (`header-browser.test.js`), which suggests it was a deliberate mobile choice. I did not confirm that with the step history.
+
+## What the follow-up steps delivered (added by step 8.1.21)
+
+| Step | Delivered | Left open |
+| --- | --- | --- |
+| 8.1.12 | `.btn`, `.chip` and `.eyebrow` are aliases of the shared button, status pill and eyebrow in `patterns.css`, so K2, K3 and K4 are closed for every module | The plain `.btn` buttons in modules are aliases and were not rewritten to the `button` function |
+| 8.1.13 | `ui-requests` approval screens are built from `decisionCard` | Policy outcome pills still use the kernel `chip()` helper |
+| 8.1.14 to 8.1.18 | Money, aid, governance, policy, auditor, reports, executive, operations, campus, services, applicant and recruiting use `statusPill`, `eyebrow` and, where they had approval markup, `decisionCard` | Screens were checked in the default theme only; the live server cards were covered by tests |
+| 8.1.19 | The `ui-governance` server policy review is a `decisionCard` | None |
+| 8.1.20 | The recruiting funnel bars show | None |
+
+Still open and owner decisions: K1 (rail width and the student compact header), K5 (a demo bar in the suite modules) and K6 (the ask box), and the wording of the frozen-studio banner (step 8.1.22).
 
 ## Recommended next steps (not added to the plan)
 
