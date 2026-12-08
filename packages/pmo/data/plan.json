@@ -5013,7 +5013,10 @@
             },
             {
               "id": "8.1.22", "title": "Decide the wording of the frozen-studio banner", "summary": "The banner in src/app-render.js (and the matching frozen banners in packages/ui-prototype and packages/student-portal) says \"Frozen studio. No new features and not shown to buyers. The suite (ui-suite) is the demo surface.\" The owner now uses the root /demo app as the design reference and has had the student portal restored, so the claim may no longer match how the owner shows the product. Decide whether to keep the banners, reword them, or remove them; the freeze itself (step 7.10.30) is separate. This is a decision step: it changes no code.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-prototype"],
+              "status": "complete", "kind": "decision", "modules": ["ui-prototype"],
+              "evidence": ["src/app-render.js", "packages/ui-prototype/src/frozen-banner.js", "packages/student-portal/src/frozen-banner.js", "docs/EXPERIENCE-PACKAGE-DECISION.md"],
+              "completedAt": "2026-12-08",
+              "notes": "Owner decision (2026-12-08): keep the frozen-studio, frozen-prototype and frozen-portal banners as they are. No code change; the freeze from step 7.10.30 stays as documented in docs/EXPERIENCE-PACKAGE-DECISION.md. Reopen with a new decision step if the root /demo app or the restored portal becomes a buyer-facing surface.",
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Wording only, but the text is asserted by tests in three places and described in docs/EXPERIENCE-PACKAGE-DECISION.md, so a change needs a follow-up build step." },
               "value": { "score": 2, "why": "A banner that contradicts how the product is shown confuses reviewers." },
