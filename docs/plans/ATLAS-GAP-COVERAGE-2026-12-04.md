@@ -144,7 +144,7 @@ Baseline state is retained so a deliberate interaction decision cannot be mistak
 | reports | enrollment-manager | no-screen-open-work | 8.24.5 | Existing contextual read: highered.reports.metric. Existing office/workspace scope only; no new permission. No dedicated screen; shared Ask/read result suffices. |
 | reports | access-admin | no-screen-open-work | 8.24.6 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
 | operations | access-admin | no-screen-open-work | 8.19.3 | Scope correction: no new operations screen or entitlement for this job; the task is role assignment, served by the existing access-admin client in `packages/ui-services`; no operations screen is needed. See decision 8.19.3 below; access remains policy-defined independently of UI. |
-| compliance | access-admin | no-screen-open-work | 8.19.4 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| compliance | access-admin | no-screen-open-work | 8.19.4 | Scope correction: no new compliance screen or entitlement for this job; the task is role assignment, served by the existing access-admin client in `packages/ui-services`. See decision 8.19.4 below; access remains policy-defined independently of UI. |
 | compliance | compliance-officer | no-screen-open-work | 8.19.5 | Scope correction: no authenticated compliance screen and no platform role or entitlement is created by this decision. compliance-officer is a design-only identity (no platform role, no workspace scope, no matrix expectation); the only authenticated identity with compliance scope today is `institution-admin`, and `auditor` is not an alias. 8.19.2 may retain a labelled demo/pilot fixture overview only; operational activation needs a separately approved role, policy grant, audit and data-binding step. See decision 8.19.5 below. |
 
 ## Demo navigation findings
@@ -954,6 +954,22 @@ Implementation handoff: No build step. 7.4.8 keeps a refusal test that a access-
 G-036 note: Any later label, format or allowed value comes from the data dictionary or message catalogues, and the preferences, locale and language of the person apply; this decision adds no copy.
 
 Evidence: src/contracts/pilot-roles.js, src/contracts/gw-mcp-work-units.js and src/contracts/module-atlas.js; packages/platform-server/src/auth.js and access-scope.js; packages/platform-server/src/authorization-matrix-expectations.js; packages/ui-services/src/index.js; packages/ui-operations/src/index.js
+
+## 8.19.4 — compliance for access-admin
+
+Intent: An access administrator checks who holds compliance roles, without reading compliance findings about people.
+
+Outcome: Scope correction, no new screen. The task is role assignment, served by the existing access-admin client in `packages/ui-services`. The access-admin gets no compliance screen and no new entitlement for this job; a missing Atlas screen alone is not a task, accessibility, structured-input or visual-comparison reason to create one, and a private AI data path is not accepted implicitly.
+
+Current path and boundaries: The pilot `access-admin` role maps to its own platform identity `access-admin` (`PILOT_PLATFORM_ROLES`), not to `institution-admin`, and holds no workspace scope from a role table: `scopesForRoles(['access-admin'])` is empty and, since 7.4.8, runtime access comes only from a published, effective-dated institution access policy that fails closed. Older sections that describe an `institution-admin` mapping are stale on this point. `crossSubjectAccess` allows `access-admin` on an office basis in compliance, but that applies only after a scope is held, so it is breadth for 7.4.8 to narrow, not a reach held today.
+
+Intent-to-outcome verification: The outcome follows the AI-first rule (G-037): the intent is served without a new screen by the existing path named above, and the evaluated access result matches the outcome. No Ask client is claimed wired for the access-admin here.
+
+Implementation handoff: No build step. 7.4.8 keeps a refusal test that a access-admin cannot read an individual compliance record, and the access question stays with institution policy independent of any UI. The 7.4.8 handoff covers a refusal test.
+
+G-036 note: Any later label, format or allowed value comes from the data dictionary or message catalogues, and the preferences, locale and language of the person apply; this decision adds no copy.
+
+Evidence: src/contracts/pilot-roles.js, src/contracts/gw-mcp-work-units.js and src/contracts/module-atlas.js; packages/platform-server/src/auth.js and access-scope.js; packages/platform-server/src/authorization-matrix-expectations.js; packages/ui-services/src/index.js
 
 ## Connected delivery follow-up — 2026-12-07
 
