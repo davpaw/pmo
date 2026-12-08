@@ -60,6 +60,22 @@ test('a service the model names but the person cannot reach is not offered', asy
   assert.equal(done.body.service, null)
 })
 
+test('all-workspaces catalog scope allows workflow authors to target any workspace service', async () => {
+  const h = createHarness({ apiOptions: { modelGateway: gatewayWith(() => chooses('highered.recruiting.campaign')) } })
+  await grant(h, 'author-1', ['ai-context:guidance'])
+  const done = await h.call('author-1', 'POST', '/v1/platform/ai/route', { body: { text: 'create a recruiting campaign workflow', catalogScope: 'all-workspaces' } })
+  assert.equal(done.status, 200)
+  assert.equal(done.body.service.workUnitId, 'highered.recruiting.campaign')
+})
+
+test('all-workspaces catalog scope is ignored for non-authorized roles', async () => {
+  const h = createHarness({ apiOptions: { modelGateway: gatewayWith(() => chooses('highered.recruiting.campaign')) } })
+  await grant(h, 'student-1', ['ai-context:guidance'])
+  const done = await h.call('student-1', 'POST', '/v1/platform/ai/route', { body: { text: 'open recruiting campaign tools', catalogScope: 'all-workspaces' } })
+  assert.equal(done.status, 200)
+  assert.equal(done.body.service, null)
+})
+
 test('audio needs voice consent first, then is transcribed and routed; the key never appears in a response', async () => {
   const seen = []
   const h = createHarness({

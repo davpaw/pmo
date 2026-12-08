@@ -922,12 +922,15 @@ export const createPlatformApi = ({
       return failure(409, 'CONSENT_REQUIRED', 'Voice needs your consent before audio is sent to a speech model.', { requiredConsents: ['ai-context:voice'] })
     }
     const reachable = workUnits.filter((unit) => gatewayCheck(actor, unit, channel).allowed)
+    const requestedAll = body?.catalogScope === 'all-workspaces'
+    const canBrowseAll = hasRole(actor, PLATFORM_ROLES.ADMIN, PLATFORM_ROLES.POLICY_AUTHOR)
+    const catalogUnits = requestedAll && canBrowseAll ? workUnits : reachable
     const done = await modelGateway.route({
       text: typeof body.text === 'string' ? body.text : undefined,
       audio: hasAudio ? body.audio : undefined,
       mime: body.mime,
       language: body.language,
-      catalog: reachable.map((unit) => ({ id: unit.id, label: unit.label, effect: unit.effect, examples: unit.examples })),
+      catalog: catalogUnits.map((unit) => ({ id: unit.id, label: unit.label, effect: unit.effect, examples: unit.examples })),
       useModel: held.has('ai-context:guidance'),
     })
     if (!done.ok) {
@@ -935,7 +938,7 @@ export const createPlatformApi = ({
       return failure(status, done.code, done.message)
     }
     const reading = done.data.understanding
-    const chosen = reachable.find((unit) => unit.id === reading.workUnitId)
+    const chosen = catalogUnits.find((unit) => unit.id === reading.workUnitId)
     // Who asked, how, and what was chosen are recorded, and so is what left the building: whether a model was called
     // and in what form. What was said is not recorded.
     // A model that was tried and failed still received the request, so this counts attempts, not the answer's source.
@@ -951,7 +954,7 @@ export const createPlatformApi = ({
       source: reading.source,
       confidence: reading.confidence,
       service: chosen ? { workUnitId: chosen.id, label: chosen.label, effect: chosen.effect, method: chosen.api.method, path: chosen.api.path } : null,
-      candidate: reading.candidate && reachable.some((unit) => unit.id === reading.candidate) ? reading.candidate : null,
+      candidate: reading.candidate && catalogUnits.some((unit) => unit.id === reading.candidate) ? reading.candidate : null,
       clarify: reading.clarify,
       modelUsed: reading.source === 'model',
     })

@@ -158,6 +158,9 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
   const clicks = { ...shellClicks, ...meta.bindings.click, 'mobile-install': () => mobile.install() }
   const changes = { role: (s, el) => (el.value.startsWith('view:') ? s.openHostView(el.value.slice('view:'.length)) : s.setRole(el.value)), theme: (s, el) => chooseTheme(el.value), language: (s, el) => choosePreferences({ language: el.value }), 'text-size': (s, el) => choosePreferences({ textSize: Number(el.value) }), 'reduced-motion': (s, el) => choosePreferences({ reducedMotion: el.checked }), ...meta.bindings.change }
   const submits = meta.bindings.submit
+  const pointerDowns = meta.bindings.pointerdown || {}
+  const pointerMoves = meta.bindings.pointermove || {}
+  const pointerUps = meta.bindings.pointerup || {}
 
   root.addEventListener('click', (event) => {
     if (!mobile.allowEvent(event)) return
@@ -197,6 +200,27 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     focusAfter = form.id ? `#${CSS.escape(form.id)}` : null
     focusMainIfLost = true
     submits[kind]?.(store, form, event, ui)
+  })
+
+  root.addEventListener('pointerdown', (event) => {
+    if (!mobile.allowEvent(event)) return
+    const el = event.target.closest('[data-pointerdown]')
+    if (!el || !root.contains(el)) return
+    pointerDowns[el.dataset.pointerdown]?.(store, el, event, ui)
+  })
+
+  root.addEventListener('pointermove', (event) => {
+    if (!mobile.allowEvent(event)) return
+    const el = event.target.closest('[data-pointermove]')
+    if (!el || !root.contains(el)) return
+    pointerMoves[el.dataset.pointermove]?.(store, el, event, ui)
+  })
+
+  root.addEventListener('pointerup', (event) => {
+    if (!mobile.allowEvent(event)) return
+    const el = event.target.closest('[data-pointerup]')
+    if (!el || !root.contains(el)) return
+    pointerUps[el.dataset.pointerup]?.(store, el, event, ui)
   })
 
   document.addEventListener('pointerdown', (event) => {

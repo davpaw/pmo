@@ -2,7 +2,7 @@ import { definePart, defineModule, personOf, roleOf, routeAssistant } from '@hig
 import { apiRequests, decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestResources, requestsPart } from '@highered/ui-requests'
 import {
   activateFlow, addFlowNode, advanceFlowDesignerSimulation, applyFlowChangeProposal, connectFlowNodes, createFlowDesignerSimulation,
-  diffFlowDesignerWorkspaces, disconnectFlowNodes, proposeFlowChangeFromText, removeFlowNode, submitFlowForReview, updateFlowNode,
+  diffFlowDesignerWorkspaces, disconnectFlowNodes, proposeFlowChangeFromText, removeFlowNode, submitFlowForReview, updateFlowNode, validateFlowDesignerWorkspace,
 } from '@highered/flow-designer'
 import { WORKFLOW_ERRORS, changeText, problemText, say } from './messages.js'
 import { checksOf, kindOf, labelsOf, reviewProposalOf, reviewStatus } from './model.js'
@@ -17,6 +17,19 @@ export { renderDesigner } from './views.js'
 export { WORKFLOW_API_GAPS, workflowApi, workflowResources } from './api.js'
 
 const field = (form, name) => String(form.elements.namedItem(name)?.value ?? '').trim()
+const normalizeVoice = (text) => String(text || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()
+const VOICE_APPLY_PATTERNS = Object.freeze(['apply this change', 'confirm apply', 'yes apply'])
+const isVoiceApplyConfirmation = (text) => VOICE_APPLY_PATTERNS.includes(normalizeVoice(text))
+const stepMatchesForPhrase = (draft, phrase) => {
+  const tokens = normalizeVoice(phrase).split(' ').filter(Boolean)
+  if (!tokens.length) return []
+  const labels = draft?.graph?.nodes?.map((node) => String(node.label || '').trim()).filter(Boolean) || []
+  return labels.filter((label) => tokens.every((token) => normalizeVoice(label).includes(token)))
+}
+
+const layoutPositions = (draft) => draft?.ui?.nodePositions || {}
+
+export { isVoiceApplyConfirmation, VOICE_APPLY_PATTERNS, stepMatchesForPhrase }
 
 /** What the registrar reads: the version, every difference from the active version, and the checks it passed. */
 const reviewProposal = ({ id, workspace, baseline, review, now }) => {
@@ -48,7 +61,23 @@ const reviewProposal = ({ id, workspace, baseline, review, now }) => {
 
 const freshWorkflow = () => {
   const draft = sampleWorkflow()
-  return { draft, baseline: draft, selectedId: draft.graph.nodes[0].id, simulation: null, change: null, request: null, activation: null, activeWorkspace: null, checkedAt: null, problem: null }
+  return {
+    draft,
+    baseline: draft,
+    selectedId: draft.graph.nodes[0].id,
+    simulation: null,
+    change: null,
+    request: null,
+    activation: null,
+    activeWorkspace: null,
+    nodePositions: {},
+    drag: null,
+    linkDraft: null,
+    edgeDraft: null,
+    checkedAt: null,
+    problem: null,
+    voice: { status: 'idle', message: '' },
+  }
 }
 
 /**
@@ -66,10 +95,62 @@ export const workflowPart = definePart({
   actions: (ctx) => {
     const wf = () => ctx.get().workflow
     const put = (patch, extra = {}) => ctx.set({ workflow: { ...wf(), ...patch }, ...extra })
+    const setVoice = (status, message = '') => put({ voice: { status, message } })
+    let activeRecognition = null
     const author = () => {
       if (!ctx.can('workflow.author')) return ctx.denied()
       if (ctx.degraded()) return ctx.paused()
       return null
+    }
+    const proposeChange = (request) => {
+      const blocked = author()
+      if (blocked) return blocked
+      const { proposal, errors } = proposeFlowChangeFromText({ workspace: wf().draft, request, repositoryElements: wf().draft.repositoryElements || SAMPLE_ELEMENTS })
+      put({ change: { proposal, errors } })
+      return { ok: !errors.length, proposal, errors }
+    }
+    const applyProposedChange = () => {
+      const proposal = wf().change?.proposal
+      if (!proposal) return { ok: false, code: 'NOT_READY' }
+      const result = edit((draft) => applyFlowChangeProposal({ workspace: draft, proposal }), 'Change applied to the draft')
+      if (result.ok) ctx.set(ctx.record('workflow.change_applied', wf().draft.id, proposal.request))
+      else if (result.errors) put({ change: { ...wf().change, errors: result.errors } })
+      return result
+    }
+    const handleVoiceTranscript = (transcript) => {
+      const blocked = author()
+      if (blocked) return blocked
+      const text = String(transcript || '').trim()
+      if (!text) {
+        setVoice('error', 'Voice input was not understood. Please try again.')
+        return { ok: false, code: 'VOICE_EMPTY' }
+      }
+      if (isVoiceApplyConfirmation(text)) {
+        const applied = applyProposedChange()
+        setVoice(applied.ok ? 'applied' : 'error', applied.ok ? 'Applied the proposed change from voice confirmation.' : 'No proposed change is ready to apply.')
+        return applied
+      }
+      const input = globalThis.document?.querySelector?.('#wf-change-text')
+      if (input) {
+        input.value = text
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+        input.focus()
+      }
+      const proposed = proposeChange(text)
+      if (!proposed.ok) {
+        const first = proposed.errors?.[0]
+        if (first?.code === 'REQUEST_STEP_UNKNOWN' && typeof first?.phrase === 'string') {
+          const matches = stepMatchesForPhrase(wf().draft, first.phrase)
+          if (matches.length > 1) {
+            setVoice('confirm', `I found multiple step matches for "${first.phrase}": ${matches.slice(0, 5).join(', ')}. Say the exact step name.`)
+            return { ok: false, code: 'VOICE_AMBIGUOUS_STEP', matches }
+          }
+        }
+        setVoice('error', first ? problemText(first, labelsOf(wf().draft)) : 'Could not propose a change from that voice request.')
+        return proposed
+      }
+      setVoice('confirm', 'Proposed change ready. Say “Apply this change” or use the Apply button.')
+      return proposed
     }
     /** Every edit goes through here: never while the registrar has it, and a failed check changes nothing. */
     const edit = (change, message) => {
@@ -82,7 +163,8 @@ export const workflowPart = definePart({
         return { ok: false, code: 'WORKFLOW_EDIT_REJECTED', errors: result.errors }
       }
       const selectedId = result.nodeId || (result.workspace.graph.nodes.some((node) => node.id === wf().selectedId) ? wf().selectedId : result.workspace.graph.nodes[0].id)
-      put({ draft: result.workspace, selectedId, simulation: null, change: null, problem: null }, ctx.flash(message))
+      const positions = Object.fromEntries(Object.entries(wf().nodePositions || {}).filter(([id]) => result.workspace.graph.nodes.some((node) => node.id === id)))
+      put({ draft: result.workspace, selectedId, simulation: null, change: null, problem: null, nodePositions: positions, drag: null, linkDraft: null, edgeDraft: null }, ctx.flash(message))
       return { ok: true, nodeId: result.nodeId }
     }
 
@@ -101,6 +183,93 @@ export const workflowPart = definePart({
       removeWorkflowStep(id) { return edit((draft) => removeFlowNode(draft, id), 'Step removed') },
       linkWorkflowSteps(source, target, label) { return edit((draft) => connectFlowNodes(draft, { source, target, label }), 'Link added') },
       unlinkWorkflowSteps(edgeId) { return edit((draft) => disconnectFlowNodes(draft, edgeId), 'Link removed') },
+      startWorkflowLinkFromSelected() {
+        const blocked = author()
+        if (blocked) return blocked
+        const state = wf()
+        if (!state.selectedId) return { ok: false, code: 'NOT_READY' }
+        put({ linkDraft: { sourceId: state.selectedId, label: 'then' }, edgeDraft: null })
+        return { ok: true }
+      },
+      cancelWorkflowLinkDraft() {
+        put({ linkDraft: null })
+        return { ok: true }
+      },
+      setWorkflowLinkDraftLabel(label) {
+        const state = wf()
+        if (!state.linkDraft) return { ok: false, code: 'NOT_READY' }
+        put({ linkDraft: { ...state.linkDraft, label: String(label || '').trim() || 'then' } })
+        return { ok: true }
+      },
+      selectWorkflowCanvasNode(id) {
+        const state = wf()
+        if (state.drag?.justMovedId === id) {
+          put({ drag: null })
+          return { ok: true }
+        }
+        if (state.linkDraft?.sourceId && state.linkDraft.sourceId !== id) {
+          const linked = edit((draft) => connectFlowNodes(draft, { source: state.linkDraft.sourceId, target: id, label: state.linkDraft.label || 'then' }), 'Link added from canvas')
+          if (linked.ok) put({ selectedId: id })
+          return linked
+        }
+        return this.selectWorkflowStep(id)
+      },
+      editWorkflowEdgeLabel(edgeId) {
+        const edge = wf().draft.graph.edges.find((item) => item.id === edgeId)
+        if (!edge) return { ok: false, code: 'NOT_FOUND' }
+        put({ edgeDraft: { edgeId, label: edge.label || 'then' }, linkDraft: null })
+        return { ok: true }
+      },
+      cancelWorkflowEdgeEdit() {
+        put({ edgeDraft: null })
+        return { ok: true }
+      },
+      beginWorkflowNodeDrag(id, x, y, pointerId) {
+        const blocked = author()
+        if (blocked) return blocked
+        const state = wf()
+        const origin = state.nodePositions?.[id] || layoutPositions(state.draft)[id] || { x: 0, y: 0 }
+        put({ drag: { nodeId: id, pointerId, startX: x, startY: y, originX: origin.x, originY: origin.y, moved: false }, linkDraft: null, edgeDraft: null })
+        return { ok: true }
+      },
+      moveWorkflowNodeDrag(x, y, pointerId) {
+        const state = wf()
+        const drag = state.drag
+        if (!drag || drag.pointerId !== pointerId) return { ok: false, code: 'NOT_READY' }
+        const dx = x - drag.startX
+        const dy = y - drag.startY
+        const moved = drag.moved || Math.abs(dx) + Math.abs(dy) > 3
+        const nodePositions = { ...state.nodePositions, [drag.nodeId]: { x: Math.max(0, drag.originX + dx), y: Math.max(0, drag.originY + dy) } }
+        put({ nodePositions, drag: { ...drag, moved } })
+        return { ok: true }
+      },
+      endWorkflowNodeDrag(pointerId) {
+        const state = wf()
+        const drag = state.drag
+        if (!drag || drag.pointerId !== pointerId) return { ok: false, code: 'NOT_READY' }
+        if (!drag.moved) {
+          put({ drag: null })
+          return { ok: true }
+        }
+        const position = state.nodePositions?.[drag.nodeId] || { x: drag.originX, y: drag.originY }
+        const next = structuredClone(state.draft)
+        next.ui = next.ui || {}
+        next.ui.nodePositions = { ...(next.ui.nodePositions || {}), [drag.nodeId]: { x: Math.max(0, Number(position.x) || 0), y: Math.max(0, Number(position.y) || 0) } }
+        const problems = validateFlowDesignerWorkspace(next)
+        if (problems.length) return { ok: false, code: 'WORKFLOW_EDIT_REJECTED', errors: problems.map((message) => ({ code: 'WORKSPACE_INVALID', message })) }
+        put({ draft: next, nodePositions: {}, drag: { justMovedId: drag.nodeId } })
+        return { ok: true }
+      },
+      saveWorkflowEdgeLabel(edgeId, label) {
+        return edit((draft) => {
+          const next = structuredClone(draft)
+          const edge = next.graph.edges.find((item) => item.id === edgeId)
+          if (!edge) return { workspace: draft, errors: [{ code: 'NOT_FOUND' }] }
+          edge.label = String(label || '').trim() || 'then'
+          const problems = validateFlowDesignerWorkspace(next)
+          return { workspace: next, errors: problems.map((message) => ({ code: 'WORKSPACE_INVALID', message })) }
+        }, 'Link label saved')
+      },
 
       checkWorkflow() {
         const checks = checksOf(wf().draft)
@@ -132,21 +301,65 @@ export const workflowPart = definePart({
 
       /** A plain-English request becomes a proposal with its diff. The draft is left exactly as it was. */
       requestWorkflowChange(request) {
-        const blocked = author()
-        if (blocked) return blocked
-        const { proposal, errors } = proposeFlowChangeFromText({ workspace: wf().draft, request, repositoryElements: wf().draft.repositoryElements || SAMPLE_ELEMENTS })
-        put({ change: { proposal, errors } })
-        return { ok: !errors.length, proposal, errors }
+        return proposeChange(request)
       },
       applyWorkflowChange() {
-        const proposal = wf().change?.proposal
-        if (!proposal) return { ok: false, code: 'NOT_READY' }
-        const result = edit((draft) => applyFlowChangeProposal({ workspace: draft, proposal }), 'Change applied to the draft')
-        if (result.ok) ctx.set(ctx.record('workflow.change_applied', wf().draft.id, proposal.request))
-        else if (result.errors) put({ change: { ...wf().change, errors: result.errors } })
-        return result
+        return applyProposedChange()
       },
       discardWorkflowChange() { put({ change: null }); return { ok: true } },
+      handleWorkflowVoiceTranscript(transcript) { return handleVoiceTranscript(transcript) },
+
+      /**
+       * Voice assist: transcribe a spoken request into a proposed change, then
+       * require an explicit apply confirmation phrase before mutating the draft.
+       */
+      captureWorkflowVoiceInput() {
+        const blocked = author()
+        if (blocked) return blocked
+        if (typeof globalThis.window === 'undefined' || typeof globalThis.document === 'undefined') {
+          setVoice('error', 'Voice input is not available in this environment.')
+          return { ok: false, code: 'VOICE_NOT_AVAILABLE' }
+        }
+        if (activeRecognition) {
+          try { activeRecognition.stop() } catch {}
+          activeRecognition = null
+          setVoice('idle', 'Voice capture stopped.')
+          return { ok: true, code: 'VOICE_STOPPED' }
+        }
+        const SpeechRecognitionCtor = globalThis.window.SpeechRecognition || globalThis.window.webkitSpeechRecognition
+        if (!SpeechRecognitionCtor) {
+          setVoice('error', 'Voice input is not available in this browser.')
+          return { ok: false, code: 'VOICE_NOT_AVAILABLE' }
+        }
+
+        const recognition = new SpeechRecognitionCtor()
+        activeRecognition = recognition
+        recognition.lang = globalThis.document?.documentElement?.lang || 'en'
+        recognition.interimResults = false
+        recognition.maxAlternatives = 1
+
+        recognition.onstart = () => setVoice('listening', 'Listening…')
+        recognition.onerror = () => {
+          activeRecognition = null
+          setVoice('error', 'Voice input was not understood. Please try again.')
+        }
+        recognition.onend = () => {
+          if (wf().voice.status === 'listening') setVoice('idle', '')
+          activeRecognition = null
+        }
+        recognition.onresult = (event) => {
+          handleVoiceTranscript(String(event?.results?.[0]?.[0]?.transcript || ''))
+        }
+
+        try {
+          recognition.start()
+          return { ok: true }
+        } catch {
+          activeRecognition = null
+          setVoice('error', 'Voice input could not start. Please try again.')
+          return { ok: false, code: 'VOICE_START_FAILED' }
+        }
+      },
 
       /** Send the exact draft to the registrar through the requests queue. A draft that fails a check is not sent. */
       submitWorkflowForReview() {
@@ -188,21 +401,46 @@ export const workflowPart = definePart({
   bindings: {
     click: {
       'workflow-select': (store, el) => store.selectWorkflowStep(el.dataset.id),
+      'workflow-canvas-node': (store, el) => store.selectWorkflowCanvasNode(el.dataset.id),
       'workflow-add-element': (store, el) => store.addWorkflowStep({ elementId: el.dataset.id }),
       'workflow-remove': (store, el, ui) => { ui?.focusMain?.(); return store.removeWorkflowStep(el.dataset.id) },
       'workflow-unlink': (store, el, ui) => { ui?.focusMain?.(); return store.unlinkWorkflowSteps(el.dataset.id) },
+      'workflow-link-start': (store) => store.startWorkflowLinkFromSelected(),
+      'workflow-link-cancel': (store) => store.cancelWorkflowLinkDraft(),
+      'workflow-edge-edit': (store, el) => store.editWorkflowEdgeLabel(el.dataset.id),
+      'workflow-edge-edit-cancel': (store) => store.cancelWorkflowEdgeEdit(),
       'workflow-check': (store) => store.checkWorkflow(),
       'workflow-sim-step': (store) => store.stepWorkflowSimulation(),
       'workflow-sim-reset': (store, el, ui) => { ui?.focusAfter?.('#wf-sim-form button[type="submit"]'); return store.resetWorkflowSimulation() },
       'workflow-apply-change': (store, el, ui) => { ui?.focusAfter?.('#wf-change-text'); return store.applyWorkflowChange() },
       'workflow-discard-change': (store, el, ui) => { ui?.focusAfter?.('#wf-change-text'); return store.discardWorkflowChange() },
+      'workflow-voice-input': (store, el, ui) => { ui?.focusAfter?.('#wf-change-text'); return store.captureWorkflowVoiceInput() },
       'workflow-submit': (store, el, ui) => { ui?.focusAfter?.('#wf-review-h'); return store.submitWorkflowForReview() },
       'workflow-activate': (store, el, ui) => { ui?.focusAfter?.('#wf-review-h'); return store.activateWorkflow() },
+    },
+    pointerdown: {
+      'workflow-drag-start': (store, el, event) => {
+        const id = el.dataset.id
+        if (!id) return { ok: false, code: 'NOT_FOUND' }
+        el.setPointerCapture?.(event.pointerId)
+        return store.beginWorkflowNodeDrag(id, event.clientX, event.clientY, event.pointerId)
+      },
+    },
+    pointermove: {
+      'workflow-drag-move': (store, _el, event) => store.moveWorkflowNodeDrag(event.clientX, event.clientY, event.pointerId),
+    },
+    pointerup: {
+      'workflow-drag-end': (store, el, event) => {
+        el.releasePointerCapture?.(event.pointerId)
+        return store.endWorkflowNodeDrag(event.pointerId)
+      },
     },
     submit: {
       'workflow-new-step': (store, form) => store.addWorkflowStep({ label: field(form, 'label'), kind: field(form, 'kind') }),
       'workflow-step': (store, form) => store.updateWorkflowStep(form.dataset.id, { label: field(form, 'label'), kind: field(form, 'kind'), owner: field(form, 'owner'), description: field(form, 'description') }),
       'workflow-link': (store, form) => store.linkWorkflowSteps(form.dataset.id, field(form, 'target'), field(form, 'label')),
+      'workflow-link-draft': (store, form) => store.setWorkflowLinkDraftLabel(field(form, 'label')),
+      'workflow-edge-label': (store, form) => store.saveWorkflowEdgeLabel(form.dataset.id, field(form, 'label')),
       'workflow-sim-start': (store, form) => store.startWorkflowSimulation(field(form, 'outcome')),
       'workflow-change': (store, form) => store.requestWorkflowChange(field(form, 'request')),
     },

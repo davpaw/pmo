@@ -62,7 +62,7 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
   const permitted = (module) => Boolean(state.actor && module.platform?.roles?.some((role) => state.actor.roles.includes(role)))
   /** A host view opens only for an actor holding one of its audience roles; with no audience it never opens here. */
   const viewPermitted = (view) => Boolean(state.actor && (view.audience || []).some((role) => state.actor.roles.includes(role)))
-  const meta = { headerLayouts: Object.fromEntries(eligible.map(module => [module.role.id, module.headerLayout || 'standard'])), loginUrl: client.loginUrl, roles: eligible.map((module) => module.role), routes: Object.fromEntries(eligible.map((module) => [module.role.id, module.routes])), bindings: { click: {}, change: {}, submit: {}, keyAttrs: [] }, platform: Object.fromEntries(eligible.map((module) => [module.role.id, module.platform || {}])), stateLabels: roleStateLabels(eligible), hostViews: hostViews.map(({ id, label, view, audience = [], stateLabel }) => ({ id, label, view, audience, stateLabel })), drawers: {}, mode: 'platform' }
+  const meta = { headerLayouts: Object.fromEntries(eligible.map(module => [module.role.id, module.headerLayout || 'standard'])), loginUrl: client.loginUrl, roles: eligible.map((module) => module.role), routes: Object.fromEntries(eligible.map((module) => [module.role.id, module.routes])), bindings: { click: {}, change: {}, submit: {}, pointerdown: {}, pointermove: {}, pointerup: {}, keyAttrs: [] }, platform: Object.fromEntries(eligible.map((module) => [module.role.id, module.platform || {}])), stateLabels: roleStateLabels(eligible), hostViews: hostViews.map(({ id, label, view, audience = [], stateLabel }) => ({ id, label, view, audience, stateLabel })), drawers: {}, mode: 'platform' }
   const record = (response) => ({ ...classifyRead(response), ...(response.status >= 200 && response.status < 300 ? { data: response.body } : { code: response.body?.error?.code }) })
   const markStale = (uncertain = false) => emit({ connection: { ...state.connection, needsRefresh: true, uncertain: state.connection.uncertain || uncertain }, resources: Object.fromEntries(Object.entries(state.resources).map(([id, read]) => [id, { ...read, stale: true }])), detail: state.detail ? { ...state.detail, stale: true } : null })
   const blocked = () => !state.connection.online ? { ok: false, code: 'OFFLINE' } : state.connection.needsRefresh || state.connection.uncertain ? { ok: false, code: 'RECONCILIATION_REQUIRED' } : null
@@ -285,6 +285,9 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
     const bindings = module.platform?.domain?.bindings || {}
     Object.assign(meta.bindings.click, bindings.click)
     Object.assign(meta.bindings.submit, bindings.submit)
+    Object.assign(meta.bindings.pointerdown, bindings.pointerdown)
+    Object.assign(meta.bindings.pointermove, bindings.pointermove)
+    Object.assign(meta.bindings.pointerup, bindings.pointerup)
   }
   // A host view's part runs here with a small context: it may read and set its own state, nothing else.
   const viewCtx = { get: () => state, set: (patch) => emit(patch) }
@@ -295,7 +298,7 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
     const actions = part.actions ? part.actions(viewCtx) : {}
     for (const name of Object.keys(actions)) if (name in store) throw new Error(`Action ${name} clashes with a host action`)
     Object.assign(store, actions)
-    for (const kind of ['click', 'change', 'submit']) {
+    for (const kind of ['click', 'change', 'submit', 'pointerdown', 'pointermove', 'pointerup']) {
       for (const name of Object.keys(part.bindings?.[kind] || {})) if (name in meta.bindings[kind]) throw new Error(`${kind} binding ${name} is declared twice`)
       Object.assign(meta.bindings[kind], part.bindings?.[kind])
     }

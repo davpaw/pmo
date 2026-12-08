@@ -3,7 +3,19 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { createHost, renderAppHtml, verifyLedger } from '@highered/ui-kernel'
 import { digestFlowWorkspace } from '@highered/flow-designer'
-import { WORKFLOW_API_GAPS, WORKFLOW_MESSAGES, reviewStatus, say, workflowApi, workflowDesignerModule, workflowReviewerModule, workflowResources } from './index.js'
+import {
+  VOICE_APPLY_PATTERNS,
+  WORKFLOW_API_GAPS,
+  WORKFLOW_MESSAGES,
+  isVoiceApplyConfirmation,
+  reviewStatus,
+  say,
+  stepMatchesForPhrase,
+  workflowApi,
+  workflowDesignerModule,
+  workflowReviewerModule,
+  workflowResources,
+} from './index.js'
 
 const clock = () => new Date('2026-12-04T14:00:00Z')
 const modules = [workflowDesignerModule, workflowReviewerModule]
@@ -30,6 +42,7 @@ test('the designer runs alone in demonstration mode and opens on the three panel
   assert.equal(store.getState().role, 'admin')
   const html = page(store)
   for (const heading of ['Outline', 'Step palette', 'Canvas', 'Step inspector', 'Check and simulate', 'Ask for a change in plain English', 'Review and activation']) assert.match(html, new RegExp(heading))
+  assert.match(html, /aria-label="Workflow flowchart"/)
   assert.doesNotMatch(html, /undefined|\[object Object\]|NaN/)
   as(store, 'registrar')
   assert.doesNotMatch(page(store), /undefined|\[object Object\]|NaN/)
@@ -58,6 +71,29 @@ test('a staff user drafts and edits steps and links through the bindings, and a 
   assert.match(page(store), /Give the step a name/)
   click['workflow-remove'](store, { dataset: { id: 'wait-for-the-instructor' } })
   assert.equal(node(store, 'wait-for-the-instructor'), undefined)
+
+  // Graph gestures: start link from selected node, click target node, then edit link label inline.
+  click['workflow-select'](store, { dataset: { id: 'advisor' } })
+  click['workflow-link-start'](store)
+  submit['workflow-link-draft'](store, form({ label: 'escalate' }))
+  click['workflow-canvas-node'](store, { dataset: { id: 'done' } })
+  const added = draft(store).graph.edges.find((edge) => edge.source === 'advisor' && edge.target === 'done')
+  assert.ok(added)
+  assert.equal(added.label, 'escalate')
+  click['workflow-edge-edit'](store, { dataset: { id: added.id } })
+  submit['workflow-edge-label'](store, form({ label: 'approved path' }, { id: added.id }))
+  assert.equal(draft(store).graph.edges.find((edge) => edge.id === added.id).label, 'approved path')
+
+  // Drag gesture on canvas updates node placement offsets.
+  const dragEl = { dataset: { id: 'request' }, setPointerCapture() {}, releasePointerCapture() {} }
+  store.meta.bindings.pointerdown['workflow-drag-start'](store, dragEl, { pointerId: 7, clientX: 120, clientY: 120 })
+  store.meta.bindings.pointermove['workflow-drag-move'](store, dragEl, { pointerId: 7, clientX: 190, clientY: 170 })
+  store.meta.bindings.pointerup['workflow-drag-end'](store, dragEl, { pointerId: 7, clientX: 190, clientY: 170 })
+  const offset = store.getState().workflow.nodePositions.request
+  assert.equal(offset, undefined)
+  const persisted = store.getState().workflow.draft.ui?.nodePositions?.request
+  assert.ok(persisted.x > 0)
+  assert.ok(persisted.y > 0)
 })
 
 test('the simulation steps the draft one step at a time, follows the chosen approval outcome and changes nothing', () => {
@@ -94,6 +130,48 @@ test('a plain-English change request shows a reviewable diff and is applied only
   store.discardWorkflowChange()
   assert.equal(JSON.stringify(draft(store)), kept)
   assert.equal(store.getState().workflow.change, null)
+})
+
+test('voice assist control is present and safely falls back when speech APIs are unavailable', () => {
+  const store = standalone()
+  const html = page(store)
+  assert.match(html, /data-action="workflow-voice-input"/)
+  const out = store.meta.bindings.click['workflow-voice-input'](store)
+  assert.equal(out.ok, false)
+  assert.equal(out.code, 'VOICE_NOT_AVAILABLE')
+  assert.match(page(store), /Voice input is not available in this environment\./)
+})
+
+test('voice transcript proposes a change and requires an explicit confirmation phrase to apply', () => {
+  const store = standalone()
+  assert.equal(isVoiceApplyConfirmation('Apply this change'), true)
+  assert.equal(isVoiceApplyConfirmation('confirm apply'), true)
+  assert.equal(isVoiceApplyConfirmation('yes apply.'), true)
+  assert.equal(isVoiceApplyConfirmation('apply'), false)
+  assert.ok(VOICE_APPLY_PATTERNS.includes('apply this change'))
+
+  const before = JSON.stringify(draft(store))
+  const proposed = store.handleWorkflowVoiceTranscript('Add notify the advisor after advisor approves')
+  assert.equal(proposed.ok, true)
+  assert.equal(JSON.stringify(draft(store)), before, 'proposal from voice does not auto-apply')
+  assert.match(page(store), /Proposed change ready\. Say “Apply this change” or use the Apply button\./)
+  assert.ok(store.getState().workflow.change?.proposal)
+
+  const applied = store.handleWorkflowVoiceTranscript('Apply this change')
+  assert.equal(applied.ok, true)
+  assert.ok(node(store, 'notify-the-advisor'))
+  assert.match(page(store), /Applied the proposed change from voice confirmation\./)
+})
+
+test('voice disambiguation prompts when a step phrase matches multiple labels', () => {
+  const store = standalone()
+  const matches = stepMatchesForPhrase(draft(store), 'tell the student')
+  assert.ok(matches.length > 1)
+
+  const ambiguous = store.handleWorkflowVoiceTranscript('Remove student')
+  assert.equal(ambiguous.ok, false)
+  assert.equal(ambiguous.code, 'VOICE_AMBIGUOUS_STEP')
+  assert.match(page(store), /I found multiple step matches for/)
 })
 
 test('a change request that would skip or route around an approval is refused or blocked and cannot be applied', () => {
@@ -179,7 +257,7 @@ test('keyboard operation: every control is a native button, field or form, and n
   assert.doesNotMatch(html, /<(div|span|li)[^>]*data-action=/)
   // The selected step is announced, not only coloured.
   assert.match(html, /data-action="workflow-select" data-id="request" aria-current="true"/)
-  assert.match(html, /data-id="request" aria-pressed="true"/)
+  assert.match(html, /data-id="request"[^>]*aria-pressed="true"/)
 })
 
 test('labels: every field has a visible label, every button has a name, and every panel has a heading', () => {
@@ -237,6 +315,7 @@ test('platform mode reads owned drafts and work units and offers explicit server
   assert.equal(calls.length, 3)
   assert.ok(calls.every(([method]) => method === 'GET'))
   assert.equal(workflowApi.allows('/v1/platform/workflows/drafts', 'POST'), true)
+  assert.equal(workflowApi.allows('/v1/platform/ai/route', 'POST'), true)
   for (const path of ['/v1/platform/proposals', '/v1/platform/state/workflow', '/v1/platform/workflows/drafts/id/execute']) assert.equal(workflowApi.allows(path, 'POST'), false)
 
 })

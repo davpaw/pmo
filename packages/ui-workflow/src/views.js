@@ -1,15 +1,69 @@
 import { html, raw } from '@highered/shared-ui'
 import { chip, pausedNote } from '@highered/ui-kernel'
 import { FLOW_NODE_KINDS } from '@highered/flow-designer'
-import { changeText, formatWhen, kindLabel, locale, problemText, say } from './messages.js'
+import { changeText, formatWhen, kindLabel, problemText, say } from './messages.js'
 import { checksOf, kindOf, labelsOf, orderedSteps, reviewProposalOf, reviewStatus, stagesOf } from './model.js'
 
 const STATUS_TONE = Object.freeze({ draft: 'info', in_review: 'warn', approved: 'ok', rejected: 'danger', active: 'ok', stale: 'warn' })
 const KIND_TONE = Object.freeze({ approval: 'warn', action: 'danger', notify: 'info', decision: 'info' })
+const VOICE_TONE = Object.freeze({ idle: 'neutral', listening: 'info', ready: 'info', confirm: 'warn', applied: 'ok', error: 'danger' })
+const VOICE_LABEL = Object.freeze({ idle: 'Voice idle', listening: 'Listening', ready: 'Ready', confirm: 'Needs confirmation', applied: 'Applied', error: 'Voice issue' })
 
 const leadsTo = (edge, labels) => (!edge.label || edge.label === 'then' ? say('view.leadsToNext', { target: labels[edge.target] }) : say('view.leadsTo', { target: labels[edge.target], when: edge.label }))
 
 const kindOptions = (selected) => FLOW_NODE_KINDS.map((kind) => html`<option value="${kind}" ${kind === selected ? raw('selected') : ''}>${kindLabel(kind)}</option>`)
+
+const graphLayout = (draft, positions = {}) => {
+  const stages = stagesOf(draft)
+  const nodeWidth = 220
+  const nodeHeight = 52
+  const colGap = 130
+  const rowGap = 26
+  const pad = 24
+  const maxRows = Math.max(1, ...stages.map((stage) => stage.length))
+  const baseWidth = pad * 2 + (stages.length * nodeWidth) + (Math.max(0, stages.length - 1) * colGap)
+  const baseHeight = pad * 2 + (maxRows * nodeHeight) + (Math.max(0, maxRows - 1) * rowGap)
+  const height = baseHeight
+  let maxRight = baseWidth
+  let maxBottom = baseHeight
+  const nodes = []
+  const byId = {}
+  for (let col = 0; col < stages.length; col += 1) {
+    const stage = stages[col]
+    const stageHeight = stage.length ? (stage.length * nodeHeight) + ((stage.length - 1) * rowGap) : 0
+    const offsetY = pad + Math.max(0, (height - (pad * 2) - stageHeight) / 2)
+    for (let row = 0; row < stage.length; row += 1) {
+      const node = stage[row]
+      const baseX = pad + col * (nodeWidth + colGap)
+      const baseY = offsetY + row * (nodeHeight + rowGap)
+      const pos = positions[node.id] || { x: 0, y: 0 }
+      const item = {
+        id: node.id,
+        node,
+        x: Math.max(0, baseX + (Number(pos.x) || 0)),
+        y: Math.max(0, baseY + (Number(pos.y) || 0)),
+      }
+      maxRight = Math.max(maxRight, item.x + nodeWidth + pad)
+      maxBottom = Math.max(maxBottom, item.y + nodeHeight + pad)
+      nodes.push(item)
+      byId[node.id] = item
+    }
+  }
+  const edges = draft.graph.edges.map((edge) => {
+    const source = byId[edge.source]
+    const target = byId[edge.target]
+    if (!source || !target) return null
+    const sx = source.x + nodeWidth
+    const sy = source.y + (nodeHeight / 2)
+    const tx = target.x
+    const ty = target.y + (nodeHeight / 2)
+    const backEdge = target.x <= source.x
+    const bend = backEdge ? 90 : Math.max(50, Math.abs(tx - sx) * 0.45)
+    const d = `M ${sx} ${sy} C ${sx + bend} ${sy}, ${tx - bend} ${ty}, ${tx} ${ty}`
+    return { edge, d, lx: (sx + tx) / 2, ly: (sy + ty) / 2 }
+  }).filter(Boolean)
+  return { width: Math.ceil(maxRight), height: Math.ceil(maxBottom), nodeWidth, nodeHeight, nodes, edges }
+}
 
 const renderOutline = (state) => {
   const { draft, selectedId } = state.workflow
@@ -34,23 +88,58 @@ const renderOutline = (state) => {
 }
 
 const renderCanvas = (state) => {
-  const { draft, selectedId, simulation } = state.workflow
+  const { draft, selectedId, simulation, linkDraft, edgeDraft, nodePositions } = state.workflow
   const labels = labelsOf(draft)
   const visited = new Set(simulation?.run?.visitedNodeIds || [])
   const pending = simulation?.run?.pendingNodeIds?.[0]
+  const graph = graphLayout(draft, { ...(draft.ui?.nodePositions || {}), ...(nodePositions || {}) })
+  const sourceName = linkDraft?.sourceId ? (labels[linkDraft.sourceId] || linkDraft.sourceId) : null
   return html`<section class="card" aria-labelledby="wf-canvas-h">
     <h3 id="wf-canvas-h">Canvas</h3>
-    <ol class="plain stack" aria-label="Stages">
-      ${stagesOf(draft).map((stage, index) => html`<li><h4 class="eyebrow">${say('view.stage', { number: (index + 1).toLocaleString(locale()) })}</h4>
-        <ul class="plain stack">${stage.map((node) => html`<li data-node="${node.id}">
-          <div class="row">
-            <button type="button" class="btn ${node.id === selectedId ? 'btn--primary' : ''}" data-action="workflow-select" data-id="${node.id}" aria-pressed="${node.id === selectedId ? 'true' : 'false'}">${node.label}</button>
+    <p class="small muted">Pick a node in the graph to edit it in the inspector. Links show the sequence and conditions.</p>
+    <div class="row">
+      <button type="button" class="btn" data-action="workflow-link-start">Start link from selected step</button>
+      ${linkDraft ? html`<button type="button" class="btn btn--quiet" data-action="workflow-link-cancel">Cancel link</button>` : ''}
+    </div>
+    ${linkDraft ? html`<form data-form="workflow-link-draft" class="row" aria-label="Canvas link draft">
+      <label for="wf-canvas-link-label">Link condition from ${sourceName}</label>
+      <input id="wf-canvas-link-label" name="label" value="${linkDraft.label || 'then'}" maxlength="40" />
+      <button type="submit" class="btn">Set condition</button>
+      <span class="small muted">Then click a target node on the graph.</span>
+    </form>` : ''}
+    <div style="overflow:auto; border:1px solid var(--border-subtle); border-radius:12px; padding:12px; background:var(--surface-1);">
+      <div style="position:relative; width:${graph.width}px; height:${graph.height}px;">
+        <svg width="${graph.width}" height="${graph.height}" viewBox="0 0 ${graph.width} ${graph.height}" role="img" aria-label="Workflow flowchart">
+          <defs>
+            <marker id="wf-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"></path>
+            </marker>
+          </defs>
+          ${graph.edges.map(({ edge, d, lx, ly }) => html`<g>
+            <path d="${d}" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#wf-arrow)"></path>
+            ${edge.label && edge.label !== 'then' ? html`<text x="${lx}" y="${ly - 6}" text-anchor="middle" style="font-size:11px; fill:var(--text-muted);">${edge.label}</text>` : ''}
+          </g>`)}
+        </svg>
+        ${graph.nodes.map(({ node, x, y }) => html`<div style="position:absolute; left:${x}px; top:${y}px; width:${graph.nodeWidth}px;">
+          <button type="button" class="btn ${node.id === selectedId ? 'btn--primary' : ''}" data-action="workflow-canvas-node" data-pointerdown="workflow-drag-start" data-pointermove="workflow-drag-move" data-pointerup="workflow-drag-end" data-id="${node.id}" ${node.id === selectedId ? raw('aria-current="true"') : ''} aria-pressed="${node.id === selectedId ? 'true' : 'false'}" style="width:${graph.nodeWidth}px; height:${graph.nodeHeight}px; text-align:left; touch-action:none;">
+            ${node.label}
+          </button>
+          <div class="row" style="margin-top:4px;">
             ${chip(kindLabel(kindOf(node)), KIND_TONE[kindOf(node)] || 'neutral')}
-            ${node.id === pending ? chip('Next in the simulation', 'info') : visited.has(node.id) ? chip('Visited in the simulation', 'ok') : ''}
+            ${node.id === pending ? chip('Next', 'info') : visited.has(node.id) ? chip('Visited', 'ok') : ''}
           </div>
-          <ul class="plain small muted">${draft.graph.edges.filter((edge) => edge.source === node.id).map((edge) => html`<li>${leadsTo(edge, labels)}</li>`)}</ul>
-        </li>`)}</ul></li>`)}
-    </ol>
+        </div>`)}
+      </div>
+    </div>
+    <ul class="plain small muted" aria-label="Flow links">
+      ${draft.graph.edges.map((edge) => html`<li>${leadsTo(edge, labels)} <button type="button" class="btn btn--quiet" data-action="workflow-edge-edit" data-id="${edge.id}">Edit label</button></li>`)}
+    </ul>
+    ${edgeDraft ? html`<form data-form="workflow-edge-label" data-id="${edgeDraft.edgeId}" class="row" aria-label="Edit edge label">
+      <label for="wf-edge-label">Edge label</label>
+      <input id="wf-edge-label" name="label" value="${edgeDraft.label || 'then'}" maxlength="40" />
+      <button type="submit" class="btn">Save label</button>
+      <button type="button" class="btn btn--quiet" data-action="workflow-edge-edit-cancel">Cancel</button>
+    </form>` : ''}
   </section>`
 }
 
@@ -116,14 +205,18 @@ const renderChecks = (state) => {
 }
 
 const renderChangeRequest = (state) => {
-  const { change, draft } = state.workflow
+  const { change, draft, voice } = state.workflow
   const labels = labelsOf(draft)
+  const voiceStatus = voice?.status || 'idle'
+  const voiceText = voice?.message || 'Voice input fills this box; review the proposal before you apply it.'
   return html`<section class="card" aria-labelledby="wf-change-h">
     <h3 id="wf-change-h">Ask for a change in plain English</h3>
     <p class="small muted">The change is shown as a list of differences first. Nothing changes in the draft until you apply it.</p>
     <form id="wf-change-form" data-form="workflow-change" class="stack">
       <label for="wf-change-text">Describe the change</label>
       <textarea id="wf-change-text" name="request" maxlength="280" required></textarea>
+      <button type="button" class="btn btn--quiet" data-action="workflow-voice-input" aria-describedby="wf-voice-status">Use voice input</button>
+      <p id="wf-voice-status" class="small muted" aria-live="polite">${chip(VOICE_LABEL[voiceStatus] || VOICE_LABEL.idle, VOICE_TONE[voiceStatus] || VOICE_TONE.idle)} ${voiceText}</p>
       <button type="submit" class="btn">Show the proposed change</button>
     </form>
     ${change?.errors?.length ? html`<p class="notice notice--warn" role="status">${problemText(change.errors[0], labels)}</p>` : ''}

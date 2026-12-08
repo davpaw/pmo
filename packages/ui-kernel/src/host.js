@@ -126,6 +126,9 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
     click: mergeUnique('Click binding', parts, (part) => part.bindings.click),
     change: mergeUnique('Change binding', parts, (part) => part.bindings.change),
     submit: mergeUnique('Form binding', parts, (part) => part.bindings.submit),
+    pointerdown: mergeUnique('Pointer-down binding', parts, (part) => part.bindings.pointerdown),
+    pointermove: mergeUnique('Pointer-move binding', parts, (part) => part.bindings.pointermove),
+    pointerup: mergeUnique('Pointer-up binding', parts, (part) => part.bindings.pointerup),
     keyAttrs: [...new Set(parts.flatMap((part) => part.bindings.keyAttrs || []))],
   }
 

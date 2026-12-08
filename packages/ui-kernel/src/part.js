@@ -12,7 +12,7 @@
  *   onRoleChange (ctx) => patch applied when the role changes
  *   ledgerSeed  [{ ago, actor, action, subject, summary }] history for a fresh ledger
  *   drawers     { topic: (state, drawer, meta) => ({ title, body }) }
- *   bindings    { click, change, submit, keyAttrs } event handlers for this part's views
+ *   bindings    { click, change, submit, pointerdown, pointermove, pointerup, keyAttrs } event handlers for this part's views
  *   role, routes, views, grants, assistant, answerExtras, tour   module-only fields
  *   stateLabel  module-only, optional: text (or (state) => text) saying whether the module's screens are live, sample data
  *               or demo only; the shell shows it in the View-as entry and the page header (see state-label.js)
