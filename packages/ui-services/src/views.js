@@ -1,9 +1,11 @@
-import { html } from '@highered/shared-ui'
-import { chip, pausedNote } from '@highered/ui-kernel'
+import { html, statusPill } from '@highered/shared-ui'
+import { pausedNote } from '@highered/ui-kernel'
 import { SUPPORT_RULE_LIMITS } from '@highered/student-support'
 import { ACCESS_SYSTEMS, CARD_STAGES, eventsFromCredentials, issueReadiness, productionQueue, waitTimes } from '@highered/student-id'
 import { PROTECTED_SEPARATIONS, REVIEW_RULE_LIMITS } from '@highered/people'
 import { STATUS_CHIP, departments, idData, peopleData, requestStatus, roleTableChanges, supportData } from './data.js'
+
+const pill = ([label, tone = 'neutral']) => statusPill({ label, tone })
 
 const errorsOf = (list) => list.length > 0 && html`<div class="notice notice--warn" role="alert"><ul class="plain">${list.map((item) => html`<li>${item}</li>`)}</ul></div>`
 const label = (value) => String(value).replace(/-/g, ' ')
@@ -70,14 +72,14 @@ const renderRequests = (state) => (state.roleRequests.length === 0
   ? html`<p class="small muted">No role change has been requested yet.</p>`
   : html`<ul class="plain">${state.roleRequests.map((request) => {
     const [text, tone] = STATUS_CHIP[requestStatus(state, request.proposalId)]
-    return html`<li class="row row--between" data-request="${request.id}"><span>${request.action === 'grant' ? 'Grant' : 'Remove'} ${request.role} · ${request.staffId}</span>${chip(text, tone)}</li>`
+    return html`<li class="row row--between" data-request="${request.id}"><span>${request.action === 'grant' ? 'Grant' : 'Remove'} ${request.role} · ${request.staffId}</span>${statusPill({ label: text, tone: tone })}</li>`
   })}</ul>`)
 
 const renderReviews = (state) => (state.accessReviews.length === 0
   ? html`<p class="small muted">No access review has been opened yet.</p>`
   : html`<ul class="plain">${state.accessReviews.map((review) => {
     const [text, tone] = STATUS_CHIP[requestStatus(state, review.proposalId)]
-    return html`<li class="row row--between" data-review="${review.id}"><span>${review.scope}</span>${chip(text, tone)}</li>`
+    return html`<li class="row row--between" data-review="${review.id}"><span>${review.scope}</span>${statusPill({ label: text, tone: tone })}</li>`
   })}</ul>`)
 
 export const renderAccess = (state) => {
@@ -136,7 +138,7 @@ export const renderSeparation = (state) => {
     ${errorsOf(state.accessErrors)}
     <div class="card">
       <h3>Roles one person may not hold together</h3>
-      <ul class="plain">${rules.map((pair) => html`<li class="row row--between"><span>${label(pair[0])} and ${label(pair[1])}</span>${isProtected(pair) ? chip('Protected', 'info') : chip('Added', 'ok')}</li>`)}</ul>
+      <ul class="plain">${rules.map((pair) => html`<li class="row row--between"><span>${label(pair[0])} and ${label(pair[1])}</span>${isProtected(pair) ? statusPill({ label: 'Protected', tone: 'info' }) : statusPill({ label: 'Added', tone: 'ok' })}</li>`)}</ul>
       <p class="small muted">${people.reviewSummary(rules).separationConflicts} staff hold a pair these rules keep apart. The protected rules stay; others can be added or removed.</p>
     </div>
     ${owner ? html`<form class="card" data-form="separation-add">
@@ -208,8 +210,8 @@ const renderRoleChanges = (state) => {
   const { changes, refused, certified } = roleTableChanges(state)
   if (changes.length === 0 && refused.length === 0) return html`<p class="small muted">No decision has produced a role-table change yet.</p>`
   return html`<ul class="plain">
-    ${changes.map((change) => html`<li class="row row--between" data-change="${change.assignmentId}"><span>${label(change.role)} · ${change.scope} · ${change.staffId}</span>${chip(`${label(change.from)} to ${label(change.to)}`, change.to === 'revoked' ? 'danger' : 'ok')}</li>`)}
-    ${refused.map((item) => html`<li class="row row--between"><span>${item.errors[0]}</span>${chip('Refused', 'danger')}</li>`)}
+    ${changes.map((change) => html`<li class="row row--between" data-change="${change.assignmentId}"><span>${label(change.role)} · ${change.scope} · ${change.staffId}</span>${statusPill({ label: `${label(change.from)} to ${label(change.to)}`, tone: change.to === 'revoked' ? 'danger' : 'ok' })}</li>`)}
+    ${refused.map((item) => html`<li class="row row--between"><span>${item.errors[0]}</span>${statusPill({ label: 'Refused', tone: 'danger' })}</li>`)}
   </ul>
   ${certified.length > 0 ? html`<p class="small muted">${certified.length} certification${certified.length === 1 ? '' : 's'} stamp every kept assignment with its certification date.</p>` : ''}`
 }
@@ -227,7 +229,7 @@ export const renderReviewSchedule = (state) => {
     ${errorsOf(state.reviewRuleErrors)}
     <div class="card">
       <h3>When each department is next reviewed</h3>
-      <ul class="plain">${schedule.map((item) => html`<li class="row row--between" data-scope="${item.scope}"><span>${item.scope}${item.dueOn ? ` · due ${item.dueOn}` : ''}</span>${chip(...STATE_CHIP[item.state])}</li>`)}</ul>
+      <ul class="plain">${schedule.map((item) => html`<li class="row row--between" data-scope="${item.scope}"><span>${item.scope}${item.dueOn ? ` · due ${item.dueOn}` : ''}</span>${pill(STATE_CHIP[item.state])}</li>`)}</ul>
       <dl class="impact">
         <div><dt>Assignments that have ended</dt><dd>${expiry.expired.length}</dd></div>
         <div><dt>Ending within 30 days</dt><dd>${expiry.expiring.length}</dd></div>

@@ -1,5 +1,5 @@
-import { html } from '@highered/shared-ui'
-import { chip, pausedNote } from '@highered/ui-kernel'
+import { html, statusPill } from '@highered/shared-ui'
+import { pausedNote } from '@highered/ui-kernel'
 import { HOUSING_RULE_LIMITS, ROOMMATE_RULE_LIMITS } from '@highered/dorms'
 import { DINING_RULE_LIMITS } from '@highered/food-plans'
 import { FINE_RULE_LIMITS, PARKING_RULE_LIMITS } from '@highered/parking'
@@ -46,7 +46,7 @@ const repairsCard = () => {
   const load = crewSummary()
   return html`<div class="card" data-card="repairs">
     <h3>Repair crews on ${load.day}</h3>
-    <ul class="plain">${load.crews.map((crew) => html`<li class="row row--between"><span>${label(crew.trade)} · ${crew.booked} of ${crew.capacity} booked</span>${crew.full ? chip('Full', 'warn') : chip('Room', 'ok')}</li>`)}</ul>
+    <ul class="plain">${load.crews.map((crew) => html`<li class="row row--between"><span>${label(crew.trade)} · ${crew.booked} of ${crew.capacity} booked</span>${crew.full ? statusPill({ label: 'Full', tone: 'warn' }) : statusPill({ label: 'Room', tone: 'ok' })}</li>`)}</ul>
     <p class="small muted">${load.waiting} approved ${load.waiting === 1 ? 'request is' : 'requests are'} waiting for a crew. ${SAMPLE_NOTE}</p>
   </div>`
 }
@@ -111,7 +111,7 @@ export const renderDining = (state) => {
 
 const gateCard = () => html`<div class="card" data-card="gate">
     <h3>Gate check</h3>
-    <ul class="plain">${gateSample().map((check) => html`<li class="row row--between"><span>${check.lot} · ${label(check.reason)}</span>${check.allowed ? chip('Let in', 'ok') : chip('Turned away', 'warn')}</li>`)}</ul>
+    <ul class="plain">${gateSample().map((check) => html`<li class="row row--between"><span>${check.lot} · ${label(check.reason)}</span>${check.allowed ? statusPill({ label: 'Let in', tone: 'ok' }) : statusPill({ label: 'Turned away', tone: 'warn' })}</li>`)}</ul>
     <p class="small muted">The same permit checked at two lots. The gate answers yes or no with a reason, never a name.</p>
   </div>`
 
@@ -138,7 +138,7 @@ export const renderParking = (state) => {
     ${errorsOf(state.parkingRuleErrors)}
     <div class="card">
       <h3>Lots</h3>
-      <ul class="plain">${view.lots.map((lot) => html`<li class="row row--between" data-lot="${lot.id}"><span>${lot.name} · ${lot.permitType} · ${lot.occupancyPct}% full · ${lot.spacesLeft} spaces left</span>${lot.crowded ? chip('Crowded', 'warn') : chip('Space', 'ok')}</li>`)}</ul>
+      <ul class="plain">${view.lots.map((lot) => html`<li class="row row--between" data-lot="${lot.id}"><span>${lot.name} · ${lot.permitType} · ${lot.occupancyPct}% full · ${lot.spacesLeft} spaces left</span>${lot.crowded ? statusPill({ label: 'Crowded', tone: 'warn' }) : statusPill({ label: 'Space', tone: 'ok' })}</li>`)}</ul>
       <p class="small muted">${view.crowded} of ${view.lots.length} lots are at or over ${view.crowdedPct}% full. Occupancy is a sample reading, not a live count.</p>
     </div>
     ${gateCard()}
@@ -152,7 +152,7 @@ const disclosureCard = () => {
   const view = disclosureSummary()
   return html`<div class="card" data-card="disclosures">
     <h3>Disclosure requests</h3>
-    <ul class="plain">${view.requests.map((request) => html`<li class="row row--between"><span>${label(request.to)} · ${request.fields.length} fields · ${request.status}</span>${request.active ? chip('Open', 'ok') : chip('Closed', 'muted')}</li>`)}</ul>
+    <ul class="plain">${view.requests.map((request) => html`<li class="row row--between"><span>${label(request.to)} · ${request.fields.length} fields · ${request.status}</span>${request.active ? statusPill({ label: 'Open', tone: 'ok' }) : statusPill({ label: 'Closed', tone: 'muted' })}</li>`)}</ul>
     <p class="small muted">Who asked for how many fields, and whether the grant is still open. The reasons and the incidents stay in the restricted record. ${SAMPLE_NOTE}</p>
   </div>`
 }
@@ -222,7 +222,7 @@ export const renderAnnouncements = (state) => {
     ? html`<p class="small muted">No announcement has been drafted yet.</p>`
     : html`<ul class="plain">${state.announcements.map((item) => {
       const [text, tone] = STATUS_CHIP[announcementStatus(state, item.proposalId)]
-      return html`<li class="row row--between" data-announcement="${item.id}"><span>${item.title} · ${AUDIENCE_LABEL[item.audience]} · reaches ${item.reach}</span>${chip(text, tone)}</li>`
+      return html`<li class="row row--between" data-announcement="${item.id}"><span>${item.title} · ${AUDIENCE_LABEL[item.audience]} · reaches ${item.reach}</span>${statusPill({ label: text, tone: tone })}</li>`
     })}</ul>`}
     </div>
   </section>`
@@ -243,7 +243,7 @@ export const renderModeration = (state) => {
         <div><dt>Messages</dt><dd>${summary.messages}</dd></div>
         <div><dt>Events</dt><dd>${summary.events}</dd></div>
       </dl>
-      <ul class="plain">${queue.map((item) => html`<li class="row row--between" data-report="${item.targetId}"><span>${item.targetKind} · ${item.reports} ${item.reports === 1 ? 'report' : 'reports'} · ${item.reasons.join(', ')}</span>${item.urgent ? chip('Urgent', 'danger') : chip('Review', 'warn')}</li>`)}</ul>
+      <ul class="plain">${queue.map((item) => html`<li class="row row--between" data-report="${item.targetId}"><span>${item.targetKind} · ${item.reports} ${item.reports === 1 ? 'report' : 'reports'} · ${item.reasons.join(', ')}</span>${item.urgent ? statusPill({ label: 'Urgent', tone: 'danger' }) : statusPill({ label: 'Review', tone: 'warn' })}</li>`)}</ul>
       <p class="small muted">Reporters are never named. A safety report goes to review at once; others after ${state.moderationRule.reviewAfterReports} reports. ${SAMPLE_NOTE}</p>
     </div>
     ${ruleForm({ form: 'moderation-rule', id: 'moderation-after', title: 'Reports before review', field: 'reviewAfterReports', limit: MODERATION_RULE_LIMITS.reviewAfterReports, value: state.moderationRule.reviewAfterReports, unit: 'Reports on one post', note: 'A post with this many reports waits for a reviewer.', owner: state.role === 'events-moderator' })}

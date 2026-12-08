@@ -1,6 +1,8 @@
-import { html, raw } from '@highered/shared-ui'
-import { chip, pausedNote, when } from '@highered/ui-kernel'
+import { html, raw, statusPill } from '@highered/shared-ui'
+import { pausedNote, when } from '@highered/ui-kernel'
 import { PLATFORM_FACTS, campusDashboard, serviceHealth } from './data.js'
+
+const pill = ([label, tone = 'neutral']) => statusPill({ label, tone })
 
 const number = (value) => new Intl.NumberFormat('en-US').format(value)
 const isDegraded = (state) => state.platform.mode === 'degraded'
@@ -24,7 +26,7 @@ const renderCampus = () => {
     <div class="table-wrap"><table class="data">
       <caption class="sr-only">Exceptions</caption>
       <thead><tr><th scope="col">Level</th><th scope="col">Building</th><th scope="col">What needs attention</th></tr></thead>
-      <tbody>${board.exceptions.length ? board.exceptions.map((item) => html`<tr><td>${chip(...SEVERITY_CHIP[item.severity])}</td><td>${item.building ?? ''}</td><td>${item.message}</td></tr>`) : html`<tr><td colspan="3">No exceptions.</td></tr>`}</tbody>
+      <tbody>${board.exceptions.length ? board.exceptions.map((item) => html`<tr><td>${pill(SEVERITY_CHIP[item.severity])}</td><td>${item.building ?? ''}</td><td>${item.message}</td></tr>`) : html`<tr><td colspan="3">No exceptions.</td></tr>`}</tbody>
     </table></div>
   </section>`
 }
@@ -59,7 +61,7 @@ export const renderOps = (state) => {
       <div class="table-wrap"><table class="data">
         <caption class="sr-only">Service health</caption>
         <thead><tr><th scope="col">Service</th><th scope="col">Status</th><th scope="col" class="num">Latency</th><th scope="col">Note</th></tr></thead>
-        <tbody>${services.map((service) => html`<tr><td>${service.name}</td><td>${chip(...SERVICE_CHIP[service.status])}</td><td class="num">${service.latencyMs} ms</td><td>${service.note}</td></tr>`)}</tbody>
+        <tbody>${services.map((service) => html`<tr><td>${service.name}</td><td>${pill(SERVICE_CHIP[service.status])}</td><td class="num">${service.latencyMs} ms</td><td>${service.note}</td></tr>`)}</tbody>
       </table></div>
       <div class="row"><button type="button" class="btn" data-action="verify-ledger">Run integrity check</button></div>
     </section>

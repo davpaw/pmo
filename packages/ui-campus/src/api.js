@@ -1,4 +1,4 @@
-import { html } from '@highered/shared-ui'
+import { decisionCard, html } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 
 const resource = (id, label, path) => Object.freeze({ id, label, path })
@@ -44,10 +44,15 @@ const once = (store, path, body) => {
   }))
   return calls.get(key)
 }
-const decision = proposal => html`<article class="card"><h3>${proposal.intent?.goal || proposal.id}</h3><p>Server request ${proposal.id}: <strong>${proposal.status}</strong></p>
-  ${renderApiRecord({ workUnitIds: units(proposal), decision: proposal.decision, delivery: proposal.delivery })}
-  ${proposal.status === 'awaiting_approval' && proposal.revision ? html`<form data-form="campus-decision" data-id="${proposal.id}" data-revision="${proposal.revision}"><label>Reason for decision<textarea name="rationale" required minlength="3" maxlength="2000"></textarea></label><button class="btn" name="decision" value="approve">Approve request</button><button class="btn" name="decision" value="reject">Reject request</button></form>` : ''}
-</article>`
+const decision = proposal => decisionCard({
+  id: proposal.id, title: proposal.intent?.goal || proposal.id, headingLevel: 3,
+  body: html`<p>Server request ${proposal.id}: <strong>${proposal.status}</strong></p>
+  ${renderApiRecord({ workUnitIds: units(proposal), decision: proposal.decision, delivery: proposal.delivery })}`,
+  withForm: Boolean(proposal.status === 'awaiting_approval' && proposal.revision),
+  form: { kind: 'campus-decision', data: { id: proposal.id, revision: proposal.revision }, minlength: 3, maxlength: 2000 },
+  reasonId: `campus-reason-${proposal.id}`, reasonName: 'rationale', reasonLabel: 'Reason for decision',
+  actions: [{ id: 'approve', label: 'Approve request', kind: 'approve' }, { id: 'reject', label: 'Reject request', kind: 'decline' }],
+})
 
 export const campusApi = Object.freeze({
   allows(path, method) {

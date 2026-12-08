@@ -48,6 +48,9 @@ test('student affairs decides only assigned campus proposals using the revision 
   await affairs.ready
   assert.match(page(affairs), /message-1/)
   assert.doesNotMatch(page(affairs), /other-1/)
+  assert.match(page(affairs), /data-form="campus-decision" data-id="message-1" data-revision="[^"]+"/)
+  assert.deepEqual([...page(affairs).matchAll(/name="decision" value="([a-z]+)"/g)].map((match) => match[1]), ['approve', 'reject'])
+  assert.doesNotMatch(page(affairs), /class="btn" name="decision"/)
   const binding = affairs.meta.bindings.submit['campus-decision']
   const input = form({ rationale: 'Reviewed audience and screening' }, { id: proposal.id, revision: proposal.revision })
   await binding(affairs, input, { submitter: { value: 'approve' } })

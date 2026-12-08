@@ -60,6 +60,7 @@ test('failed, missing, partial, expired and denied reads never submit service co
 test('review uses the current relevant proposal and execution retains a server MFA refusal', async () => {
  const proposal = { id: 'role-review', status: 'approved', revision: 'server-r1', workUnitIds: ['highered.people.role-request'] }
  const { store, writes } = rig('access-admin', { '/v1/platform/inbox': { queue: [], recent: [proposal] }, 'POST /v1/platform/proposals/role-review/execute': [403, { error: { code: 'STEP_UP_REQUIRED' } }] }); await store.ready
+ assert.match(page(store), /data-form="services-decision" data-id="role-review" data-revision="server-r1" data-resource="services-inbox"[^>]*>[^]*name="operation" value="execute"/)
  const binding = store.meta.bindings.submit['services-decision'], input = form({}, { id: proposal.id, revision: proposal.revision, resource: 'services-inbox' })
  assert.equal((await binding(store, form({}, { ...input.dataset, revision: 'old' }), { submitter: { value: 'execute' } })).code, 'PROPOSAL_CHANGED')
  assert.equal((await binding(store, input, { submitter: { value: 'execute' } })).status, 403)
