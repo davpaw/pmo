@@ -1,6 +1,8 @@
 import { personOf } from '@highered/ui-kernel'
 import { buildProgramChange, minimizationFor, statusLine } from '@highered/ui-requests'
 import { FINANCE, degreeFor, scheduleGroupFor, selectedOptionFor } from './data.js'
+import { scheduleMessage } from './schedule-copy.js'
+import { dayLines, formattersFor, plainDayText, todayKey, weekDays } from './schedule-model.js'
 
 /** The consent each kind of question needs before the assistant may use personal data. */
 export const REQUIRED_SCOPES = Object.freeze({
@@ -8,11 +10,13 @@ export const REQUIRED_SCOPES = Object.freeze({
   status: ['ai-context:registration'],
   left: ['ai-context:registration'],
   owe: ['ai-context:financial'],
+  schedule: ['ai-context:registration'],
   next: ['ai-context:guidance'],
 })
 
 export const interpret = (text) => {
   const t = String(text || '').toLowerCase()
+  if (/\b(my|today'?s?|this week'?s?)\s+(schedule|classes|timetable)\b|\b(schedule|classes)\b.*\b(today|this week)\b|what.*\b(do i have|am i doing)\b.*\b(today|this week)\b/.test(t) && !/option|compare|computer science|switch/.test(t)) return 'schedule'
   if (/switch|change (my )?(major|program)|computer science|transfer to/.test(t)) return 'program-change'
   if (/\b(owe|balance|bill|tuition due|pay)\b/.test(t)) return 'owe'
   if (/where.*request|request.*status|status of/.test(t)) return 'status'
@@ -46,13 +50,13 @@ export const nextMoveFor = (state) => {
         personalised: true, title: 'Choose your Spring Computer Science schedule',
         detail: `${personOf('advisor')} approved your change. Three new options show your Computer Science classes.`,
         why: ['Your advisor approved the program change, so the schedule was generated again for Computer Science.', 'Your earlier Biology options no longer apply.', 'Registration closes in 12 days.'],
-        scopes, action: { label: 'Compare options', route: 'schedule' },
+        scopes, action: { label: 'Compare options', route: 'registration' },
       }
     }
     return {
       personalised: true, title: 'Choose your Fall schedule', detail: 'Registration closes Oct 30. Three options fit your rules.',
       why: ['Registration closes in 12 days.', 'Every other task waits on your schedule.', 'You have no holds blocking registration.'],
-      scopes, action: { label: 'Compare options', route: 'schedule' },
+      scopes, action: { label: 'Compare options', route: 'registration' },
     }
   }
   return {
@@ -103,6 +107,17 @@ export const answerFor = (ctx, kind, utterance) => {
         lines: latest ? [statusLine(latest)] : ['You have not asked for anything that needs approval.'],
         proposalId: latest?.id,
       },
+      lastAI: { question: utterance, ...minimizationFor(scopes) },
+    }
+  }
+  if (kind === 'schedule') {
+    // The same data as the Schedule route: the enrolled classes and dated events for today, or the week when asked.
+    const today = todayKey(state), week = /\bweek\b/.test(String(utterance).toLowerCase())
+    const lines = week
+      ? weekDays(today, formattersFor(state).locale).map((day) => scheduleMessage(state, 'assistant.lineDay', { day: plainDayText(state, day), summary: dayLines(state, day).join('; ') || scheduleMessage(state, 'assistant.empty') }))
+      : dayLines(state, today)
+    return {
+      answer: { kind: 'info', utterance, title: scheduleMessage(state, week ? 'assistant.weekTitle' : 'assistant.todayTitle'), lines: lines.length ? lines : [scheduleMessage(state, 'assistant.empty')], action: { label: scheduleMessage(state, 'assistant.open'), route: 'schedule' }, scopesUsed: scopes, at },
       lastAI: { question: utterance, ...minimizationFor(scopes) },
     }
   }

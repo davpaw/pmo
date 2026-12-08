@@ -5,7 +5,8 @@ import { defineModule, readGate, roleOf } from '@highered/ui-kernel'
 import { consentChip, fieldChips, minimizationFor, requestsPart, scopeLabel } from '@highered/ui-requests'
 import { STUDENT, scheduleGroupFor } from './data.js'
 import { nextMoveFor, studentAssistant } from './logic.js'
-import { renderHome, renderRequests, renderSchedule, renderTrust } from './views.js'
+import { renderHome, renderRegistrationRoute, renderRequests, renderSchedule, renderTrust } from './views.js'
+import { addDays, shownDay } from './schedule-model.js'
 import { renderMoney, renderProgress } from './views-money.js'
 import { renderAcademicSupport } from './support-view.js'
 import { preferencesBindings, renderPreferences } from './preferences-view.js'
@@ -21,6 +22,7 @@ export { DESIGN_WIDGET_IDS } from './widget-vocabulary.js'
 export const STUDENT_ROUTES = Object.freeze([
   { id: 'home', label: 'Home', icon: '⌂' },
   { id: 'schedule', label: 'Schedule', icon: '▦' },
+  { id: 'registration', label: 'Registration and events', icon: '▤' },
   { id: 'requests', label: 'Requests', icon: '⇄' },
   { id: 'progress', label: 'Degree progress', icon: '◔' },
   { id: 'money', label: 'Money', icon: '$' },
@@ -124,6 +126,7 @@ export const studentModule = defineModule({
   views: {
     home: renderHome,
     schedule: renderSchedule,
+    registration: renderRegistrationRoute,
     requests: readGate(STUDENT_READS.requests, renderRequests),
     progress: readGate(STUDENT_READS.progress, renderProgress),
     money: readGate([STUDENT_READS.balance, STUDENT_READS.aid], renderMoney),
@@ -137,7 +140,8 @@ export const studentModule = defineModule({
   assistant: studentAssistant,
   answerExtras,
   drawers,
-  state: () => ({ selectedOption: null, lastAI: null, localProfile: { version: 0, profile: { personId: STUDENT.id, names: { legal: { full: STUDENT.name } } } } }),
+  // scheduleNow is the clock when the screen last showed today; scheduleDate is the day the student moved to (null: today).
+  state: (ctx) => ({ selectedOption: null, scheduleView: 'day', scheduleDate: null, scheduleNow: ctx.nowIso(), lastAI: null, localProfile: { version: 0, profile: { personId: STUDENT.id, names: { legal: { full: STUDENT.name } } } } }),
   actions: (ctx) => ({
     notePreferences({ status, issues, stored }) { ctx.set({ prefsStatus: status, prefsIssues: issues, prefsStored: stored }); return { ok: true } },
     saveLocalProfile(changes) {
@@ -146,6 +150,22 @@ export const studentModule = defineModule({
       const profile = applyProfileChanges(state.localProfile.profile, changes)
       if (!validatePersonProfile(profile).ok) return { ok: false }
       ctx.set({ localProfile: { version: state.localProfile.version + 1, profile }, ...ctx.flash(profileMessage(state, 'demoSaved')) })
+      return { ok: true }
+    },
+    setScheduleView(view) {
+      if (!['day', 'week'].includes(view)) return { ok: false, code: 'UNKNOWN_VIEW' }
+      ctx.set({ scheduleView: view })
+      return { ok: true }
+    },
+    stepSchedule(direction) {
+      const step = Number(direction)
+      if (step !== 1 && step !== -1) return { ok: false, code: 'UNKNOWN_DIRECTION' }
+      const state = ctx.get()
+      ctx.set({ scheduleDate: addDays(shownDay(state), step * (state.scheduleView === 'week' ? 7 : 1)) })
+      return { ok: true }
+    },
+    showScheduleToday() {
+      ctx.set({ scheduleNow: ctx.nowIso(), scheduleDate: null })
       return { ok: true }
     },
     chooseOption(id) {
@@ -161,6 +181,9 @@ export const studentModule = defineModule({
       ...profileBindings.click,
       ...preferencesBindings.click,
       'choose-option': (store, el) => store.chooseOption(el.dataset.option),
+      'schedule-view': (store, el) => store.setScheduleView(el.dataset.view),
+      'schedule-step': (store, el) => store.stepSchedule(el.dataset.direction),
+      'schedule-today': (store) => store.showScheduleToday(),
       withdraw: (store, el) => store.withdrawRequest(el.dataset.id),
       'toggle-consent': (store, el) => store.toggleConsent(el.dataset.scope),
       'grant-and-ask': (store, el) => {
@@ -173,6 +196,8 @@ export const studentModule = defineModule({
   tour: [
     'Ask “Switch me to computer science and graduate by May 2029”. A request is drafted for your advisor.',
     'Open Requests to see the plan, the effect and who decides.',
+    'Open Schedule to see your day, switch to the week and move between days. Ask “What is my schedule today?” for the same answer.',
+    'Open Registration and events to compare your schedule options and use one.',
     'Open Privacy. Turn off Guidance, then ask “What should I do next?” to see the generic answer.',
     'Ask “What do I owe?” with Financial off and use the button to turn it on.',
   ],

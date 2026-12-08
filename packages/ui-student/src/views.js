@@ -1,10 +1,15 @@
 import { html } from '@highered/shared-ui'
-import { OUTCOME, chip, renderTimeline, when } from '@highered/ui-kernel'
+import { chip, renderTimeline, when } from '@highered/ui-kernel'
 import {
   CONSENT_SCOPES, REQUEST_ERRORS, consentChip, fieldChips, renderImpact, scopeLabel, statusChip, statusLine,
 } from '@highered/ui-requests'
-import { QUESTIONS, TODAY, scheduleGroupFor, selectedOptionFor } from './data.js'
+import { QUESTIONS } from './data.js'
 import { nextMoveFor } from './logic.js'
+import { renderRegistration, renderSchedule, renderTodayCard } from './schedule-screen.js'
+
+export { renderSchedule }
+/** The registration route: the whole Registration and important events widget. */
+export const renderRegistrationRoute = (state) => renderRegistration(state)
 
 export const renderHome = (state) => {
   const move = nextMoveFor(state)
@@ -31,10 +36,8 @@ export const renderHome = (state) => {
           </button></li>`)}
         </ul>
       </section>
-      <section class="card" aria-labelledby="today-title">
-        <h2 id="today-title">Today</h2>
-        <ul class="plain">${TODAY.map((item) => html`<li class="today"><strong>${item.time}</strong><span>${item.title}<small>${item.place}</small></span></li>`)}</ul>
-      </section>
+      ${renderTodayCard(state)}
+      ${renderRegistration(state, { compact: true })}
     </div>
     <section class="card" aria-labelledby="open-title">
       <h2 id="open-title">Open requests</h2>
@@ -43,28 +46,6 @@ export const renderHome = (state) => {
       </li>`)}</ul>` : html`<p class="muted">Nothing waiting on anyone. Try asking to switch programs.</p>`}
     </section>
   </div>`
-}
-
-export const renderSchedule = (state) => {
-  const group = scheduleGroupFor(state)
-  const selected = selectedOptionFor(state)
-  return html`<div class="stack">
-  <header><h1>${group.title}</h1><p class="muted">${group.intro}</p>${group.generated && html`<p>${chip('New: generated after your advisor approved the change', 'ok')}</p>`}</header>
-  <div class="grid grid--3">
-    ${group.options.map((option) => html`<article class="card option ${selected === option.id ? 'is-selected' : ''}" aria-labelledby="opt-${option.id}">
-      <h2 id="opt-${option.id}">Option ${option.id} · ${option.name}</h2>
-      <p class="muted">${option.credits} credits</p>
-      <ul class="plain">${option.courses.map((course) => html`<li class="today"><strong>${course.code}</strong><span>${course.title}<small>${course.time}</small></span></li>`)}</ul>
-      <div class="chips">${option.met.map((text) => chip(text, 'ok'))}${option.tradeoffs.map((text) => chip(text, 'warn'))}</div>
-      <details><summary>Rule trace</summary>
-        <ul class="plain">${option.trace.map((item) => html`<li>${chip(...OUTCOME[item.outcome])} ${item.rule}${item.note && html`<small>${item.note}</small>`}</li>`)}</ul>
-      </details>
-      <button type="button" class="btn ${selected === option.id ? 'btn--primary' : ''}" data-action="choose-option" data-option="${option.id}" aria-pressed="${String(selected === option.id)}">
-        ${selected === option.id ? 'Saved as your plan' : `Use option ${option.id}`}
-      </button>
-    </article>`)}
-  </div>
-</div>`
 }
 
 export const renderRequests = (state) => {

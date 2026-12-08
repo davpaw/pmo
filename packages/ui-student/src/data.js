@@ -13,10 +13,28 @@ export const QUESTIONS = Object.freeze([
   { text: 'What do I owe?', needs: 'ai-context:financial' },
 ])
 
-export const TODAY = Object.freeze([
-  { time: '10:30', title: 'BIO 210 · Cell Biology', place: 'Hale 114' },
-  { time: '13:00', title: 'Advising check-in', place: 'Virtual' },
-  { time: '15:30', title: 'CHEM 201 · Lab', place: 'Science 2' },
+/**
+ * The classes the student is enrolled in this term, as a weekly pattern. Days use the same tokens as the registration
+ * schedule read (M Tu W Th F); times are the campus wall clock. Each class repeats every week of the term.
+ */
+export const ENROLLED_CLASSES = Object.freeze([
+  { id: 'bio-210', code: 'BIO 210', title: 'Cell Biology', days: ['M', 'W', 'F'], start: '10:30', end: '11:20', place: 'Hale 114' },
+  { id: 'chem-201', code: 'CHEM 201', title: 'General Chemistry', days: ['Tu', 'Th'], start: '09:30', end: '10:45', place: 'Science 1' },
+  { id: 'chem-201-lab', code: 'CHEM 201', title: 'Lab', days: ['M', 'W'], start: '15:30', end: '17:20', place: 'Science 2' },
+  { id: 'math-120', code: 'MATH 120', title: 'Calculus I', days: ['Tu', 'Th'], start: '13:00', end: '14:15', place: 'Gray 220' },
+])
+
+/**
+ * Dated events in this module, as days from the student's today so the demo stays current. The registration window and
+ * the payment deadline match the module's existing copy (registration closes in 12 days); the advising check-in is
+ * today, as the old Today card showed. Labels live in schedule-copy.js. Open requests add their own decision
+ * deadlines (schedule-model.js).
+ */
+export const DATED_EVENTS = Object.freeze([
+  { id: 'registration-opens', kind: 'registration', offsetDays: -6 },
+  { id: 'advising-check-in', kind: 'appointment', offsetDays: 0, start: '13:00', end: '13:30', place: 'virtual' },
+  { id: 'registration-closes', kind: 'registration', offsetDays: 12 },
+  { id: 'payment-due', kind: 'deadline', offsetDays: 12 },
 ])
 
 export const SCHEDULE_OPTIONS = Object.freeze([

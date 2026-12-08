@@ -167,7 +167,7 @@ test('an analyst designs a report and a data steward, not the author, publishes 
 test('when the advisor approves the move to Computer Science, the student gets a new group of Computer Science schedules', () => {
   const store = suite()
   as(store, 'student')
-  store.navigate('schedule')
+  store.navigate('registration')
   assert.match(renderAppHtml(store.getState(), store.meta), /Fall schedule options/)
   assert.match(renderAppHtml(store.getState(), store.meta), /BIO 310/)
   store.navigate('progress')
@@ -178,7 +178,7 @@ test('when the advisor approves the move to Computer Science, the student gets a
   assert.equal(store.selectProposal(id).ok, true)
   assert.equal(store.decide(id, 'approve', 'Plan fits the degree map').ok, true)
   as(store, 'student')
-  store.navigate('schedule')
+  store.navigate('registration')
   const html = renderAppHtml(store.getState(), store.meta)
   assert.match(html, /Spring schedule options/)
   assert.match(html, /CS 1100/)

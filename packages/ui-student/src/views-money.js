@@ -64,7 +64,7 @@ export const renderProgress = (state) => {
       <h2 id="left-title">What is left</h2>
       <ul class="plain">${degree.remaining.map((course) => html`<li class="today"><strong>${course.code}</strong><span>${course.title}<small>${course.credits} credits · ${course.group} · ${course.offered}</small></span></li>`)}</ul>
       <div class="row">
-        <button type="button" class="btn btn--primary" data-action="navigate" data-route="schedule">Plan next term</button>
+        <button type="button" class="btn btn--primary" data-action="navigate" data-route="registration">Plan next term</button>
         <button type="button" class="btn" data-action="ask-preset" data-text="What is left to graduate?">Ask: What is left to graduate?</button>
         <button type="button" class="btn btn--quiet" data-action="ask-preset" data-text="Switch me to computer science and graduate by May 2029">Try: switch to computer science</button>
       </div>
