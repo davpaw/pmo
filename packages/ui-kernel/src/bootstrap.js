@@ -156,7 +156,16 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     reset: (s) => { lastView = ''; s.reset() },
   }
   const clicks = { ...shellClicks, ...meta.bindings.click, 'mobile-install': () => mobile.install() }
-  const changes = { role: (s, el) => (el.value.startsWith('view:') ? s.openHostView(el.value.slice('view:'.length)) : s.setRole(el.value)), theme: (s, el) => chooseTheme(el.value), language: (s, el) => choosePreferences({ language: el.value }), 'text-size': (s, el) => choosePreferences({ textSize: Number(el.value) }), 'reduced-motion': (s, el) => choosePreferences({ reducedMotion: el.checked }), ...meta.bindings.change }
+  const changes = {
+    role: (s, el) => (el.value.startsWith('view:') ? s.openHostView(el.value.slice('view:'.length)) : s.setRole(el.value)),
+    theme: (s, el) => chooseTheme(el.value),
+    language: (s, el) => choosePreferences({ language: el.value }),
+    'text-size': (s, el) => choosePreferences({ textSize: Number(el.value) }),
+    'reduced-motion': (s, el) => choosePreferences({ reducedMotion: el.checked }),
+    'debug-mode': (s, el) => s.setDebugMode?.(el.checked),
+    'uat-mode': (s, el) => s.setUatMode?.(el.checked),
+    ...meta.bindings.change,
+  }
   const submits = meta.bindings.submit
   const pointerDowns = meta.bindings.pointerdown || {}
   const pointerMoves = meta.bindings.pointermove || {}

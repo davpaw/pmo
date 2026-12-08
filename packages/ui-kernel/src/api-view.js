@@ -82,6 +82,7 @@ const resourceView = (resource, result, state, config) => {
   const custom = config.domain?.render?.(resource.id, result.data, state)
   return html`<section class="card" data-stale="${String(Boolean(result.stale))}"><h2>${resource.label}</h2>${result.stale ? html`<p role="status">${mobileMessage('stale', state.preferences?.language || state.locale)}</p>` : ''}${result.status === 'partial' ? renderReadNotice({ label: resource.label }, result, resource.id, state.preferences) : ''}${custom ?? renderApiRecord(result.data?.data ?? result.data, 0, state.preferences)}</section>`
 }
+const renderUatBadge = (state) => state.runtime?.uatMode ? html`<p class="runtime-badge" aria-live="off">UAT ${state.runtime.uatId || 'unknown'}</p>` : ''
 /** The typed inputs of a contextual read: labels and errors come from the shell catalogue, limits from the read contract. */
 const renderReadInputs = (state) => {
   const suggestion = state.suggestion
@@ -126,7 +127,7 @@ export const renderApiApp = (state, meta, tools = '') => {
     </header>`}
     ${compact ? '' : renderConnectionStatus(state)}
     ${hostView ? html`<div class="layout layout--host ${drawer ? 'has-drawer' : ''}"><main id="main" tabindex="-1">${hostView.view(state, meta)}</main>
-      ${drawer ? html`<aside class="drawer" aria-labelledby="drawer-title"><div class="row row--between"><h2 id="drawer-title">${drawer.title}</h2><button type="button" id="drawer-close" class="btn btn--quiet" data-action="close-drawer" aria-label="${t(state, 'close')}">${t(state, 'close')}</button></div>${drawer.body}</aside>` : ''}</div>` : html`
+      ${drawer ? html`<aside class="drawer" aria-labelledby="drawer-title"><div class="row row--between"><h2 id="drawer-title">${drawer.title}</h2><button type="button" id="drawer-close" class="btn btn--quiet" data-action="close-drawer" aria-label="${t(state, 'close')}">${t(state, 'close')}</button></div>${drawer.body}</aside>` : ''}</div>${renderUatBadge(state)}` : html`
     <div class="layout ${compact ? 'layout--compact' : ''}">${compact ? '' : navigation}
     <main id="main" tabindex="-1">
       ${!ready ? html`${renderReadNotice({ label: toHtml(t(state, 'yourAccount')) }, state.identity, '', state.preferences)}${state.connection?.online === false ? '' : html`<a class="btn" href="${meta.loginUrl}">${t(state, 'signIn')}</a>`}` : html`
@@ -143,5 +144,5 @@ export const renderApiApp = (state, meta, tools = '') => {
       `}
       ${state.flash ? html`<p role="status">${state.flash.text}</p>` : ''}
       <footer class="proto-foot"><p>${t(state, 'connectedFooter')}</p></footer>
-    </main></div>`}`
+    </main></div>${renderUatBadge(state)}`}`
 }

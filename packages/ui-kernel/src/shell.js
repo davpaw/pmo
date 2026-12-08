@@ -7,6 +7,7 @@ import { renderSessionBanner } from './reads.js'
 import { activeStateLabel, hostViewEntryText, renderStateLabel, roleEntryText } from './state-label.js'
 
 const roleOf = (state, meta) => meta.roles.find((role) => role.id === state.role) || meta.roles[0]
+const renderUatBadge = (state) => state.runtime?.uatMode ? html`<p class="runtime-badge" aria-live="off">UAT ${state.runtime.uatId || 'unknown'}</p>` : ''
 
 const renderTopbar = (state, meta, tools = '', hostView = null) => hasCompactHeader(state, meta) ? renderCompactHeader(state, {
   stateLabel: activeStateLabel(state, meta, hostView),
@@ -115,6 +116,7 @@ ${renderBanner(state, meta)}
   <main id="main" tabindex="-1">${hostView.view(state, meta)}${renderFooter(state, meta)}</main>
   ${renderDrawer(state, meta)}
 </div>
+${renderUatBadge(state)}
 <div class="live" role="status" aria-live="polite">${state.flash && html`<p class="toast toast--${state.flash.tone}">${shellFlash(state)}</p>`}</div>`
 
 /** Renders the whole app for the current role from what the loaded modules declare. */
@@ -133,6 +135,7 @@ ${renderSessionBanner(state, meta)}
   <main id="main" tabindex="-1">${renderAnswer(state, meta)}${view(state, meta)}${renderFooter(state, meta)}</main>
   ${renderDrawer(state, meta)}
 </div>
+${renderUatBadge(state)}
 <div class="live" role="status" aria-live="polite">${state.flash && html`<p class="toast toast--${state.flash.tone}">${shellFlash(state)}</p>`}</div>`
 }
 

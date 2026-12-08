@@ -27,6 +27,8 @@ export const renderPreferenceControls = state => {
     <label for="language-select">${t(state, 'language')}<select id="language-select" data-change="language">${MESSAGE_LANGUAGES.map(language => html`<option value="${language}" lang="${language}" ${preferences.language.split('-')[0] === language.split('-')[0] ? raw('selected') : ''}>${language === 'es-US' ? 'Español' : 'English'}</option>`)}</select></label>
     <label for="text-size-select">${t(state, 'textSize')}<select id="text-size-select" data-change="text-size">${TEXT_SIZES.map(size => html`<option value="${size}" ${preferences.textSize === size ? raw('selected') : ''}>${size === 1 ? t(state, 'normalSize') : formats.number(size, { style: 'percent' })}</option>`)}</select></label>
     <label class="shell-motion" for="motion-select"><input type="checkbox" role="switch" id="motion-select" data-change="reduced-motion" ${preferences.reducedMotion ? raw('checked') : ''}><span>${t(state, 'reduceMotion')}</span></label>
+    <label class="shell-motion" for="debug-mode-switch"><input type="checkbox" role="switch" id="debug-mode-switch" data-change="debug-mode" ${state.runtime?.debugMode ? raw('checked') : ''}><span>${t(state, 'debugMode')}</span></label>
+    <label class="shell-motion" for="uat-mode-switch"><input type="checkbox" role="switch" id="uat-mode-switch" data-change="uat-mode" ${state.runtime?.uatMode ? raw('checked') : ''}><span>${t(state, 'uatMode')}</span></label>
   </div>`
 }
 

@@ -28,6 +28,21 @@ test('preferences change all shell roles without domain writes and survive demo 
   host.setTheme('midnight');assert.equal(host.getState().preferences.theme,'midnight')
 })
 
+test('runtime switches toggle debug and UAT mode, and UAT mode shows an unobtrusive id badge', () => {
+  const host = createHost({ modules, clock })
+  assert.equal(host.getState().runtime.debugMode, false)
+  assert.equal(host.getState().runtime.uatMode, false)
+  assert.equal(host.setDebugMode(true).ok, true)
+  assert.equal(host.getState().runtime.debugMode, true)
+  assert.equal(host.setUatMode(true).ok, true)
+  const state = host.getState()
+  assert.equal(state.runtime.uatMode, true)
+  assert.match(state.runtime.uatId, /.+/)
+  const html = renderAppHtml(state, host.meta)
+  assert.match(html, /runtime-badge/)
+  assert.match(html, /UAT /)
+})
+
 test('language and number/date locale remain separate; shell dates honor the chosen zone', () => {
   const p={language:'es-US',locale:'ar-EG',timeZone:'America/Los_Angeles'}
   const out=toHtml(renderApiRecord(Array.from({length:101},(_,i)=>i),0,p))
