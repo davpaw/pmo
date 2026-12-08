@@ -12,7 +12,9 @@
     "./theme-menu": "./src/theme-menu.js",
     "./theme-menu.css": "./src/theme-menu.css",
     "./preferences-panel": "./src/preferences-panel.js",
-    "./preferences-panel.css": "./src/preferences-panel.css"
+    "./preferences-panel.css": "./src/preferences-panel.css",
+    "./patterns": "./src/patterns.js",
+    "./patterns.css": "./src/patterns.css"
   },
   "scripts": {
     "test": "node --test src/*.test.js"
@@ -20,7 +22,8 @@
   "license": "UNLICENSED",
   "sideEffects": [
     "./src/theme-menu.css",
-    "./src/preferences-panel.css"
+    "./src/preferences-panel.css",
+    "./src/patterns.css"
   ],
   "devDependencies": {
     "@highered/student-portal": "file:../student-portal"

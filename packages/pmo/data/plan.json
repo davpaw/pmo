@@ -4895,7 +4895,9 @@
             },
             {
               "id": "8.1.11", "title": "Extract the demo's shared patterns to shared-ui and audit each ui module against the demo design reference", "summary": "docs/DEMO-DESIGN-REFERENCE.md records the design of the root demo (/demo): type, spacing, buttons, the 340px rail plus fluid main layout, the demo bar, eyebrow labels, status pills, the ask box and the decision card. The owner wants the ui-* modules to follow it. First, extract the patterns the demo has and shared-ui lacks (rail layout, demo bar, eyebrow, status pill, ask box, decision card, secondary button) into shared-ui with tests and token-only styles, without copying the frozen demo's markup or literals. Second, audit every ui-* package against the reference and write the gaps per module, so each module's open steps can cite the reference and the extracted components. The audit changes no module; fixes go in the module steps it feeds.",
-              "status": "roadmap", "kind": "build", "modules": ["shared-ui"],
+              "status": "complete", "kind": "build", "modules": ["shared-ui"],
+              "evidence": ["packages/shared-ui/src/patterns.js", "packages/shared-ui/src/patterns.css", "packages/shared-ui/src/patterns.test.js", "docs/DEMO-DESIGN-REFERENCE.md", "docs/UI-DESIGN-AUDIT-2026-12-08.md"],
+              "completedAt": "2026-12-08",
               "scope": { "docs": ["docs/**"] },
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Adds components and a document; no module changes until the follow-up steps." },

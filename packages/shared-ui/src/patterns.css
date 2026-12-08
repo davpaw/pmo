@@ -1,0 +1,64 @@
+/* Patterns taken from the root demo (docs/DEMO-DESIGN-REFERENCE.md). Tokens only (G-011); logical properties so right-to-left mirrors. */
+
+/* Rail layout: 340px rail, fluid main. */
+.ds-shell { display: grid; grid-template-columns: 340px minmax(0, 1fr); min-height: 100vh; }
+.ds-rail { padding: var(--space-6) var(--space-5); border-inline-end: 1px solid var(--border); background: var(--bg-elev); display: grid; gap: var(--space-5); align-content: start; }
+.ds-main { padding: var(--space-6); min-width: 0; display: grid; gap: var(--space-5); align-content: start; }
+.ds-main:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+@media (max-width: 768px) {
+  .ds-shell { grid-template-columns: minmax(0, 1fr); }
+  .ds-rail { border-inline-end: 0; border-block-end: 1px solid var(--border); }
+}
+
+/* Eyebrow. */
+.ds-eyebrow { margin: 0 0 var(--space-1-5); color: var(--text-muted); font-size: var(--size-2xs); font-weight: var(--weight-bold); letter-spacing: 0.14em; text-transform: uppercase; }
+
+/* Buttons: secondary is the default; approve and decline keep the demo's coloured outlines. */
+.ds-button { min-height: 44px; padding: var(--space-2-5) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-elev); color: var(--text); font: inherit; font-size: var(--size-sm); cursor: pointer; }
+.ds-button:hover { background: var(--surface-1); }
+.ds-button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.ds-button:disabled { opacity: 0.5; cursor: not-allowed; }
+.ds-button--primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: var(--weight-semibold); }
+.ds-button--primary:hover { background: var(--accent-hover); }
+.ds-button--approve { border-color: var(--ok); }
+.ds-button--decline { border-color: var(--warn); }
+
+/* Status pill: the label carries the meaning; tone only reinforces it. */
+.ds-pill { display: inline-flex; align-items: center; padding: var(--space-0-5) var(--space-2-5); border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface-2); color: var(--text-muted); font-size: var(--size-2xs); font-weight: var(--weight-semibold); white-space: nowrap; }
+.ds-pill--info { border-color: var(--info); background: var(--info-soft); color: var(--info-text); }
+.ds-pill--ok { border-color: var(--ok); background: var(--ok-soft); color: var(--ok-text); }
+.ds-pill--warn { border-color: var(--warn); background: var(--warn-soft); color: var(--warn-text); }
+.ds-pill--danger { border-color: var(--danger); background: var(--danger-soft); color: var(--danger-text); }
+
+/* Demo bar: a dashed strip above the shell. */
+.ds-demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-block-end: var(--space-3); padding: var(--space-2-5) var(--space-3); border: 1px dashed var(--border); border-radius: var(--radius-lg); background: var(--surface-2); font-size: var(--size-xs); }
+.ds-demo-bar__label { color: var(--text-muted); font-size: var(--size-2xs); font-weight: var(--weight-bold); letter-spacing: 0.08em; text-transform: uppercase; }
+.ds-demo-bar__note { color: var(--text-muted); }
+.ds-demo-bar select { min-height: 44px; padding: 0 var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg-elev); color: var(--text); font: inherit; }
+
+/* Ask box. */
+.ds-ask { display: grid; gap: var(--space-2-5); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); }
+.ds-ask__label { font-weight: var(--weight-semibold); }
+.ds-ask__row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ds-ask__input { flex: 1 1 18rem; min-width: 0; min-height: 44px; padding: 0 var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg-elev); color: var(--text); font: inherit; }
+.ds-ask__input:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.ds-ask__suggestions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.ds-ask__suggestions .ds-button { border-radius: var(--radius-pill); color: var(--text-muted); }
+
+/* Decision card. */
+.ds-decision { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); }
+.ds-decision--attention { border-color: var(--warn); }
+.ds-decision__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.ds-decision__head h4 { margin: 0; font-size: var(--size-md); }
+.ds-decision__ref, .ds-decision__subject { color: var(--text-muted); font-size: var(--size-xs); }
+.ds-decision__summary { margin: 0; }
+.ds-decision__details > summary { cursor: pointer; font-weight: var(--weight-semibold); }
+.ds-decision__details > summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.ds-decision__section { margin-block-start: var(--space-3); }
+.ds-decision__section p, .ds-decision__section ul, .ds-decision__section ol { margin: 0; }
+.ds-decision__form { display: grid; gap: var(--space-2); }
+.ds-decision__reason-label { font-size: var(--size-xs); color: var(--text-muted); }
+.ds-decision__reason { min-height: 44px; padding: 0 var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg-elev); color: var(--text); font: inherit; }
+.ds-decision__reason:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.ds-decision__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+@media (max-width: 640px) { .ds-decision__actions > * { flex: 1 1 auto; } }
