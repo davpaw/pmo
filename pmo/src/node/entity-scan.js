@@ -8,7 +8,7 @@ import { pmoDirectory } from './paths.js'
 
 export const contentIdentity = value => createHash('sha256').update(typeof value === 'string' || Buffer.isBuffer(value) ? value : JSON.stringify(value)).digest('hex')
 /** Fixed host-owned JSON binding. Never import a host adapter, evaluate source or enumerate data stores. */
-export function scanEntities({ root, now = () => new Date().toISOString(), publicMetadata: suppliedMetadata, governance: suppliedGovernance, persistence: suppliedPersistence }) {
+export function scanEntities({ root, now = () => new Date().toISOString(), publicMetadata: suppliedMetadata, governance: suppliedGovernance, persistence: suppliedPersistence, git = execFileSync }) {
   const boundary = realpathSync(root)
   let bytes = 0
   const read = (path, metadata = false) => {
@@ -17,7 +17,7 @@ export function scanEntities({ root, now = () => new Date().toISOString(), publi
     if (!rel || rel === '..' || rel.startsWith(`..${sep}`) || rel.startsWith(sep)) throw Error('Outside root.')
     let part = boundary
     for (const component of rel.split(sep)) { part = resolve(part, component); if (lstatSync(part).isSymbolicLink()) throw Error('Symlinks excluded.') }
-    try { execFileSync('git', ['check-ignore', '--no-index', '--quiet', '--', path], { cwd: boundary, timeout: 2000, stdio: 'ignore' }); throw Error('Ignored evidence excluded.') }
+    try { git('git', ['check-ignore', '--no-index', '--quiet', '--', path], { cwd: boundary, timeout: 2000, stdio: 'ignore' }); throw Error('Ignored evidence excluded.') }
     catch (error) { if (error.status !== 1) throw error }
     const fd = openSync(full, constants.O_RDONLY | constants.O_NOFOLLOW)
     try {
@@ -40,7 +40,26 @@ export function scanEntities({ root, now = () => new Date().toISOString(), publi
   const governance = suppliedGovernance === undefined ? undefined : validateEntityGovernance(suppliedGovernance)
   const coverage = { ...metadata.coverage }, warnings = [], sources = new Map()
   let revision = null
-  try { revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: boundary, timeout: 2000, encoding: 'utf8', maxBuffer: 4096 }).trim() } catch { /* No commit is an explicit unknown. */ }
+  try { revision = git('git', ['rev-parse', 'HEAD'], { cwd: boundary, timeout: 2000, encoding: 'utf8', maxBuffer: 4096 }).trim() } catch { /* No commit is an explicit unknown. */ }
+  const ancestry = new Map(), committedContent = new Map()
+  const verifyRevision = (evidence) => {
+    if (!revision) return false
+    if (!ancestry.has(evidence.revision)) {
+      try {
+        git('git', ['merge-base', '--is-ancestor', evidence.revision, revision], { cwd: boundary, timeout: 2000, stdio: 'ignore' })
+        ancestry.set(evidence.revision, true)
+      } catch { ancestry.set(evidence.revision, false) }
+    }
+    if (!ancestry.get(evidence.revision)) return false
+    const key = `${evidence.revision}:${evidence.path}`
+    if (!committedContent.has(key)) {
+      try {
+        const source = git('git', ['show', key], { cwd: boundary, timeout: 2000, maxBuffer: ENTITY_LIMITS.bytes, stdio: ['ignore', 'pipe', 'ignore'] })
+        committedContent.set(key, contentIdentity(source))
+      } catch { committedContent.set(key, null) }
+    }
+    return committedContent.get(key) === evidence.sha256
+  }
   for (const entity of metadata.entities) {
     entity.identity = contentIdentity(entity)
     entity.stale = false; entity.conflict = false
@@ -53,13 +72,7 @@ export function scanEntities({ root, now = () => new Date().toISOString(), publi
       const source = sources.get(ev.path)
       ev.verifiedCurrentContent = Boolean(source && source.hash === ev.sha256 && ev.endLine <= source.lines)
       ev.verifiedRevision = false
-      if (ev.revision && source) {
-        try {
-          execFileSync('git', ['merge-base', '--is-ancestor', ev.revision, 'HEAD'], { cwd: boundary, timeout: 2000, stdio: 'ignore' })
-          const committed = execFileSync('git', ['show', `${ev.revision}:${ev.path}`], { cwd: boundary, timeout: 2000, maxBuffer: ENTITY_LIMITS.bytes, stdio: ['ignore', 'pipe', 'ignore'] })
-          ev.verifiedRevision = contentIdentity(committed) === ev.sha256
-        } catch { /* Invalid, unrelated or missing revision is unverified, never trusted. */ }
-      }
+      if (ev.revision && source) ev.verifiedRevision = verifyRevision(ev)
       if (ev.revision && !ev.verifiedRevision) entity.stale = true
       if (!ev.verifiedCurrentContent) entity.stale = true
     }
