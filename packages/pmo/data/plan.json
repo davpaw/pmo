@@ -7454,6 +7454,26 @@
               "tags": ["ui", "ai-first"],
               "acceptance": ["Record an evidence-backed review of platform draft/edit/simulate/change-proposal/review/activation journeys, including empty, failure, expired-session and stale-version states.", "Apply AI-first G-037: assess intent, reviewable diffs and the shared approval inbox first; justify dedicated graph views for structural and approval-path inspection.", "Assess dictionary labels/values, locale formatting, whole-message translation and saved language/theme/text-size/motion preferences under G-036, naming any unavailable shared foundation explicitly.", "Assess safe rendering, tokens and keyboard/label/focus behavior; add each verified gap as a scoped roadmap step in this epic with acceptance and evidence, or record that no further task is needed.", "New or changed screens follow docs/DEMO-DESIGN-REFERENCE.md and use the shared-ui patterns instead of module-specific buttons, chips or cards"],
               "onboarding": "none"
+            },
+            {
+              "id": "8.74.2", "title": "Handle a stale or expired workflow draft in the platform editor", "summary": "The platform server answers a stale draft, change or review with 409 (WORKFLOW_CHANGE_STALE, WORKFLOW_REVIEW_STALE in packages/platform-server/src/workflow-registry.js), and commands send baseRevision. In packages/ui-workflow/src/api.js, send() reloads the draft only when the response carries a draft, and platform.test.js has no 409, 401 or empty-list case, so the editor shows no workflow-specific message and does not reload when another reviewer changed the draft. On a 409, reload the current draft and show a whole-message note that it changed; on an expired session or a refused read show the refusal and no stale graph; show an empty state for no drafts.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-workflow"], "dependsOn": ["8.74.1"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Error paths in one module; tests use the existing platform fixture." },
+              "value": { "score": 3, "why": "A reviewer who loses a race currently gets no explanation and may retry on a stale graph." },
+              "tags": ["ui-review", "follow-up"],
+              "acceptance": ["A 409 on a command reloads the draft and shows a translated note that the draft changed, with a test", "An expired session or refused read shows the refusal and no graph, with a test", "An empty draft list shows an empty state, with a test", "Messages come from the workflow catalog (G-036) and npm test and npm run pmo -- check --for-pr pass"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.74.3", "title": "Translate the workflow messages and take step labels from the label catalog", "summary": "packages/ui-workflow/src/messages.js is a whole-message catalog with only an English entry, and the field labels come from the literal WORKFLOW_DICTIONARY.fields in src/contracts/workflow.js. Add a Spanish (es-US) catalog with a parity test (same keys and placeholders as English), and when 8.37.4 lands take field and kind labels from resolveLabel instead of the literal dictionary.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-workflow"], "dependsOn": ["8.74.1", "8.37.4"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Text only; the parity test prevents a missing key." },
+              "value": { "score": 3, "why": "The workflow designer works in the languages the other surfaces will." },
+              "tags": ["ui-review", "follow-up"],
+              "acceptance": ["An es-US catalog has the same keys and placeholders as en, enforced by a test", "Field and kind labels resolve through the label catalog for the user locale", "Dates and numbers use the locale of the person, as today", "npm test and npm run pmo -- check --for-pr pass"],
+              "onboarding": "none"
             }
           ]
         }
