@@ -1,4 +1,4 @@
-import { html } from '@highered/shared-ui'
+import { html, statusPill } from '@highered/shared-ui'
 
 /**
  * The executive's enrollment aggregates as a designed view: one headline figure for the latest term with its change from the
@@ -61,7 +61,7 @@ export const renderForecast = (body, state, t) => {
   return html`<section class="forecast" data-forecast>
     ${model.title ? html`<h3>${model.title}</h3>` : ''}
     ${asOf ? html`<p class="muted">${t.asOf} ${asOf}</p>` : ''}
-    ${model.stale ? html`<p role="status" class="chip chip--warn">${t.stale}</p>` : ''}
+    ${model.stale ? html`<p role="status">${statusPill({ label: t.stale, tone: 'warn' })}</p>` : ''}
     ${latest ? html`<div class="grid grid--3">
       <dl class="stat" data-forecast-headline><dt>${primary.label || primary.id}${latest.term ? html` · ${latest.term}` : ''}</dt><dd>${number.format(latest.cell.value)}</dd>
         <dd class="muted"><span class="chip ${latest.cell.basis === 'modeled' ? 'chip--warn' : 'chip--ok'}">${basisLabel(latest.cell.basis)}</span></dd></dl>

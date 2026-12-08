@@ -1,5 +1,5 @@
-import { html, raw } from '@highered/shared-ui'
-import { bar, chip, pausedNote } from '@highered/ui-kernel'
+import { html, raw, statusPill } from '@highered/shared-ui'
+import { bar, pausedNote } from '@highered/ui-kernel'
 import { FORECAST_BASE, FUNNEL, INTERVENTIONS, OUTREACH_LEVELS, SCENARIO_LIMITS, SEGMENTS, forecast } from './data.js'
 
 const number = (value) => new Intl.NumberFormat('en-US').format(value)
@@ -64,7 +64,7 @@ export const renderForecast = (state) => {
       <p class="muted">You cannot change sections yourself. Sending one creates a request the registrar decides.</p>
       <ul class="plain">${INTERVENTIONS.map((item) => html`<li class="reco">
         <div><strong>${item.title}</strong><p class="muted">${item.effect} · ${item.revenue}</p><p class="muted">For: ${segment(item.segment)?.name}</p></div>
-        ${pending(item.id) ? chip('With the registrar', 'warn') : html`<button type="button" class="btn btn--primary" data-action="propose-intervention" data-id="${item.id}">Send to registrar</button>`}
+        ${pending(item.id) ? statusPill({ label: 'With the registrar', tone: 'warn' }) : html`<button type="button" class="btn btn--primary" data-action="propose-intervention" data-id="${item.id}">Send to registrar</button>`}
       </li>`)}</ul>
     </section>
   </div>`

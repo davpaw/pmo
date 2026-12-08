@@ -4934,7 +4934,9 @@
             },
             {
               "id": "8.1.16", "title": "Align the reports and executive modules with the demo design reference", "summary": "The audit docs/UI-DESIGN-AUDIT-2026-12-08.md found no open step that changes how ui-reports (3 Approve or Decline mentions) and ui-executive look. After the kernel step has aligned buttons, chips and eyebrow, review each screen of these modules in a real browser against docs/DEMO-DESIGN-REFERENCE.md and fix what still differs: layout and alignment, menu placement, heading and content wording, status pills, and any approval markup, which moves to decisionCard from shared-ui. Use the shared patterns; do not copy the demo's CSS. Record what was checked and what was left, per module. Atlas gap steps for these modules are separate data work and are not changed.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-reports", "ui-executive"], "dependsOn": ["8.1.11", "8.1.12", "8.1.13"],
+              "status": "complete", "kind": "build", "modules": ["ui-reports", "ui-executive"],
+              "evidence": ["packages/ui-reports/src/api.js", "packages/ui-reports/src/views.js", "packages/ui-reports/src/api.test.js", "packages/ui-executive/src/api.js", "packages/ui-executive/src/views.js", "packages/ui-executive/src/forecast-view.js", "packages/ui-executive/src/subscriptions-view.js"],
+              "completedAt": "2026-12-08", "dependsOn": ["8.1.11", "8.1.12", "8.1.13"],
               "scope": { "crossModuleReason": "The listed modules share one family and one reference; they change together so each follows the same rules and a single review covers them." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Visual and structural changes inside modules that already pass their tests; the risk is regressions in screens a test does not cover. Mitigate with a browser check per module at 320px and 1024px." },

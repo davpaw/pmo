@@ -1,5 +1,5 @@
-import { html } from '@highered/shared-ui'
-import { chip, pausedNote } from '@highered/ui-kernel'
+import { html, statusPill } from '@highered/shared-ui'
+import { pausedNote } from '@highered/ui-kernel'
 import { DIMENSIONS, METRIC_SOURCES, describeDefinition, describeSchedule, formatCell, nextOccurrence } from '@highered/reports'
 import { METRIC_CHIP, METRIC_OPS, METRIC_TABLES, STATE_CHIP, catalogFor, libraryFor, registryFor, reportsFor } from './data.js'
 
@@ -54,7 +54,7 @@ export const renderDesigner = (state) => {
       <button type="button" class="btn btn--primary" data-action="report-send">Save and send to the data steward</button>
     </div>` : ''}
     <div class="card"><h3>What you can build from</h3>
-      <ul class="plain">${catalog.metrics.map((item) => html`<li class="row row--between"><span>${item.label}${item.dimensions.length ? html` · by ${item.dimensions.map((id) => catalog.dimensions[id].label.toLowerCase()).join(', ')}` : ''}</span>${item.basis === 'observed' ? '' : chip(BASIS_TEXT[item.basis], 'warn')}</li>`)}</ul>
+      <ul class="plain">${catalog.metrics.map((item) => html`<li class="row row--between"><span>${item.label}${item.dimensions.length ? html` · by ${item.dimensions.map((id) => catalog.dimensions[id].label.toLowerCase()).join(', ')}` : ''}</span>${item.basis === 'observed' ? '' : statusPill({ label: BASIS_TEXT[item.basis], tone: 'warn' })}</li>`)}</ul>
     </div>
   </section>`
 }
@@ -83,7 +83,7 @@ export const renderLibrary = (state) => {
     const next = published && report.definition.schedule ? nextOccurrence(report.definition.schedule, state.agentNow || report.publishedAt) : null
     const subscribed = library.published().find((item) => item.id === report.id)?.subscribers.some((item) => item.subscriber === state.role)
     return html`<div class="card" data-report="${report.id}">
-      <div class="row row--between"><h3>${report.title}</h3>${chip(text, tone)}</div>
+      <div class="row row--between"><h3>${report.title}</h3>${statusPill({ label: text, tone })}</div>
       <p class="small muted">${report.id} · version ${report.version} · ${report.fingerprint}${report.approvedBy ? html` · published by ${report.approvedBy}` : ''}</p>
       ${definitionCard(report.definition)}
       ${next ? html`<p class="small muted">Next scheduled run: ${next.toISOString().slice(0, 16).replace('T', ' ')} UTC (${describeSchedule(report.definition.schedule)}).</p>` : ''}
@@ -145,7 +145,7 @@ export const renderMetrics = (state) => {
     ${records.length === 0 ? html`<div class="card"><p class="small muted">No metric has been proposed yet.</p></div>` : records.map((record) => {
     const [text, tone] = METRIC_CHIP[record.state]
     return html`<div class="card" data-metric="${record.id}">
-      <div class="row row--between"><h3>${record.proposal.label}</h3>${chip(text, tone)}</div>
+      <div class="row row--between"><h3>${record.proposal.label}</h3>${statusPill({ label: text, tone })}</div>
       <p class="small muted">${record.id} · ${record.proposal.id} · reads ${record.proposal.source.table} · proposed by ${record.proposer}</p>
       <p class="small">${record.proposal.rationale}</p>
       ${record.decidedBy ? html`<p class="small ${record.state === 'rejected' ? 'notice notice--warn' : 'muted'}">${record.state === 'approved' ? 'Approved' : 'Declined'} by ${record.decidedBy}${record.decisionNote ? `: ${record.decisionNote}` : ''}.</p>` : html`<p class="small muted">Waiting for a data steward. ${record.proposer} cannot decide it.</p>`}

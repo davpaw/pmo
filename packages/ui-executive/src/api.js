@@ -1,4 +1,4 @@
-import { html } from '@highered/shared-ui'
+import { button, decisionCard, html } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 import { renderForecast } from './forecast-view.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
@@ -44,7 +44,10 @@ export const executiveApi = Object.freeze({
   const items = (body.proposals || []).filter(relevant)
   return html`<p>${t.limits}</p><p>${t.explanation}</p>
    ${ready(state, id) && Array.isArray(body.proposals) ? html`<form class="card" data-form="executive-subscription"><h3>${t.subscription}</h3><label>${t.report}<input name="reportId" required maxlength="100" /></label><label>${t.action}<select name="operation"><option value="subscribe">${t.subscribe}</option><option value="unsubscribe">${t.unsubscribe}</option></select></label><label>${t.channel}<select name="channel"><option value="inbox">${t.inbox}</option><option value="email">${t.email}</option></select></label><label>${t.reason}<textarea name="rationale" required minlength="3" maxlength="2000"></textarea></label><button class="btn">${t.submit}</button></form>` : ''}
-   ${items.length ? items.map(item => html`<article class="card"><h3>${t.request}: ${item.id}</h3><p>${t.status}: ${item.status}</p>${renderApiRecord({ delivery: item.delivery, execution: item.execution, effects: item.effects }, 0, state.preferences)}${ready(state, id) && item.status === 'approved' && item.revision ? html`<form data-form="executive-execute" data-id="${item.id}" data-revision="${item.revision}"><p>${t.execution}</p><button class="btn">${t.execute}</button></form>` : ''}</article>`) : html`<p>${t.empty}</p>`}
+   ${items.length ? items.map(item => decisionCard({
+     id: item.id, title: `${t.request}: ${item.id}`, headingLevel: 3, withForm: false,
+     body: html`<p>${t.status}: ${item.status}</p>${renderApiRecord({ delivery: item.delivery, execution: item.execution, effects: item.effects }, 0, state.preferences)}${ready(state, id) && item.status === 'approved' && item.revision ? html`<form data-form="executive-execute" data-id="${item.id}" data-revision="${item.revision}"><p>${t.execution}</p>${button({ label: t.execute, type: 'submit' })}</form>` : ''}`,
+   })) : html`<p>${t.empty}</p>`}
    ${result ? html`<section role="status"><h3>${t.result}</h3>${renderApiRecord(result.body?.proposal ? { id: result.body.proposal.id, status: result.body.proposal.status } : { code: result.body?.error?.code || result.code || 'NOT_CONFIRMED' }, 0, state.preferences)}</section>` : ''}`
  },
  bindings: { submit: {

@@ -71,3 +71,15 @@ test('missing, partial, denied, expired and unavailable reads block design and s
   assert.equal((await store.meta.bindings.submit['reports-design'](store, form({ question: 'Show enrollment headcount by term.' }))).code, 'NOT_READY'); assert.equal(writes().length, 0)
  }
 })
+test('the steward review is a shared decision card: same form and decisions; an approved item needs no reason to run', async () => {
+ const { store } = rig({}, { id: 'steward', roles: ['data-steward'] }, dataStewardModule); await store.ready
+ const out = page(store)
+ assert.match(out, /data-form="reports-decision" data-id="report-proposal" data-revision="proposal-r1" data-resource="reports-inbox"/)
+ assert.match(out, /name="rationale" required rows="3" maxlength="2000" minlength="3"/)
+ assert.deepEqual([...out.matchAll(/name="decision" value="([a-z]+)"/g)].map(match => match[1]), ['approve', 'reject'])
+ assert.doesNotMatch(out, /class="btn" name=|class="card"><h3>report-proposal/)
+ const approved = rig({ '/v1/platform/inbox': { queue: [{ ...proposal, status: 'approved' }], recent: [] } }, { id: 'steward', roles: ['data-steward'] }, dataStewardModule); await approved.store.ready
+ const run = page(approved.store)
+ assert.match(run, /name="operation" value="execute"/)
+ assert.doesNotMatch(run, /<textarea/)
+})

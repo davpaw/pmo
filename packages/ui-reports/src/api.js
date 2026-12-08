@@ -1,4 +1,4 @@
-import { html } from '@highered/shared-ui'
+import { button, decisionCard, html } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 
@@ -54,7 +54,17 @@ export const reportsApi = Object.freeze({
  render(id, body, state) {
   const t = copy(state), result = outcomes.get(state.actor), draft = drafts.get(state.actor)
   const analyst = state.actor.roles.includes('institutional-research') && state.role === 'institutional-research'
-  const cards = items => items.map(item => html`<article class="card"><h3>${item.id}</h3>${renderApiRecord({ status: item.status, decision: item.decision, effects: item.effects, delivery: item.delivery }, 0, state.preferences)}${ready(state, id) && item.revision && (item.status === 'approved' || item.status === 'awaiting_approval' && state.role === 'data-steward' && item.facts?.requestedBy?.id !== state.actor.id) ? html`<form data-form="reports-decision" data-id="${item.id}" data-revision="${item.revision}" data-resource="${id}">${item.status === 'approved' ? html`<button class="btn" name="operation" value="execute">${t.execute}</button>` : html`<label>${t.reason}<textarea name="rationale" required minlength="3" maxlength="2000"></textarea></label><button class="btn" name="operation" value="approve">${t.approve}</button><button class="btn" name="operation" value="reject">${t.reject}</button>`}</form>` : ''}</article>`)
+  const cards = items => items.map(item => {
+    const decidable = ready(state, id) && item.revision && (item.status === 'approved' || item.status === 'awaiting_approval' && state.role === 'data-steward' && item.facts?.requestedBy?.id !== state.actor.id)
+    const data = { id: item.id, revision: item.revision, resource: id }
+    return decisionCard({
+      id: item.id, title: item.id, headingLevel: 3,
+      body: html`${renderApiRecord({ status: item.status, decision: item.decision, effects: item.effects, delivery: item.delivery }, 0, state.preferences)}${decidable && item.status === 'approved' ? html`<form data-form="reports-decision" data-id="${item.id}" data-revision="${item.revision}" data-resource="${id}">${button({ label: t.execute, type: 'submit', name: 'operation', value: 'execute' })}</form>` : ''}`,
+      withForm: Boolean(decidable && item.status !== 'approved'), form: { kind: 'reports-decision', data, minlength: 3, maxlength: 2000 },
+      reasonId: `reports-reason-${item.id}`, reasonName: 'rationale', reasonLabel: t.reason,
+      actions: [{ id: 'approve', label: t.approve, kind: 'approve' }, { id: 'reject', label: t.reject, kind: 'decline' }],
+    })
+  })
   return html`<p>${t.proposal}</p>${state.route === 'metrics' ? html`<p role="status">${t.metrics}</p>` : ''}
    ${id === reportResources.library.id ? html`${analyst && state.route === 'designer' && ready(state, id) && Array.isArray(body.reports) ? html`<form class="card" data-form="reports-design"><h3>${t.design}</h3><label>${t.question}<textarea name="question" required minlength="8" maxlength="600"></textarea></label><button class="btn">${t.design}</button></form>` : ''}
     ${analyst && draft && ready(state, id) ? html`<section class="card"><h3>${t.draft}</h3>${renderApiRecord(draft, 0, state.preferences)}<p>${t.ready}</p><button class="btn" data-action="reports-save">${t.save}</button></section>` : ''}
