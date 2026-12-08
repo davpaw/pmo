@@ -141,7 +141,7 @@ Baseline state is retained so a deliberate interaction decision cannot be mistak
 | reports | registrar | no-screen-open-work | 8.24.2 | Decision verified: no dedicated registrar reports screen in beta. Retain aggregate contextual metric/dashboard reads only from published authorized data with suppression; no private rows or implicit exports/publication. |
 | reports | dean | no-screen-open-work | 8.24.3 | Existing contextual read: highered.reports.metric. The dean holds a deliberate read-only reports scope (no propose, no cross-subject reach); no new permission. No dedicated screen; shared Ask/read result suffices. See decision 8.24.3 below. |
 | reports | admissions | no-screen-open-work | 8.24.4 | Scope correction: no new reports screen or entitlement for this job; the existing `highered. See decision 8.24.4 below; access remains policy-defined independently of UI. |
-| reports | enrollment-manager | no-screen-open-work | 8.24.5 | Existing contextual read: highered.reports.metric. Existing office/workspace scope only; no new permission. No dedicated screen; shared Ask/read result suffices. |
+| reports | enrollment-manager | no-screen-open-work | 8.24.5 | Scope correction: no new reports screen or entitlement for this job; the existing `highered. See decision 8.24.5 below; access remains policy-defined independently of UI. |
 | reports | access-admin | no-screen-open-work | 8.24.6 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
 | operations | access-admin | no-screen-open-work | 8.19.3 | Scope correction: no new operations screen or entitlement for this job; the task is role assignment, served by the existing access-admin client in `packages/ui-services`; no operations screen is needed. See decision 8.19.3 below; access remains policy-defined independently of UI. |
 | compliance | access-admin | no-screen-open-work | 8.19.4 | Scope correction: no new compliance screen or entitlement for this job; the task is role assignment, served by the existing access-admin client in `packages/ui-services`. See decision 8.19.4 below; access remains policy-defined independently of UI. |
@@ -1110,6 +1110,22 @@ Current path and boundaries: A proxy acts only through consent-bound authorizati
 Intent-to-outcome verification: The outcome follows the AI-first rule (G-037): the intent is served without a new screen by the existing path named above, and the evaluated access result matches the outcome. No Ask client is claimed wired for the admissions here.
 
 Implementation handoff: No build step. 7.4.8 keeps a refusal test that a admissions cannot read an individual reports record, and the access question stays with institution policy independent of any UI. Reader refusal is covered by 8.9.15 and 8.1.10.
+
+G-036 note: Any later label, format or allowed value comes from the data dictionary or message catalogues, and the preferences, locale and language of the person apply; this decision adds no copy.
+
+Evidence: src/contracts/pilot-roles.js, src/contracts/gw-mcp-work-units.js and src/contracts/module-atlas.js; packages/platform-server/src/auth.js and access-scope.js; packages/platform-server/src/authorization-matrix-expectations.js; packages/ui-reports/src/index.js
+
+## 8.24.5 — reports for enrollment-manager
+
+Intent: An enrollment manager asks how enrollment compares by term.
+
+Outcome: Scope correction, no new screen. The existing `highered.reports.metric` read answers it. The enrollment-manager gets no reports screen and no new entitlement for this job; a missing Atlas screen alone is not a task, accessibility, structured-input or visual-comparison reason to create one, and a private AI data path is not accepted implicitly.
+
+Current path and boundaries: A proxy acts only through consent-bound authorization (delivered 3.5.7) with read scope; the 8.1.8 decision excludes a proxy shell and proxy proposals. The authorization matrix gives a covered proxy 200 on read units and 403 on proposal units. `enrollment-manager` has reports read only, no propose scope, and is not a cross-subject role, mirroring the dean decision 8.24.3.
+
+Intent-to-outcome verification: The outcome follows the AI-first rule (G-037): the intent is served without a new screen by the existing path named above, and the evaluated access result matches the outcome. No Ask client is claimed wired for the enrollment-manager here.
+
+Implementation handoff: No build step. 7.4.8 keeps a refusal test that a enrollment-manager cannot read an individual reports record, and the access question stays with institution policy independent of any UI. No follow-up.
 
 G-036 note: Any later label, format or allowed value comes from the data dictionary or message catalogues, and the preferences, locale and language of the person apply; this decision adds no copy.
 
