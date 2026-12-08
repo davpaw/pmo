@@ -1,7 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { promptFormHtml } from './prompt-form.js'
+import { promptFormHtml as render } from './prompt-form.js'
+
+// The caller supplies shared-ui's escapeHtml; this stands in for it so the module is tested without a dependency.
+const escapeFor = (value) => String(value ?? '').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;')
+const promptFormHtml = (prompt) => render(prompt, escapeFor)
 
 const base = { moduleTitle: 'Catalog', label: 'Which term starts first?' }
 

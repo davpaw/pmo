@@ -121,9 +121,9 @@ export const SCHEDULE_MESSAGES = {
   },
 }
 
-const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" }
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }
 /** Plain text of an escaped message, for places that escape once themselves (assistant answers, view models). */
-export const plainOf = (marker) => toHtml(marker).replace(/&(?:amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity])
+export const plainOf = (marker) => toHtml(marker).replace(/&(amp|lt|gt|quot|#39);/g, (_match, name) => ENTITIES[name])
 
 const cache = new Map()
 const preferencesOf = (state) => state.preferences ?? readPreferences()

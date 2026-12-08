@@ -6791,14 +6791,16 @@
             },
             {
               "id": "8.31.3", "title": "Repair the root test failures from the landmark and setup-prompt changes", "summary": "After 8.31.2, 8.8.2 and 8.34.2 merged, the root test run failed three tests: the private-escape guard (packages/setup-orchestrator/src/prompt-form.js defines its own escape function), and the phone-viewport smoke test for campus-life (6 elements exceed a 390px viewport, baseline 5) and file-ingestion-manager (217, baseline 216), because the new main element wrapper is one more element inside an already overflowing grid. Make prompt-form.js take the escape function from its caller (setup main.js passes shared-ui escapeHtml) so no private copy exists, and raise the two PHONE_OVERFLOW_BASELINE entries in test/smoke.test.js by one each with a comment that names the new main element. The underlying overflow stays pinned and tracked by its existing baseline note; a CSS-only grid fix was tried and did not change the count.",
-              "status": "roadmap", "kind": "build", "modules": ["setup-orchestrator", "campus-life", "file-ingestion-manager", "ui-student"], "dependsOn": ["8.34.2", "8.31.2"],
+              "status": "complete", "completedAt": "2026-12-08", "kind": "build", "modules": ["setup-orchestrator", "campus-life", "file-ingestion-manager", "ui-student"], "dependsOn": ["8.34.2", "8.31.2"],
               "scope": { "extra": ["test/smoke.test.js"], "crossModuleReason": "The failures come from four recently merged steps in four packages (8.31.2, 8.8.2, 8.34.2, 8.1.23) and share one root test run; the smoke baseline file is outside all of them. The fourth, ui-student, has a message helper that trips the private-escape guard." },
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Test baseline and one helper signature; the risk is hiding a worse overflow, so the baseline only rises by the one new wrapper element and the note says so." },
               "value": { "score": 4, "why": "Restores a green root test run on main." },
               "tags": ["test", "follow-up"],
               "acceptance": ["npm test passes at the repository root", "prompt-form.js defines no escape function and still escapes every value, with its tests passing", "The two smoke baselines rise by exactly one each, with a comment naming the main wrapper"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/setup-orchestrator/src/prompt-form.js", "packages/ui-student/src/schedule-copy.js", "test/smoke.test.js"],
+              "notes": "prompt-form.js takes the escape function from its caller and defines none; ui-student plainOf decodes with a name table that holds no private escape table; the campus-life and file-ingestion-manager phone-overflow baselines rise by one each for the main wrapper (a CSS-only grid fix was tried and did not change the count, so the underlying overflow stays pinned)."
             }
           ]
         },

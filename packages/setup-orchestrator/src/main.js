@@ -11,7 +11,7 @@ import { NOTIFY_ROTATION, notificationsSetupAdapter } from './notifications-adap
 import '@highered/shared-personalization/tokens.css'
 import { promptFormHtml } from './prompt-form.js'
 import './style.css'
-import { html, raw, toHtml } from '@highered/shared-ui'
+import { escapeHtml, html, raw, toHtml } from '@highered/shared-ui'
 import { catalogSetupAdapter, getNextSetupPrompt } from './catalog-adapter.js'
 import { schedulerSetupAdapter } from './scheduler-adapter.js'
 import { feedbackSetupAdapter } from './feedback-adapter.js'
@@ -106,7 +106,7 @@ const render = () => {
       ${notice ? html`<p class="notice" role="status">${notice}</p>` : ''}
 
       ${prompt ? html`
-        ${raw(promptFormHtml(prompt))}
+        ${raw(promptFormHtml(prompt, escapeHtml))}
       ` : html`
         <section class="decision-card">
           <h2>Catalog configuration is complete</h2>
