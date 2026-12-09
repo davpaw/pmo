@@ -788,3 +788,15 @@ test('8.46.5 finishing a task another office holds is checked against that offic
   // A task no other office holds is not touched by the check.
   assert.equal((await send({ taskId: 'sms-stop', evidenceRef: 'sms-stop:student-request', expectedRevision: 'x' })).status, 202)
 })
+
+test('8.27.5 the real launcher runs reminders with text off and email simulated when .env.local sets nothing, and names no value', async (t) => {
+  const server = await startServer({ LOGMAP_CHANNELS_URL: '', LOGMAP_CHANNELS_PROXY_TOKEN: '', SMTP_HOST: '' })
+  t.after(() => fs.rmSync(server.dataDir, { recursive: true, force: true }))
+  t.after(server.stop)
+  assert.match(server.output(), /Reminders: every 15 minutes; text off \(.* not set\); email simulated/)
+  const configured = await startServer({ LOGMAP_CHANNELS_URL: 'https://channels.example', LOGMAP_CHANNELS_PROXY_TOKEN: 'a-proxy-token-value', REMINDER_INTERVAL_MINUTES: '0' })
+  t.after(() => fs.rmSync(configured.dataDir, { recursive: true, force: true }))
+  t.after(configured.stop)
+  assert.doesNotMatch(configured.output(), /Reminders:/, 'an interval of 0 turns the sweep off')
+  assert.doesNotMatch(configured.output(), /a-proxy-token-value/)
+})

@@ -109,6 +109,8 @@ import { REPORTS_PUBLISHED_ENTITIES, createReportsReadHandlersFromPublished } fr
 import { createHousingActionHandlers, createHousingReadHandlers, createHousingService, recordRoommatesMatched, recordMaintenanceScheduled } from '../packages/dorms/src/index.js'
 import { createDiningActionHandlers, createDiningDecisionOwner, createDiningReadHandlers, createDiningService } from '../packages/food-plans/src/index.js'
 import { createAcceptanceGate } from '../packages/platform-server/src/acceptance-gate.js'
+import { createEmailAdapter, createLogmapSmsAdapter, createSimulatedOutbox, REMINDER_ENV } from '../packages/platform-server/src/reminder-channels.js'
+import { createReminderService } from '../packages/platform-server/src/reminders.js'
 import { createParkingReadHandlers, createParkingPermitView, recordFinePaid } from '../packages/parking/src/index.js'
 import { createSafetyReadHandlers, createSafetyService, recordDisclosureDecided } from '../packages/safety/src/index.js'
 import { createCampusLifeActionHandlers, createCampusLifeReadHandlers, recordContentDecided } from '../packages/campus-life/src/index.js'
@@ -683,6 +685,21 @@ const configuredLimit = Number.parseInt(process.env.PLATFORM_BODY_LIMIT_BYTES ||
 const bodyLimit = Math.max(64 * 1024, Math.ceil(modelConfig.maxAudioBytes * 4 / 3) + 16 * 1024, Number.isInteger(configuredLimit) ? Math.min(configuredLimit, 32 * 1024 * 1024) : 0)
 const server = createPlatformServer({ api, allowedOrigins: origins, bodyLimit })
 
+// Due-date reminders (8.27.5): text through logmap-channels with the proxy credential from .env.local, email through SMTP when it is set
+// up and a local simulated outbox when it is not. Nothing is sent to a student who has not opted in; the ledger holds no number or address.
+const reminderSms = createLogmapSmsAdapter()
+const reminderEmail = createEmailAdapter({ outbox: createSimulatedOutbox({ storage: storage.records }) })
+const reminderOffset = Number.parseInt(process.env[REMINDER_ENV.utcOffset] || '0', 10)
+const reminders = createReminderService({
+  storage: storage.records,
+  offers: () => enrollmentLifecycle.tables().offers || [],
+  sms: reminderSms, email: reminderEmail,
+  emailFor: (studentId) => (api?.imports?.datasetRows?.('students') || []).find((row) => row.student_id === studentId)?.email ?? null,
+  utcOffsetMinutes: Number.isInteger(reminderOffset) && Math.abs(reminderOffset) <= 14 * 60 ? reminderOffset : 0,
+  log: (type, payload) => { try { api.audit.append({ event: createEvent({ type, actor: { kind: 'system', id: 'reminders' }, at: new Date().toISOString(), payload }) }) } catch { /* a ledger that cannot be written stops nothing from being refused */ } },
+})
+const reminderMinutes = Number.parseInt(process.env[REMINDER_ENV.interval] || '15', 10)
+let reminderTimer = null
 server.listen(port, host, () => {
   console.log(`HigherEd platform API on http://${host}:${port}  (${store.kind === 'postgres' ? 'store: Postgres' : `store: files in ${dataDir}`})`)
   const ai = describeModelConfig(modelConfig)
@@ -691,6 +708,11 @@ server.listen(port, host, () => {
   for (const line of [...ai.issues, ...ai.warnings]) console.log(`  note: ${line}`)
   if (oidc) console.log(`Sign-in: ${process.env.PLATFORM_OIDC_ISSUER} (${oidc.keyCount()} signing keys${signIn ? '; browser sign-in on' : ''})`)
   api.policyAssurance.startScheduler()
+  if (reminderMinutes > 0) {
+    reminderTimer = setInterval(() => reminders.run().catch(() => console.error('A reminder pass failed; the next one will try again.')), reminderMinutes * 60_000)
+    reminderTimer.unref()
+    console.log(`Reminders: every ${reminderMinutes} minutes; text ${reminderSms.configured ? 'through logmap-channels' : 'off (LOGMAP_CHANNELS_URL and LOGMAP_CHANNELS_PROXY_TOKEN not set)'}; email ${reminderEmail.simulated ? 'simulated (no SMTP provider)' : 'through SMTP'}`)
+  }
   reportHost.startScheduler({ dispatch: reportHost.deliveryFor({ send: campusConnections.send, consentFor: reportRecipientConsent }) })
   if (!devTokensOn) return
   console.log('Development tokens (valid 8 hours, shown once):')

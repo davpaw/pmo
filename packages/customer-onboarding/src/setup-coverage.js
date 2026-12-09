@@ -263,6 +263,16 @@ export const SETUP_COVERAGE = {
     ],
     "step": "identity.idp"
   },
+  "reminders": {
+    "prompts": [
+      "reminders_enabled", "reminders_channels_url", "reminders_channels_token_reference", "reminders_sms_confirmed",
+      "reminders_smtp_enabled", "reminders_smtp_host", "reminders_smtp_port", "reminders_smtp_user_credential_reference",
+      "reminders_smtp_password_reference", "reminders_smtp_confirmed", "reminders_utc_offset_minutes",
+      "reminders_channels_token_reference_revoked", "reminders_smtp_user_credential_reference_revoked", "reminders_smtp_password_reference_revoked"
+    ],
+    "environment": ["LOGMAP_CHANNELS_URL", "LOGMAP_CHANNELS_PROXY_TOKEN", "SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "REMINDER_UTC_OFFSET_MINUTES"],
+    "step": "integrate.notifications"
+  },
   "notifications": {
     "prompts": [
       "notify_consent",
