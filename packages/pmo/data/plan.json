@@ -6817,7 +6817,7 @@
             {
               "id": "8.27.5", "title": "Send due-date reminders through logmap-channels with proxied credentials", "summary": "Deliver reminders for the pending offer, deposit and housing due dates (8.27.4) through the logmap-channels project, HigherEd's existing SMS and voice channel. Connection details and credentials are read from the git-ignored .env.local (LOGMAP_CHANNELS_URL and LOGMAP_CHANNELS_PROXY_TOKEN, names documented with empty values in .env.example); HigherEd calls logmap-channels through the credential proxy and never holds provider credentials. setup-orchestrator records only the variable names as secret references and how each is rotated (G-031), never a value, and does not report the connection configured until the owner confirms it. Channels: SMS is opt-in, the student's recorded consent is required, and STOP opts out at once and is honoured on every later send. Email is simulated unless an SMTP provider is configured (SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD in .env.local): with none, the email adapter writes the would-be message to a local simulated outbox, marks it 'simulated' everywhere it is shown, and sends nothing. A reminder is a governed outbound message: it carries no sensitive detail beyond 'an item is due, sign in to see it', is sent at most once per due date and window, respects quiet hours, and every send, simulation or refusal is logged without the phone number or address. Voice is not sent. Add no direct provider SDK. The SMS opt-in it relies on is the consent captured at acceptance time by 8.46.2 and 8.27.3; this step reads that consent record and adds no other opt-in path.",
               "status": "roadmap", "modules": ["platform-server", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["8.27.4", "8.46.2"],
-              "scope": { "crossModuleReason": "The adapter lives in platform-server, its credential references and rotation live in setup-orchestrator, and customer-onboarding records the channel consent and configuration entities." },
+              "scope": { "crossModuleReason": "The adapter lives in platform-server, its credential references and rotation live in setup-orchestrator, and customer-onboarding records the channel consent and configuration entities.", "extra": [".env.example", "scripts/serve-platform.mjs"] },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Outbound messages to students need consent, quiet hours and opt-out; credentials sit behind a proxy that this repository does not control. Verification needs the real logmap-channels service and is not provable from offline tests." },
               "value": { "score": 3, "why": "In-app notices only reach students who sign in; a reminder reaches those who do not." },
@@ -6849,6 +6849,17 @@
               "tags": ["a11y", "layout", "i18n"],
               "acceptance": ["The Registration and events route has no horizontal overflow at 320px or 1024px with large text, in en-US and es-US, left-to-right and right-to-left, checked in a real browser", "The choose-option action, its consent and saved choice behave as before", "npm test and npm run pmo -- check --for-pr pass"],
               "onboarding": "none"
+            },
+            {
+              "id": "8.27.8", "title": "Receive STOP replies from logmap-channels and record the opt-out", "summary": "8.27.5 sends reminders and honours a STOP recorded in HigherEd, but a student who replies STOP to a text reaches logmap-channels, not HigherEd. Add an authenticated inbound route on the platform server that logmap-channels (or its provider webhook) calls with the sender number and the word STOP, that matches the number to the student whose recorded opt-in carries it, records the opt-out through the reminder service and the enrollment consent record, and answers without echoing the number. Needs a counterpart forward in logmap-channels, which is outside this repository; record that as an external dependency.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["8.27.5"],
+              "scope": { "onboardingReason": "The inbound shared secret is added to the reminders setup module by 8.27.5; this step only reads it." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Inbound webhook that changes consent; it must authenticate the caller and never reveal whether a number is on file." },
+              "value": { "score": 3, "why": "Without it a STOP reply is honoured by the carrier but HigherEd keeps trying." },
+              "tags": ["sms", "consent"],
+              "acceptance": ["An unauthenticated or wrongly signed call is refused and changes nothing", "A STOP from a number on file opts that student out and no later SMS is sent; a STOP from an unknown number answers the same way and changes nothing", "No phone number appears in logs or responses", "npm test and pmo check --for-pr pass"],
+              "onboarding": "config"
             }
           ]
         },
