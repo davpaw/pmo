@@ -155,7 +155,7 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     'inject-fault': (s) => { focusMainIfLost = true; s.injectFault() },
     reset: (s) => { lastView = ''; s.reset() },
   }
-  const clicks = { ...shellClicks, ...meta.bindings.click, 'mobile-install': () => mobile.install() }
+  const clicks = { ...shellClicks, ...meta.bindings.click }
   const changes = {
     role: (s, el) => (el.value.startsWith('view:') ? s.openHostView(el.value.slice('view:'.length)) : s.setRole(el.value)),
     theme: (s, el) => chooseTheme(el.value),

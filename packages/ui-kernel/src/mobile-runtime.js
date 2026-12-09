@@ -5,7 +5,7 @@ import { mobileMessage, checkedAt } from './mobile-copy.js'
 export const createMobileController = ({ store, onChange, windowObject = globalThis.window, documentObject = globalThis.document, installable = false, production = false, base = '/' }) => {
   const navigator = windowObject.navigator
   const locale = () => store.getState().preferences?.language || navigator.language || documentObject.documentElement.lang || 'en'
-  const state = { online: navigator.onLine !== false, prompt: null, ready: false, failed: false, update: false, installed: Boolean(navigator.standalone || windowObject.matchMedia?.('(display-mode: standalone)').matches) }
+  const state = { online: navigator.onLine !== false, ready: false, failed: false, update: false }
   const subscriptions = []
   let wasHidden = documentObject.visibilityState === 'hidden'
   const listen = (target, event, handler) => { target?.addEventListener?.(event, handler); subscriptions.push(() => target?.removeEventListener?.(event, handler)) }
@@ -20,8 +20,6 @@ export const createMobileController = ({ store, onChange, windowObject = globalT
       listen(documentObject, 'visibilitychange', () => { if (documentObject.visibilityState === 'hidden') wasHidden = true; else if (wasHidden && documentObject.visibilityState === 'visible') { wasHidden = false; resume() } })
       connection()
       if (!installable) return
-      listen(windowObject, 'beforeinstallprompt', (event) => { event.preventDefault(); update({ prompt: event }) })
-      listen(windowObject, 'appinstalled', () => update({ installed: true, prompt: null }))
       if (!production) return
       if (!windowObject.isSecureContext || !navigator.serviceWorker) { update({ failed: true }); return }
       navigator.serviceWorker.register(`${base}service-worker.js`, { scope: base, updateViaCache: 'none' }).then((registration) => {
@@ -34,11 +32,9 @@ export const createMobileController = ({ store, onChange, windowObject = globalT
       }).catch(() => update({ failed: true }))
     },
     stop() { subscriptions.splice(0).forEach((remove) => remove()) },
-    async install() { const prompt = state.prompt; if (!prompt) return; update({ prompt: null }); try { await prompt.prompt(); await prompt.userChoice } catch { update({ failed: true }) } },
     view() {
-      return html`<aside class="mobile-status" aria-label="${mobileMessage('install', locale())}">
+      return html`<aside class="mobile-status" aria-label="${mobileMessage('status', locale())}">
         ${!state.online && !store.getState().remote ? html`<p role="status">${mobileMessage('demoOffline', locale())}</p>` : ''}
-        ${installable && !state.installed ? html`<details><summary>${mobileMessage('install', locale())}</summary><p>${mobileMessage('instructions', locale())}</p>${state.prompt ? html`<button type="button" class="btn" data-action="mobile-install">${mobileMessage('install', locale())}</button>` : ''}</details>` : ''}
         ${state.ready ? html`<p>${mobileMessage('ready', locale())}</p>` : ''}
         ${state.failed ? html`<p role="status">${mobileMessage('unavailable', locale())}</p>` : ''}
         ${state.update ? html`<p role="status">${mobileMessage('update', locale())}</p>` : ''}
@@ -50,7 +46,7 @@ export const createMobileController = ({ store, onChange, windowObject = globalT
       if (available) return
       for (const button of root.querySelectorAll('button')) {
         const action = button.dataset.action
-        if (['navigate', 'open-drawer', 'close-drawer', 'dismiss-answer', 'mobile-install', ...(state.online && !current.busy ? ['api-refresh', 'api-reconcile'] : [])].includes(action)) continue
+        if (['navigate', 'open-drawer', 'close-drawer', 'dismiss-answer', ...(state.online && !current.busy ? ['api-refresh', 'api-reconcile'] : [])].includes(action)) continue
         if (button.closest('form[data-form]') || action) button.disabled = true
       }
     },
@@ -59,7 +55,7 @@ export const createMobileController = ({ store, onChange, windowObject = globalT
       if (state.online && (!current.remote || (!current.connection?.needsRefresh && !current.connection?.uncertain && !current.busy))) return true
       const action = event.target.closest?.('[data-action]')?.dataset.action
       const change = event.target.closest?.('[data-change]')?.dataset.change
-      if (event.type === 'click' && (!action || ['navigate', 'open-drawer', 'close-drawer', 'dismiss-answer', 'mobile-install', ...(state.online ? ['api-refresh', 'api-reconcile'] : [])].includes(action))) return true
+      if (event.type === 'click' && (!action || ['navigate', 'open-drawer', 'close-drawer', 'dismiss-answer', ...(state.online ? ['api-refresh', 'api-reconcile'] : [])].includes(action))) return true
       if (event.type === 'change' && (!change || ['theme', 'role', 'language', 'text-size', 'reduced-motion'].includes(change))) return true
       event.preventDefault(); event.stopImmediatePropagation(); return false
     },
