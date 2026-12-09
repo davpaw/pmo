@@ -5188,6 +5188,17 @@
               "onboarding": "none",
               "evidence": ["packages/ui-suite/src/journeys-live-browser.test.js"],
               "notes": "Real Chrome (390px) drives the eight connected journeys through the suite's own modules against the real launcher with real signed identities, in English and Spanish, via a same-origin proxy that forwards /v1/* unchanged and records it; no writes, no 5xx. Differences found against the fixture browser tests: (1) for a person with nothing on file the live platform answers no-result, so the kernel shows its generic empty notice with the platform's message instead of the presenter's not-found card; (2) that platform message stays English in the Spanish UI (a G-036 gap, not fixed here); (3) the launcher allows 120 requests a minute per address, so the test paces page loads; (4) Vite caches an inline probe module by page path, so each journey needs its own path. Limits: questions are asked in English in both display languages; right-to-left and large text were not repeated against the live platform; mobile emulation of Chrome, not a device."
+            },
+            {
+              "id": "8.1.29", "title": "Show empty read answers in the person's language", "summary": "Found in 8.1.28. When a person has nothing on file, the live platform answers no-result with an English message (for example No application has been submitted.), and the shared kernel shows it verbatim inside its translated empty notice, so a Spanish reader sees English. Let the kernel show a translated message chosen by work unit for the known empty answers (application status, enrollment offer, housing request, program), falling back to the platform text for an unknown unit, in English and Spanish, with room for longer text. Re-check against the live launcher in the real-Chrome journey test.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "ui-suite"], "dependsOn": ["8.1.28"],
+              "scope": { "crossModuleReason": "The kernel renders the notice; the suite's live-launcher browser test proves it against the real platform." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Presentation only; the platform's answer and authorization are unchanged." },
+              "value": { "score": 3, "why": "A Spanish reader is not shown English text for an empty record (G-036)." },
+              "tags": ["i18n", "follow-up"],
+              "acceptance": ["The empty answers for application status, enrollment offer, housing request and program show translated text in English and Spanish.", "An unknown work unit still shows the platform's message.", "The live-launcher journey test asserts the translated text in Spanish."],
+              "onboarding": "none"
             }
           ]
         },
