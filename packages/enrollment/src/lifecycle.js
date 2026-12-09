@@ -1,7 +1,15 @@
 import { LIFECYCLE_DECISION_UNITS } from '../../../src/contracts/gw-mcp-work-units.js'
 const refuse = code => { throw Object.assign(new Error(code), { code }) }
 const text = value => typeof value === 'string' && value.trim() && value.length <= 200
-export const createEnrollmentLifecycleOwner = ({ createStore, ...options }) => {
+const OPEN_TASKS = Object.freeze(['deposit', 'housing'])
+const MOBILE = /^\+[1-9]\d{7,14}$/
+/** SMS opt-in is optional and explicit: a block that does not say yes records nothing; a yes needs a mobile number and the wording shown. */
+const smsConsentFrom = (block, at) => {
+  if (block === undefined || block === null || block.optIn !== true) return null
+  if (!MOBILE.test(block.number || '') || !text(block.wordingVersion)) refuse('SMS_OPT_IN_INVALID')
+  return { active: true, number: block.number, wordingVersion: block.wordingVersion, events: [{ type: 'granted', at }] }
+}
+export const createEnrollmentLifecycleOwner = ({ createStore, now = () => Date.now(), ...options }) => {
   const units = LIFECYCLE_DECISION_UNITS.filter(unit => unit.moduleId === 'enrollment')
   const store = createStore({ ...options, owner: 'enrollment-lifecycle', workspace: 'enrollment', units })
   const offerFor = (tables, subject) => (tables.offers || []).find(row => row.studentId === subject)
@@ -21,19 +29,36 @@ export const createEnrollmentLifecycleOwner = ({ createStore, ...options }) => {
       if (unit.id.endsWith('.acceptance')) {
         if (offer.status !== 'open' || !(Date.parse(offer.deadline) > Date.parse(at)) || !['accept', 'decline'].includes(payload.decision)) refuse('OFFER_RESPONSE_INVALID')
         offer.status = payload.decision === 'accept' ? 'accepted' : 'declined'; offer.respondedAt = at
+        if (offer.status === 'accepted') {
+          offer.tasks = { ...Object.fromEntries(OPEN_TASKS.map(id => [id, { status: 'open', dueAt: offer.deadline }])), ...(offer.tasks || {}) }
+          const consent = smsConsentFrom(payload.smsOptIn, at)
+          if (consent) offer.smsConsent = consent
+        } else offer.tasks = Object.fromEntries(Object.entries(offer.tasks || {}).map(([id, task]) => [id, task.status === 'open' ? { ...task, status: 'closed', closedAt: at } : task]))
       } else if (unit.id.endsWith('.deposit')) {
         if (offer.status !== 'accepted' || !text(payload.evidenceRef)) refuse('DEPOSIT_PREPARATION_INVALID')
         offer.deposit = { status: 'prepared', evidenceRef: payload.evidenceRef, at, amountCents: offer.depositCents }
+        offer.tasks = { ...(offer.tasks || {}), deposit: { ...(offer.tasks?.deposit || {}), status: 'completed', evidenceRef: payload.evidenceRef, at } }
       } else if (unit.id.endsWith('.onboarding-task')) {
         if (offer.status !== 'accepted' || !text(payload.taskId) || !text(payload.evidenceRef)) refuse('ONBOARDING_EVIDENCE_REQUIRED')
-        offer.tasks = { ...(offer.tasks || {}), [payload.taskId]: { status: 'completed', evidenceRef: payload.evidenceRef, at } }
+        if (payload.taskId === 'sms-stop') {
+          // A STOP reply revokes the reminder opt-in; the history keeps both events and the number is kept only for that history.
+          if (!offer.smsConsent?.active) refuse('SMS_OPT_IN_NOT_ACTIVE')
+          offer.smsConsent = { ...offer.smsConsent, active: false, events: [...offer.smsConsent.events, { type: 'revoked', at, evidenceRef: payload.evidenceRef }] }
+        } else {
+          if (payload.taskId === 'housing' && !payload.evidenceRef.startsWith('housing-preference:')) refuse('HOUSING_EVIDENCE_INVALID')
+          if (offer.tasks?.[payload.taskId]?.status === 'closed') refuse('TASK_CLOSED')
+          offer.tasks = { ...(offer.tasks || {}), [payload.taskId]: { ...(offer.tasks?.[payload.taskId] || {}), status: 'completed', evidenceRef: payload.evidenceRef, at } }
+        }
       }
     }
     return { tables: { offers: [...(tables.offers || []).filter(row => row.id !== offer.id), offer] }, result: { ok: true, offerId: offer.id, status: offer.status } }
   })]))
+  /** An open offer past its deadline reads as expired and shows no tasks; an unfinished task past its due date reads as overdue. */
   const read = ({ subject }) => {
     const tables = store.tables(), offer = offerFor(tables, subject), application = (tables.applications || []).find(row => row.prospectId === subject)
-    return { found: Boolean(offer), revision: store.revision({ offer: offer || null, application: application || null }), ...(offer ? { offerId: offer.id, status: offer.status, depositCents: offer.depositCents, deadline: offer.deadline, deposit: offer.deposit || null, tasks: offer.tasks || {} } : { message: 'No enrollment offer is on file.' }) }
+    const lapsed = offer && offer.status === 'open' && !(Date.parse(offer.deadline) > now())
+    const tasks = Object.fromEntries(Object.entries(offer?.tasks || {}).map(([id, task]) => [id, task.status === 'open' && !(Date.parse(task.dueAt) > now()) ? { ...task, status: 'overdue' } : task]))
+    return { found: Boolean(offer), revision: store.revision({ offer: offer || null, application: application || null }), ...(offer ? { offerId: offer.id, status: lapsed ? 'expired' : offer.status, depositCents: offer.depositCents, deadline: offer.deadline, deposit: offer.deposit || null, tasks: lapsed ? {} : tasks, smsConsent: { active: Boolean(offer.smsConsent?.active) } } : { message: 'No enrollment offer is on file.' }) }
   }
   return { ...store, actionHandlers, readHandlers: { 'highered.enrollment.offer': read, 'highered.enrollment.matriculation': read } }
 }

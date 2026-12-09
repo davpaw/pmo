@@ -224,6 +224,7 @@ const units = [
   work('dorms', 'laundry-reservation', 'propose', 'Reserve laundry equipment', ['Reserve a washer', 'Reserve a dryer']),
   work('dorms', 'visitor-registration', 'propose', 'Register a housing visitor', ['Register a visitor', 'Cancel my visitor registration']),
   work('dorms', 'maintenance-request', 'propose', 'Create a housing service request', ['Create a service request', 'Report a bathroom issue']),
+  work('dorms', 'housing-preference', 'propose', 'Give my ranked housing preferences as a request', ['Set my dorm preferences', 'I want to request an early-sleeper roommate']),
   work('dorms', 'package-status', 'read', 'Check package storage', ['Check package storage', 'Has my package arrived?']),
 
   work('food-plans', 'meal-plan-balance', 'read', 'Review meal-plan balance', ['What is my dining balance?', 'How many meal swipes remain?']),
@@ -302,6 +303,7 @@ export const LIFECYCLE_DECISION_UNITS = Object.freeze([
   ['enrollment', 'deposit', 'enrollment-manager'],
   ['enrollment', 'onboarding-task', 'student', true],
   ['enrollment', 'offer-strategy', 'enrollment-manager'],
+  ['dorms', 'housing-preference', 'student', true],
   ['student-aid', 'package-release', 'aid-director'],
   ['student-aid', 'package-response', 'financial_aid_reviewer'],
   ['student-aid', 'loan-decision', 'student', true],

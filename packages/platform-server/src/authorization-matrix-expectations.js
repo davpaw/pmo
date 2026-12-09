@@ -217,6 +217,7 @@ export const UNIT_EXPECTATIONS = Object.freeze({
   'highered.identity.card-advance': [202, 403, 403, 202, 403],
   'highered.people.role-decision': [202, 403, 403, 202, 403],
   'highered.people.access-certification': [202, 403, 403, 202, 403],
+  'highered.housing.housing-preference': [202, 403, 403, 202, 403],
   'highered.housing.roommate-decision': [202, 403, 403, 202, 403],
   'highered.housing.maintenance-schedule': [202, 403, 403, 202, 403],
   'highered.parking.fine-payment': [202, 403, 403, 202, 403],

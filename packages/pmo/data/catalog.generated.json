@@ -17,9 +17,9 @@
       "ui-role": 20,
       "ui-suite": 1
     },
-    "capabilities": 160,
+    "capabilities": 161,
     "read": 66,
-    "propose": 94,
+    "propose": 95,
     "agents": 13,
     "agentsDefined": 13,
     "designs": 24
@@ -4334,6 +4334,19 @@
       "method": "GET",
       "path": "/v1/housing/available-rooms",
       "proposalPath": null,
+      "agent": "campus-services-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.housing.housing-preference",
+      "module": "dorms",
+      "phase": "post-beta",
+      "label": "Give my ranked housing preferences as a request",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/housing/housing-preference",
+      "proposalPath": "/v1/housing/housing-preference/proposals",
       "agent": "campus-services-agent",
       "agentDefined": true
     },

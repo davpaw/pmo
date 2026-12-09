@@ -28,3 +28,29 @@ test('housing owner accepts compatible pairs only once and schedules only approv
   assert.throws(() => run('maintenance-schedule', { requestId: 'R2', crewId: 'crew', day: '2026-11-07' }), { code: 'REFUSED' })
   assert.equal(tables.maintenanceRequests[0].status, 'scheduled')
 })
+test('a student saves a ranked housing preference as a request, with purpose, consent for an accessible-room need, and withdraws it', () => {
+  let tables = {}
+  const owner = createHousingDecisionOwner({ createStore: () => ({ execute: (call, decide) => {
+    const answer = decide({ tables, ...call, at: '2026-11-06T12:00:00.000Z' })
+    tables = { ...tables, ...answer.tables }; return answer.result
+  } }) })
+  const run = (payload, subject = 'S1') => owner.actionHandlers['highered.housing.housing-preference']({ payload, subject, actor: { id: subject } })
+  const base = { purpose: 'housing-assignment-request', sleep: 'early', guests: 'rarely', cleanliness: 4, smokes: false, residenceRanks: ['oak', 'elm'] }
+  assert.throws(() => run({ ...base, purpose: undefined }), { code: 'PURPOSE_REQUIRED' })
+  assert.throws(() => run({ ...base, sleep: 'never' }), { code: 'PREFERENCE_INVALID' })
+  assert.throws(() => run({ ...base, residenceRanks: ['a', 'b', 'c', 'd'] }), { code: 'PREFERENCE_INVALID' })
+  assert.throws(() => run({ ...base, residenceRanks: ['a', 'a'] }), { code: 'PREFERENCE_INVALID' })
+  assert.throws(() => run({ ...base, needsAccessibleRoom: true }), { code: 'CONSENT_REQUIRED' })
+  assert.equal(tables.housingPreferenceRequests, undefined)
+  const saved = run({ ...base, needsAccessibleRoom: true, accessibleRoomConsent: true })
+  assert.equal(saved.evidenceRef, 'housing-preference:S1:2026-11-06T12:00:00.000Z')
+  assert.equal(tables.housingPreferenceRequests[0].needsAccessibleRoom, true)
+  run(base)
+  assert.equal(tables.housingPreferenceRequests.length, 1)
+  assert.equal(tables.housingPreferenceRequests[0].needsAccessibleRoom, false)
+  assert.equal(tables.housingAssignments, undefined)
+  assert.equal(tables.roommatePreferences, undefined)
+  assert.throws(() => run({ withdraw: true }, 'S2'), { code: 'PREFERENCE_NOT_FOUND' })
+  assert.equal(run({ withdraw: true }).status, 'withdrawn')
+  assert.equal(tables.housingPreferenceRequests[0].status, 'withdrawn')
+})
