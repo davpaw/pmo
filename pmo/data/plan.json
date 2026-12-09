@@ -561,11 +561,13 @@
             },
             {
               "id": "4.2.15", "title": "Architecture viewer: replace literal colours with design tokens", "summary": "Replace the hex and rgb literals in pmo/src/architecture (viewer.css, viewer.jsx, FlowEdge.tsx) with var(--token) values from pmo/src/tokens.css so the view follows the active theme and contrast settings. React Flow needs concrete colour strings for the minimap, markers and background, so JS-set colours are resolved from CSS custom properties at runtime with getComputedStyle.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "status": "complete", "completedAt": "2026-12-09", "kind": "build", "modules": ["pmo"],
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "React Flow cannot take var() for minimap or marker colours; they must be resolved at runtime and refreshed when the theme changes." },
               "value": { "score": 3, "why": "The architecture view follows the theme instead of a fixed light palette." },
               "tags": ["ui", "design-tokens"],
+              "evidence": ["pmo/src/architecture/colors.js", "pmo/src/architecture/viewer.css", "pmo/src/architecture/viewer.jsx", "pmo/src/architecture/FlowEdge.tsx", "pmo/src/architecture.test.js"],
+              "notes": "Literal colours replaced by var(--token) values; markers, background and minimap resolve tokens at runtime via colors.js and refresh when the root theme attributes change. Tests scan the directory for literals and check every token exists. Not verified in a browser across themes.",
               "acceptance": ["grep -nE '#[0-9a-fA-F]{3,8}\\b|rgba?\\(' over pmo/src/architecture returns no matches outside tests.", "A test fails if a literal colour is added under pmo/src/architecture.", "Edge, node, minimap, marker and background colours resolve from the active theme's tokens."]
             }
           ]
