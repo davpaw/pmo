@@ -4,6 +4,13 @@ The plan of record is `packages/pmo/data/plan.json`; the app that shows it is `n
 
 ## "Implement step X.Y.Z"
 
+Before implementation starts, the agent must have one of these explicit sources:
+
+- a supplied pull request to implement against, or
+- a supplied requirements markdown file to implement against.
+
+If neither source is supplied, the request is planning-first: create or map a PMO roadmap step on a `plan/<slug>` branch, merge that plan change, then start implementation from the approved step branch.
+
 1. Run `npm run pmo -- brief X.Y.Z`. It prints, for that step: whether it can start, prerequisites, questions, git commands, environment, ports, services, the exact files you may change, guardrails, tasks, acceptance criteria and the commands that verify it.
 2. Ask the questions marked **blocking**, all in one message, and nothing else. Use each non-blocking question's default and list it as an assumption in the pull request.
 3. Run `npm run pmo -- start X.Y.Z`. It refuses to start if a prerequisite is incomplete, the tree is dirty, the step is already claimed by another branch, or Node is too old. It creates `step/X.Y.Z-<slug>` from an up-to-date `main` (add `--worktree` for a separate directory).
@@ -14,6 +21,8 @@ The plan of record is `packages/pmo/data/plan.json`; the app that shows it is `n
 ## Rules that are enforced
 
 - One step per branch. Branch names: `step/<id>-<slug>`, `plan/<slug>` (plan and docs only), `release/<slug>` (versions and `integrity.lock.json` only).
+- Implementation source is mandatory: implementation work starts only from a supplied pull request or a supplied requirements markdown source.
+- Every new request must map to an existing PMO step or create a new roadmap step first; implementation begins only after that step exists and its plan change is merged.
 - A step may change the packages it lists, explicit `scope.extra`, `scope.contracts` and `scope.docs`, plus completion fields for its own step in `plan.json`. Importing another package needs a declared dependency; relative imports may not leave the package (except `src/contracts/**`).
 - Conditional freezes: `packages/ui-prototype/**` requires module `ui-prototype`; `tokens.css` requires `shared-personalization`. `package-lock.json` requires explicit scope plus an accompanying package dependency edit. Absolute restrictions: `.env` and `**/dist/**` are prohibited; `integrity.lock.json` is release-only. Generated briefs show the restrictions effective for that step.
 - Never commit directly to `main`. Hooks (`npm run pmo:hooks`) check locally and can be bypassed; the `pmo-guard` workflow is the check of record.

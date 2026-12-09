@@ -3099,14 +3099,16 @@
             },
             {
               "id": "6.1.72", "title": "Require supplied PR or requirements markdown as agent implementation source", "summary": "Codify PMO operating rules so implementation work starts only from a supplied pull request or requirements markdown source, and every new request first creates or references a roadmap step before code changes begin.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "status": "complete", "kind": "build", "modules": ["pmo"],
               "scope": { "extra": ["AGENTS.md"], "docs": ["docs/plans"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Documentation and process guardrails only." },
               "value": { "score": 4, "why": "Prevents unscoped implementation and makes PMO traceability mandatory for every new request." },
               "tags": ["pmo", "agent-governance", "process"],
               "acceptance": ["AGENTS.md states that implementation starts only from a supplied PR or requirements markdown source", "AGENTS.md states that each new request must create or map to a PMO step before implementation", "PMO checks pass for the step branch"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "completedAt": "2026-12-09",
+              "evidence": ["AGENTS.md", "docs/plans/step-6.1.72-agent-input-source-policy.json"]
             }
           ]
         },
