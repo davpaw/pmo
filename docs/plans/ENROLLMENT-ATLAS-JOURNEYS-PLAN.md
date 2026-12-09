@@ -35,3 +35,11 @@ Atlas screen state changes only for actual registered served routes. Contextual 
 ## Contextual read inputs (delivered by 8.1.9)
 
 `highered.enrollment.offer` and `highered.enrollment.matriculation` declare the optional `subject` and `accessReason` in `src/contracts/contextual-read.js`. A person reading their own record sends nothing; a staff reader names the person and a reason, and the server still applies assignment, purpose, consent and policy and audits the cross-person read. Selecting a service is never treated as a completed delivery.
+
+## Offer read in the result area (delivered by 8.9.15)
+
+`highered.enrollment.offer` has a presenter in the shared result area (`packages/ui-kernel/src/read-presenters.js`): the offer status as a shared-ui status pill, the deposit, the response deadline, the onboarding tasks with their status, and whether text reminders were chosen, in English or Spanish with locale dates and currency. It shows no offer identifier, revision, evidence reference or decision control, and makes no request. Advisors and admissions staff use their existing shells and the shared Ask: the person is named with a purpose, an empty purpose or an invalid subject is refused on the page before any request, and the result is cleared when the identity or the role is read again.
+
+The platform keeps the authority. An advisor reaches only assigned students; an unassigned student is refused with no offer data and an access audit entry. An admissions director may read a permitted offer; an admissions reader in the same shell is refused by the published access policy, so the shared presentation alias never elevates authority. Aid, operations, proxy and access-administration cells are unchanged and remain with 8.1.10.
+
+Evidence: kernel host tests, `packages/platform-server/src/enrollment-offer-reads.test.js`, the real-launcher test in `serve-wiring.test.js`, and real-browser tests for the advisor and admissions shells at 320px and 1024px (`offer-browser.test.js` in each package). As for application status, the browser tests answer from a fixture that follows the platform's rules rather than the live platform; the assigned-advisor success is covered by the harness test because the demonstration data assigns no advisor.

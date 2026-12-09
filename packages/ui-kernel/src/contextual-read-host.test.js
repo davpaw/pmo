@@ -173,3 +173,33 @@ test('a refused or failed status read shows the refusal and none of the record, 
   await ok.store.refresh()
   assert.ok(!/data-read-status|Theatre Arts/.test(page(ok.store)), 'the result is cleared when the identity is read again')
 })
+
+// Step 8.9.15: an enrollment offer read by staff in the shared result area.
+const OFFER_SERVICE = { workUnitId: 'highered.enrollment.offer', label: 'Review an enrollment offer', effect: 'read', method: 'GET', path: '/v1/enrollment/offer', parameters: PARAMS.slice(1), parameterContract: '2026-12-08.contextual-read.v1' }
+const OFFER = { found: true, revision: 'rev-private', offerId: 'offer-private-1', status: 'accepted', depositCents: 50000, deadline: '2027-05-01T00:00:00Z', deposit: { status: 'prepared', evidenceRef: 'private-deposit-ref' },
+  tasks: { deposit: { status: 'completed', evidenceRef: 'private-task-ref' }, housing: { status: 'open', dueAt: '2027-05-01T00:00:00Z' }, 'meal-plan': { status: 'overdue' } }, smsConsent: { active: true } }
+
+test('an offer is shown as a status with its deposit, deadline and tasks, and no identifier, evidence reference or control', async () => {
+  const { store, calls } = await rig({ service: OFFER_SERVICE, read: () => response({ data: OFFER }) })
+  await store.ask('Review an enrollment offer')
+  await store.submitSuggestion({ subject: 'student-1', accessReason: 'Advising meeting' })
+  const html = page(store)
+  assert.match(html, /data-read-status="offer"/)
+  assert.match(html, /ds-pill ds-pill--ok[^>]*>Accepted</)
+  assert.match(html, /\$500/); assert.match(html, /May 1, 2027/)
+  assert.match(html, /Deposit<\/span><span class="ds-pill ds-pill--ok[^>]*>Done/); assert.match(html, /Housing<\/span><span class="ds-pill ds-pill--info[^>]*>Open/); assert.match(html, /Meal plan<\/span><span class="ds-pill ds-pill--warn[^>]*>Overdue/)
+  assert.match(html, /Opted in/)
+  assert.ok(!/rev-private|offer-private|private-deposit|private-task/.test(html))
+  assert.ok(!/data-action="api-submit"|data-form="lifecycle-proposal"|<textarea/.test(html))
+  assert.deepEqual(calls.filter((call) => call.path.startsWith('/v1/enrollment')), [{ method: 'GET', path: '/v1/enrollment/offer?accessReason=Advising%20meeting&subject=student-1' }])
+})
+
+test('the offer follows the language, and a refusal shows no offer data', async () => {
+  const es = await rig({ service: OFFER_SERVICE, read: () => response({ data: OFFER }), preferences: { language: 'es-US', locale: 'es-US' } })
+  await es.store.ask('Revisar una oferta de inscripción'); await es.store.submitSuggestion({ subject: 'student-1', accessReason: 'Reunión de asesoría' })
+  assert.match(page(es.store), /Oferta de inscripción/); assert.match(page(es.store), /Aceptada/); assert.match(page(es.store), /Vivienda/); assert.match(page(es.store), /1 may 2027/)
+  const refused = await rig({ service: OFFER_SERVICE, read: () => response({ error: { code: 'CROSS_SUBJECT_DENIED', message: 'This student is not assigned to you.' } }, 403) })
+  await refused.store.ask('offer'); await refused.store.submitSuggestion({ subject: 'student-9', accessReason: 'Checking' })
+  assert.ok(!/data-read-status/.test(page(refused.store)))
+  assert.ok(!/student-9|\$500/.test(page(refused.store)))
+})

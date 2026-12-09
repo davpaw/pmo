@@ -857,3 +857,36 @@ test('8.9.14 over the real launcher a student reads only their own application s
   const again = await server.call('registrar-demo', 'GET', PATH, { query: { subject: 'S1000003', accessReason: 'Checking the file again' } })
   assert.equal(again.body.data.revision, read.body.data.revision)
 })
+
+test('8.9.15 over the real launcher an admissions director reads a permitted offer with a reason, and an unassigned advisor, a reader and aid staff are refused', async (t) => {
+  const server = await startServer({ PLATFORM_DEMONSTRATION_DATA: 'true' })
+  t.after(() => fs.rmSync(server.dataDir, { recursive: true, force: true }))
+  t.after(server.stop)
+  const PATH = '/v1/enrollment/offer', query = { subject: 'S1000002', accessReason: 'Checking the offer' }
+  const director = await server.call('director-demo', 'GET', PATH, { query })
+  assert.equal(director.status, 200, JSON.stringify(director.body))
+  assert.equal(director.body.data.status, 'open')
+  assert.equal(director.body.data.smsConsent.active, false)
+  assert.equal((await server.call('director-demo', 'GET', PATH, { query: { subject: 'S1000002' } })).status, 400, 'a purpose is required')
+  assert.equal((await server.call('director-demo', 'GET', PATH, { query: { subject: 'S9999999', accessReason: 'Checking the offer' } })).body.data.found, false)
+  // The reader shares the admissions shell with the director but not the authority.
+  for (const refused of [await server.call('reader-demo', 'GET', PATH, { query }), await server.call('reader-demo', 'GET', PATH), await server.call('aid-demo', 'GET', PATH, { query })]) {
+    assert.equal(refused.status, 403)
+    assert.equal(refused.body.error.code, 'ACCESS_POLICY_DENIED')
+    assert.doesNotMatch(JSON.stringify(refused.body), /offer-demo|50000/)
+  }
+  // An advisor reaches only students assigned to them, and a student only themselves.
+  const advisor = await server.call('advisor-demo', 'GET', PATH, { query })
+  assert.equal(advisor.status, 403)
+  assert.equal(advisor.body.error.code, 'CROSS_SUBJECT_DENIED')
+  assert.doesNotMatch(JSON.stringify(advisor.body), /offer-demo|50000/)
+  assert.equal((await server.call('student-full', 'GET', PATH, { query })).status, 403)
+  // The routed Ask names the unit and its two optional inputs for the advisor.
+  const routed = await server.call('advisor-demo', 'POST', '/v1/platform/ai/route', { body: { text: 'Review an enrollment offer' } })
+  assert.equal(routed.body.service.workUnitId, 'highered.enrollment.offer')
+  assert.deepEqual(routed.body.service.parameters.map((item) => item.name), ['subject', 'accessReason'])
+  // Reading is not a write: no proposal exists afterwards.
+  const proposals = await server.call('director-demo', 'GET', '/v1/platform/proposals')
+  assert.equal(proposals.status, 200)
+  assert.equal((proposals.body.proposals || []).length, 0)
+})
