@@ -90,6 +90,40 @@ export const SCENARIOS = [
       },
     }),
   },
+  {
+    id: 'new-acceptance',
+    label: 'Accept, choose housing, get an ID, pick a meal plan',
+    summary: `${who('enrollee')} has been admitted and has an open offer. Accept it, give housing preferences, request a first student ID and choose a meal plan, with each due date in view.`,
+    student: 'enrollee',
+    beats: [
+      'Accept the offer, with an optional text-reminder opt-in',
+      'Give housing preferences as a request',
+      'Request the first student ID with a photo',
+      'Compare meal plans and choose one',
+      'See what is still due and when',
+    ],
+    // Admitted, offer still open, nothing done: every beat is performed live, and resetting returns to exactly this.
+    seed: () => ({
+      ...emptyState(),
+      scenario: 'new-acceptance',
+      students: {
+        enrollee: {
+          status: {
+            applicationStatus: 'admitted',
+            offerAccepted: false,
+            matriculationComplete: false,
+            registrationStatus: 'not_started',
+            financialAid: 'Approved, not yet disbursed',
+            activeHolds: 0,
+            holdSeverity: 'none',
+            holds: [],
+            openTasks: 4,
+            studyLoad: 'Pre-enrollment',
+          },
+        },
+      },
+    }),
+  },
 ]
 
 export const getScenario = (id) => SCENARIOS.find((scenario) => scenario.id === id) || null

@@ -4,7 +4,7 @@ import { toHtml } from '@highered/shared-ui'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
 import { studentModule } from './index.js'
 import { renderAcceptance } from './acceptance-view.js'
-import { checkHousing, initialAcceptance, offerState, respond, saveHousing, setSms, skipHousing, tasksView } from './acceptance-model.js'
+import { PLAN_CATALOG, SAMPLE_PHOTO_REF, checkHousing, choosePlan, initialAcceptance, offerState, requestIdCard, respond, saveHousing, setSms, skipHousing, tasksView } from './acceptance-model.js'
 
 // Step 8.27.3: accepting an offer, an optional SMS opt-in, housing preferences, and what is due.
 
@@ -27,10 +27,10 @@ test('an open offer asks for a decision; nothing shows when there is no offer', 
   assert.match(out, /December 22, 2026/)
 })
 
-test('accepting opens the deposit and housing tasks due at the deadline; declining closes everything; a second answer is refused', () => {
+test('accepting opens the deposit, housing, student ID and meal plan tasks due at the deadline; declining closes everything; a second answer is refused', () => {
   const acc = accepted()
   assert.equal(acc.status, 'accepted')
-  assert.deepEqual(tasksView(acc, NOW_MS).map((task) => [task.id, task.status, task.dueAt]), [['deposit', 'open', acc.deadline], ['housing', 'open', acc.deadline]])
+  assert.deepEqual(tasksView(acc, NOW_MS).map((task) => [task.id, task.status, task.dueAt]), ['deposit', 'housing', 'student-id', 'meal-plan'].map((id) => [id, 'open', acc.deadline]))
   assert.equal(respond(acc, { decision: 'decline' }, NOW_MS).code, 'OFFER_RESPONSE_INVALID')
   const declined = respond(open(), { decision: 'decline' }, NOW_MS).acceptance
   assert.deepEqual(tasksView(declined, NOW_MS), [])
@@ -38,7 +38,7 @@ test('accepting opens the deposit and housing tasks due at the deadline; declini
   const late = Date.parse(open().deadline) + 1
   assert.equal(offerState(open(), late), 'expired')
   assert.equal(respond(open(), { decision: 'accept' }, late).code, 'OFFER_RESPONSE_INVALID')
-  assert.deepEqual(tasksView(acc, Date.parse(acc.deadline) + 1).map((task) => task.status), ['overdue', 'overdue'], 'an unfinished task past its date is overdue')
+  assert.deepEqual(tasksView(acc, Date.parse(acc.deadline) + 1).map((task) => task.status), ['overdue', 'overdue', 'overdue', 'overdue'], 'an unfinished task past its date is overdue')
 })
 
 test('the SMS opt-in is optional, explicit, validated, and never blocks accepting', () => {
@@ -89,7 +89,7 @@ test('the screen: accept needs a confirmation that states the consequence, then 
   assert.match(out, /data-task="deposit"/); assert.match(out, /data-task="housing"/)
   assert.match(out, /data-form="housing-preferences"/)
   assert.match(out, /a request, not a room assignment|request, not a room assignment/i)
-  assert.equal(store.getState().flash.text, 'You accepted your offer. Two tasks are open.')
+  assert.equal(store.getState().flash.text, 'You accepted your offer. Four tasks are open.')
 })
 
 test('a bad number is shown on the field and nothing is confirmed; saving with a missing field names it', () => {
@@ -157,4 +157,77 @@ test('the assistant points at the screen and never accepts or saves for the stud
   state = store.getState()
   assert.match(state.answer.lines.join(' '), /housing task is open until December 22, 2026/)
   assert.equal(state.acceptance.housing.request, null)
+})
+
+test('the first student ID is requested once with a photo reference, starts at awaiting-photo and is never active', () => {
+  const acc = accepted()
+  assert.equal(requestIdCard(open(), { photoRef: SAMPLE_PHOTO_REF }, NOW_MS).code, 'OFFER_RESPONSE_INVALID')
+  for (const bad of ['', 'https://example.test/me.jpg', 'data:image/png;base64,AAAA', 'x']) assert.equal(requestIdCard(acc, { photoRef: bad }, NOW_MS).code, 'FIRST_CARD_INVALID', bad)
+  const done = requestIdCard(acc, { photoRef: SAMPLE_PHOTO_REF }, NOW_MS).acceptance
+  assert.equal(done.idCard.stage, 'awaiting-photo')
+  assert.equal(done.tasks['student-id'].status, 'completed')
+  assert.match(done.tasks['student-id'].evidenceRef, /^student-id-request:/)
+  assert.equal(requestIdCard(done, { photoRef: SAMPLE_PHOTO_REF }, NOW_MS).code, 'FIRST_CARD_EXISTS')
+})
+
+test('one meal plan is chosen from the catalog, can be replaced before the deadline, and is a request with no charge', () => {
+  const acc = accepted()
+  assert.equal(choosePlan(acc, { planId: 'nope' }, NOW_MS).code, 'PLAN_NOT_OFFERED')
+  assert.equal(choosePlan(open(), { planId: 'unlimited' }, NOW_MS).code, 'OFFER_RESPONSE_INVALID')
+  const first = choosePlan(acc, { planId: 'block-120' }, NOW_MS).acceptance
+  assert.equal(first.mealPlan.priceCents, PLAN_CATALOG.find((plan) => plan.id === 'block-120').priceCents)
+  assert.equal(first.mealPlan.housingStatus, 'unknown')
+  const housed = choosePlan(saveHousing(acc, GOOD, NOW_MS).acceptance, { planId: 'unlimited' }, NOW_MS).acceptance
+  assert.equal(housed.mealPlan.housingStatus, 'housed')
+  const second = choosePlan(first, { planId: 'unlimited' }, NOW_MS).acceptance
+  assert.equal(second.mealPlan.planId, 'unlimited')
+  assert.match(second.tasks['meal-plan'].evidenceRef, /^meal-plan-choice:/)
+  assert.equal(choosePlan(first, { planId: 'unlimited' }, Date.parse(first.deadline) + 1).code, 'OFFER_RESPONSE_INVALID')
+  assert.deepEqual(PLAN_CATALOG.map((plan) => plan.priceCents), [...PLAN_CATALOG.map((plan) => plan.priceCents)].sort((a, b) => a - b), 'plans are listed by price')
+})
+
+test('the demo path: accept, housing, ID, meal plan; each task shows done; reset returns to the start', () => {
+  const store = host()
+  store.offerAsk({ decision: 'accept', smsOn: false, smsNumber: '' }); store.offerConfirm()
+  let out = page(store)
+  assert.match(out, /data-section="student-id"/); assert.match(out, /data-section="meal-plan"/)
+  assert.match(out, /Student ID card preview/); assert.match(out, /Not yet activated/)
+  for (const plan of PLAN_CATALOG) assert.match(out, new RegExp(`data-plan="${plan.id}"`))
+  assert.match(out, /Use the sample photo and request my ID/)
+  assert.equal(store.requestId().ok, true)
+  assert.equal(store.requestId().ok, false)
+  out = page(store)
+  assert.match(out, /Your ID is requested/); assert.match(out, /Card stage: Waiting for photo review/)
+  assert.doesNotMatch(out, /Use the sample photo and request my ID/)
+  assert.equal(store.choosePlan('block-160').ok, true)
+  out = page(store)
+  assert.match(out, /aria-pressed="true"[^>]*>Choose Block 160|data-plan="block-160" aria-pressed="true"/)
+  assert.match(out, /a request, not a charge/)
+  store.saveHousing(GOOD)
+  const statuses = tasksView(store.getState().acceptance, NOW_MS + 1000).map((task) => task.status)
+  assert.deepEqual(statuses, ['open', 'completed', 'completed', 'completed'], 'only the deposit, which the office records, is still open')
+  store.reset()
+  assert.equal(store.getState().acceptance.status, 'open')
+  assert.equal(store.getState().acceptance.idCard, null)
+  assert.equal(store.getState().acceptance.mealPlan, null)
+  assert.match(page(store), /Accept my offer/)
+})
+
+test('the assistant points at the ID and meal-plan tasks without acting, and the Spanish screens carry the new text', () => {
+  const store = host()
+  store.ask('Get my student ID')
+  assert.match(store.getState().answer.lines.join(' '), /once you accept your offer/)
+  store.offerAsk({ decision: 'accept', smsOn: false, smsNumber: '' }); store.offerConfirm()
+  store.ask('Get my student ID')
+  assert.match(store.getState().answer.lines.join(' '), /student ID task is open until/)
+  assert.equal(store.getState().acceptance.idCard, null)
+  store.ask('Choose a meal plan')
+  assert.match(store.getState().answer.lines.join(' '), /request, not a charge/)
+  assert.equal(store.getState().acceptance.mealPlan, null)
+  store.ask('My ID card is lost')
+  assert.doesNotMatch(store.getState().answer.title, /Student ID/)
+  const es = { ...store.getState(), preferences: { language: 'es-US', locale: 'es-US', timeZone: 'America/New_York' } }
+  const out = toHtml(renderAcceptance(es))
+  assert.match(out, /Vista previa de la tarjeta de identificación/); assert.match(out, /Planes de comidas para comparar/); assert.match(out, /Elegir Block 120/)
+  assert.doesNotMatch(out, /Choose Block 120|Student ID card preview/)
 })

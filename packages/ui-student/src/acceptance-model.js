@@ -14,6 +14,17 @@ export const SLEEP = Object.freeze(['early', 'flexible', 'late'])
 export const GUESTS = Object.freeze(['rarely', 'sometimes', 'often'])
 export const MAX_RANKS = 3
 export const MOBILE = /^\+[1-9]\d{7,14}$/
+/** The demo's stand-in for a stored photo: a reference, never an image or a URL. */
+export const SAMPLE_PHOTO_REF = 'photos/demo/sample-student.jpg'
+const PHOTO_REF = /^[A-Za-z0-9][A-Za-z0-9:_./-]{2,199}$/
+export const TASK_IDS = Object.freeze(['deposit', 'housing', 'student-id', 'meal-plan'])
+/** The plans on offer; the same records the dining owner publishes. Prices are cents. */
+export const PLAN_CATALOG = Object.freeze([
+  { id: 'commuter-50', name: 'Commuter 50', swipes: 50, flexCents: 10000, priceCents: 60000 },
+  { id: 'block-120', name: 'Block 120', swipes: 120, flexCents: 15000, priceCents: 240000 },
+  { id: 'block-160', name: 'Block 160', swipes: 160, flexCents: 20000, priceCents: 300000 },
+  { id: 'unlimited', name: 'Unlimited', swipes: 400, flexCents: 20000, priceCents: 330000 },
+])
 /** Residence names are records, not copy; the ids are what a request carries. */
 export const RESIDENCES = Object.freeze([
   { id: 'oak-hall', name: 'Oak Hall' }, { id: 'elm-house', name: 'Elm House' },
@@ -25,7 +36,7 @@ const iso = (ms) => new Date(ms).toISOString()
 /** The seeded demo offer, due `deadlineDays` after the clock the module was given. */
 export const initialAcceptance = (nowIso) => {
   const deadline = iso(Date.parse(nowIso) + DEMO_OFFER.deadlineDays * DAY_MS)
-  return { offerId: DEMO_OFFER.id, depositCents: DEMO_OFFER.depositCents, deadline, status: 'open', respondedAt: null, tasks: {}, sms: { active: false, number: null, history: [] }, housing: { skipped: false, request: null } }
+  return { offerId: DEMO_OFFER.id, depositCents: DEMO_OFFER.depositCents, deadline, status: 'open', respondedAt: null, tasks: {}, sms: { active: false, number: null, history: [] }, housing: { skipped: false, request: null }, idCard: null, mealPlan: null }
 }
 
 /** An open offer past its deadline is expired; nothing else changes the stored status. */
@@ -37,7 +48,7 @@ export const offerState = (acc, nowMs) => {
 /** Each task as the student sees it: an unfinished task past its date is overdue. */
 export const tasksView = (acc, nowMs) => {
   if (!acc || offerState(acc, nowMs) !== 'accepted') return []
-  return ['deposit', 'housing'].filter((id) => acc.tasks[id]).map((id) => {
+  return TASK_IDS.filter((id) => acc.tasks[id]).map((id) => {
     const task = acc.tasks[id]
     return { id, dueAt: task.dueAt, status: task.status === 'open' && !(Date.parse(task.dueAt) > nowMs) ? 'overdue' : task.status }
   })
@@ -62,7 +73,7 @@ export const respond = (acc, { decision, smsOn = false, smsNumber = '' }, nowMs)
   if (decision === 'decline') return { ok: true, acceptance: { ...acc, status: 'declined', respondedAt: at, tasks: {} } }
   const checked = checkSms({ on: smsOn, number: smsNumber })
   if (!checked.ok) return checked
-  let next = { ...acc, status: 'accepted', respondedAt: at, tasks: { deposit: { status: 'open', dueAt: acc.deadline }, housing: { status: 'open', dueAt: acc.deadline } } }
+  let next = { ...acc, status: 'accepted', respondedAt: at, tasks: Object.fromEntries(TASK_IDS.map((id) => [id, { status: 'open', dueAt: acc.deadline }])) }
   if (checked.sms) next = grant(next, checked.sms, at)
   return { ok: true, acceptance: next }
 }
@@ -114,3 +125,24 @@ export const skipHousing = (acc, nowMs) => (acc && offerState(acc, nowMs) === 'a
 
 /** Whole days left until a date, rounded up; negative once past. */
 export const daysUntil = (iso8601, nowMs) => Math.ceil((Date.parse(iso8601) - nowMs) / DAY_MS)
+
+const completeTask = (acc, id, evidenceRef, at) => ({ ...acc.tasks, [id]: { ...acc.tasks[id], status: 'completed', evidenceRef, at } })
+
+/** A first student ID request with a photo reference, once. The card starts at awaiting-photo; only the ID office moves it on. */
+export const requestIdCard = (acc, { photoRef }, nowMs) => {
+  if (!acc || offerState(acc, nowMs) !== 'accepted' || !acc.tasks['student-id']) return refuse('OFFER_RESPONSE_INVALID')
+  if (acc.idCard) return refuse('FIRST_CARD_EXISTS')
+  if (!PHOTO_REF.test(photoRef || '') || /:\/\/|^data:/i.test(photoRef)) return refuse('FIRST_CARD_INVALID', { photo: 'invalid' })
+  const at = iso(nowMs)
+  return { ok: true, acceptance: { ...acc, idCard: { stage: 'awaiting-photo', photoRef, requestedAt: at }, tasks: completeTask(acc, 'student-id', `student-id-request:${STUDENT.id}:${at}`, at) } }
+}
+
+/** One plan choice, replaced by choosing again until the offer deadline. A request, never a charge. */
+export const choosePlan = (acc, { planId }, nowMs) => {
+  if (!acc || offerState(acc, nowMs) !== 'accepted' || !acc.tasks['meal-plan'] || !(Date.parse(acc.deadline) > nowMs)) return refuse('OFFER_RESPONSE_INVALID')
+  const plan = PLAN_CATALOG.find((item) => item.id === planId)
+  if (!plan) return refuse('PLAN_NOT_OFFERED', { plan: 'invalid' })
+  const at = iso(nowMs)
+  const mealPlan = { planId: plan.id, priceCents: plan.priceCents, housingStatus: acc.housing.request ? 'housed' : 'unknown', chosenAt: at }
+  return { ok: true, acceptance: { ...acc, mealPlan, tasks: completeTask(acc, 'meal-plan', `meal-plan-choice:${STUDENT.id}:${at}`, at) } }
+}

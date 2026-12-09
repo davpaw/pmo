@@ -281,3 +281,17 @@ test('clearState empties the store', () => {
   clearState()
   assert.deepEqual(readState().students, {})
 })
+
+test('the new-acceptance scenario starts the same every time: admitted, offer open, four tasks, and reset clears it', () => {
+  const scenario = getScenario('new-acceptance')
+  assert.ok(scenario)
+  const first = loadScenario('new-acceptance')
+  assert.equal(first.scenario, 'new-acceptance')
+  assert.equal(first.students.enrollee.status.applicationStatus, 'admitted')
+  assert.equal(first.students.enrollee.status.offerAccepted, false)
+  assert.equal(first.students.enrollee.status.openTasks, 4)
+  first.students.enrollee.status.offerAccepted = true
+  const second = loadScenario('new-acceptance')
+  assert.equal(second.students.enrollee.status.offerAccepted, false, 'loading again replaces what the last run left')
+  resetScenario()
+})

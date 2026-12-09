@@ -9,7 +9,7 @@ import { renderHome, renderRegistrationRoute, renderRequests, renderSchedule, re
 import { addDays, shownDay } from './schedule-model.js'
 import { renderMoney, renderProgress } from './views-money.js'
 import { acceptanceText } from './acceptance-copy.js'
-import { checkSms, housingValues, initialAcceptance, offerState, respond, saveHousing, setSms, skipHousing } from './acceptance-model.js'
+import { SAMPLE_PHOTO_REF, checkSms, choosePlan, housingValues, initialAcceptance, offerState, requestIdCard, respond, saveHousing, setSms, skipHousing } from './acceptance-model.js'
 import { emptyUi } from './acceptance-view.js'
 import { renderAcademicSupport } from './support-view.js'
 import { preferencesBindings, renderPreferences } from './preferences-view.js'
@@ -221,6 +221,18 @@ export const studentModule = defineModule({
       ctx.set({ acceptance: result.acceptance, acceptanceUi: emptyUi(), ...ctx.flash(acceptanceText(state, on ? 'flash.smsOn' : 'flash.smsOff')) })
       return { ok: true }
     },
+    requestId() {
+      const state = ctx.get(), result = requestIdCard(state.acceptance, { photoRef: SAMPLE_PHOTO_REF }, Date.parse(ctx.nowIso()))
+      if (state.role !== 'student' || !result.ok) return { ok: false, code: result.code ?? 'OFFER_RESPONSE_INVALID' }
+      ctx.set({ acceptance: result.acceptance, ...ctx.flash(acceptanceText(state, 'flash.idRequested')) })
+      return { ok: true }
+    },
+    choosePlan(planId) {
+      const state = ctx.get(), result = choosePlan(state.acceptance, { planId }, Date.parse(ctx.nowIso()))
+      if (state.role !== 'student' || !result.ok) return { ok: false, code: result.code ?? 'OFFER_RESPONSE_INVALID' }
+      ctx.set({ acceptance: result.acceptance, ...ctx.flash(acceptanceText(state, 'flash.planChosen')) })
+      return { ok: true }
+    },
     chooseOption(id) {
       const option = scheduleGroupFor(ctx.get()).options.find((item) => item.id === id)
       if (!option) return { ok: false, code: 'UNKNOWN_OPTION' }
@@ -240,6 +252,8 @@ export const studentModule = defineModule({
       'housing-skip': (store) => store.skipHousing(),
       'housing-edit': (store) => store.editHousing(),
       'sms-off': (store) => store.setSmsOptIn({ on: false }),
+      'id-request': (store) => store.requestId(),
+      'plan-choose': (store, el) => store.choosePlan(el.dataset.plan),
       'schedule-view': (store, el) => store.setScheduleView(el.dataset.view),
       'schedule-step': (store, el) => store.stepSchedule(el.dataset.direction),
       'schedule-today': (store) => store.showScheduleToday(),

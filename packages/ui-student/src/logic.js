@@ -3,7 +3,8 @@ import { buildProgramChange, minimizationFor, statusLine } from '@highered/ui-re
 import { FINANCE, degreeFor, scheduleGroupFor, selectedOptionFor } from './data.js'
 import { scheduleMessage } from './schedule-copy.js'
 import { acceptanceText } from './acceptance-copy.js'
-import { offerState, tasksView } from './acceptance-model.js'
+import { PLAN_CATALOG, offerState, tasksView } from './acceptance-model.js'
+const PLAN_NAMES = Object.fromEntries(PLAN_CATALOG.map((plan) => [plan.id, plan.name]))
 import { dayLines, formattersFor, plainDayText, todayKey, weekDays } from './schedule-model.js'
 import { plainOf } from './schedule-copy.js'
 
@@ -16,11 +17,15 @@ export const REQUIRED_SCOPES = Object.freeze({
   schedule: ['ai-context:registration'],
   offer: ['ai-context:guidance'],
   dorm: ['ai-context:guidance'],
+  id: ['ai-context:guidance'],
+  meal: ['ai-context:guidance'],
   next: ['ai-context:guidance'],
 })
 
 export const interpret = (text) => {
   const t = String(text || '').toLowerCase()
+  if (/\b(student id|id card|my id|get my id)\b/.test(t) && !/\b(lost|replace|damaged|stolen)\b/.test(t)) return 'id'
+  if (/\b(meal plan|dining plan|meal swipes plan)\b/.test(t)) return 'meal'
   if (/\b(dorm|dorms|housing|residence|roommate)\b.*\b(preferences?|prefer|request|choose|set|give)\b|\b(preferences?)\b.*\b(dorm|dorms|housing|residence)\b/.test(t)) return 'dorm'
   if (/\b(accept|decline|reject)\b.*\b(offer|admission)\b|\b(my|the)\s+(offer|admission offer)\b/.test(t)) return 'offer'
   if (/\b(my|today'?s?|this week'?s?)\s+(schedule|classes|timetable)\b|\b(schedule|classes)\b.*\b(today|this week)\b|what.*\b(do i have|am i doing)\b.*\b(today|this week)\b/.test(t) && !/option|compare|computer science|switch/.test(t)) return 'schedule'
@@ -119,16 +124,21 @@ export const answerFor = (ctx, kind, utterance) => {
       lastAI: { question: utterance, ...minimizationFor(scopes) },
     }
   }
-  if (kind === 'offer' || kind === 'dorm') {
-    // The assistant only points at the screen: accepting is the student's own confirmed action, never done for them.
+  if (['offer', 'dorm', 'id', 'meal'].includes(kind)) {
+    // The assistant only points at the screen: each of these is the student's own confirmed action, never done for them.
     const acc = state.acceptance, now = Date.parse(at), status = offerState(acc, now), deadline = acc ? plainDate(state, acc.deadline) : ''
     const say = (id, values) => acceptanceText(state, id, values)
-    const housing = tasksView(acc, now).find((task) => task.id === 'housing')
-    const lines = kind === 'offer'
-      ? (!acc ? [say('assistant.noOffer')] : status === 'open' ? [say('assistant.offerOpen', { deadline }), say('assistant.confirmNote')] : [say(status === 'accepted' ? 'assistant.offerAccepted' : 'assistant.offerClosed')])
-      : (status !== 'accepted' ? [say('assistant.housingNone')] : housing?.status === 'completed' ? [say('assistant.housingDone'), say('assistant.housingNote')] : [say('assistant.housingOpen', { deadline }), say('assistant.housingNote')])
+    const task = (id) => tasksView(acc, now).find((item) => item.id === id)
+    const accepted = status === 'accepted'
+    const lines = {
+      offer: !acc ? [say('assistant.noOffer')] : status === 'open' ? [say('assistant.offerOpen', { deadline }), say('assistant.confirmNote')] : [say(accepted ? 'assistant.offerAccepted' : 'assistant.offerClosed')],
+      dorm: !accepted ? [say('assistant.housingNone')] : task('housing')?.status === 'completed' ? [say('assistant.housingDone'), say('assistant.housingNote')] : [say('assistant.housingOpen', { deadline }), say('assistant.housingNote')],
+      id: !accepted ? [say('assistant.idNone')] : task('student-id')?.status === 'completed' ? [say('assistant.idDone'), say('assistant.idNote')] : [say('assistant.idOpen', { deadline }), say('assistant.idNote')],
+      meal: !accepted ? [say('assistant.mealNone')] : task('meal-plan')?.status === 'completed' ? [say('assistant.mealDone', { plan: PLAN_NAMES[acc.mealPlan.planId] ?? '' }), say('assistant.mealNote')] : [say('assistant.mealOpen', { deadline }), say('assistant.mealNote')],
+    }[kind]
+    const title = say({ offer: 'offer.title', dorm: 'housing.title', id: 'id.title', meal: 'meal.title' }[kind])
     return {
-      answer: { kind: 'info', utterance, title: say(kind === 'offer' ? 'offer.title' : 'housing.title'), lines, ...(acc ? { action: { label: say('assistant.open'), route: 'home' } } : {}), scopesUsed: scopes, at },
+      answer: { kind: 'info', utterance, title, lines, ...(acc ? { action: { label: say('assistant.open'), route: 'home' } } : {}), scopesUsed: scopes, at },
       lastAI: { question: utterance, ...minimizationFor(scopes) },
     }
   }

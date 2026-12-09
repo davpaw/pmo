@@ -1,6 +1,7 @@
 import { button, eyebrow, html, statusPill } from '@highered/shared-ui'
 import { acceptanceText, acceptanceView } from './acceptance-copy.js'
-import { GUESTS, RESIDENCES, SLEEP, daysUntil, offerState, tasksView } from './acceptance-model.js'
+import { GUESTS, PLAN_CATALOG, RESIDENCES, SLEEP, daysUntil, offerState, tasksView } from './acceptance-model.js'
+import { STUDENT } from './data.js'
 import { formattersFor } from './schedule-model.js'
 import { plainOf } from './schedule-copy.js'
 
@@ -10,6 +11,7 @@ import { plainOf } from './schedule-copy.js'
  * acceptance-copy.js and every date and amount goes through the shared Intl formatters (G-036). A housing preference is a
  * request, never a room assignment, and the screen says so wherever it shows one.
  */
+const TASK_LABEL = { housing: 'task.housing', 'student-id': 'task.studentId', 'meal-plan': 'task.mealPlan' }
 const TONE = { open: 'info', completed: 'ok', overdue: 'danger', closed: 'neutral' }
 const t = (state) => (id, values) => acceptanceView(state, id, values)
 const nowMs = (state) => Date.parse(state.scheduleNow ?? new Date().toISOString())
@@ -115,13 +117,42 @@ const smsStatus = (state, acc, ui) => {
     : html`<form data-form="sms-settings" class="stack" novalidate><p>${m('sms.statusOff')}</p>${smsFields(state, ui, { standalone: true })}${button({ label: m('sms.turnOn'), type: 'submit' })}</form>`
 }
 
+const idSection = (state, acc) => {
+  const m = t(state)
+  const card = html`<div class="card" role="img" aria-label="${acceptanceText(state, 'id.cardLabel')}" data-id-card>
+    <strong>${STUDENT.name}</strong><br><small>${STUDENT.program}</small><br>${statusPill({ label: m('id.notActive'), tone: 'warn' })}</div>`
+  return html`<section class="stack" aria-labelledby="id-title" data-section="student-id">
+    <h3 id="id-title">${m('id.title')}</h3>
+    ${acc.idCard
+      ? html`<p><strong>${m('id.requested')}</strong> ${m('id.stage', { stage: acceptanceText(state, `stage.${acc.idCard.stage}`) })}</p>${card}<p class="muted">${m('id.pickup')}</p>`
+      : html`<p>${m('id.intro')}</p>${card}<p class="muted">${m('id.photoDemo')}</p>${button({ label: m('id.request'), kind: 'primary', data: { action: 'id-request' } })}`}
+  </section>`
+}
+
+const mealSection = (state, acc) => {
+  const m = t(state), chosen = acc.mealPlan?.planId
+  return html`<section class="stack" aria-labelledby="meal-title" data-section="meal-plan">
+    <h3 id="meal-title">${m('meal.title')}</h3>
+    <p>${m('meal.intro', { deadline: dateText(state, acc.deadline) })}</p>
+    <ul class="plain grid" aria-label="${acceptanceText(state, 'meal.compare')}">${PLAN_CATALOG.map((plan) => html`<li class="card" data-plan="${plan.id}">
+      <strong>${plan.name}</strong>
+      <span>${m('meal.swipes', { count: plan.swipes })}</span>
+      <span>${m('meal.flex', { amount: moneyText(state, plan.flexCents) })}</span>
+      <span>${m('meal.price', { amount: moneyText(state, plan.priceCents) })}</span>
+      ${chosen === plan.id ? statusPill({ label: m('meal.chosen'), tone: 'ok' }) : ''}
+      <button type="button" class="ds-button ds-button--${chosen === plan.id ? 'primary' : 'secondary'}" data-action="plan-choose" data-plan="${plan.id}" aria-pressed="${String(chosen === plan.id)}">${m('meal.choose', { name: plan.name })}</button>
+    </li>`)}</ul>
+    <p class="muted">${chosen ? m('meal.saved') : m('meal.none')}</p>
+  </section>`
+}
+
 const taskList = (state, acc, ui) => {
   const m = t(state), tasks = tasksView(acc, nowMs(state))
   const housing = acc.tasks.housing
   return html`<section class="stack" aria-labelledby="tasks-title">
     <h3 id="tasks-title">${m('tasks.title')}</h3>
     <ul class="plain stack">${tasks.map((task) => html`<li data-task="${task.id}">
-      <div class="row row--between"><strong>${task.id === 'deposit' ? m('task.deposit', { deposit: moneyText(state, acc.depositCents) }) : m('task.housing')}</strong>
+      <div class="row row--between"><strong>${task.id === 'deposit' ? m('task.deposit', { deposit: moneyText(state, acc.depositCents) }) : m(TASK_LABEL[task.id])}</strong>
         ${statusPill({ label: m(`task.status.${task.status}`), tone: TONE[task.status] })}</div>
       <small class="muted">${m('task.due', { date: dateText(state, task.dueAt) })}</small>
       ${task.id === 'deposit' ? html`<p class="muted">${m('task.depositNote')}</p>` : ''}
@@ -129,6 +160,8 @@ const taskList = (state, acc, ui) => {
     ${housing?.status === 'completed' && !ui.editHousing ? savedRequest(state, acc)
       : acc.housing.skipped && !ui.editHousing ? html`<p>${m('housing.skipped', { deadline: dateText(state, acc.deadline) })} ${button({ label: m('housing.resume'), data: { action: 'housing-edit' } })}</p>`
       : housingForm(state, acc, ui)}
+    ${idSection(state, acc)}
+    ${mealSection(state, acc)}
     ${smsStatus(state, acc, ui)}
   </section>`
 }
