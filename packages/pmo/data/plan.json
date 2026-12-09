@@ -5178,14 +5178,16 @@
             },
             {
               "id": "8.1.28", "title": "Run the connected Atlas journeys in a real browser against the live platform", "summary": "Found in 8.9.14, 8.9.15, 8.21.9 and 8.1.10. The client browser tests answer from fixtures that follow platform rules, and the real-launcher test renders in Node. Run the eight connected journeys (admissions status for student and registrar, enrollment offer for advisor and admissions director, named program for student, advisor, registrar and catalog-manager) in real Chrome against a locally started launcher with real signed identities, at least in English and Spanish, and record any difference from the fixtures. Local only; no deployment.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-suite", "ui-kernel", "platform-server"], "dependsOn": ["8.1.10"],
+              "status": "complete", "completedAt": "2026-12-09", "kind": "build", "modules": ["ui-suite", "ui-kernel", "platform-server"], "dependsOn": ["8.1.10"],
               "scope": { "crossModuleReason": "The suite shell hosts the kernel and the other clients' routes and talks to the platform launcher; the browser run needs all three." },
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Test-only; the browser run depends on a local Chrome and a free port." },
               "value": { "score": 3, "why": "The journeys are proven against the real server in a browser, not only against fixtures that mirror it." },
               "tags": ["test", "follow-up"],
               "acceptance": ["A browser test starts the real launcher and runs the eight journeys in Chrome with real identities, in English and Spanish.", "Any difference between the fixture answers and the live answers is recorded and fixed or planned.", "No deployment beyond the local machine is made."],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/ui-suite/src/journeys-live-browser.test.js"],
+              "notes": "Real Chrome (390px) drives the eight connected journeys through the suite's own modules against the real launcher with real signed identities, in English and Spanish, via a same-origin proxy that forwards /v1/* unchanged and records it; no writes, no 5xx. Differences found against the fixture browser tests: (1) for a person with nothing on file the live platform answers no-result, so the kernel shows its generic empty notice with the platform's message instead of the presenter's not-found card; (2) that platform message stays English in the Spanish UI (a G-036 gap, not fixed here); (3) the launcher allows 120 requests a minute per address, so the test paces page loads; (4) Vite caches an inline probe module by page path, so each journey needs its own path. Limits: questions are asked in English in both display languages; right-to-left and large text were not repeated against the live platform; mobile emulation of Chrome, not a device."
             }
           ]
         },
