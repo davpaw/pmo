@@ -7311,7 +7311,7 @@
             },
             {
               "id": "8.52.2", "title": "Cohort builder service: AI-defined domain targets with map projection", "summary": "Add a governed cohort-builder service that starts from a selected domain and lets an authorized role define a target subset in plain language. The system translates the request into a validated structured filter, returns a preview (count, sample, freshness/policy notes), and lets the user publish a named target cohort for downstream use (for example communications). When result members contain location data, project them into map-ready targets and show them on map surfaces; when location is absent or partial, show explicit coverage/missing-location notices.",
-              "status": "roadmap", "kind": "build", "modules": ["recruiting", "reports", "platform-server", "ui-recruiting", "ui-reports", "map-views", "model-gateway"], "dependsOn": ["8.52.1", "8.53.1"],
+              "status": "complete", "kind": "build", "modules": ["recruiting", "reports", "platform-server", "ui-recruiting", "ui-reports", "map-views", "model-gateway"], "dependsOn": ["8.52.1", "8.53.1"],
               "scope": { "crossModuleReason": "Cohort definition starts in a domain UI (recruiting/reports), is translated and validated through server/model infrastructure, then reused by other services and optionally projected through map-views when location fields are present.", "contracts": ["src/contracts/gw-mcp-work-units.js"], "docs": ["docs/plans"] },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Natural-language targeting can over-select or expose sensitive fields if not policy-bound. Map projection adds location-handling and partial-data edge cases that must be explicit and auditable." },
@@ -7319,7 +7319,9 @@
               "tags": ["cohort", "targeting", "ai", "map", "communications"],
               "questions": [{ "id": "Q1", "ask": "Which roles may publish cohorts versus preview-only?", "why": "Publish permissions affect governance boundaries and audit obligations.", "blocking": false, "default": "Recruiting and reporting leads may publish; other authorized roles may preview only." }, { "id": "Q2", "ask": "Which location forms are accepted for map projection?", "why": "Projection behavior differs between direct coordinates and address-like inputs.", "blocking": false, "default": "Use direct lat/lng when present; otherwise map only records that already resolve to a trusted coordinate pair." }],
               "acceptance": ["An authorized user can select a domain, enter a plain-language cohort request, and receive a validated preview with count, sample rows and policy/freshness notices before any publish action", "The service stores a published cohort definition (domain, normalized filter, selected fields, freshness metadata) and downstream services can reference cohort IDs without retyping the natural-language prompt", "When cohort results include location coordinates, map-ready targets are returned and rendered in map surfaces; when location is missing or partial, the UI shows explicit coverage and missing-location counts", "Policy/consent masking is enforced on preview and published outputs, with refusal cases covered by tests for unauthorized fields and blocked role scopes", "Unit and integration tests pass for filter translation/validation, publish/version behavior, downstream cohort reference consumption, and map projection fallback behavior"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "completedAt": "2026-12-08",
+              "evidence": ["packages/recruiting/src/cohort-builder.js", "packages/recruiting/src/cohort-builder.test.js", "packages/ui-recruiting/src/index.js", "packages/ui-recruiting/src/views.js", "packages/ui-recruiting/src/recruiting.test.js"]
             }
           ]
         },

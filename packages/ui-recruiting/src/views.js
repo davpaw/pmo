@@ -191,3 +191,71 @@ export const renderTargets = (state) => {
     ${recruiter && addForm()}
   </section>`
 }
+
+const cohortSampleTable = (preview) => {
+  const rows = Array.isArray(preview?.sample) ? preview.sample : []
+  if (!rows.length) return html`<p class="small muted">No sample rows to show.</p>`
+  const cols = Object.keys(rows[0])
+  return html`<table>
+    <thead><tr>${cols.map((col) => html`<th scope="col">${col}</th>`)}</tr></thead>
+    <tbody>${rows.map((row) => html`<tr>${cols.map((col) => html`<td>${String(row[col] ?? '')}</td>`)}</tr>`)}</tbody>
+  </table>`
+}
+
+const cohortMap = (preview) => {
+  const targets = preview?.map?.targets || []
+  const coverage = preview?.map?.coverage
+  if (!coverage) return ''
+  return html`<div class="card">
+    <h3>Map projection</h3>
+    <p class="small muted">${coverage.mapped} mapped of ${coverage.total}. Missing coordinates: ${coverage.missing}.</p>
+    <p class="small muted">${coverage.note}</p>
+    ${targets.length > 0 ? html`<svg viewBox="0 0 100 60" width="100%" height="220" role="img" aria-label="Projected cohort targets">
+      <rect x="0" y="0" width="100" height="60" fill="none" stroke="currentColor" opacity="0.25"></rect>
+      ${targets.map((target) => html`<circle cx="${target.projection.x}" cy="${(target.projection.y / 100) * 60}" r="1.7"></circle>`) }
+    </svg>` : html`<p class="small muted">No mappable coordinates were available for this preview.</p>`}
+  </div>`
+}
+
+export const renderCohorts = (state) => {
+  const preview = state.cohortPreview
+  const published = state.publishedCohorts || []
+  return html`<section aria-labelledby="cohorts-h">
+    <h2 id="cohorts-h">Cohort builder</h2>
+    ${pausedNote(state)}
+    <form class="card" data-form="cohort-preview">
+      <h3>Describe a target cohort</h3>
+      <p class="small muted">Choose a domain and describe the subset in plain language. The request is translated into a governed filter before publish.</p>
+      <div class="fields">
+        <div class="field"><label for="cohort-domain">Domain</label>
+          <select id="cohort-domain" name="domain">
+            <option value="recruiting">Recruiting</option>
+            <option value="reports">Reports</option>
+          </select>
+        </div>
+        <div class="field field--grow"><label for="cohort-fields">Selected fields (comma list)</label><input id="cohort-fields" name="fields" value="id, territory, source, intendedMajor, stage" /></div>
+        <div class="field field--grow"><label for="cohort-prompt">Prompt</label><textarea id="cohort-prompt" name="prompt" rows="4" required minlength="8" maxlength="600"></textarea></div>
+      </div>
+      <button type="submit" class="btn btn--primary">Preview cohort</button>
+    </form>
+
+    ${preview ? html`<section class="card" role="status">
+      <h3>Preview</h3>
+      <p class="small muted">Domain: ${preview.domain} · Count: ${preview.count} · Freshness: ${preview.freshness?.asOf || 'unknown'}</p>
+      <p class="small">Filter: ${JSON.stringify(preview.filter)}</p>
+      <ul class="plain">${(preview.notices || []).map((line) => html`<li>${line}</li>`)}</ul>
+      ${cohortSampleTable(preview)}
+      <form data-form="cohort-publish" class="row">
+        <label for="cohort-name" class="field field--grow"><span>Cohort name</span><input id="cohort-name" name="name" maxlength="80" required /></label>
+        <button type="submit" class="btn btn--primary">Publish cohort</button>
+      </form>
+    </section>` : ''}
+
+    ${preview ? cohortMap(preview) : ''}
+
+    <div class="card">
+      <h3>Published cohorts</h3>
+      ${published.length === 0 ? html`<p class="small muted">No cohort definitions published yet.</p>` : html`<ul class="plain">${published.map((cohort) => html`<li><strong>${cohort.name}</strong> · ${cohort.id} v${cohort.version} · ${cohort.domain} · ${cohort.count} rows</li>`)}</ul>`}
+    </div>
+  </section>`
+}

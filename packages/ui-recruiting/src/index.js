@@ -3,8 +3,8 @@ import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsP
 import {
   DEFAULT_TARGET_KINDS, addTargetKind, applyKindChange, checkDraft, removeTargetKind,
 } from '@highered/recruiting'
-import { RECRUITING_ERRORS, audienceOf, campaignProposal, campaignStatus } from './data.js'
-import { patchFromFields, renderCampaigns, renderPipeline, renderTargets } from './views.js'
+import { RECRUITING_ERRORS, audienceOf, campaignProposal, campaignStatus, cohortBuilder } from './data.js'
+import { patchFromFields, renderCampaigns, renderCohorts, renderPipeline, renderTargets } from './views.js'
 import { recruitingApi, recruitingResources } from './api.js'
 
 export * from './data.js'
@@ -24,7 +24,15 @@ export const recruitingPart = definePart({
   requires: [requestsPart],
   errors: RECRUITING_ERRORS,
 
-  state: () => ({ targetKinds: DEFAULT_TARGET_KINDS, activeKindId: DEFAULT_TARGET_KINDS[0].id, campaigns: [], draftProblems: [], targetErrors: [] }),
+  state: () => ({
+    targetKinds: DEFAULT_TARGET_KINDS,
+    activeKindId: DEFAULT_TARGET_KINDS[0].id,
+    campaigns: [],
+    draftProblems: [],
+    targetErrors: [],
+    cohortPreview: null,
+    publishedCohorts: cohortBuilder().cohorts(),
+  }),
   onRoleChange: () => ({ draftProblems: [], targetErrors: [] }),
 
   actions: (ctx) => {
@@ -140,6 +148,34 @@ export const recruitingPart = definePart({
         })
         return { ok: true }
       },
+
+      previewCohort(input = {}) {
+        if (ctx.degraded()) return ctx.paused()
+        const fields = text(input.fields, 200).split(',').map((field) => field.trim()).filter(Boolean)
+        const result = cohortBuilder().cohortPreview({
+          domain: text(input.domain, 40) || 'recruiting',
+          prompt: text(input.prompt, 600),
+          selectedFields: fields,
+        })
+        if (!result.ok) return ctx.fail('COHORT_REJECTED', { ...ctx.flash(result.reason || 'The cohort request was refused.', 'warn') })
+        ctx.set({ cohortPreview: result, ...ctx.flash(`Preview ready: ${result.count} rows`) })
+        return { ok: true, count: result.count }
+      },
+
+      publishCohort(input = {}) {
+        if (!ctx.can('cohort.publish')) return ctx.denied()
+        if (ctx.degraded()) return ctx.paused()
+        const state = ctx.get()
+        if (!state.cohortPreview?.ok) return ctx.refuse('COHORT_PREVIEW_REQUIRED')
+        const published = cohortBuilder().publishCohort({ name: text(input.name, 80), previewResult: state.cohortPreview })
+        if (!published.ok) return ctx.refuse(published.code === 'NAME_REQUIRED' ? 'COHORT_NAME_REQUIRED' : 'COHORT_PREVIEW_REQUIRED')
+        ctx.set({
+          publishedCohorts: cohortBuilder().cohorts(),
+          ...ctx.record('cohort.published', published.cohort.id, `${published.cohort.name}: ${published.cohort.count} rows from ${published.cohort.domain}, version ${published.cohort.version}`),
+          ...ctx.flash(`Published ${published.cohort.name} (${published.cohort.id} v${published.cohort.version})`),
+        })
+        return { ok: true, cohort: published.cohort }
+      },
     }
   },
 
@@ -157,6 +193,8 @@ export const recruitingPart = definePart({
         return store.configureTarget(form.dataset.id, patchFromFields(kind, fields, form.dataset.scope))
       },
       'target-add': (store, form) => store.addTarget(Object.fromEntries(new FormData(form))),
+      'cohort-preview': (store, form) => store.previewCohort(Object.fromEntries(new FormData(form))),
+      'cohort-publish': (store, form) => store.publishCohort(Object.fromEntries(new FormData(form))),
     },
   },
 })
@@ -165,6 +203,7 @@ const ROUTES = Object.freeze({
   pipeline: Object.freeze({ id: 'pipeline', label: 'Pipeline', icon: '▤' }),
   campaigns: Object.freeze({ id: 'campaigns', label: 'Campaigns', icon: '✉' }),
   targets: Object.freeze({ id: 'targets', label: 'Targets', icon: '◎' }),
+  cohorts: Object.freeze({ id: 'cohorts', label: 'Cohorts', icon: '◉' }),
 })
 
 const targetsIntent = { id: 'targets', match: /target|setting|configure|limit|kind|filter|channel|threshold/, route: 'targets' }
@@ -175,15 +214,16 @@ export const recruitingModule = defineModule({
   platform: { roles: ['recruiter'], routes: recruitingResources.recruiter, domain: recruitingApi },
   requires: [recruitingPart],
   role: roleOf('recruiter', 'pipeline'),
-  routes: [ROUTES.pipeline, ROUTES.campaigns, ROUTES.targets],
-  views: { pipeline: renderPipeline, campaigns: renderCampaigns, targets: renderTargets },
-  grants: ['campaign.create', 'campaign.send', 'target.configure'],
+  routes: [ROUTES.pipeline, ROUTES.campaigns, ROUTES.targets, ROUTES.cohorts],
+  views: { pipeline: renderPipeline, campaigns: renderCampaigns, targets: renderTargets, cohorts: renderCohorts },
+  grants: ['campaign.create', 'campaign.send', 'target.configure', 'cohort.publish'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “Show the pipeline for professors”',
     hint: 'For example: show the pipeline, build a campaign, or change a target setting.',
     intents: [
       { id: 'pipeline', match: /pipeline|funnel|prospect|candidate|how many|audience|contact|stage/, route: 'pipeline' },
       { id: 'campaigns', match: /campaign|send|message|outreach|approval|approve/, route: 'campaigns' },
+      { id: 'cohorts', match: /cohort|target\s+subset|segment|publish\s+cohort|map\s+targets/, route: 'cohorts' },
       targetsIntent,
     ],
   }),

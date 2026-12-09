@@ -1,7 +1,9 @@
 import { createServiceFacade, defaultDataset } from '@highered/synthetic-data'
 import { DEFAULT_TARGET_KINDS, buildAudience, pipelineFor } from './targets.js'
+import { createCohortBuilderService } from './cohort-builder.js'
 
 export * from './targets.js'
+export * from './cohort-builder.js'
 
 export const WORKSPACE_ID = 'recruiting'
 
@@ -11,6 +13,7 @@ const summary = (prospect) => ({ id: prospect.id, territory: prospect.territory,
 export const createRecruitingService = (dataset = defaultDataset()) => {
   const base = createServiceFacade(WORKSPACE_ID, dataset)
   const { prospects, campaigns } = base.tables
+  const cohorts = createCohortBuilderService({ prospects, termSummaries: base.tables.termSummaries, freshness: () => ({ asOf: base.asOf, dataset: base.dataset }) })
   return Object.freeze({
     ...base,
     prospects: ({ territory, source, major } = {}) => prospects
@@ -57,6 +60,10 @@ export const createRecruitingService = (dataset = defaultDataset()) => {
       const consented = unique.filter((item) => item.consent[campaign.channel === 'sms' ? 'sms' : 'email'])
       return { campaignId, channel: campaign.channel, matched: matched.length, excludedDuplicates: matched.length - unique.length, excludedNoConsent: unique.length - consented.length, size: consented.length, prospectIds: consented.map((item) => item.id) }
     },
+    cohortPreview: (input) => cohorts.preview(input),
+    publishCohort: (input) => cohorts.publish(input),
+    cohortById: (id) => cohorts.byId(id),
+    cohorts: () => cohorts.list(),
   })
 }
 

@@ -22,6 +22,37 @@ test('the recruiting module runs alone and opens on the pipeline', () => {
   assert.deepEqual(store.getState().targetKinds.map((kind) => kind.id), ['student', 'international', 'medical', 'staff', 'professor'])
 })
 
+test('cohort builder route previews and publishes a governed cohort with stable id versioning', () => {
+  const store = standalone()
+  store.navigate('cohorts')
+  const preview = store.previewCohort({
+    domain: 'recruiting',
+    prompt: 'show international prospects from website source',
+    fields: 'id, territory, source, stage',
+  })
+  assert.equal(preview.ok, true)
+  assert.ok(store.getState().cohortPreview?.count >= 0)
+  assert.match(page(store), /Preview/)
+
+  const first = store.publishCohort({ name: 'Intl website cohort' })
+  const second = store.publishCohort({ name: 'Intl website cohort republish' })
+  assert.equal(first.ok, true)
+  assert.equal(second.ok, true)
+  assert.equal(first.cohort.id, second.cohort.id)
+  assert.equal(first.cohort.version, 1)
+  assert.equal(second.cohort.version, 2)
+  assert.match(page(store), /Published cohorts/)
+})
+
+test('cohort builder surfaces map coverage and missing-location notices explicitly', () => {
+  const store = standalone()
+  store.navigate('cohorts')
+  assert.equal(store.previewCohort({ domain: 'reports', prompt: 'show fa26 term rows', fields: 'term, headcount, basis' }).ok, true)
+  const out = page(store)
+  assert.match(out, /Map projection/)
+  assert.match(out, /Missing coordinates/)
+})
+
 test('every target kind renders on every screen, for the recruiter and each approver', () => {
   const store = standalone()
   for (const [role, routes] of Object.entries(store.meta.routes)) {
