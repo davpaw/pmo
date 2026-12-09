@@ -5164,7 +5164,7 @@
             {
               "id": "8.1.27", "title": "Stop the shared header and status pill overflowing at 320px and 200% text", "summary": "Found while testing 8.46.5. At 320px with text at 200% the compact header logo and the shared status pill (ds-pill, white-space nowrap) push the page wider than the screen in every pilot UI, and the Not yet activated pill leaves its card. Let the pill wrap and let the compact header shrink, check in real Chrome at 320px with text at 200% in English and Spanish, left to right and right to left, on the student Home, and record the checks that were limited to normal text.",
               "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "shared-ui"],
-              "scope": { "crossModuleReason": "The pill style is in shared-ui and the header in ui-kernel." },
+              "scope": { "crossModuleReason": "The pill style is in shared-ui and the header in ui-kernel; the widened 320px, 200% text checks run on the student Home, so the two ui-student browser tests from 8.46.5 and 8.27.7 are changed to check it.", "extra": ["packages/ui-student/src/connected-browser.test.js", "packages/ui-student/src/acceptance-browser.test.js"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Shared styles; every UI is affected, so the check covers more than one screen." },
               "value": { "score": 3, "why": "Large text on a phone is a stated accessibility need (G-036)." },
