@@ -6791,6 +6791,16 @@
               "onboarding": "none",
               "evidence": ["packages/ui-student/src/acceptance-model.js", "packages/ui-student/src/acceptance-copy.js", "packages/ui-student/src/acceptance-view.js", "packages/ui-student/src/acceptance.test.js", "packages/ui-student/src/acceptance-browser.test.js", "packages/ui-student/src/index.js", "packages/ui-student/src/logic.js", "packages/demo-state/src/scenarios.js", "packages/demo-state/src/demo-state.test.js"],
               "notes": "Demo path: the acceptance card (8.27.3) now carries the Get my student ID and Choose a meal plan tasks. ID: a card preview marked not yet activated, a sample-photo request (a reference, never an image or URL), stage shown as Waiting for photo review, pickup text; the student cannot advance or activate it. Meal plan: four plans (the dining owner's synthetic catalog) as cards ordered by price with meals, dining dollars and price, choose or change until the deadline, marked chosen, stated as a request and not a charge. Both reachable by Ask (points only, never acts; lost/replace ID phrases are left alone). Tasks show open, done or overdue with due dates. demo-state gains the new-acceptance scenario (admitted, offer open, four tasks) with a replace-on-load test. Reset (host reset) returns the whole path to the start, tested. No browser storage key added (G-015). Checked in headless Chrome at 320px and 1024px, en and es, ltr and rtl, large text, keyboard decision. Assumptions: Q1 default (simple card preview). Limits: the demo screen is fixture state; ui-student does not import demo-state, so the scenario seeds the portal and the screen seeds its own open offer; the upload control for a connected owner is not built (8.46.4); the meal-plan housing status is housed when a housing request is saved, otherwise unknown."
+            },
+            {
+              "id": "8.27.7", "title": "Fix the registration option chips that overflow the page at large text in Spanish", "summary": "Found while building the due-date notices (8.27.4): on the full Registration and events route at 1024px, with large text and the Spanish language, the chips on the registration option cards ('chip chip--ok' and 'chip chip--warn') extend past the viewport and the page scrolls sideways (scrollWidth 1040 at 1024px). The due-date list is not affected. Let the chips wrap inside the card at any text size, language and direction, and cover it in the real-browser test at 320px and 1024px with large text in both languages and both directions.",
+              "status": "roadmap", "modules": ["ui-student"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Layout only; the registration choice and its behaviour must not change." },
+              "value": { "score": 2, "why": "Sideways scrolling on a core student screen for large-text and Spanish users." },
+              "tags": ["a11y", "layout", "i18n"],
+              "acceptance": ["The Registration and events route has no horizontal overflow at 320px or 1024px with large text, in en-US and es-US, left-to-right and right-to-left, checked in a real browser", "The choose-option action, its consent and saved choice behave as before", "npm test and npm run pmo -- check --for-pr pass"],
+              "onboarding": "none"
             }
           ]
         },
