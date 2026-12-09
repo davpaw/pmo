@@ -569,6 +569,15 @@
               "evidence": ["pmo/src/architecture/colors.js", "pmo/src/architecture/viewer.css", "pmo/src/architecture/viewer.jsx", "pmo/src/architecture/FlowEdge.tsx", "pmo/src/architecture.test.js"],
               "notes": "Literal colours replaced by var(--token) values; markers, background and minimap resolve tokens at runtime via colors.js and refresh when the root theme attributes change. Tests scan the directory for literals and check every token exists. Not verified in a browser across themes.",
               "acceptance": ["grep -nE '#[0-9a-fA-F]{3,8}\\b|rgba?\\(' over pmo/src/architecture returns no matches outside tests.", "A test fails if a literal colour is added under pmo/src/architecture.", "Edge, node, minimap, marker and background colours resolve from the active theme's tokens."]
+            },
+            {
+              "id": "4.2.16", "title": "Architecture token test: locate tokens.css from the stylesheet import", "summary": "The 4.2.15 test reads ./tokens.css directly, which exists in the standalone PMO but not in an attached host that imports its theme tokens from a package. Resolve the token file from the @import in style.css, relative or package specifier, so the same test passes unchanged in both.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["4.2.15"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Test-only change." },
+              "value": { "score": 2, "why": "Lets attached hosts take the architecture token test byte-for-byte." },
+              "tags": ["test"],
+              "acceptance": ["The architecture token test passes in the standalone PMO and in a host whose style.css imports a package tokens file."]
             }
           ]
         }
