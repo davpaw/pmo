@@ -1,0 +1,131 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { accessSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { spawn } from 'node:child_process'
+import { createServer } from 'vite'
+const chrome = [process.env.CHROME_PATH, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].filter(Boolean).find(path => { try { accessSync(path); return true } catch { return false } })
+
+// Steps 8.46.5: the connected Home acts on the acceptance workflow in a real browser. The server is a fixture that records what is sent.
+const probe = async () => {
+  const check = (value, message) => { if (!value) throw Error(message) }
+  const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  const until = async fn => { for (let n = 0; n < 300; n++) { if (fn()) return; await new Promise(resolve => setTimeout(resolve, 20)) } throw Error('The page did not settle') }
+  const result = value => { document.querySelector('#result').textContent = JSON.stringify(value) }
+  try {
+    const { studentModule } = await import('/src/index.js')
+    const { createHost } = await import('@highered/ui-kernel')
+    const { mountHost } = await import('@highered/ui-kernel/bootstrap')
+    const store = createHost({ modules: [studentModule], preferences: { language: 'en-US', locale: 'en-US', textSize: 1, dir: 'ltr' }, platform: { url: location.origin, development: true, online: navigator.onLine } })
+    window.connectedStore = store
+    await store.ready
+    mountHost({ root: document.querySelector('#app'), store })
+    await until(() => document.querySelector('[data-connected-offer]'))
+    const W = innerWidth
+    const fits = label => { check(innerWidth === W && document.documentElement.scrollWidth <= W + 1, `${label}: horizontal overflow at ${W}px (viewport ${innerWidth}, content ${document.documentElement.scrollWidth}; wide: ${[...document.querySelectorAll('body *')].filter(el => el.getBoundingClientRect().right > W + 1 || el.getBoundingClientRect().left < -1).slice(0, 4).map(el => el.tagName + '.' + el.className + '/' + (el.id || el.dataset.action || el.name || '')).join(' | ')})`) }
+    const card = () => document.querySelector('[data-connected-offer]')
+    const named = label => { for (const control of card().querySelectorAll('input:not([type=hidden]), select, button')) check(control.labels?.length || control.textContent.trim() || control.getAttribute('aria-label'), `${label}: a control has no name`) }
+    const click = selector => { const el = card().querySelector(selector); check(el, `missing ${selector}`); el.click() }
+    check(card().dataset.connectedOffer === 'open' && card().querySelector('[data-acceptance=open]'), 'Home does not show the open offer')
+    fits('offer'); named('offer')
+    card().querySelector('[name=smsOn]').checked = true
+    card().querySelector('#sms-number').value = '12345'
+    click('[data-action="offer-ask"][data-decision="accept"]'); await frame()
+    check(card().querySelector('#sms-number-error[role=alert]') && !card().querySelector('[data-offer-confirm]'), 'A bad number was not refused before confirming')
+    card().querySelector('#sms-number').value = '+15551234567'
+    click('[data-action="offer-ask"][data-decision="accept"]'); await frame()
+    check(card().querySelector('[data-offer-confirm="accept"]'), 'No confirmation before accepting')
+    fits('confirm')
+    click('[data-action="offer-confirm"]')
+    await until(() => document.querySelector('[data-connected-notice="sent"]'))
+    check(/Confirm it under/.test(document.querySelector('[data-connected-notice]').textContent), 'The student is not told where to confirm')
+    fits('sent')
+    // The college records the confirmed acceptance; the next read shows the tasks.
+    await fetch('/fixture/accept', { method: 'POST' })
+    await store.refresh()
+    await until(() => document.querySelector('[data-connected-offer=accepted]'))
+    check(card().querySelector('[data-task="housing"]') && card().querySelector('[data-form="housing-preferences"]') && card().querySelector('[data-form="connected-id"]'), 'The tasks and forms are missing')
+    check(card().querySelectorAll('li[data-plan]').length === 2, 'The plans come from the read')
+    fits('tasks'); named('tasks')
+    const form = card().querySelector('[data-form="housing-preferences"]')
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await frame()
+    check(card().querySelector('#housing-sleep-error[role=alert]') && card().querySelector('#housing-sleep').getAttribute('aria-invalid') === 'true', 'An empty form did not name the missing field')
+    fits('errors')
+    const set = (name, value) => { card().querySelector(`[name=${name}]`).value = value }
+    set('sleep', 'early'); set('guests', 'rarely'); set('cleanliness', '4'); set('smokes', 'no'); set('rank1', 'oak-hall')
+    card().querySelector('[data-form="housing-preferences"]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await until(() => document.querySelector('[data-connected-notice="sent"]'))
+    card().querySelector('#id-photo-ref').value = 'https://example.com/me.jpg'
+    card().querySelector('[data-form="connected-id"]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await frame()
+    check(card().querySelector('#id-photo-error[role=alert]'), 'A web address was accepted as a photo reference')
+    card().querySelector('#id-photo-ref').value = 'photos/mine.jpg'
+    card().querySelector('[data-form="connected-id"]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await until(() => document.querySelector('[data-connected-notice="sent"]'))
+    click('[data-plan="unlimited"] button')
+    await until(() => document.querySelector('[data-connected-notice="sent"]'))
+    // At 320px and 200% text the shared header and the shared status pill (white-space: nowrap) already overflow in every screen, a separate defect; large text is checked at 1024px.
+    for (const [language, dir, textSize] of [['es-US', 'ltr', 1], ['en-US', 'rtl', 1], ['es-US', 'rtl', 1], ...(W >= 1000 ? [['en-US', 'rtl', 2], ['es-US', 'rtl', 2]] : [])]) {
+      store.setPreferences({ language, dir, textSize }); await frame(); await until(() => document.querySelector('[data-connected-offer=accepted]'))
+      // The shared header is checked elsewhere; here the card itself must hold its content inside its own box.
+      named(`${language}/${dir}`)
+      const box = card().getBoundingClientRect()
+      check([...card().querySelectorAll('*:not(option)')].every(el => { const r = el.getBoundingClientRect(); return r.right <= box.right + 1 && r.left >= box.left - 1 }), `${language}/${dir}/${textSize}: something in the card leaves its box (${innerWidth}: ${[...card().querySelectorAll('*:not(option)')].filter(el => { const r = el.getBoundingClientRect(); return r.right > box.right + 1 || r.left < box.left - 1 }).slice(0, 4).map(el => el.tagName + '.' + el.className + '/' + (el.id || el.name || el.dataset.action || el.textContent.slice(0, 20)) + ' ' + Math.round(el.getBoundingClientRect().left) + '-' + Math.round(el.getBoundingClientRect().right) + ' box ' + Math.round(box.left) + '-' + Math.round(box.right)).join(' | ')})`)
+    }
+    const posted = await (await fetch('/fixture/posts')).json()
+    result({ ok: true, width: innerWidth, posted })
+  } catch (error) { result({ error: error.stack || error.message }) }
+}
+
+test('the connected Home acts on the acceptance workflow in a real browser at 320px and 1024px, in two languages and both directions', { skip: !chrome, timeout: 90000 }, async t => {
+  const root = fileURLToPath(new URL('..', import.meta.url))
+  const fixture = { accepted: false, posts: [] }
+  const OFFER = () => ({ found: true, offerId: 'offer-1', revision: 'rev-1', status: fixture.accepted ? 'accepted' : 'open', depositCents: 50000, deadline: '2099-12-20T17:00:00.000Z', deposit: null, smsConsent: { active: fixture.accepted },
+    ...(fixture.accepted ? { tasks: { deposit: { status: 'open', dueAt: '2099-12-20T17:00:00.000Z' }, housing: { status: 'open', dueAt: '2099-12-20T17:00:00.000Z' }, 'student-id': { status: 'open', dueAt: '2099-12-20T17:00:00.000Z' }, 'meal-plan': { status: 'open', dueAt: '2099-12-20T17:00:00.000Z' } },
+      plans: [{ id: 'commuter-50', name: 'Commuter 50', swipes: 50, flexCents: 10000, priceCents: 60000 }, { id: 'unlimited', name: 'Unlimited', swipes: 400, flexCents: 20000, priceCents: 330000 }] } : { tasks: {} }) })
+  const server = await createServer({ configFile: false, root, logLevel: 'silent', server: { host: '127.0.0.1', port: 0 }, plugins: [{ name: 'connected-acceptance-fixture', configureServer(vite) { vite.middlewares.use(async (req, res, next) => {
+    const path = new URL(req.url, 'http://localhost').pathname
+    const send = (body, status = 200) => { res.statusCode = status; res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(body)) }
+    if (path === '/fixture/accept') { fixture.accepted = true; return send({ ok: true }) }
+    if (path === '/fixture/posts') return send(fixture.posts)
+    if (path.startsWith('/v1/')) {
+      let raw = ''; for await (const chunk of req) raw += chunk
+      if (path.endsWith('/auth/session')) return send({ actor: { id: 'student-full', roles: ['student'] } })
+      if (req.method === 'POST') { fixture.posts.push({ path, payload: JSON.parse(raw || '{}').payload }); return send({ proposal: { id: `p-${fixture.posts.length}`, status: 'awaiting_approval' } }, 202) }
+      if (path === '/v1/enrollment/offer') return send({ data: OFFER() })
+      if (path === '/v1/housing/housing-request') return send({ data: { found: false } })
+      if (path === '/v1/platform/proposals') return send({ proposals: [] })
+      return send({ error: { code: 'NOT_FOUND' } }, 404)
+    }
+    if (path !== '/connected-probe') return next()
+    res.setHeader('Content-Type', 'text/html')
+    res.end(await vite.transformIndexHtml('/connected-probe', '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="app"></div><pre id="result" hidden>PENDING</pre><script type="module">(' + probe.toString() + ')()</script></body></html>'))
+  }) } }] })
+  const profile = mkdtempSync(join(tmpdir(), 'student-acceptance-browser-'))
+  let child, socket
+  t.after(async () => { socket?.close(); if (child && child.exitCode === null && child.signalCode === null) { const stopped = new Promise(resolve => child.once('exit', resolve)); child.kill(); await stopped } await server.close(); rmSync(profile, { recursive: true, force: true }) })
+  await server.listen()
+  child = spawn(chrome, [`--user-data-dir=${profile}`, '--headless=new', '--no-sandbox', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', 'about:blank'], { stdio: 'ignore' })
+  const until = async fn => { for (let n = 0; n < 600; n++) { const value = await fn(); if (value) return value; await new Promise(resolve => setTimeout(resolve, 50)) } throw Error('Browser did not settle') }
+  const port = await until(() => { try { return readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0] } catch { return null } })
+  const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()
+  socket = new WebSocket(pages.find(page => page.type === 'page').webSocketDebuggerUrl)
+  await new Promise(resolve => socket.addEventListener('open', resolve, { once: true }))
+  let sequence = 0; const pending = new Map()
+  socket.addEventListener('message', event => { const data = JSON.parse(event.data), resolve = pending.get(data.id); if (resolve) { pending.delete(data.id); resolve(data.result) } })
+  const call = (method, params = {}) => new Promise(resolve => { const id = ++sequence; pending.set(id, resolve); socket.send(JSON.stringify({ id, method, params })) })
+  const evaluate = async expression => (await call('Runtime.evaluate', { expression, returnByValue: true })).result?.value
+  for (const width of [320, 1024]) {
+    fixture.accepted = false; fixture.posts.length = 0
+    await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 600 })
+    await call('Page.navigate', { url: `http://127.0.0.1:${server.httpServer.address().port}/connected-probe` })
+    const result = JSON.parse(await until(async () => { const text = await evaluate('document.querySelector("#result")?.textContent'); return text && text !== 'PENDING' ? text : null }))
+    assert.equal(result.error, undefined, result.error)
+    assert.equal(result.width, width)
+    assert.deepEqual(result.posted.map((post) => post.path), ['/v1/enrollment/acceptance', '/v1/housing/housing-preference', '/v1/identity/first-card', '/v1/dining/plan-choice'])
+    assert.deepEqual(result.posted[0].payload, { decision: 'accept', expectedRevision: 'rev-1', smsOptIn: { optIn: true, number: '+15551234567', wordingVersion: 'sms-reminders-v1' } })
+    assert.deepEqual(result.posted[2].payload, { photoRef: 'photos/mine.jpg' })
+    assert.deepEqual(result.posted[3].payload, { planId: 'unlimited', housingStatus: 'unknown' })
+  }
+})

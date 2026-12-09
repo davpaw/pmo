@@ -168,6 +168,8 @@ export const createOwnerDecisionStore = ({ storage, owner, workspace, units, sou
     history: versionsOf,
     /** The version that applied on a date (YYYY-MM-DD), or null. */
     asOf: (name, id, date) => versionAsOf(versionsOf(name, id), date),
+    /** The evidence references this owner's own executions produced that start with a prefix, oldest first. Used to check a claim against the owner, never to widen what a person can read. */
+    evidenceRefs: (prefix) => load().decisions.filter((item) => item.status === 'succeeded' && typeof item.result?.evidenceRef === 'string' && item.result.evidenceRef.startsWith(prefix)).map((item) => item.result.evidenceRef),
     read: (id) => clone(load().decisions.find((item) => item.id === id) || null), pending: () => load().decisions.filter((item) => item.kind).map((item) => item.id),
   })
 }

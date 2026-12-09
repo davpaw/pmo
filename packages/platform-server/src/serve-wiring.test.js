@@ -760,3 +760,31 @@ test('8.46.4 the real launcher gates a first-card request and a meal-plan choice
   // A self-service unit that does not depend on the offer is not gated and still drafts.
   assert.equal((await send('/v1/housing/housing-preference', { purpose: 'housing-assignment-request', sleep: 'early', guests: 'rarely', cleanliness: 3, smokes: false, residenceRanks: [] })).status, 202)
 })
+
+test('8.46.5 the housing request read answers a student about themselves only, and says so when nothing is saved', async (t) => {
+  const server = await startServer()
+  t.after(() => fs.rmSync(server.dataDir, { recursive: true, force: true }))
+  t.after(server.stop)
+  const own = await server.call('student-full', 'GET', '/v1/housing/housing-request')
+  assert.equal(own.status, 200, JSON.stringify(own.body))
+  assert.equal(own.body.data.found, false)
+  const other = await server.call('student-full', 'GET', '/v1/housing/housing-request', { query: { subject: 'someone-else' } })
+  assert.notEqual(other.status === 200 && other.body.data?.found === true, true, 'another student is never answered')
+  // Office roles reach a student only through the audited, reasoned read path; asked about no one, they are answered about themselves.
+  const office = await server.call('housing-demo', 'GET', '/v1/housing/housing-request')
+  assert.ok(office.status !== 200 || office.body.data.found === false)
+})
+
+test('8.46.5 finishing a task another office holds is checked against that office before it is drafted', async (t) => {
+  const server = await startServer()
+  t.after(() => fs.rmSync(server.dataDir, { recursive: true, force: true }))
+  t.after(server.stop)
+  const send = (payload) => server.call('student-full', 'POST', '/v1/enrollment/onboarding-task', { body: { payload } })
+  for (const taskId of ['housing', 'student-id', 'meal-plan']) {
+    const refused = await send({ taskId, evidenceRef: `${taskId}:forged` })
+    assert.equal(refused.status, 409, JSON.stringify(refused.body))
+    assert.equal(refused.body.error.code, 'ACCEPTED_OFFER_REQUIRED')
+  }
+  // A task no other office holds is not touched by the check.
+  assert.equal((await send({ taskId: 'sms-stop', evidenceRef: 'sms-stop:student-request', expectedRevision: 'x' })).status, 202)
+})

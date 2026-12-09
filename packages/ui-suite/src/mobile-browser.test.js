@@ -96,6 +96,7 @@ test('phone browser completes student request and advisor review, blocks offline
           state.approvals++; if (state.hold) { state.held = res; return } return send({ proposal: proposal() })
         }
         if (path === '/v1/enrollment/offer') return send({ found: false, message: 'No enrollment offer is on file.' })
+        if (path === '/v1/housing/housing-request') return send({ found: false, message: 'No housing request is on file.' })
         return send({ error: { code: 'NOT_FOUND' } }, 404)
       }
       if (path !== '/mobile-probe') return next()

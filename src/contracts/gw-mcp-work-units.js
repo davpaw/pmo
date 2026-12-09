@@ -224,6 +224,7 @@ const units = [
   work('dorms', 'laundry-reservation', 'propose', 'Reserve laundry equipment', ['Reserve a washer', 'Reserve a dryer']),
   work('dorms', 'visitor-registration', 'propose', 'Register a housing visitor', ['Register a visitor', 'Cancel my visitor registration']),
   work('dorms', 'maintenance-request', 'propose', 'Create a housing service request', ['Create a service request', 'Report a bathroom issue']),
+  work('dorms', 'housing-request', 'read', 'See my saved housing request', ['Show my housing request', 'What housing preferences did I save?']),
   work('dorms', 'housing-preference', 'propose', 'Give my ranked housing preferences as a request', ['Set my dorm preferences', 'I want to request an early-sleeper roommate']),
   work('dorms', 'package-status', 'read', 'Check package storage', ['Check package storage', 'Has my package arrived?']),
 

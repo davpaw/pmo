@@ -54,3 +54,21 @@ test('a student saves a ranked housing preference as a request, with purpose, co
   assert.equal(run({ withdraw: true }).status, 'withdrawn')
   assert.equal(tables.housingPreferenceRequests[0].status, 'withdrawn')
 })
+
+test('8.46.5 the housing request read returns the student\'s own saved request only', () => {
+  let tables = {}
+  const owner = createHousingDecisionOwner({ createStore: () => ({ tables: () => tables, execute: (call, decide) => {
+    const answer = decide({ tables, ...call, at: '2026-11-06T12:00:00.000Z' })
+    tables = { ...tables, ...answer.tables }; return answer.result
+  } }) })
+  const read = owner.readHandlers['highered.housing.housing-request']
+  const run = (payload, subject) => owner.actionHandlers['highered.housing.housing-preference']({ payload, subject, actor: { id: subject } })
+  assert.deepEqual(read({ subject: 'S1' }), { found: false, message: 'No housing request is on file.' })
+  run({ purpose: 'housing-assignment-request', sleep: 'early', guests: 'rarely', cleanliness: 4, smokes: false, residenceRanks: ['oak', 'elm'] }, 'S1')
+  const own = read({ subject: 'S1' })
+  assert.deepEqual({ found: own.found, status: own.status, ranks: own.residenceRanks, sleep: own.sleep, smokes: own.smokes }, { found: true, status: 'requested', ranks: ['oak', 'elm'], sleep: 'early', smokes: false })
+  assert.equal('studentId' in own, false)
+  assert.equal(read({ subject: 'S2' }).found, false, 'another student sees nothing of it')
+  run({ withdraw: true }, 'S1')
+  assert.equal(read({ subject: 'S1' }).status, 'withdrawn')
+})

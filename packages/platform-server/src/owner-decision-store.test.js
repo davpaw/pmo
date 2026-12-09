@@ -180,3 +180,14 @@ test('retention inventories each current row and each earlier version of an owne
   assert.ok(rows.some((r) => r.ruleId === 'datasets' && r.id.endsWith(':credentials:student-1')))
   assert.ok(rows.some((r) => r.ruleId === 'datasets' && r.id.endsWith(':credentials:student-1:v1')))
 })
+
+test('8.46.5 the owner reports only the evidence references its own executions produced, newest last, and none from a failed one', (t) => {
+  const { build } = setup(t)
+  const store = build()
+  const decide = (ref) => () => ({ tables: { credentials: [{ studentId: 'student-1', status: ref }] }, result: { ok: true, evidenceRef: ref } })
+  assert.deepEqual(store.evidenceRefs('student-id-request:student-1:'), [])
+  store.execute(callFor(), decide('student-id-request:student-1:2026-11-06T12:00:00.000Z'))
+  assert.deepEqual(store.evidenceRefs('student-id-request:student-1:'), ['student-id-request:student-1:2026-11-06T12:00:00.000Z'])
+  assert.deepEqual(store.evidenceRefs('student-id-request:student-2:'), [], 'another student\'s references are not returned')
+  assert.deepEqual(build().evidenceRefs('student-id-request:'), ['student-id-request:student-1:2026-11-06T12:00:00.000Z'], 'it survives a restart')
+})

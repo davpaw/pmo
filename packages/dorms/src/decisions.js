@@ -63,5 +63,13 @@ export const createHousingDecisionOwner = ({ createStore, roommateRule, ...optio
     if (!answer.ok) return { errors: answer.errors }
     return { kind: 'maintenance-scheduled', tables: { maintenanceRequests: rows.map((row) => row.id === request.id ? answer.request : row) }, result: { ok: true, request: answer.request } }
   })]))
-  return Object.freeze({ ...store, actionHandlers })
+  /** The student's own saved housing request, and only theirs: the row is found by the signed-in subject, never by anything the request names. */
+  const readHandlers = Object.freeze({
+    'highered.housing.housing-request': ({ subject }) => {
+      const row = (store.tables().housingPreferenceRequests || []).find((item) => item.studentId === subject)
+      if (!row) return { found: false, message: 'No housing request is on file.' }
+      return { found: true, status: row.status, sleep: row.sleep, guests: row.guests, cleanliness: row.cleanliness, smokes: row.smokes, needsAccessibleRoom: row.needsAccessibleRoom === true, residenceRanks: row.residenceRanks ?? [], requestedAt: row.requestedAt, withdrawnAt: row.withdrawnAt ?? null }
+    },
+  })
+  return Object.freeze({ ...store, actionHandlers, readHandlers })
 }

@@ -17,8 +17,8 @@
       "ui-role": 20,
       "ui-suite": 1
     },
-    "capabilities": 164,
-    "read": 67,
+    "capabilities": 165,
+    "read": 68,
     "propose": 97,
     "agents": 13,
     "agentsDefined": 13,
@@ -4373,6 +4373,19 @@
       "method": "POST",
       "path": "/v1/housing/housing-preference",
       "proposalPath": "/v1/housing/housing-preference/proposals",
+      "agent": "campus-services-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.housing.housing-request",
+      "module": "dorms",
+      "phase": "post-beta",
+      "label": "See my saved housing request",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/housing/housing-request",
+      "proposalPath": null,
       "agent": "campus-services-agent",
       "agentDefined": true
     },

@@ -86,6 +86,7 @@ export const UNIT_EXPECTATIONS = Object.freeze({
   'highered.enrollment.acceptance': [202, 403, 403, 202, 403],
   'highered.enrollment.deposit': [202, 403, 403, 202, 403],
   'highered.enrollment.matriculation': [200, 403, 403, 200, 200],
+  'highered.housing.housing-request': [200, 403, 403, 200, 200],
   'highered.enrollment.onboarding-task': [202, 403, 403, 202, 403],
   'highered.enrollment.yield-scenario': [200, 403, 403, 200, 200],
   'highered.enrollment.offer-strategy': [202, 403, 403, 202, 403],

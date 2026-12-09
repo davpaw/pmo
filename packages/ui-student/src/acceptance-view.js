@@ -112,19 +112,32 @@ const savedRequest = (state, acc) => {
 
 const smsStatus = (state, acc, ui) => {
   const m = t(state)
+  // Connected: the opt-in is part of answering the offer; later the student can only turn the reminders off.
+  if (state.acceptanceConnected) return acc.sms.active
+    ? html`<p>${m('sms.statusOn')} ${button({ label: m('sms.turnOff'), data: { action: 'sms-off' } })}</p>`
+    : html`<p>${m('sms.statusOff')} ${m('connected.smsLater')}</p>`
   return acc.sms.active
     ? html`<p>${m('sms.statusOn')} ${button({ label: m('sms.turnOff'), data: { action: 'sms-off' } })}</p>`
     : html`<form data-form="sms-settings" class="stack" novalidate><p>${m('sms.statusOff')}</p>${smsFields(state, ui, { standalone: true })}${button({ label: m('sms.turnOn'), type: 'submit' })}</form>`
 }
 
-const idSection = (state, acc) => {
+const idForm = (state, ui) => {
+  const m = t(state), errors = ui.errors ?? {}
+  return html`<form data-form="connected-id" class="stack" novalidate><div class="field"><label for="id-photo-ref">${m('connected.photo')}</label>
+    <input id="id-photo-ref" name="photoRef" maxlength="200" autocomplete="off" value="${ui.draft?.photoRef ?? ''}" aria-invalid="${errors.photo ? 'true' : 'false'}" aria-describedby="id-photo-help${errors.photo ? ' id-photo-error' : ''}">
+    <p class="muted" id="id-photo-help">${m('connected.photoHelp')}</p>${fieldError(state, errors, 'photo', 'id-photo-error')}</div>
+    ${button({ label: m('connected.idRequest'), kind: 'primary', type: 'submit' })}</form>`
+}
+
+const idSection = (state, acc, ui) => {
   const m = t(state)
   const card = html`<div class="card" role="img" aria-label="${acceptanceText(state, 'id.cardLabel')}" data-id-card>
     <strong>${STUDENT.name}</strong><br><small>${STUDENT.program}</small><br>${statusPill({ label: m('id.notActive'), tone: 'warn' })}</div>`
   return html`<section class="stack" aria-labelledby="id-title" data-section="student-id">
     <h3 id="id-title">${m('id.title')}</h3>
     ${acc.idCard
-      ? html`<p><strong>${m('id.requested')}</strong> ${m('id.stage', { stage: acceptanceText(state, `stage.${acc.idCard.stage}`) })}</p>${card}<p class="muted">${m('id.pickup')}</p>`
+      ? html`<p><strong>${m('id.requested')}</strong> ${acc.idCard.stage ? m('id.stage', { stage: acceptanceText(state, `stage.${acc.idCard.stage}`) }) : ''}</p>${card}<p class="muted">${m('id.pickup')}</p>`
+      : state.acceptanceConnected ? html`<p>${m('id.intro')}</p>${card}${idForm(state, ui)}`
       : html`<p>${m('id.intro')}</p>${card}<p class="muted">${m('id.photoDemo')}</p>${button({ label: m('id.request'), kind: 'primary', data: { action: 'id-request' } })}`}
   </section>`
 }
@@ -134,7 +147,7 @@ const mealSection = (state, acc) => {
   return html`<section class="stack" aria-labelledby="meal-title" data-section="meal-plan">
     <h3 id="meal-title">${m('meal.title')}</h3>
     <p>${m('meal.intro', { deadline: dateText(state, acc.deadline) })}</p>
-    <ul class="plain grid" aria-label="${acceptanceText(state, 'meal.compare')}">${PLAN_CATALOG.map((plan) => html`<li class="card" data-plan="${plan.id}">
+    <ul class="plain grid" aria-label="${acceptanceText(state, 'meal.compare')}">${(state.acceptanceCatalog ?? PLAN_CATALOG).map((plan) => html`<li class="card" data-plan="${plan.id}">
       <strong>${plan.name}</strong>
       <span>${m('meal.swipes', { count: plan.swipes })}</span>
       <span>${m('meal.flex', { amount: moneyText(state, plan.flexCents) })}</span>
@@ -156,11 +169,12 @@ const taskList = (state, acc, ui) => {
         ${statusPill({ label: m(`task.status.${task.status}`), tone: TONE[task.status] })}</div>
       <small class="muted">${m('task.due', { date: dateText(state, task.dueAt) })}</small>
       ${task.id === 'deposit' ? html`<p class="muted">${m('task.depositNote')}</p>` : ''}
+      ${acc.finishable?.includes(task.id) ? html`<p class="muted">${m('connected.finishNote')} ${button({ label: m('connected.finish'), data: { action: 'task-finish', task: task.id } })}</p>` : ''}
     </li>`)}</ul>
-    ${housing?.status === 'completed' && !ui.editHousing ? savedRequest(state, acc)
+    ${acc.housing.request && (housing?.status === 'completed' || state.acceptanceConnected) && !ui.editHousing ? savedRequest(state, acc)
       : acc.housing.skipped && !ui.editHousing ? html`<p>${m('housing.skipped', { deadline: dateText(state, acc.deadline) })} ${button({ label: m('housing.resume'), data: { action: 'housing-edit' } })}</p>`
       : housingForm(state, acc, ui)}
-    ${idSection(state, acc)}
+    ${idSection(state, acc, ui)}
     ${mealSection(state, acc)}
     ${smsStatus(state, acc, ui)}
   </section>`

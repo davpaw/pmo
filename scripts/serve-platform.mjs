@@ -355,7 +355,23 @@ const diningLifecycle = createDiningDecisionOwner({ createStore })
 const lifecycleOwners = [admissionsLifecycle, enrollmentLifecycle, aidLifecycle, registrationLifecycle, diningLifecycle]
 // A first-card request or a plan choice needs an accepted offer. The ID and dining owners cannot read enrollment, so this gate does,
 // before the request is routed and again before it runs, and passes the owners the verified offer reference and deadline.
-const acceptanceGate = createAcceptanceGate({ offerFor: (subject) => enrollmentLifecycle.readHandlers['highered.enrollment.offer']({ subject }) })
+// Housing, first-ID and meal-plan tasks finish only on the owner's own record, so the gate looks the evidence up from each owner.
+const TASK_EVIDENCE = { housing: [housingOwner, 'housing-preference:'], 'student-id': [idOwner, 'student-id-request:'], 'meal-plan': [diningLifecycle, 'meal-plan-choice:'] }
+const evidenceFor = (taskId, subject) => {
+  const [owner, prefix] = TASK_EVIDENCE[taskId] || []
+  if (!owner) return null
+  if (taskId === 'housing' && housingOwner.readHandlers['highered.housing.housing-request']({ subject }).status !== 'requested') return null
+  return owner.evidenceRefs(`${prefix}${subject}:`).at(-1) ?? null
+}
+const acceptanceGate = createAcceptanceGate({ offerFor: (subject) => enrollmentLifecycle.readHandlers['highered.enrollment.offer']({ subject }), evidenceFor })
+// The offer read also says which open tasks the owning office has already recorded (flags only, no references), so the screen can offer to finish them.
+const offerRead = enrollmentLifecycle.readHandlers['highered.enrollment.offer']
+const offerWithEvidence = (context) => {
+  const offer = offerRead(context)
+  if (!offer.found || offer.status !== 'accepted') return offer
+  // The plans a student can choose are the same list the dining owner checks a choice against.
+  return { ...offer, plans: createDiningService().planCatalog(), ownerEvidence: Object.fromEntries(Object.keys(TASK_EVIDENCE).filter((id) => ['open', 'overdue'].includes(offer.tasks?.[id]?.status) && evidenceFor(id, context.subject)).map((id) => [id, true])) }
+}
 const auditKey = process.env.PLATFORM_AUDIT_HMAC_KEY
 let auditSigner = null
 if (auditPolicy.set) {
@@ -441,7 +457,8 @@ const readHandlers = {
   ...demonstrationOnly(createOperationsReadHandlers(createOperationsService(defaultDataset()))),
   ...liveCompliance,
 }
-Object.assign(readHandlers, admissionsLifecycle.readHandlers, enrollmentLifecycle.readHandlers)
+Object.assign(readHandlers, admissionsLifecycle.readHandlers, enrollmentLifecycle.readHandlers, housingOwner.readHandlers)
+readHandlers['highered.enrollment.offer'] = offerWithEvidence
 const baseAidReads = { ...liveAid }
 for (const id of Object.keys(baseAidReads)) {
   readHandlers[id] = context => {

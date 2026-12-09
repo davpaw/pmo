@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { rmSync } from 'node:fs'
-import { GATED_UNITS, createAcceptanceGate } from './acceptance-gate.js'
+import { EVIDENCE_TASKS, GATED_UNITS, ONBOARDING_UNIT, createAcceptanceGate } from './acceptance-gate.js'
 import { ACTORS, createHarness, TEST_POLICIES } from './test-harness.js'
 
 // Step 8.46.4: a first-card request or a plan choice needs an accepted offer; the platform checks and supplies the verified values.
@@ -76,4 +76,18 @@ test('through the platform: refused before it is drafted without an accepted off
   const stopped = await approveAndRun(second.body.proposal.id).catch((error) => ({ status: 'error', code: error.code }))
   assert.notEqual(stopped.status, 'executed', JSON.stringify(stopped))
   assert.equal(ran, null, 'the owner never ran after the offer was declined')
+})
+
+test('8.46.5 finishing a task another office owns uses that office\'s own reference and the current offer revision, never the request\'s', () => {
+  OFFERS.t1 = { ...accepted(), revision: 'rev-9' }
+  const refs = { housing: 'housing-preference:t1:2026-12-08T10:00:00.000Z' }
+  const g = createAcceptanceGate({ offerFor, now: () => NOW, evidenceFor: (task, subject) => subject === 't1' ? refs[task] ?? null : null })
+  assert.deepEqual([...EVIDENCE_TASKS].sort(), ['housing', 'meal-plan', 'student-id'])
+  const run = (subject, payload) => { try { return g.guardPayload(ONBOARDING_UNIT, { subject, payload }) } catch (error) { return error.code } }
+  assert.deepEqual(run('t1', { taskId: 'housing', evidenceRef: 'housing-preference:forged', expectedRevision: 'stale' }), { taskId: 'housing', evidenceRef: refs.housing, expectedRevision: 'rev-9' })
+  assert.equal(run('t1', { taskId: 'student-id', evidenceRef: 'student-id-request:t1:x' }), 'TASK_EVIDENCE_NOT_FOUND', 'the owner has not recorded it')
+  assert.equal(run('t2', { taskId: 'housing' }), 'ACCEPTED_OFFER_REQUIRED')
+  // Tasks the owners do not hold pass through unchanged.
+  const other = { taskId: 'sms-stop', evidenceRef: 'sms-stop:request', expectedRevision: 'rev-9' }
+  assert.deepEqual(run('t1', other), other)
 })

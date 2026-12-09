@@ -30,6 +30,7 @@ export const CONTEXTUAL_READS = Object.freeze({
   'highered.admissions.application-status': Object.freeze([param('subject'), param('accessReason')]),
   'highered.enrollment.offer': Object.freeze([param('subject'), param('accessReason')]),
   'highered.enrollment.matriculation': Object.freeze([param('subject'), param('accessReason')]),
+  'highered.housing.housing-request': Object.freeze([param('subject'), param('accessReason')]),
 })
 
 export const isContextualRead = (unitId) => Object.hasOwn(CONTEXTUAL_READS, unitId)
