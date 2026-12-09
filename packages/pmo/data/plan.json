@@ -7512,6 +7512,17 @@
               "tags": ["campaign", "audit", "reporting", "compliance"],
               "acceptance": ["Reports can be filtered by channel, ownership scope, people-type, approval status, and execution outcome", "A specific send can be reconstructed from package version, section/media versions, approvers, and cohort snapshot identity", "Reports distinguish draft, approved, rejected, expired, dispatched, and failed states", "Export outputs preserve governance evidence fields required for audit review", "Automated tests cover report aggregations and send reconstruction consistency"],
               "onboarding": "none"
+            },
+            {
+              "id": "8.52.8", "title": "Connected lookup UX, policy workspace revisions table, and UAT annotation intake guidance", "summary": "Roll out a shared lookup/typeahead interaction pattern across connected module forms, align policy workspace revision presentation with a structured table, and publish UAT annotation to Jira-to-PMO intake guidance and templates. Keep recruiting targets layout and channel labels consistent with the new lookup and governance expectations.",
+              "status": "roadmap", "kind": "build", "modules": ["shared-ui", "ui-kernel", "ui-governance", "ui-recruiting", "ui-aid", "ui-lifecycle", "ui-money", "ui-registrar", "ui-reports", "ui-services"], "dependsOn": ["8.52.2"],
+              "scope": { "crossModuleReason": "Lookup and contextual-read behavior is shared through ui-kernel and shared-ui and consumed by multiple module UIs; governance policy revision display and authoring updates live in ui-governance with contract updates, while UAT intake guidance and templates document the operational process for these UI changes.", "contracts": ["src/contracts/policy.js", "src/contracts/policy.test.js"], "docs": ["docs/DEMO-DESIGN-REFERENCE.md", "docs/UAT-ANNOTATION-JIRA-PMO-SOP.md", "docs/plans/UAT-SCREEN-STEP-TEMPLATE.json"], "extra": ["README.md", "packages/shared-ui/README.md"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Cross-surface lookup behavior and policy workspace rendering can regress accessibility, validation, or role-gated flows if consistency is not maintained across modules." },
+              "value": { "score": 4, "why": "Improves consistency and usability of high-frequency lookup and policy workflows and establishes a repeatable UAT-to-PMO operating path for governed UI changes." },
+              "tags": ["lookup", "policy", "uat", "recruiting", "ui-consistency"],
+              "acceptance": ["Connected lookup inputs support typeahead suggestions with shared behavior across recruiting, aid, money, lifecycle, registrar, reports, and services surfaces", "Kernel contextual read inputs use the shared lookup control with accessibility and validation passthrough preserved", "Policy revisions are presented in an aligned structured table and policy authoring maintains deterministic draft identity and validation behavior", "Recruiting targets layout and channel labels are consistent with the updated lookup and presentation patterns", "UAT annotation to Jira and PMO intake SOP and the step template are documented and linked for repeatable usage", "Targeted tests for touched packages pass"],
+              "onboarding": "none"
             }
           ]
         },
