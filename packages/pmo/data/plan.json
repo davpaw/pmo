@@ -5123,6 +5123,16 @@
               "onboarding": "none",
               "evidence": ["packages/ui-student/src/schedule-model.js", "packages/ui-student/src/schedule-screen.js", "packages/ui-student/src/schedule-copy.js", "packages/ui-student/src/schedule.test.js"],
               "notes": "Schedule route now shows a day and a week view; registration dates, appointments and request deadlines are a Registration and events widget on Home and a full route. Week start follows the locale (Monday fallback); es-US copy is machine-drafted and unreviewed. Checked in headless Chrome at 1024px and 320px with no horizontal scroll. Known gap: the older Home next-move copy still says Registration closes Oct 30 while the widget dates are relative."
+            },
+            {
+              "id": "8.1.24", "title": "Keep the shared footer at the bottom of the screen and remove the Install HigherEd option", "summary": "Two changes to the shared shell in ui-kernel, which every pilot UI uses. (1) The footer (demo notice, Reset demo, demo path) stays at the bottom of the screen: on a short page it sits at the bottom edge of the viewport instead of floating under the content, and on a long page it follows the content. It does not cover content and keeps the safe-area inset on phones. (2) The Install HigherEd disclosure in the mobile status area is removed, with its instructions text and install button. The status messages (offline, ready, update, unavailable) stay. The service worker and web manifest stay, so the browser can still offer its own install. Update the English and Spanish copy, the mobile tests and the 8.1.12 design reference where they name the install option.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["8.1.12"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "CSS layout and removal of one disclosure; offline and update messages are unchanged." },
+              "value": { "score": 3, "why": "A footer that floats mid-screen looks unfinished, and the install prompt is clutter the owner does not want." },
+              "tags": ["ui", "shell"],
+              "acceptance": ["On a short page at 320, 768 and 1280 px the footer sits at the bottom edge of the viewport, in real Chrome", "On a long page the footer follows the content and covers none of it, with text at 200%", "No Install HigherEd summary, instructions or button renders in any pilot UI, in English or Spanish", "Offline, ready, update and unavailable status messages still render", "ui-kernel and ui-suite tests pass"],
+              "onboarding": "none"
             }
           ]
         },
