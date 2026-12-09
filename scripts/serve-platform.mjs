@@ -107,7 +107,8 @@ import { REPORTS_POLICIES } from '../src/contracts/reports-policies.js'
 import { COMPLIANCE_POLICIES } from '../src/contracts/compliance-policies.js'
 import { REPORTS_PUBLISHED_ENTITIES, createReportsReadHandlersFromPublished } from '../packages/reports/src/index.js'
 import { createHousingActionHandlers, createHousingReadHandlers, createHousingService, recordRoommatesMatched, recordMaintenanceScheduled } from '../packages/dorms/src/index.js'
-import { createDiningActionHandlers, createDiningReadHandlers, createDiningService } from '../packages/food-plans/src/index.js'
+import { createDiningActionHandlers, createDiningDecisionOwner, createDiningReadHandlers, createDiningService } from '../packages/food-plans/src/index.js'
+import { createAcceptanceGate } from '../packages/platform-server/src/acceptance-gate.js'
 import { createParkingReadHandlers, createParkingPermitView, recordFinePaid } from '../packages/parking/src/index.js'
 import { createSafetyReadHandlers, createSafetyService, recordDisclosureDecided } from '../packages/safety/src/index.js'
 import { createCampusLifeActionHandlers, createCampusLifeReadHandlers, recordContentDecided } from '../packages/campus-life/src/index.js'
@@ -349,7 +350,12 @@ const admissionsLifecycle = createAdmissionsLifecycleOwner({ createStore, criter
 const enrollmentLifecycle = createEnrollmentLifecycleOwner({ createStore, source: () => ({ applications: admissionsLifecycle.tables().applications || [], ...(demonstration.on ? { offers: demonstrationApplicants().offers } : {}) }) })
 const aidLifecycle = createAidLifecycleOwner({ createStore, source: () => api?.imports ? { ...(aidTablesFromPublished(api.imports) || { aidAwards: [], aidVerifications: [], students: [] }), terms: api.imports.datasetRows('terms').map(row => ({ id: row.term_code, start: row.start_date, end: row.end_date })), accountLedger: [] } : {} })
 const registrationLifecycle = createRegistrationLifecycleOwner({ createStore, source: () => ({ holds: api?.imports ? holdsFromPublished(api.imports) : [] }) })
-const lifecycleOwners = [admissionsLifecycle, enrollmentLifecycle, aidLifecycle, registrationLifecycle]
+// The meal-plan choice is a student's own request, so it is a lifecycle owner (self-service, no approver) like the offer it follows.
+const diningLifecycle = createDiningDecisionOwner({ createStore })
+const lifecycleOwners = [admissionsLifecycle, enrollmentLifecycle, aidLifecycle, registrationLifecycle, diningLifecycle]
+// A first-card request or a plan choice needs an accepted offer. The ID and dining owners cannot read enrollment, so this gate does,
+// before the request is routed and again before it runs, and passes the owners the verified offer reference and deadline.
+const acceptanceGate = createAcceptanceGate({ offerFor: (subject) => enrollmentLifecycle.readHandlers['highered.enrollment.offer']({ subject }) })
 const auditKey = process.env.PLATFORM_AUDIT_HMAC_KEY
 let auditSigner = null
 if (auditPolicy.set) {
@@ -542,7 +548,7 @@ try {
   store.close()
   process.exit(1)
 }
-const actionHandlers = {
+const actionHandlers = acceptanceGate.guardHandlers({
   ...officeActions,
   ...academicActions,
   ...createRecordsActionHandlers(),
@@ -556,7 +562,7 @@ const actionHandlers = {
   ...createCampusLifeActionHandlers(),
   ...Object.assign({}, ...Object.values(decisionOwners).map((owner) => owner.actionHandlers)),
   ...Object.assign({}, ...lifecycleOwners.map(owner => owner.actionHandlers)),
-}
+})
 // Dynamic reads must recompose owner changes on every call, not just when the published import revision changes.
 const ownedRead = (id, owner, required, build) => {
   const original = readHandlers[id]
@@ -626,6 +632,7 @@ api = createPlatformApi({
   readHandlers,
   deliveryHandlers,
   actionHandlers,
+  payloadGuards: acceptanceGate.payloadGuards,
   serviceEventHelpers: { recordCaseRouting, recordConsentEvent, recordCardAdvance, recordRoleChanges, recordAccessCertification, recordRoommatesMatched, recordMaintenanceScheduled, recordFinePaid, recordDisclosureDecided, recordContentDecided },
   ownerDecisionReaders: Object.fromEntries(Object.entries(decisionOwners).map(([name, owner]) => [name, owner.read])),
   personRoles: peopleOwner.rolesFor,

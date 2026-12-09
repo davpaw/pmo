@@ -95,6 +95,7 @@ test('phone browser completes student request and advisor review, blocks offline
           assert.equal(state.role, 'advisor'); assert.equal(body.baseRevision, '1'); assert.ok(body.rationale.length)
           state.approvals++; if (state.hold) { state.held = res; return } return send({ proposal: proposal() })
         }
+        if (path === '/v1/enrollment/offer') return send({ found: false, message: 'No enrollment offer is on file.' })
         return send({ error: { code: 'NOT_FOUND' } }, 404)
       }
       if (path !== '/mobile-probe') return next()

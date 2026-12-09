@@ -114,7 +114,7 @@ export const studentModule = defineModule({
   platform: {
     roles: ['student'], domain: studentProfileDomain,
     routes: {
-      home: [requestResources.proposals],
+      home: [requestResources.proposals, apiRead('highered.enrollment.offer')],
       schedule: [apiRead('highered.registration.schedule')],
       requests: [requestResources.proposals],
       progress: [apiRead(STUDENT_READS.progress)],

@@ -33,6 +33,7 @@ export const PROPOSAL_EFFECTS = Object.freeze({
   'highered.finances.payment': outbox('student accounts', 'the billing system', "the student's account"),
   'highered.finances.payment-plan': outbox('student accounts', 'the billing system', "the student's payment plan"),
   'highered.identity.access-issue': outbox('the ID office', 'the ID card system', "the student's credential", 'none'),
+  'highered.identity.first-card': record('The ID office starts a card from the request; it stays inactive until the office advances and activates it.'),
   'highered.identity.lost-card': outbox('the ID office', 'the ID card system', "the student's card"),
   'highered.identity.replacement': outbox('the ID office', 'the ID card system', "the student's card", 'none'),
   'highered.identity.record-intake': record('The ID office must run the owner intake to save its evidence; no production outcome follows from approval.'),

@@ -172,6 +172,8 @@ export const createPlatformApi = ({
   notificationProvider = createNotificationProvider(),
   /** Domain write handlers keyed by work-unit id. They are called only from proposals.execute after approval and authorization. */
   actionHandlers = {},
+  /** Checks a step's payload before it is drafted, keyed by work-unit id: ({ subject, payload, actor }) => payload, or throws an error with a code (acceptance-gate.js). */
+  payloadGuards = {},
   /** Public domain helpers and trusted owning-store read-back callbacks, injected by the launcher; never request data. */
   serviceEventHelpers = {},
   ownerDecisionReaders = {},
@@ -1733,7 +1735,11 @@ export const createPlatformApi = ({
           consentScopes: consent.scopesFor(resolved.subject), // from the store, never from the request
           createdAt: now(),
         })
-        const payload = isPlain(context.body.payload) ? context.body.payload : {}
+        let payload = isPlain(context.body.payload) ? context.body.payload : {}
+        if (Object.hasOwn(payloadGuards, unit.id)) {
+          try { payload = payloadGuards[unit.id]({ subject: resolved.subject, payload, actor: context.actor }) }
+          catch (error) { if (!error?.code) throw error; return failure(409, error.code, error.message) }
+        }
         return draftForReview({
           context, unit, resolved, agent, intent,
           steps: [{ workUnitId: unit.id, payload }],

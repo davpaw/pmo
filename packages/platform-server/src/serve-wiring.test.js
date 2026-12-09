@@ -746,3 +746,17 @@ test('7.3.10 real lifecycle outcomes persist, reject stale approvals and isolate
   assert.equal((await restarted.call('student-full', 'GET', '/v1/platform/notifications/inbox')).body.notices.find(row => row.id === notice.id).readAt, receipt.body.notice.readAt)
   for (const record of executed) assert.notEqual((await restarted.call(record.actor, 'POST', `/v1/platform/proposals/${record.id}/run`, { body: {} })).status, 200)
 })
+
+test('8.46.4 the real launcher gates a first-card request and a meal-plan choice on an accepted offer', async (t) => {
+  const server = await startServer()
+  t.after(() => fs.rmSync(server.dataDir, { recursive: true, force: true }))
+  t.after(server.stop)
+  const send = (pathname, payload) => server.call('student-full', 'POST', pathname, { body: { payload } })
+  for (const [pathname, payload] of [['/v1/identity/first-card', { photoRef: 'photos/x.jpg', acceptedOfferRef: 'forged' }], ['/v1/dining/plan-choice', { planId: 'unlimited', housingStatus: 'unknown', acceptedOfferRef: 'forged', offerDeadline: '2099-01-01T00:00:00Z' }]]) {
+    const refused = await send(pathname, payload)
+    assert.equal(refused.status, 409, `${pathname} ${JSON.stringify(refused.body)}`)
+    assert.equal(refused.body.error.code, 'ACCEPTED_OFFER_REQUIRED')
+  }
+  // A self-service unit that does not depend on the offer is not gated and still drafts.
+  assert.equal((await send('/v1/housing/housing-preference', { purpose: 'housing-assignment-request', sleep: 'early', guests: 'rarely', cleanliness: 3, smokes: false, residenceRanks: [] })).status, 202)
+})
