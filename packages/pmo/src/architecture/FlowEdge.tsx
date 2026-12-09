@@ -30,15 +30,15 @@ export function FlowEdge({
   const playbackState = edgeData.playbackState ?? "idle";
   const label = String(edgeData.displayLabel ?? "").trim();
 
-  let stroke = "#5f6b7c";
+  let stroke = "var(--text-muted)";
   let strokeWidth = 1.7;
   let dashArray: string | undefined;
 
   if (tone === "yes") {
-    stroke = "#2fb380";
+    stroke = "var(--ok)";
     dashArray = "8 5";
   } else if (tone === "no") {
-    stroke = "#d14a63";
+    stroke = "var(--danger)";
     dashArray = "8 5";
   }
 
@@ -85,7 +85,7 @@ export function FlowEdge({
           strokeWidth,
           strokeDasharray: dashArray,
           opacity: playbackState === "idle" ? 0.75 : 1,
-          filter: selected || playbackState === "active" ? "drop-shadow(0 0 6px rgba(111, 155, 255, 0.28))" : undefined,
+          filter: selected || playbackState === "active" ? "drop-shadow(0 0 6px var(--accent-soft))" : undefined,
         }}
       />
       {label && (

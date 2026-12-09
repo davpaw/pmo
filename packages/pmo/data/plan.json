@@ -6994,13 +6994,15 @@
             },
             {
               "id": "8.33.2", "title": "PMO architecture viewer: replace literal colours with design tokens", "summary": "Replace the hex/rgb literals with var(--token) values from shared-personalization tokens.css (G-011). Locations: packages/pmo/src/architecture/viewer.css lines 1, 10, 11, 15, 19, 21, 22 and 23 (#b9c7d8, #f1f5fa, #1c2a40, #4888d3, #bb4854, #fff/white and others); viewer.jsx line 11 (the COLORS map for node kinds), line 58 (marker colour #8293a8) and line 76 (Background colour #c0cbd9); FlowEdge.tsx lines 33, 38, 41 and 88 (edge strokes and an rgba drop-shadow). For JS-set colours, use CSS custom properties or read them with getComputedStyle. Add pmo/src/architecture to a literal-colour test. packages/pmo is an attached copy of davpaw/pmo (G-033): make the change in the upstream source through its plan/step protocol and record the contribution receipt here.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["8.33.1"],
+              "status": "complete", "completedAt": "2026-12-09", "kind": "build", "modules": ["pmo"], "dependsOn": ["8.33.1"],
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "packages/pmo is an attached copy of davpaw/pmo (G-033). This viewer is generic code, so the change should be contributed upstream first and recorded as a contribution receipt in upstream.json. React Flow needs concrete colour strings for the minimap and markers, so it must resolve them from CSS variables at runtime." },
               "value": { "score": 3, "why": "The architecture view then follows the active theme and contrast settings instead of a fixed light palette." },
               "tags": ["ui"],
               "acceptance": ["grep -nE '#[0-9a-fA-F]{3,8}\\b|rgba?\\(' over packages/pmo/src/architecture returns no matches outside tests.", "A test fails if a literal colour is added under packages/pmo/src/architecture.", "npm run pmo -- upstream check passes with the contribution recorded."],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/pmo/src/architecture/colors.js", "packages/pmo/src/architecture/viewer.css", "packages/pmo/src/architecture/viewer.jsx", "packages/pmo/src/architecture/FlowEdge.tsx", "packages/pmo/src/architecture.test.js", "packages/pmo/data/upstream.json"],
+              "notes": "Contributed upstream first (davpaw/pmo plan PR 60, step 4.2.15 PR 61, follow-up 4.2.16 PR 63 so the token test finds tokens.css via the style.css import) and recorded as receipts. No literal colours remain under packages/pmo/src/architecture; a test fails if one is added. Markers, background and minimap resolve tokens at runtime and refresh when the root theme attributes change. Not checked in a browser across themes."
             }
           ]
         },

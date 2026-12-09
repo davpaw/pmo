@@ -10,6 +10,51 @@
       "kind": "generic",
       "upstream": {
         "repository": "davpaw/pmo",
+        "pullRequest": 63,
+        "commit": "860f69fe0f1225eddf95e91a2370a980141c18b3"
+      },
+      "files": [
+        {
+          "path": "src/architecture.test.js",
+          "sha256": "7ea8ffbfe02e35b5593dcc06d04d8f4250db7aef950c7a14b79b2bc5e5a728c3",
+          "upstreamPath": "pmo/src/architecture.test.js"
+        }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 61,
+        "commit": "f621faa9f6a6a98966e30f1c6491897ffc479918"
+      },
+      "files": [
+        {
+          "path": "src/architecture/viewer.css",
+          "sha256": "270eb78915034e9cb5771906e483b28b6d188c81e04cd237744532dfae0b66fe",
+          "upstreamPath": "pmo/src/architecture/viewer.css"
+        },
+        {
+          "path": "src/architecture/viewer.jsx",
+          "sha256": "25a6e87b58a26ad2bb7b6c7c30661df89c00c5b87dfd3cdbfacd5a2af7b3d33a",
+          "upstreamPath": "pmo/src/architecture/viewer.jsx"
+        },
+        {
+          "path": "src/architecture/FlowEdge.tsx",
+          "sha256": "b624acfd0b32ac592ec984bbad9a8a2675aa0ef902d4fae77ebd777975d36a1b",
+          "upstreamPath": "pmo/src/architecture/FlowEdge.tsx"
+        },
+        {
+          "path": "src/architecture/colors.js",
+          "sha256": "4e0d707a341f94332cd50cd1b453a0770a080c7deeae472f971ed8106dbaf00f",
+          "upstreamPath": "pmo/src/architecture/colors.js"
+        }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
         "pullRequest": 59,
         "commit": "f1f5283e36c0553b3d106ce5c719d061e5821146"
       },
