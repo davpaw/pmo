@@ -572,11 +572,13 @@
             },
             {
               "id": "4.2.16", "title": "Architecture token test: locate tokens.css from the stylesheet import", "summary": "The 4.2.15 test reads ./tokens.css directly, which exists in the standalone PMO but not in an attached host that imports its theme tokens from a package. Resolve the token file from the @import in style.css, relative or package specifier, so the same test passes unchanged in both.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["4.2.15"],
+              "status": "complete", "completedAt": "2026-12-09", "kind": "build", "modules": ["pmo"], "dependsOn": ["4.2.15"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Test-only change." },
               "value": { "score": 2, "why": "Lets attached hosts take the architecture token test byte-for-byte." },
               "tags": ["test"],
+              "evidence": ["pmo/src/architecture.test.js"],
+              "notes": "The token test finds tokens.css from the style.css import (relative or package). Standalone run passes; host run is checked by the host step 8.33.2.",
               "acceptance": ["The architecture token test passes in the standalone PMO and in a host whose style.css imports a package tokens file."]
             }
           ]
