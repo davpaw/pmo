@@ -7233,13 +7233,15 @@
             },
             {
               "id": "8.46.6", "title": "Fix the beta entity map and public metadata lock for the first-card and plan-choice units", "summary": "8.46.3 added the highered.identity.first-card and highered.dining.plan-choice beta propose units without updating the customer-onboarding beta entity map and the public metadata source lock. On main, the domain test every beta unit says which entities it needs and the root test the CLI prints the same document, the lock check passes now fail. Add the two units to the entity map with the entities they need (students import, existing offer data) and regenerate the public metadata lock with the package script, reviewing the diff. No new entities or import waves.",
-              "status": "roadmap", "kind": "build", "modules": ["customer-onboarding"], "dependsOn": ["8.46.3"],
+              "status": "complete", "completedAt": "2026-12-08", "kind": "build", "modules": ["customer-onboarding"], "dependsOn": ["8.46.3"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Metadata only; the lock check fails closed if the hashes are wrong." },
               "value": { "score": 4, "why": "Main CI is red on tests (domain) and tests (root) until this lands." },
               "tags": ["ci", "regression"],
               "acceptance": ["npm test in packages/customer-onboarding passes, including every beta unit says which entities it needs", "node packages/customer-onboarding/scripts/pmo-metadata.mjs check exits 0", "Main CI tests (domain) and tests (root) pass"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/customer-onboarding/src/beta-entities.js", "packages/customer-onboarding/metadata/source-lock.json"],
+              "notes": "Added the first-card unit to the beta entity map (students and id_credentials; no new entity), regenerated the public metadata lock (only the contract and entity-map hashes changed) and re-pinned the reviewed onboarding plan hash. plan-choice is a lifecycle unit, not a beta unit, so it needed no entry."
             }
           ]
         },

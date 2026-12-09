@@ -64,9 +64,9 @@ test('API entity inventory and dining import types all have usable templates', (
 })
 
 test('profiles using none of the setup detail retain the complete existing plan', () => {
-  // Reviewed with institution identity as the first setting and environment-only provider mapping (7.5.1).
+  // Reviewed with institution identity as the first setting and environment-only provider mapping (7.5.1); 8.46.6 adds the first-card unit to the beta plan (students and id_credentials, no new entity).
   const existing = [{}, { scheduler: false, documents: 0, entities: [], feeds: [] }].map(buildOnboardingPlan)
-  assert.equal(createHash('sha256').update(JSON.stringify(existing)).digest('hex'), '466032ecb8e010b1a7e27ce3805ec5e70adf88d3b8706dba5206b444fc0bcf05')
+  assert.equal(createHash('sha256').update(JSON.stringify(existing)).digest('hex'), 'dac138e898d2ddbbaf0b8809404672fffeb1b8ea1cbd3de02d49935cf2da5add')
   for (const profile of [{}, { scheduler: false, documents: 0, entities: [], feeds: [] }]) {
     assert.deepEqual(buildOnboardingPlan(profile), buildOnboardingPlan({ ...profile, setupModules: [] }))
     assert.equal(buildOnboardingPlan(profile).steps.some(item => item.settings), false)
