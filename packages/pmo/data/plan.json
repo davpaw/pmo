@@ -5150,14 +5150,16 @@
             },
             {
               "id": "8.1.26", "title": "Classify the recruiter cohorts screen in the suite state labels", "summary": "The ui-suite test every screen the suite renders is listed with a state label fails on main because the recruiter cohorts screen (#/recruiter/cohorts, added with 8.52.2) is not classified in the module atlas (src/contracts/module-atlas.js and its generated JSON). Classify it. The root Atlas and module-design checks also fail: scripts/validate-module-designs.mjs takes the first exported create...Service function of a designed package, and since 8.52.2 the recruiting package also exports createCohortBuilderService, which sorts first, so the check calls the wrong factory and reports recruiting service has no prospects(). Make the check prefer the factory named for the package (createRecruitingService), falling back to the first match, and confirm the root group passes.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-suite"],
+              "status": "complete", "completedAt": "2026-12-09", "kind": "build", "modules": ["ui-suite"],
               "scope": { "extra": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json", "scripts/validate-module-designs.mjs"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Labels and design data only; the recruiting service may need a separate step if it is the part that is missing." },
               "value": { "score": 4, "why": "Main is red on ui-suite state-labels and the root Atlas tests until this lands." },
               "tags": ["ci", "regression"],
               "acceptance": ["ui-suite state-labels test passes", "The root group Atlas tests pass or the missing recruiting service work is filed as its own step", "The cause of each failure is named in the completion notes"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["src/contracts/module-atlas.js", "scripts/validate-module-designs.mjs", "packages/ui-suite/src/state-labels.test.js"],
+              "notes": "Two causes. (1) The recruiter cohorts route (8.52.2) was not mapped in the module atlas; mapped it to recruiting and regenerated the atlas JSON, which fixes ui-suite state-labels and the root Atlas tests. (2) validate-module-designs took the first exported create...Service of a package; recruiting now exports createCohortBuilderService, which sorts first, so the check called the wrong factory (and food-plans has the same shape). It now uses the factory that has the card's methods. No recruiting service work was missing. ui-suite 153 pass; root group 643 pass; module designs validate."
             },
             {
               "id": "8.1.27", "title": "Stop the shared header and status pill overflowing at 320px and 200% text", "summary": "Found while testing 8.46.5. At 320px with text at 200% the compact header logo and the shared status pill (ds-pill, white-space nowrap) push the page wider than the screen in every pilot UI, and the Not yet activated pill leaves its card. Let the pill wrap and let the compact header shrink, check in real Chrome at 320px with text at 200% in English and Spanish, left to right and right to left, on the student Home, and record the checks that were limited to normal text.",

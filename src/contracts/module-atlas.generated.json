@@ -1968,6 +1968,11 @@
           "href": "#/recruiter/campaigns"
         },
         {
+          "id": "cohorts",
+          "label": "Cohorts",
+          "href": "#/recruiter/cohorts"
+        },
+        {
           "id": "pipeline",
           "label": "Pipeline",
           "href": "#/recruiter/pipeline"
@@ -3897,12 +3902,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "d0bcf279f8236cb2e45e978cde598fa50cb0e071",
-    "committedAt": "2026-12-08T14:55:19-05:00",
-    "sha256": "c3c2dcc0cb35927bc2147b4b61777f2ef5c95684cfd56215117afef8d9cc6b3b",
+    "commit": "d8888cbda0503132e9860c2ef694c80fbba2d6dc",
+    "committedAt": "2026-12-09T09:56:06-05:00",
+    "sha256": "f318e9724dbc76900ed38334d190b227cf49aede764e0d91935cb1bdedb6687f",
     "stepCounts": {
-      "complete": 593,
-      "roadmap": 99
+      "complete": 608,
+      "roadmap": 101
     },
     "modules": {
       "admissions": [
@@ -4111,6 +4116,12 @@
           "title": "Decide the UI surface for recruiting",
           "status": "complete",
           "completedAt": "2026-12-03"
+        },
+        {
+          "id": "8.52.2",
+          "title": "Cohort builder service: AI-defined domain targets with map projection",
+          "status": "complete",
+          "completedAt": "2026-12-08"
         }
       ],
       "enrollment": [
@@ -4251,6 +4262,18 @@
           "title": "Decide the UI surface for enrollment",
           "status": "complete",
           "completedAt": "2026-12-03"
+        },
+        {
+          "id": "8.46.2",
+          "title": "Open housing and deposit tasks when an admitted student accepts an offer, and capture dorm preferences",
+          "status": "complete",
+          "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.46.3",
+          "title": "Let an accepted student request a first student ID and choose a meal plan",
+          "status": "complete",
+          "completedAt": "2026-12-08"
         }
       ],
       "programs": [
@@ -5741,6 +5764,12 @@
           "completedAt": "2026-12-08"
         },
         {
+          "id": "8.46.3",
+          "title": "Let an accepted student request a first student ID and choose a meal plan",
+          "status": "complete",
+          "completedAt": "2026-12-08"
+        },
+        {
           "id": "8.59.1",
           "title": "Decide the UI surface for student-id",
           "status": "complete",
@@ -6103,6 +6132,18 @@
           "title": "Decide the UI surface for dorms",
           "status": "complete",
           "completedAt": "2026-12-03"
+        },
+        {
+          "id": "8.46.2",
+          "title": "Open housing and deposit tasks when an admitted student accepts an offer, and capture dorm preferences",
+          "status": "complete",
+          "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.46.5",
+          "title": "Act on the acceptance workflow from the connected screen",
+          "status": "complete",
+          "completedAt": "2026-12-08"
         }
       ],
       "food-plans": [
@@ -6289,6 +6330,12 @@
         {
           "id": "8.14.18",
           "title": "Resolve Atlas gap: campus-life for proxy",
+          "status": "complete",
+          "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.46.3",
+          "title": "Let an accepted student request a first student ID and choose a meal plan",
           "status": "complete",
           "completedAt": "2026-12-08"
         },
@@ -6831,6 +6878,12 @@
           "title": "Campus Life: one main landmark on every view and the current view exposed",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.31.3",
+          "title": "Repair the root test failures from the landmark and setup-prompt changes",
+          "status": "complete",
+          "completedAt": "2026-12-08"
         }
       ],
       "reports": [
@@ -6961,6 +7014,12 @@
           "completedAt": "2026-12-08"
         },
         {
+          "id": "8.52.2",
+          "title": "Cohort builder service: AI-defined domain targets with map projection",
+          "status": "complete",
+          "completedAt": "2026-12-08"
+        },
+        {
           "id": "8.53.1",
           "title": "Decide the UI surface for reports",
           "status": "complete",
@@ -7019,8 +7078,8 @@
         {
           "id": "8.19.2",
           "title": "Demonstrate the aggregate compliance overview without operational role authority",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-08"
         },
         {
           "id": "8.19.3",
@@ -7340,6 +7399,12 @@
           "title": "Campus Life: one main landmark on every view and the current view exposed",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.31.3",
+          "title": "Repair the root test failures from the landmark and setup-prompt changes",
+          "status": "complete",
+          "completedAt": "2026-12-08"
         }
       ],
       "catalog": [
@@ -7394,6 +7459,36 @@
           "title": "Decide the UI surface for enrollment",
           "status": "complete",
           "completedAt": "2026-12-03"
+        },
+        {
+          "id": "8.46.2",
+          "title": "Open housing and deposit tasks when an admitted student accepts an offer, and capture dorm preferences",
+          "status": "complete",
+          "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.46.3",
+          "title": "Let an accepted student request a first student ID and choose a meal plan",
+          "status": "complete",
+          "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.46.4",
+          "title": "Connect the acceptance owners to the platform and verify the accepted-offer reference",
+          "status": "complete",
+          "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.46.5",
+          "title": "Act on the acceptance workflow from the connected screen",
+          "status": "complete",
+          "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.46.6",
+          "title": "Fix the beta entity map and public metadata lock for the first-card and plan-choice units",
+          "status": "complete",
+          "completedAt": "2026-12-08"
         }
       ],
       "feedback": [
@@ -7548,6 +7643,12 @@
           "title": "Decide the UI surface for recruiting",
           "status": "complete",
           "completedAt": "2026-12-03"
+        },
+        {
+          "id": "8.52.2",
+          "title": "Cohort builder service: AI-defined domain targets with map projection",
+          "status": "complete",
+          "completedAt": "2026-12-08"
         }
       ],
       "reports": [
@@ -8296,8 +8397,8 @@
         {
           "id": "8.19.2",
           "title": "Demonstrate the aggregate compliance overview without operational role authority",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-08"
         },
         {
           "id": "8.19.3",
@@ -8642,6 +8743,36 @@
           "title": "Reduce the student header to logo, AI request field and hamburger menu",
           "status": "complete",
           "completedAt": "2026-12-04"
+        },
+        {
+          "id": "8.27.3",
+          "title": "Guide a new acceptance in the student client: accept, give dorm preferences, see what is due",
+          "status": "complete",
+          "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.27.4",
+          "title": "Show a notice of the pending offer, deposit and housing due dates in Registration and important events",
+          "status": "complete",
+          "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.27.5",
+          "title": "Send due-date reminders through logmap-channels with proxied credentials",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.27.6",
+          "title": "Demo: an accepted student gets a student ID and chooses a meal plan from the task list",
+          "status": "complete",
+          "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.27.7",
+          "title": "Fix the registration option chips that overflow the page at large text in Spanish",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-suite": [
@@ -8696,8 +8827,8 @@
         {
           "id": "8.1.9",
           "title": "Complete parameterized contextual reads in the shared intent flow",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-08"
         },
         {
           "id": "8.1.10",
@@ -8780,6 +8911,30 @@
         {
           "id": "8.1.23",
           "title": "Show the student's daily and weekly schedule on the Schedule route, and move the option comparison to a registration and important events widget",
+          "status": "complete",
+          "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.1.24",
+          "title": "Keep the shared footer at the bottom of the screen and remove the Install HigherEd option",
+          "status": "complete",
+          "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.1.25",
+          "title": "Show the shared Display menu as an icon without the word Display",
+          "status": "complete",
+          "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.1.26",
+          "title": "Classify the recruiter cohorts screen in the suite state labels",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.1.27",
+          "title": "Stop the shared header and status pill overflowing at 320px and 200% text",
           "status": "roadmap",
           "completedAt": null
         }

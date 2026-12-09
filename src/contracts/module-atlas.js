@@ -65,7 +65,7 @@ export const ROUTE_MODULES = Object.freeze({
   applicant: Object.freeze({ journey: 'admissions', notices: 'admissions' }),
   admissions: Object.freeze({ applications: 'admissions' }),
   aid: Object.freeze({ aid: 'student-aid', 'aid-appeals': 'student-aid' }),
-  recruiter: Object.freeze({ pipeline: 'recruiting', campaigns: 'recruiting', targets: 'recruiting' }),
+  recruiter: Object.freeze({ pipeline: 'recruiting', campaigns: 'recruiting', targets: 'recruiting', cohorts: 'recruiting' }),
   'enrollment-manager': Object.freeze({ inbox: 'enrollment', targets: 'recruiting' }),
   'talent-lead': Object.freeze({ inbox: 'recruiting', targets: 'recruiting' }),
   'curriculum-lead': Object.freeze({ revisions: 'programs', impact: 'programs', 'program-reviews': 'programs', rules: 'programs' }),

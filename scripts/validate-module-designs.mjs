@@ -38,10 +38,12 @@ for (const card of MODULE_DESIGNS.filter((item) => item.depth === 'designed')) {
   if (!(await exists(entry))) { errors.push(`${card.moduleId}: no service package at packages/${directory}`); continue }
   const manifest = JSON.parse(await readFile(join(root, 'packages', directory, 'package.json'), 'utf8'))
   if (manifest.name !== card.service.packageName) errors.push(`${card.moduleId}: package name ${manifest.name} does not match the card`)
-  const factory = Object.values(await import(entry)).find((value) => typeof value === 'function' && /^create.*Service$/.test(value.name))
-  if (!factory) { errors.push(`${card.moduleId}: package exports no create...Service function`); continue }
-  const service = factory()
-  for (const method of card.service.methods) if (typeof service[method] !== 'function') errors.push(`${card.moduleId}: service has no ${method}()`)
+  // A package can export more than one create...Service (a recruiting cohort builder next to the recruiting service, a dining service next to a food-plans one); the card's service is the one that has its methods.
+  const factories = Object.values(await import(entry)).filter((value) => typeof value === 'function' && /^create.*Service$/.test(value.name))
+  if (!factories.length) { errors.push(`${card.moduleId}: package exports no create...Service function`); continue }
+  const missingOf = (service) => card.service.methods.filter((method) => typeof service[method] !== 'function')
+  const best = factories.map((factory) => missingOf(factory())).reduce((fewest, missing) => (missing.length < fewest.length ? missing : fewest))
+  for (const method of best) errors.push(`${card.moduleId}: service has no ${method}()`)
 }
 
 if (errors.length) throw new Error(`Module design validation failed:\n- ${errors.join('\n- ')}`)
