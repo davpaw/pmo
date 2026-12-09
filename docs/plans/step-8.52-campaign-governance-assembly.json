@@ -1,0 +1,65 @@
+{
+  "title": "Governed multi-channel campaign assembly from approved sections and media",
+  "summary": "Add a governed campaign-composer path in recruiting that assembles reusable approved text sections and versioned media assets into channel-ready packages (email, SMS, Instagram) bound to a published cohort snapshot. Enforce institution-to-department ownership inheritance, approval routing, and auditable package freeze records so every send is cohort-scoped and reproducible.",
+  "kind": "build",
+  "modules": [
+    "recruiting",
+    "ui-recruiting",
+    "platform-server",
+    "policy-engine",
+    "shared-personalization",
+    "model-gateway"
+  ],
+  "dependsOn": [
+    "8.52.2"
+  ],
+  "scope": {
+    "crossModuleReason": "Composition starts in recruiting UI, policy and approval gates are enforced by platform and policy-engine, personalization and governed text assembly use shared-personalization, and AI-assisted packaging rules use model-gateway under existing controls.",
+    "docs": [
+      "docs/plans"
+    ]
+  },
+  "effort": {
+    "size": "L"
+  },
+  "risk": {
+    "level": "high",
+    "notes": "Cross-channel campaign sends can violate consent, ownership, or section-governance policies if package freeze, approval expiry, and cohort snapshot binding are incomplete."
+  },
+  "value": {
+    "score": 5,
+    "why": "Establishes a reusable governed campaign capability that reduces authoring time while improving compliance evidence and delivery consistency across channels and people-types."
+  },
+  "tags": [
+    "campaign",
+    "governance",
+    "channels",
+    "cohort",
+    "approval"
+  ],
+  "questions": [
+    {
+      "id": "Q1",
+      "ask": "Should Instagram publishing be enabled in this step or remain adapter-ready with dry-run validation only?",
+      "why": "Live publish changes external dependency and rollout risk.",
+      "blocking": false,
+      "default": "Adapter-ready with payload validation and dry-run outcomes; live publish in a follow-up step after external credential and policy checks."
+    },
+    {
+      "id": "Q2",
+      "ask": "Are freeform custom text blocks allowed, or must every send section come from approved reusable sections?",
+      "why": "This determines composition constraints and approval burden.",
+      "blocking": false,
+      "default": "Require approved reusable sections only; no freeform block bypass in this step."
+    }
+  ],
+  "onboarding": "none",
+  "acceptance": [
+    "Campaign composition requires a selected published cohort and stores an immutable cohort snapshot reference in the package freeze record before approval",
+    "Composer can assemble approved reusable text sections and approved media references into one package with per-channel variants for email, SMS and Instagram",
+    "Institution-owned sections and media can be reused by descendant departments; department-owned assets remain restricted unless explicitly shared",
+    "Approval routing enforces separation of duties for restricted campaigns and blocks sends when approval expires or package content changes",
+    "Dispatch preflight rejects channel-incompatible assets and missing required accessibility metadata before a send can be approved",
+    "Audit views can reconstruct a send using package version, section/media versions, approvers, and cohort snapshot identity"
+  ]
+}

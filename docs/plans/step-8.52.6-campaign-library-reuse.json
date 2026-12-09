@@ -1,0 +1,47 @@
+{
+  "title": "Reusable campaign package library with clone and governed edits",
+  "summary": "Provide a searchable campaign package library for approved/sent versions and a clone workflow that preserves provenance, highlights changes, and enforces re-approval when governed fields are modified.",
+  "kind": "build",
+  "modules": [
+    "recruiting",
+    "ui-recruiting",
+    "platform-server"
+  ],
+  "dependsOn": [
+    "8.52.3",
+    "8.52.4",
+    "8.52.5"
+  ],
+  "scope": {
+    "crossModuleReason": "Recruiting and ui-recruiting own library and cloning UX while platform-server provides package retrieval, version comparison, and re-approval triggers.",
+    "docs": [
+      "docs/plans"
+    ]
+  },
+  "effort": {
+    "size": "M"
+  },
+  "risk": {
+    "level": "medium",
+    "notes": "Reuse without strict diff and re-approval controls could bypass governance on high-impact changes."
+  },
+  "value": {
+    "score": 4,
+    "why": "Speeds campaign creation by reusing proven packages while preserving policy enforcement and traceability."
+  },
+  "tags": [
+    "campaign",
+    "library",
+    "reuse",
+    "governance"
+  ],
+  "questions": [],
+  "onboarding": "none",
+  "acceptance": [
+    "Operators can filter and select prior approved/sent campaign package versions by channel, owner scope, and people-type",
+    "Clone workflow creates a new draft with source package linkage and an explicit field-level diff",
+    "Governed field edits (sections, media, cohort, channels) trigger required re-approval before dispatch",
+    "Disallowed edits are rejected with actionable refusal reasons",
+    "Audit history exposes package lineage from source to cloned send"
+  ]
+}

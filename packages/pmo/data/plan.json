@@ -7454,6 +7454,64 @@
               "onboarding": "none",
               "completedAt": "2026-12-08",
               "evidence": ["packages/recruiting/src/cohort-builder.js", "packages/recruiting/src/cohort-builder.test.js", "packages/ui-recruiting/src/index.js", "packages/ui-recruiting/src/views.js", "packages/ui-recruiting/src/recruiting.test.js"]
+            },
+            {
+              "id": "8.52.3", "title": "Governed multi-channel campaign assembly from approved sections and media", "summary": "Add a governed campaign-composer path in recruiting that assembles reusable approved text sections and versioned media assets into channel-ready packages (email, SMS, Instagram) bound to a published cohort snapshot. Enforce institution-to-department ownership inheritance, approval routing, and auditable package freeze records so every send is cohort-scoped and reproducible.",
+              "status": "roadmap", "kind": "build", "modules": ["recruiting", "ui-recruiting", "platform-server", "policy-engine", "shared-personalization", "model-gateway"], "dependsOn": ["8.52.2"],
+              "scope": { "crossModuleReason": "Composition starts in recruiting UI, policy and approval gates are enforced by platform and policy-engine, personalization and governed text assembly use shared-personalization, and AI-assisted packaging rules use model-gateway under existing controls.", "docs": ["docs/plans"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Cross-channel campaign sends can violate consent, ownership, or section-governance policies if package freeze, approval expiry, and cohort snapshot binding are incomplete." },
+              "value": { "score": 5, "why": "Establishes a reusable governed campaign capability that reduces authoring time while improving compliance evidence and delivery consistency across channels and people-types." },
+              "tags": ["campaign", "governance", "channels", "cohort", "approval"],
+              "questions": [{ "id": "Q1", "ask": "Should Instagram publishing be enabled in this step or remain adapter-ready with dry-run validation only?", "why": "Live publish changes external dependency and rollout risk.", "blocking": false, "default": "Adapter-ready with payload validation and dry-run outcomes; live publish in a follow-up step after external credential and policy checks." }, { "id": "Q2", "ask": "Are freeform custom text blocks allowed, or must every send section come from approved reusable sections?", "why": "This determines composition constraints and approval burden.", "blocking": false, "default": "Require approved reusable sections only; no freeform block bypass in this step." }],
+              "acceptance": ["Campaign composition requires a selected published cohort and stores an immutable cohort snapshot reference in the package freeze record before approval", "Composer can assemble approved reusable text sections and approved media references into one package with per-channel variants for email, SMS and Instagram", "Institution-owned sections and media can be reused by descendant departments; department-owned assets remain restricted unless explicitly shared", "Approval routing enforces separation of duties for restricted campaigns and blocks sends when approval expires or package content changes", "Dispatch preflight rejects channel-incompatible assets and missing required accessibility metadata before a send can be approved", "Audit views can reconstruct a send using package version, section/media versions, approvers, and cohort snapshot identity"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.52.4", "title": "Campaign approval routing, expiry controls, and separation of duties", "summary": "Implement approval routing for recruiting campaigns based on ownership scope, people-type impact, and channel risk. Enforce independent-review requirements, approval expiry, and re-approval on package changes before dispatch.",
+              "status": "roadmap", "kind": "build", "modules": ["recruiting", "platform-server", "policy-engine", "ui-recruiting"], "dependsOn": ["8.52.3"],
+              "scope": { "crossModuleReason": "Routing policy is defined and evaluated in policy-engine and platform-server, while recruiting and ui-recruiting must expose review packets, approval state, and refusal reasons to operators.", "docs": ["docs/plans"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Incorrect routing or weak separation-of-duties controls could allow unauthorized or non-compliant outbound campaigns." },
+              "value": { "score": 5, "why": "Creates the governance boundary that turns campaign composition into institution-safe execution with auditable reviewer independence." },
+              "tags": ["campaign", "approval", "governance", "sod"],
+              "questions": [{ "id": "Q1", "ask": "Should cross-department campaigns require all owner approvals or any-owner quorum?", "why": "This changes approval completion rules and lead time.", "blocking": false, "default": "Require all listed owner approvals for this step; quorum options can be proposed later with explicit policy risk review." }],
+              "acceptance": ["Approval routing computes required reviewers from ownership scope, channel risk, and people-type impact before a campaign can be submitted", "Authors cannot self-approve campaigns that require independent review", "Approval expiry is enforced and blocks dispatch when expired", "Any content, cohort, or channel change after approval invalidates prior approvals and requires re-approval", "Audit records include reviewer identity, decision, rationale, and timestamps for every approval path"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.52.5", "title": "Channel dispatch adapters and preflight validation for email, SMS, and Instagram", "summary": "Implement channel dispatch adapters that consume frozen campaign packages and emit normalized per-channel outcomes. Add preflight validation for payload compatibility, required metadata, and refusal reasons before approval and send.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "recruiting", "ui-recruiting", "shared-personalization"], "dependsOn": ["8.52.3", "8.52.4"],
+              "scope": { "crossModuleReason": "Platform-server owns adapter dispatch and validations, recruiting owns campaign invocation context, ui-recruiting exposes preflight outcomes, and shared-personalization ensures governed content rendering for channel variants.", "docs": ["docs/plans"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Channel compatibility and external publish constraints can cause failed or misrouted communications if preflight checks are incomplete." },
+              "value": { "score": 5, "why": "Enables actual governed multi-channel delivery with consistent outcomes and operational diagnostics." },
+              "tags": ["campaign", "dispatch", "email", "sms", "instagram"],
+              "questions": [{ "id": "Q1", "ask": "Should Instagram in this step be live publish or dry-run adapter mode?", "why": "Live publish changes external readiness and credential risk.", "blocking": false, "default": "Keep Instagram in dry-run adapter mode with strict preflight and normalized outcomes; enable live publish in a credentialed follow-up." }],
+              "acceptance": ["Dispatch adapters accept only approved frozen package versions and return normalized per-channel outcomes", "Preflight validation rejects incompatible media formats, dimensions, duration, and missing required accessibility metadata", "Email and SMS channels can execute with channel-specific payload rendering from governed sections", "Instagram adapter supports payload validation and dry-run outcomes with explicit refusal reasons where live publish is unavailable", "Delivery records correlate outcome events to package version, cohort snapshot, and approval decision chain"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.52.6", "title": "Reusable campaign package library with clone and governed edits", "summary": "Provide a searchable campaign package library for approved/sent versions and a clone workflow that preserves provenance, highlights changes, and enforces re-approval when governed fields are modified.",
+              "status": "roadmap", "kind": "build", "modules": ["recruiting", "ui-recruiting", "platform-server"], "dependsOn": ["8.52.3", "8.52.4", "8.52.5"],
+              "scope": { "crossModuleReason": "Recruiting and ui-recruiting own library and cloning UX while platform-server provides package retrieval, version comparison, and re-approval triggers.", "docs": ["docs/plans"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Reuse without strict diff and re-approval controls could bypass governance on high-impact changes." },
+              "value": { "score": 4, "why": "Speeds campaign creation by reusing proven packages while preserving policy enforcement and traceability." },
+              "tags": ["campaign", "library", "reuse", "governance"],
+              "acceptance": ["Operators can filter and select prior approved/sent campaign package versions by channel, owner scope, and people-type", "Clone workflow creates a new draft with source package linkage and an explicit field-level diff", "Governed field edits (sections, media, cohort, channels) trigger required re-approval before dispatch", "Disallowed edits are rejected with actionable refusal reasons", "Audit history exposes package lineage from source to cloned send"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.52.7", "title": "Campaign governance reporting and send reconstruction", "summary": "Add campaign governance reporting across channel, ownership, people-type, and approval status, including replay-grade reconstruction of what was approved and sent for a specific package and cohort snapshot.",
+              "status": "roadmap", "kind": "build", "modules": ["reports", "ui-reports", "recruiting", "platform-server"], "dependsOn": ["8.52.4", "8.52.5", "8.52.6"],
+              "scope": { "crossModuleReason": "Reporting surfaces live in reports/ui-reports while recruiting and platform-server provide campaign governance facts, event outcomes, and reconstruction inputs.", "docs": ["docs/plans"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Incomplete report joins can produce inconsistent compliance evidence or irreproducible send history." },
+              "value": { "score": 5, "why": "Closes the governance loop with operational and compliance visibility and verifiable send evidence." },
+              "tags": ["campaign", "audit", "reporting", "compliance"],
+              "acceptance": ["Reports can be filtered by channel, ownership scope, people-type, approval status, and execution outcome", "A specific send can be reconstructed from package version, section/media versions, approvers, and cohort snapshot identity", "Reports distinguish draft, approved, rejected, expired, dispatched, and failed states", "Export outputs preserve governance evidence fields required for audit review", "Automated tests cover report aggregations and send reconstruction consistency"],
+              "onboarding": "none"
             }
           ]
         },

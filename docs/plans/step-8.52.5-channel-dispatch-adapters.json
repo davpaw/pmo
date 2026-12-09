@@ -1,0 +1,56 @@
+{
+  "title": "Channel dispatch adapters and preflight validation for email, SMS, and Instagram",
+  "summary": "Implement channel dispatch adapters that consume frozen campaign packages and emit normalized per-channel outcomes. Add preflight validation for payload compatibility, required metadata, and refusal reasons before approval and send.",
+  "kind": "build",
+  "modules": [
+    "platform-server",
+    "recruiting",
+    "ui-recruiting",
+    "shared-personalization"
+  ],
+  "dependsOn": [
+    "8.52.3",
+    "8.52.4"
+  ],
+  "scope": {
+    "crossModuleReason": "Platform-server owns adapter dispatch and validations, recruiting owns campaign invocation context, ui-recruiting exposes preflight outcomes, and shared-personalization ensures governed content rendering for channel variants.",
+    "docs": [
+      "docs/plans"
+    ]
+  },
+  "effort": {
+    "size": "L"
+  },
+  "risk": {
+    "level": "high",
+    "notes": "Channel compatibility and external publish constraints can cause failed or misrouted communications if preflight checks are incomplete."
+  },
+  "value": {
+    "score": 5,
+    "why": "Enables actual governed multi-channel delivery with consistent outcomes and operational diagnostics."
+  },
+  "tags": [
+    "campaign",
+    "dispatch",
+    "email",
+    "sms",
+    "instagram"
+  ],
+  "questions": [
+    {
+      "id": "Q1",
+      "ask": "Should Instagram in this step be live publish or dry-run adapter mode?",
+      "why": "Live publish changes external readiness and credential risk.",
+      "blocking": false,
+      "default": "Keep Instagram in dry-run adapter mode with strict preflight and normalized outcomes; enable live publish in a credentialed follow-up."
+    }
+  ],
+  "onboarding": "none",
+  "acceptance": [
+    "Dispatch adapters accept only approved frozen package versions and return normalized per-channel outcomes",
+    "Preflight validation rejects incompatible media formats, dimensions, duration, and missing required accessibility metadata",
+    "Email and SMS channels can execute with channel-specific payload rendering from governed sections",
+    "Instagram adapter supports payload validation and dry-run outcomes with explicit refusal reasons where live publish is unavailable",
+    "Delivery records correlate outcome events to package version, cohort snapshot, and approval decision chain"
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "title": "Campaign approval routing, expiry controls, and separation of duties",
+  "summary": "Implement approval routing for recruiting campaigns based on ownership scope, people-type impact, and channel risk. Enforce independent-review requirements, approval expiry, and re-approval on package changes before dispatch.",
+  "kind": "build",
+  "modules": [
+    "recruiting",
+    "platform-server",
+    "policy-engine",
+    "ui-recruiting"
+  ],
+  "dependsOn": [
+    "8.52.3"
+  ],
+  "scope": {
+    "crossModuleReason": "Routing policy is defined and evaluated in policy-engine and platform-server, while recruiting and ui-recruiting must expose review packets, approval state, and refusal reasons to operators.",
+    "docs": [
+      "docs/plans"
+    ]
+  },
+  "effort": {
+    "size": "M"
+  },
+  "risk": {
+    "level": "high",
+    "notes": "Incorrect routing or weak separation-of-duties controls could allow unauthorized or non-compliant outbound campaigns."
+  },
+  "value": {
+    "score": 5,
+    "why": "Creates the governance boundary that turns campaign composition into institution-safe execution with auditable reviewer independence."
+  },
+  "tags": [
+    "campaign",
+    "approval",
+    "governance",
+    "sod"
+  ],
+  "questions": [
+    {
+      "id": "Q1",
+      "ask": "Should cross-department campaigns require all owner approvals or any-owner quorum?",
+      "why": "This changes approval completion rules and lead time.",
+      "blocking": false,
+      "default": "Require all listed owner approvals for this step; quorum options can be proposed later with explicit policy risk review."
+    }
+  ],
+  "onboarding": "none",
+  "acceptance": [
+    "Approval routing computes required reviewers from ownership scope, channel risk, and people-type impact before a campaign can be submitted",
+    "Authors cannot self-approve campaigns that require independent review",
+    "Approval expiry is enforced and blocks dispatch when expired",
+    "Any content, cohort, or channel change after approval invalidates prior approvals and requires re-approval",
+    "Audit records include reviewer identity, decision, rationale, and timestamps for every approval path"
+  ]
+}

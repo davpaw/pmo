@@ -1,0 +1,48 @@
+{
+  "title": "Campaign governance reporting and send reconstruction",
+  "summary": "Add campaign governance reporting across channel, ownership, people-type, and approval status, including replay-grade reconstruction of what was approved and sent for a specific package and cohort snapshot.",
+  "kind": "build",
+  "modules": [
+    "reports",
+    "ui-reports",
+    "recruiting",
+    "platform-server"
+  ],
+  "dependsOn": [
+    "8.52.4",
+    "8.52.5",
+    "8.52.6"
+  ],
+  "scope": {
+    "crossModuleReason": "Reporting surfaces live in reports/ui-reports while recruiting and platform-server provide campaign governance facts, event outcomes, and reconstruction inputs.",
+    "docs": [
+      "docs/plans"
+    ]
+  },
+  "effort": {
+    "size": "M"
+  },
+  "risk": {
+    "level": "medium",
+    "notes": "Incomplete report joins can produce inconsistent compliance evidence or irreproducible send history."
+  },
+  "value": {
+    "score": 5,
+    "why": "Closes the governance loop with operational and compliance visibility and verifiable send evidence."
+  },
+  "tags": [
+    "campaign",
+    "audit",
+    "reporting",
+    "compliance"
+  ],
+  "questions": [],
+  "onboarding": "none",
+  "acceptance": [
+    "Reports can be filtered by channel, ownership scope, people-type, approval status, and execution outcome",
+    "A specific send can be reconstructed from package version, section/media versions, approvers, and cohort snapshot identity",
+    "Reports distinguish draft, approved, rejected, expired, dispatched, and failed states",
+    "Export outputs preserve governance evidence fields required for audit review",
+    "Automated tests cover report aggregations and send reconstruction consistency"
+  ]
+}
