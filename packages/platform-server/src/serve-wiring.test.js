@@ -890,3 +890,40 @@ test('8.9.15 over the real launcher an admissions director reads a permitted off
   assert.equal(proposals.status, 200)
   assert.equal((proposals.body.proposals || []).length, 0)
 })
+
+test('8.21.9 over the real launcher four roles read a named program, an unknown one is not found, and no role reads a program as another person', async (t) => {
+  const server = await startServer({ PLATFORM_DEMONSTRATION_DATA: 'true' })
+  t.after(() => fs.rmSync(server.dataDir, { recursive: true, force: true }))
+  t.after(server.stop)
+  const PATH = '/v1/programs/program-details', NAMED = 'Theatre Arts, BA'
+  for (const actor of ['student-full', 'advisor-demo', 'registrar-demo', 'catalog-demo']) {
+    const found = await server.call(actor, 'GET', PATH, { query: { major: NAMED } })
+    assert.equal(found.status, 200, `${actor} ${JSON.stringify(found.body)}`)
+    assert.equal(found.body.data.found, true, actor)
+    assert.equal(found.body.data.majorName, NAMED)
+    assert.ok(found.body.data.core.length > 0 && Number.isSafeInteger(found.body.data.electives) && Number.isSafeInteger(found.body.data.openRevisions), actor)
+    assert.deepEqual(Object.keys(found.body.data).sort(), ['core', 'electives', 'found', 'majorName', 'openRevisions'], 'only the program, never a person')
+    // An unknown name is answered honestly and no result is made up.
+    const unknown = await server.call(actor, 'GET', PATH, { query: { major: 'Underwater Basket Weaving' } })
+    assert.equal(unknown.status, 200)
+    assert.equal(unknown.body.data.found, false)
+    assert.doesNotMatch(JSON.stringify(unknown.body), /Underwater/)
+    // A malformed or oversized name is refused by field, without echoing it.
+    const bad = await server.call(actor, 'GET', PATH, { query: { major: '<img src=x onerror=1>' } })
+    assert.equal(bad.status, 400)
+    assert.doesNotMatch(JSON.stringify(bad.body), /onerror/)
+    // Naming another person never adds a fact about them: the roles that may name one (a registrar, with a stated reason) get the same program
+    // definition, and the others are refused before anything is returned.
+    const asOther = await server.call(actor, 'GET', PATH, { query: { major: NAMED, subject: 'S1000001', accessReason: 'Checking the plan for this person' } })
+    if (asOther.status === 200) assert.deepEqual(Object.keys(asOther.body.data).sort(), ['core', 'electives', 'found', 'majorName', 'openRevisions'], `${actor} ${JSON.stringify(asOther.body)}`)
+    else assert.ok([400, 403].includes(asOther.status) && !asOther.body.data, `${actor} ${asOther.status}`)
+    assert.doesNotMatch(JSON.stringify(asOther.body), /S1000001/)
+  }
+  // Staff outside the permitted roles are refused.
+  for (const actor of ['reader-demo', 'aid-demo']) assert.equal((await server.call(actor, 'GET', PATH, { query: { major: NAMED } })).status, 403, actor)
+  // The routed Ask names the unit and its inputs for a student, and nothing is proposed by reading.
+  const routed = await server.call('student-full', 'POST', '/v1/platform/ai/route', { body: { text: 'What does the Computer Science major require?' } })
+  assert.equal(routed.body.service.workUnitId, 'highered.programs.program-details')
+  assert.deepEqual(routed.body.service.parameters.map((item) => item.name), ['major', 'subject', 'accessReason'])
+  assert.equal(((await server.call('admin-demo', 'GET', '/v1/platform/proposals')).body.proposals || []).length, 0)
+})

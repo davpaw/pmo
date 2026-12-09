@@ -30,3 +30,11 @@ Final 8.1.10 joins these four positive journeys with the two exclusions, adminis
 ## Contextual read inputs (delivered by 8.1.9)
 
 `highered.programs.program-details` takes a bounded `major` name and `highered.programs.curriculum-map` a bounded `revisionId`, each with the optional staff `subject` and `accessReason`, declared in `src/contracts/contextual-read.js`. An unknown name still answers `found: false` from the unit; the declaration only bounds what may be asked. Responses stay local to the page and are never added to model context.
+
+## Named program in the result area (delivered by 8.21.9)
+
+`highered.programs.program-details` has a presenter in the shared result area (`packages/ui-kernel/src/read-presenters.js`): the program name, its required course codes, the number of required courses, the number of elective options and the number of open curriculum revisions, in English or Spanish with locale numbers. It shows counts only, never a person, offers no control and makes no request. The student, advisor, registrar and catalog-manager shells reuse the shared Ask and result area; the person names the program and confirms before anything is read, an unsafe name is refused on the page, naming another person without a reason is refused on the page, and an unknown program is answered honestly as not found with no result made up. A refused role sees no program, and the result is cleared when the identity is read again.
+
+The server keeps the authority: all four roles get the same program definition and nothing about a person, even when a registrar names one with a stated reason; the other roles are refused before anything is returned. This read has no proposal, review or program-record effect, and a catalog manager cannot use it to inspect a student.
+
+Evidence: kernel host tests, the real-launcher test in `packages/platform-server/src/serve-wiring.test.js`, and real-browser tests for the four shells at 320px and 1024px (`program-browser.test.js` in ui-student, ui-advisor, ui-registrar and ui-catalog). As for the admissions and enrollment journeys, the browser tests answer from a fixture that follows the platform's rules rather than the live platform. Computer Science is not in the demonstration dataset; the real named program used is Theatre Arts, BA.

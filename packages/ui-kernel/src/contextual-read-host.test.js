@@ -203,3 +203,31 @@ test('the offer follows the language, and a refusal shows no offer data', async 
   assert.ok(!/data-read-status/.test(page(refused.store)))
   assert.ok(!/student-9|\$500/.test(page(refused.store)))
 })
+
+// Step 8.21.9: a named program in the shared result area.
+const PROGRAM_SERVICE = { ...SERVICE, parameters: PARAMS }
+const PROGRAM = { found: true, majorName: 'Theatre Arts, BA', core: ['THEA0505', 'THEA0804', 'THEA0810'], electives: 16, openRevisions: 1 }
+
+test('a named program is shown with its required courses and counts, and no person', async () => {
+  const { store, calls } = await rig({ service: PROGRAM_SERVICE, read: () => response({ data: PROGRAM }) })
+  await store.ask('What does the theatre major require?')
+  await store.submitSuggestion({ major: 'Theatre Arts, BA' })
+  const html = page(store)
+  assert.match(html, /data-read-status="program"/)
+  assert.match(html, /<h2>Theatre Arts, BA<\/h2>/)
+  assert.match(html, /<dt>Required courses<\/dt><dd>3<\/dd>/); assert.match(html, /<dt>Elective options<\/dt><dd>16<\/dd>/); assert.match(html, /<dt>Open curriculum revisions<\/dt><dd>1<\/dd>/)
+  assert.match(html, /THEA0505/)
+  assert.ok(!/data-action="api-submit"|data-form="lifecycle-proposal"|<textarea/.test(html))
+  assert.deepEqual(calls.filter((call) => call.path.startsWith('/v1/programs')), [{ method: 'GET', path: '/v1/programs/program-details?major=Theatre%20Arts%2C%20BA' }])
+})
+
+test('an unknown program is reported as not found without inventing a result, and the program follows the language', async () => {
+  const none = await rig({ service: PROGRAM_SERVICE, read: () => response({ data: { found: false, message: 'No program with that name.' } }) })
+  await none.store.ask('program'); await none.store.submitSuggestion({ major: 'Underwater Basket Weaving' })
+  assert.ok(!/data-read-status="program"[^>]*>[\s\S]*Required courses/.test(page(none.store)))
+  assert.match(page(none.store), /No program with that name\.|If you expected something/)
+  assert.ok(!/Underwater Basket Weaving/.test(page(none.store).replace(/value="[^"]*"/g, '')), 'the unknown name is not made into a result')
+  const es = await rig({ service: PROGRAM_SERVICE, read: () => response({ data: PROGRAM }), preferences: { language: 'es-US', locale: 'es-US' } })
+  await es.store.ask('especialidad'); await es.store.submitSuggestion({ major: 'Theatre Arts, BA' })
+  assert.match(page(es.store), /Cursos obligatorios/); assert.match(page(es.store), /Opciones de cursos optativos/)
+})

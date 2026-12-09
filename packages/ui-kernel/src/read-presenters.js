@@ -56,8 +56,25 @@ export const renderOfferStatus = (data, state) => {
     <p class="muted">${t(state, 'status.offer.readOnly')}</p></section>`
 }
 
+const CODE = /^[A-Za-z]{2,6}\s?\d{3,5}[A-Za-z]?$/
+
+/** A named program: its name, the required courses (codes only), the number of elective options and of open revisions. Counts only; no person is named. */
+export const renderProgramDetails = (data, state) => {
+  const record = data?.data ?? data ?? {}
+  if (record.found !== true) return html`<section class="card" data-read-status="program"><h2>${t(state, 'status.program.title')}</h2><p role="status">${t(state, 'status.program.noProgram')}</p></section>`
+  const locale = state.preferences?.locale || state.locale || 'en-US'
+  const count = (value) => (Number.isSafeInteger(value) && value >= 0 ? new Intl.NumberFormat(locale).format(value) : null)
+  const core = Array.isArray(record.core) ? record.core.filter((code) => typeof code === 'string' && CODE.test(code)) : []
+  const rows = [[t(state, 'status.program.core'), count(core.length)], [t(state, 'status.program.electives'), count(record.electives)], [t(state, 'status.program.revisions'), count(record.openRevisions)]].filter(([, value]) => value !== null)
+  return html`<section class="card" data-read-status="program"><h2>${present(record.majorName) ?? t(state, 'status.program.title')}</h2>
+    <dl class="impact">${rows.map(([label, value]) => html`<div><dt>${label}</dt><dd>${value}</dd></div>`)}</dl>
+    ${core.length ? html`<ul class="chips" aria-label="${t(state, 'status.program.core')}">${core.map((code) => html`<li class="chip">${code}</li>`)}</ul>` : ''}
+    <p class="muted">${t(state, 'status.program.readOnly')}</p></section>`
+}
+
 /** Presenters by registered work unit. A unit that is not listed keeps the generic record view. */
 export const READ_PRESENTERS = Object.freeze({
   'highered.admissions.application-status': renderApplicationStatus,
   'highered.enrollment.offer': renderOfferStatus,
+  'highered.programs.program-details': renderProgramDetails,
 })
