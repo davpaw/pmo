@@ -2,6 +2,7 @@ import { button, eyebrow, html, statusPill } from '@highered/shared-ui'
 import { OUTCOME, chip } from '@highered/ui-kernel'
 import { STUDENT, scheduleGroupFor, selectedOptionFor } from './data.js'
 import { scheduleMessage } from './schedule-copy.js'
+import { renderDueNotices } from './due-view.js'
 import { addDays, eventsFor, formattersFor, itemsOn, plainDayText, registrationOpen, shownDay, timeRange, todayKey, weekDays } from './schedule-model.js'
 
 /**
@@ -116,6 +117,7 @@ export const renderRegistration = (state, { compact = false } = {}) => {
     return html`<section class="card" aria-labelledby="registration-title" data-registration="compact">
       <h2 id="registration-title">${t('registration.title')}</h2>
       <p class="muted">${t('registration.intro')}</p>
+      ${renderDueNotices(state)}
       ${next.length ? eventRows(state, next, today) : html`<p class="muted">${t('registration.none')}</p>`}
       ${choosing && html`<p>${t('registration.openChoice')}</p>`}
       <div class="row">${button({ label: choosing ? t('registration.compare') : t('registration.link'), kind: choosing ? 'primary' : 'secondary', data: { action: 'navigate', route: 'registration' } })}</div>
@@ -123,6 +125,7 @@ export const renderRegistration = (state, { compact = false } = {}) => {
   }
   return html`<div class="stack" data-registration="full">
     <header><h1 id="registration-title">${t('registration.title')}</h1><p class="muted">${t('registration.intro')}</p></header>
+    ${state.acceptance ? html`<section class="card" aria-labelledby="due-title">${renderDueNotices(state)}</section>` : ''}
     <section class="card" aria-labelledby="registration-events">
       <h2 id="registration-events">${t('registration.events')}</h2>
       ${events.length ? eventRows(state, events, today) : html`<p class="muted">${t('registration.none')}</p>`}

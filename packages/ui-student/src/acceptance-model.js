@@ -146,3 +146,21 @@ export const choosePlan = (acc, { planId }, nowMs) => {
   const mealPlan = { planId: plan.id, priceCents: plan.priceCents, housingStatus: acc.housing.request ? 'housed' : 'unknown', chosenAt: at }
   return { ok: true, acceptance: { ...acc, mealPlan, tasks: completeTask(acc, 'meal-plan', `meal-plan-choice:${STUDENT.id}:${at}`, at) } }
 }
+
+/** A notice turns "due soon" this many days before the date; a constant here until setup can override it. */
+export const DUE_SOON_DAYS = 7
+const levelOf = (dueAt, nowMs) => (!(Date.parse(dueAt) > nowMs) ? 'overdue' : daysUntil(dueAt, nowMs) <= DUE_SOON_DAYS ? 'soon' : 'later')
+
+/**
+ * What is pending and when, for the Registration and important events widget, the Home notice and the assistant: the open
+ * offer, then each unfinished task. Finished and declined items leave the list; an expired offer stays as one marked line.
+ * `days` is whole days left (negative once past) and `level` is later, soon or overdue.
+ */
+export const dueNotices = (acc, nowMs) => {
+  const status = offerState(acc, nowMs)
+  if (status === 'none' || status === 'declined') return []
+  if (status === 'expired') return [{ id: 'offer', level: 'expired', dueAt: acc.deadline, days: daysUntil(acc.deadline, nowMs) }]
+  if (status === 'open') return [{ id: 'offer', level: levelOf(acc.deadline, nowMs), dueAt: acc.deadline, days: daysUntil(acc.deadline, nowMs) }]
+  return tasksView(acc, nowMs).filter((task) => task.status !== 'completed' && task.status !== 'closed')
+    .map((task) => ({ id: task.id, level: levelOf(task.dueAt, nowMs), dueAt: task.dueAt, days: daysUntil(task.dueAt, nowMs) }))
+}

@@ -3,7 +3,8 @@ import { buildProgramChange, minimizationFor, statusLine } from '@highered/ui-re
 import { FINANCE, degreeFor, scheduleGroupFor, selectedOptionFor } from './data.js'
 import { scheduleMessage } from './schedule-copy.js'
 import { acceptanceText } from './acceptance-copy.js'
-import { PLAN_CATALOG, offerState, tasksView } from './acceptance-model.js'
+import { PLAN_CATALOG, dueNotices, offerState, tasksView } from './acceptance-model.js'
+import { dueLines } from './due-view.js'
 const PLAN_NAMES = Object.fromEntries(PLAN_CATALOG.map((plan) => [plan.id, plan.name]))
 import { dayLines, formattersFor, plainDayText, todayKey, weekDays } from './schedule-model.js'
 import { plainOf } from './schedule-copy.js'
@@ -17,6 +18,7 @@ export const REQUIRED_SCOPES = Object.freeze({
   schedule: ['ai-context:registration'],
   offer: ['ai-context:guidance'],
   dorm: ['ai-context:guidance'],
+  due: ['ai-context:guidance'],
   id: ['ai-context:guidance'],
   meal: ['ai-context:guidance'],
   next: ['ai-context:guidance'],
@@ -24,6 +26,7 @@ export const REQUIRED_SCOPES = Object.freeze({
 
 export const interpret = (text) => {
   const t = String(text || '').toLowerCase()
+  if (/\bwhat(?:'s| is| are)?\b.*\bdue\b|\bdue (?:dates?|soon)\b|\bwhat do i (?:still )?(?:need|have) to (?:do|finish)\b/.test(t) && !/\b(owe|balance|bill|tuition|pay)\b/.test(t)) return 'due'
   if (/\b(student id|id card|my id|get my id)\b/.test(t) && !/\b(lost|replace|damaged|stolen)\b/.test(t)) return 'id'
   if (/\b(meal plan|dining plan|meal swipes plan)\b/.test(t)) return 'meal'
   if (/\b(dorm|dorms|housing|residence|roommate)\b.*\b(preferences?|prefer|request|choose|set|give)\b|\b(preferences?)\b.*\b(dorm|dorms|housing|residence)\b/.test(t)) return 'dorm'
@@ -121,6 +124,14 @@ export const answerFor = (ctx, kind, utterance) => {
         lines: latest ? [statusLine(latest)] : ['You have not asked for anything that needs approval.'],
         proposalId: latest?.id,
       },
+      lastAI: { question: utterance, ...minimizationFor(scopes) },
+    }
+  }
+  if (kind === 'due') {
+    // The same data as the Registration and important events widget and the Home notice.
+    const clocked = { ...state, scheduleNow: at }, notices = state.acceptance ? dueNotices(state.acceptance, Date.parse(at)) : []
+    return {
+      answer: { kind: 'info', utterance, title: acceptanceText(state, 'assistant.dueTitle'), lines: dueLines(clocked, notices), ...(state.acceptance ? { action: { label: acceptanceText(state, 'assistant.open'), route: 'registration' } } : {}), scopesUsed: scopes, at },
       lastAI: { question: utterance, ...minimizationFor(scopes) },
     }
   }

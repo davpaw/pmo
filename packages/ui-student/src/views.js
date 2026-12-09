@@ -7,6 +7,7 @@ import { QUESTIONS } from './data.js'
 import { nextMoveFor } from './logic.js'
 import { renderRegistration, renderSchedule, renderTodayCard } from './schedule-screen.js'
 import { renderAcceptance } from './acceptance-view.js'
+import { renderDueBanner } from './due-view.js'
 
 export { renderSchedule }
 /** The registration route: the whole Registration and important events widget. */
@@ -27,6 +28,7 @@ export const renderHome = (state) => {
         ${consentChip(move.scopes)}
       </div>
     </section>
+    ${renderDueBanner(state)}
     ${renderAcceptance(state)}
     <div class="grid">
       <section class="card" aria-labelledby="q-title">
