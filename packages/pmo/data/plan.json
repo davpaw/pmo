@@ -5163,14 +5163,16 @@
             },
             {
               "id": "8.1.27", "title": "Stop the shared header and status pill overflowing at 320px and 200% text", "summary": "Found while testing 8.46.5. At 320px with text at 200% the compact header logo and the shared status pill (ds-pill, white-space nowrap) push the page wider than the screen in every pilot UI, and the Not yet activated pill leaves its card. Let the pill wrap and let the compact header shrink, check in real Chrome at 320px with text at 200% in English and Spanish, left to right and right to left, on the student Home, and record the checks that were limited to normal text.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "shared-ui"],
+              "status": "complete", "completedAt": "2026-12-09", "kind": "build", "modules": ["ui-kernel", "shared-ui"],
               "scope": { "crossModuleReason": "The pill style is in shared-ui and the header in ui-kernel; the widened 320px, 200% text checks run on the student Home, so the two ui-student browser tests from 8.46.5 and 8.27.7 are changed to check it.", "extra": ["packages/ui-student/src/connected-browser.test.js", "packages/ui-student/src/acceptance-browser.test.js"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Shared styles; every UI is affected, so the check covers more than one screen." },
               "value": { "score": 3, "why": "Large text on a phone is a stated accessibility need (G-036)." },
               "tags": ["ui", "accessibility"],
               "acceptance": ["No horizontal overflow at 320px with text at 200% on the student Home, English and Spanish, both directions", "A status pill wraps inside its card", "The 8.46.5 and 8.27.7 browser checks that were limited to normal text are widened"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/shared-ui/src/patterns.css", "packages/ui-student/src/connected-browser.test.js"],
+              "notes": "The shared status pill and chip (patterns.css) no longer use white-space nowrap: they wrap, break long words, and shrink inside their card, which fixes 'Not yet activated' leaving its card at 200% text. The connected-Home real-browser check now runs at 320px and 1024px with text at 200% in English and Spanish, both directions, and checks the page width, the card box and the compact header. It fails without the pill fix. The 8.27.7 registration check already ran at 200% at both widths. Finding: the compact header did not overflow in any of those checks even without a change, so no header CSS was changed; the compact logo overflow reported in the step text was not reproduced on the student Home. Other pilot UIs were not individually re-measured at 320px and 200%; the ui-suite mobile browser test and the ui and kernel tests pass. GitHub Actions did not run (billing)."
             }
           ]
         },

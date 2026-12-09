@@ -65,10 +65,12 @@ const probe = async () => {
     await until(() => document.querySelector('[data-connected-notice="sent"]'))
     click('[data-plan="unlimited"] button')
     await until(() => document.querySelector('[data-connected-notice="sent"]'))
-    // At 320px and 200% text the shared header and the shared status pill (white-space: nowrap) already overflow in every screen, a separate defect; large text is checked at 1024px.
-    for (const [language, dir, textSize] of [['es-US', 'ltr', 1], ['en-US', 'rtl', 1], ['es-US', 'rtl', 1], ...(W >= 1000 ? [['en-US', 'rtl', 2], ['es-US', 'rtl', 2]] : [])]) {
+    // Large text is checked at every width: the shared header and status pill wrap and shrink (8.1.27).
+    for (const [language, dir, textSize] of [['es-US', 'ltr', 1], ['en-US', 'rtl', 1], ['es-US', 'rtl', 1], ['en-US', 'ltr', 2], ['es-US', 'ltr', 2], ['en-US', 'rtl', 2], ['es-US', 'rtl', 2]]) {
       store.setPreferences({ language, dir, textSize }); await frame(); await until(() => document.querySelector('[data-connected-offer=accepted]'))
-      // The shared header is checked elsewhere; here the card itself must hold its content inside its own box.
+      fits(`${language}/${dir}/${textSize}`)
+      const bar = document.querySelector('.compact-topbar')
+      check(bar && [...bar.querySelectorAll('*')].every(el => { const r = el.getBoundingClientRect(); return r.right <= innerWidth + 1 && r.left >= -1 }), `${language}/${dir}/${textSize}: the header leaves the viewport`)
       named(`${language}/${dir}`)
       const box = card().getBoundingClientRect()
       check([...card().querySelectorAll('*:not(option)')].every(el => { const r = el.getBoundingClientRect(); return r.right <= box.right + 1 && r.left >= box.left - 1 }), `${language}/${dir}/${textSize}: something in the card leaves its box (${innerWidth}: ${[...card().querySelectorAll('*:not(option)')].filter(el => { const r = el.getBoundingClientRect(); return r.right > box.right + 1 || r.left < box.left - 1 }).slice(0, 4).map(el => el.tagName + '.' + el.className + '/' + (el.id || el.name || el.dataset.action || el.textContent.slice(0, 20)) + ' ' + Math.round(el.getBoundingClientRect().left) + '-' + Math.round(el.getBoundingClientRect().right) + ' box ' + Math.round(box.left) + '-' + Math.round(box.right)).join(' | ')})`)
