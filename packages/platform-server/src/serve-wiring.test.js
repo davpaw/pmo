@@ -845,6 +845,13 @@ test('8.9.14 over the real launcher a student reads only their own application s
   const read = await server.call('registrar-demo', 'GET', PATH, { query: { subject: 'S1000003', accessReason: 'Checking the file' } })
   assert.equal(read.status, 200, JSON.stringify(read.body))
   assert.equal(read.body.data.stage, 'in-review')
+  // 8.9.16: the response itself, not only the page, leaves out evidence references for anyone outside the admissions office.
+  assert.equal(read.body.data.documents, undefined)
+  assert.equal(typeof read.body.data.documentCount, 'number')
+  assert.doesNotMatch(JSON.stringify(read.body), /evidenceRef|evidence-|transcript/i)
+  const office = await server.call('reader-demo', 'GET', PATH, { query: { subject: 'S1000003', accessReason: 'Checking the file' } })
+  assert.equal(office.status, 200, JSON.stringify(office.body))
+  assert.ok(Array.isArray(office.body.data.documents), 'the admissions office still receives the full view')
   const unknown = await server.call('registrar-demo', 'GET', PATH, { query: { subject: 'S9999999', accessReason: 'Checking the file' } })
   assert.equal(unknown.status, 200)
   assert.equal(unknown.body.data.found, false)

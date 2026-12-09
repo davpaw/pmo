@@ -25,3 +25,21 @@ test('application and decision records require published terms and the observed 
   assert.equal(owner.readHandlers['highered.admissions.application-status']({ subject: 'b' }).found, false)
   assert.equal(owner.tables().applications[0].stage, undefined, 'stage is derived')
 })
+
+test('application status gives evidence references only to the admissions office (8.9.16)', () => {
+  const owner = createAdmissionsLifecycleOwner({ createStore: fixtureStore({ terms: [{ term_code: 'F26' }] }) })
+  call(owner, 'highered.admissions.application-submit', 'a', { expectedRevision: 'absent', term: 'F26', intendedMajor: 'CS', evidenceRef: 'application-evidence' })
+  const read = actor => owner.readHandlers['highered.admissions.application-status']({ subject: 'a', actor })
+  call(owner, 'highered.admissions.document-submission', 'a', { expectedRevision: read({ roles: ['admissions-reader'] }).revision, evidenceRef: 'transcript-reference' })
+  const office = read({ roles: ['admissions-reader'] })
+  assert.deepEqual(office.documents, ['transcript-reference'])
+  for (const roles of [['student'], ['registrar'], ['advisor'], []]) {
+    const seen = read({ roles })
+    assert.equal(seen.documents, undefined, `${roles} got the document references`)
+    assert.equal(seen.documentCount, 1)
+    const { revision, ...body } = seen // this fixture's revision is a JSON dump of the row; the real store's is checked over the launcher
+    assert.ok(!JSON.stringify(body).includes('transcript-reference'), `${roles} saw an evidence reference`)
+    assert.equal(seen.revision, office.revision, 'the revision a writer needs is still returned')
+  }
+  assert.equal(read(undefined).documents, undefined, 'a missing actor is treated as outside the office')
+})

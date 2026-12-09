@@ -5468,14 +5468,16 @@
             },
             {
               "id": "8.9.16", "title": "Return only what the caller may see from the application-status read", "summary": "Found in 8.9.14. The registrar's application-status response is the full office view, including evidence references; only the page hides them. Return a trimmed shape (stage, status, decision date and next step, no evidence references or reviewer notes) to every caller outside the admissions office, decided by the server, and keep the full view for admissions staff. Update the status presenter and the platform-server, admissions and launcher tests so a registrar's response is checked for the absent fields, not just the rendered page.",
-              "status": "roadmap", "kind": "build", "modules": ["admissions", "platform-server", "ui-kernel"], "dependsOn": ["8.9.14"],
+              "status": "complete", "completedAt": "2026-12-09", "kind": "build", "modules": ["admissions", "platform-server", "ui-kernel"], "dependsOn": ["8.9.14"],
               "scope": { "crossModuleReason": "The admissions package owns the status shape; platform-server applies the caller-based trimming at the contextual-read boundary; ui-kernel read-presenters.js shows the document count from the trimmed shape (documentCount) as well as the old list.", "onboardingReason": "No new configuration, credential or data import; the existing platform/identity setup covers this read." },
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "A privacy boundary: the existing student and admissions-office views must not lose fields they use, and the trimming must live on the server, not in the page." },
               "value": { "score": 4, "why": "A staff role outside admissions no longer receives evidence references it is never shown." },
               "tags": ["privacy", "follow-up"],
               "acceptance": ["A registrar's and a student's application-status response contains no evidence references or reviewer notes, asserted on the response body.", "Admissions staff still receive the full office view.", "The student and registrar status browser tests and the launcher test still pass."],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/admissions/src/lifecycle.js", "packages/admissions/src/lifecycle.test.js", "packages/platform-server/src/serve-wiring.test.js", "packages/ui-kernel/src/read-presenters.js", "packages/ui-kernel/src/read-presenters.test.js"],
+              "notes": "The server now returns the application status without evidence references (documents list, interview and appeal references) to anyone outside the admissions office (admissions-reader, admissions-director); they get documentCount instead, and the revision a writer needs is unchanged. Asserted on the response body in the admissions unit test and the real-launcher test (registrar trimmed, reader still full); the presenter reads documentCount. Limit: the trimming decides by role names in the admissions lifecycle handler, not by the access policy; institution-admin is treated as outside the office for this read."
             }
           ]
         },

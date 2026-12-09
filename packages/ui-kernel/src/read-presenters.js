@@ -20,7 +20,7 @@ export const renderApplicationStatus = (data, state) => {
   const record = data?.data ?? data ?? {}
   if (record.found === false) return html`<section class="card" data-read-status="application"><h2>${t(state, 'status.application.title')}</h2><p role="status">${t(state, 'status.application.notFound')}</p></section>`
   const stage = typeof record.stage === 'string' && Object.hasOwn(STAGE_TONE, record.stage) ? record.stage : null
-  const documents = Array.isArray(record.documents) ? record.documents.length : null
+  const documents = Number.isInteger(record.documentCount) ? record.documentCount : Array.isArray(record.documents) ? record.documents.length : null
   const rows = [
     [t(state, 'status.application.term'), present(record.term)],
     [t(state, 'status.application.program'), present(record.intendedMajor)],

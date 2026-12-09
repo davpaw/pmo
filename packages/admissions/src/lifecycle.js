@@ -1,6 +1,9 @@
 import { LIFECYCLE_DECISION_UNITS } from '../../../src/contracts/gw-mcp-work-units.js'
 const refuse = code => { throw Object.assign(new Error(code), { code }) }
 const text = value => typeof value === 'string' && value.trim().length > 0 && value.length <= 200
+// The office sees evidence references; everyone else (the applicant, a registrar, an advisor) gets the facts without them.
+const OFFICE_ROLES = ['admissions-reader', 'admissions-director']
+const inOffice = actor => (actor?.roles || []).some(role => OFFICE_ROLES.includes(role))
 const stage = row => row.decision === 'admit' ? 'admitted' : row.decision === 'deny' ? 'denied' : row.decision === 'waitlist' ? 'waitlisted' : 'in-review'
 
 /** The office owns these records; imported snapshots are never edited in place. */
@@ -8,7 +11,9 @@ export const createAdmissionsLifecycleOwner = ({ createStore, criteria = {}, ...
   const units = LIFECYCLE_DECISION_UNITS.filter(unit => unit.moduleId === 'admissions')
   const store = createStore({ ...options, owner: 'admissions-lifecycle', workspace: 'admissions', units })
   const application = (tables, subject) => (tables.applications || []).find(row => row.prospectId === subject)
-  const view = row => ({ found: true, applicationId: row.id, term: row.term, intendedMajor: row.intendedMajor, stage: stage(row), submittedAt: row.submittedAt, documents: row.documents || [], decision: row.decision || null, interview: row.interview || null, appeal: row.appeal || null, revision: store.revision(row) })
+  const officeView = row => ({ found: true, applicationId: row.id, term: row.term, intendedMajor: row.intendedMajor, stage: stage(row), submittedAt: row.submittedAt, documents: row.documents || [], decision: row.decision || null, interview: row.interview || null, appeal: row.appeal || null, revision: store.revision(row) })
+  const publicView = row => { const { documents, interview, appeal, ...rest } = officeView(row); return { ...rest, documentCount: documents.length, interview: interview ? { scheduledAt: interview.scheduledAt, status: interview.status } : null, appeal: appeal ? { status: appeal.status, at: appeal.at } : null } }
+  const view = (row, actor) => inOffice(actor) ? officeView(row) : publicView(row)
   const actionHandlers = Object.fromEntries(units.map(unit => [unit.id, call => store.execute(call, ({ tables, payload, subject, at }) => {
     let row = application(tables, subject)
     if (unit.id.endsWith('.application-submit')) {
@@ -38,7 +43,7 @@ export const createAdmissionsLifecycleOwner = ({ createStore, criteria = {}, ...
     return { tables: { applications: [...(tables.applications || []).filter(item => item.id !== row.id), row] }, result: { ok: true, applicationId: row.id, stage: stage(row) } }
   })]))
   return { ...store, actionHandlers, readHandlers: {
-    'highered.admissions.application-status': ({ subject }) => { const row = application(store.tables(), subject); return row ? view(row) : { found: false, revision: 'absent', message: 'No application has been submitted.' } },
+    'highered.admissions.application-status': ({ subject, actor }) => { const row = application(store.tables(), subject); return row ? view(row, actor) : { found: false, revision: 'absent', message: 'No application has been submitted.' } },
     'highered.admissions.requirements': () => ({ criteria, terms: (store.tables().terms || []).map(row => ({ id: row.id || row.term_code })), message: 'The office reviews application evidence. Submission does not certify eligibility or completeness.' }),
     'highered.admissions.queue': { roles: ['admissions-reader', 'admissions-director', 'institution-admin'], run: () => ({ rows: (store.tables().applications || []).slice(0, 50).map(row => ({ applicationId: row.id, term: row.term, stage: stage(row), revision: store.revision(row) })), total: (store.tables().applications || []).length }) },
   } }
