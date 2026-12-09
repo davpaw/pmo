@@ -122,8 +122,19 @@ const wording = (unit, read, t, compose) => {
 
 export const readWording = (unit, read) => wording(unit, read, sourceText, (...parts) => parts.join(''))
 
+/** The empty answers the platform sends in English, by work unit: the sentence it sends and the shell copy that replaces it (8.1.29).
+ *  Only a message that is exactly the known sentence is replaced; any other platform message is shown as it came. */
+export const EMPTY_ANSWERS = Object.freeze({
+  'highered.admissions.application-status': { key: 'read.empty.application', source: 'No application has been submitted.' },
+  'highered.enrollment.offer': { key: 'read.empty.offer', source: 'No enrollment offer is on file.' },
+  'highered.housing.housing-request': { key: 'read.empty.housing', source: 'No housing request is on file.' },
+  'highered.programs.program-details': { key: 'read.empty.program', source: 'No program with that name.' },
+})
+
 /** One notice for one read unit in one state. */
 export const renderReadNotice = (unit, read, unitId = '', preferences = {}) => {
+  const known = read.status === S.NO_RESULT && !unit.noResult ? EMPTY_ANSWERS[unit.workUnitId || unitId] : null
+  if (known && read.message === known.source) unit = { ...unit, noResult: shellMessage(preferences, known.key) }
   const words = wording(unit, read, (key, values) => shellMessage(preferences, key, values), (...parts) => html`${parts}`)
   return html`<section class="notice ${words.tone === 'warn' ? 'notice--warn' : ''}" role="${words.role}" data-read-state="${read.status}" data-read-unit="${unitId}">
   <h2>${words.title}</h2>

@@ -5191,14 +5191,16 @@
             },
             {
               "id": "8.1.29", "title": "Show empty read answers in the person's language", "summary": "Found in 8.1.28. When a person has nothing on file, the live platform answers no-result with an English message (for example No application has been submitted.), and the shared kernel shows it verbatim inside its translated empty notice, so a Spanish reader sees English. Let the kernel show a translated message chosen by work unit for the known empty answers (application status, enrollment offer, housing request, program), falling back to the platform text for an unknown unit, in English and Spanish, with room for longer text. Re-check against the live launcher in the real-Chrome journey test.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "ui-suite"], "dependsOn": ["8.1.28"],
+              "status": "complete", "completedAt": "2026-12-09", "kind": "build", "modules": ["ui-kernel", "ui-suite"], "dependsOn": ["8.1.28"],
               "scope": { "crossModuleReason": "The kernel renders the notice; the suite's live-launcher browser test proves it against the real platform." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Presentation only; the platform's answer and authorization are unchanged." },
               "value": { "score": 3, "why": "A Spanish reader is not shown English text for an empty record (G-036)." },
               "tags": ["i18n", "follow-up"],
               "acceptance": ["The empty answers for application status, enrollment offer, housing request and program show translated text in English and Spanish.", "An unknown work unit still shows the platform's message.", "The live-launcher journey test asserts the translated text in Spanish."],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/ui-kernel/src/reads.js", "packages/ui-kernel/src/empty-answers.test.js", "packages/ui-kernel/src/shell-copy.js", "packages/ui-kernel/src/api-view.js", "packages/ui-suite/src/journeys-live-browser.test.js"],
+              "notes": "The shared read notice now shows a Spanish sentence for the platform's known English empty answers (application status, enrollment offer, housing request, program), chosen by work unit and used only when the platform's message is exactly the known sentence; other messages and unknown units pass through. Submissions carry the work unit so the result area uses it. The live-launcher Chrome test asserts the Spanish text and the absence of the English sentences on Spanish pages. Limits: the read labels (for example Review an enrollment offer) still come from the work unit in English; the catalog's different message (Name a program...) is not translated; one earlier live run timed out waiting for the page and passed on re-run (the run takes about 75 seconds)."
             }
           ]
         },

@@ -54,6 +54,8 @@ const PAGE_HELPERS = `
   }`
 
 const TITLES = { 'en-US': { application: 'Application status', offer: 'Enrollment offer', required: 'Required courses' }, 'es-US': { application: 'Estado de la solicitud', offer: 'Oferta de inscripción', required: 'Cursos obligatorios' } }
+// The platform's empty answers are English; the Spanish reader is shown the kernel's translation (8.1.29).
+const EMPTY = { 'en-US': { application: 'No application has been submitted.', offer: 'No enrollment offer is on file.' }, 'es-US': { application: 'No se ha enviado ninguna solicitud.', offer: 'No hay ninguna oferta de inscripción en el expediente.' } }
 const REASON = 'Checking the file'
 
 test('the eight connected journeys in real Chrome against the real launcher, in English and Spanish', { skip: !chrome, timeout: 300000 }, async t => {
@@ -110,10 +112,11 @@ test('the eight connected journeys in real Chrome against the real launcher, in 
     return seen
   }
   // Difference from the fixtures, recorded in the step notes: for a person with nothing on file the live platform answers 'no-result', so the
-  // shared kernel shows its generic empty notice (with the platform's own message) rather than the presenter's not-found card.
-  const empty = (seen, label, message) => {
+  // shared kernel shows its generic empty notice (in the person's language, 8.1.29) rather than the presenter's not-found card.
+  const empty = (seen, label, message, language) => {
     assert.equal(seen.kind, null, `${label}: nothing on file is not shown as a record`)
     assert.ok(seen.alerts.some(text => text.includes(message)), `${label}: the empty answer is reported (${JSON.stringify(seen.alerts)})`)
+    if (language === 'es-US') for (const english of Object.values(EMPTY['en-US'])) assert.ok(!seen.body.includes(english), `${label}: English empty text on a Spanish page`)
   }
   const refused = (seen, label, ...absent) => {
     assert.equal(seen.kind, null, `${label}: a refused read shows no card`)
@@ -125,7 +128,7 @@ test('the eight connected journeys in real Chrome against the real launcher, in 
     const words = TITLES[language], label = name => `${name} (${language})`
     // Admissions: a student's own status (none on file) and never a peer's.
     let seen = await as('student', 'student', language, 'What is the status of my application?')
-    empty(seen, label('student own'), 'No application has been submitted.')
+    empty(seen, label('student own'), EMPTY[language].application, language)
     seen = await as('student', 'student', language, 'What is the status of my application?', { subject: otherId, accessReason: REASON })
     refused(seen, label('student peer'), otherId)
     // Admissions: a registrar reads one named applicant with a stated reason.
@@ -134,7 +137,7 @@ test('the eight connected journeys in real Chrome against the real launcher, in 
     assert.ok(!/transcript|evidenceRef|demonstration:/.test(seen.card), label('registrar sees no evidence reference'))
     // Enrollment: an assigned advisor is told truthfully there is no offer; an unassigned applicant is refused.
     seen = await as('advisor', 'advisor', language, 'Review an enrollment offer', { subject: studentId, accessReason: REASON })
-    empty(seen, label('advisor assigned'), 'No enrollment offer is on file.')
+    empty(seen, label('advisor assigned'), EMPTY[language].offer, language)
     seen = await as('advisor', 'advisor', language, 'Review an enrollment offer', { subject: 'S1000002', accessReason: REASON })
     refused(seen, label('advisor unassigned'), 'offer-demo')
     // Enrollment: the admissions director reads a permitted offer; the reader, in the same shell, does not.
