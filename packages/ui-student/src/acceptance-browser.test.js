@@ -68,13 +68,12 @@ const probe = async () => {
       store.setPreferences({ language, dir, textSize: 2 }); await frame()
       fits(`${language}/${dir}/large`); named(`${language}/${dir}`)
       store.navigate('registration'); await frame()
+      fits(`${language}/${dir}/large/registration`)
+      check([...document.querySelectorAll('.option .chip')].length > 0, 'The registration options show no chips to check')
+      check([...document.querySelectorAll('.option .chip')].every(el => { const box = el.getBoundingClientRect(); return box.left >= -1 && box.right <= innerWidth + 1 }), `${language}/${dir}/large: a registration option chip leaves the viewport`)
       const box = dues().getBoundingClientRect()
       check(box.left >= -1 && box.right <= innerWidth + 1, `${language}/${dir}/large: the due list leaves the viewport`)
       check([...dues().querySelectorAll('*')].every(el => el.getBoundingClientRect().right <= innerWidth + 1), `${language}/${dir}/large: something in the due list overflows`)
-      store.navigate('home'); await frame()
-      // At large text the existing registration option chips (not the due list) overflow in Spanish at 1024px; that is a separate defect, so this route is checked at normal size here.
-      store.setPreferences({ textSize: 1 }); store.navigate('registration'); await frame()
-      fits(`${language}/${dir}/registration`)
       store.navigate('home'); await frame()
     }
     store.setPreferences({ language: 'en-US', dir: 'ltr', textSize: 1 })

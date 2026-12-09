@@ -6844,13 +6844,15 @@
             },
             {
               "id": "8.27.7", "title": "Fix the registration option chips that overflow the page at large text in Spanish", "summary": "Found while building the due-date notices (8.27.4): on the full Registration and events route at 1024px, with large text and the Spanish language, the chips on the registration option cards ('chip chip--ok' and 'chip chip--warn') extend past the viewport and the page scrolls sideways (scrollWidth 1040 at 1024px). The due-date list is not affected. Let the chips wrap inside the card at any text size, language and direction, and cover it in the real-browser test at 320px and 1024px with large text in both languages and both directions.",
-              "status": "roadmap", "modules": ["ui-student"],
+              "status": "complete", "completedAt": "2026-12-09", "modules": ["ui-student"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Layout only; the registration choice and its behaviour must not change." },
               "value": { "score": 2, "why": "Sideways scrolling on a core student screen for large-text and Spanish users." },
               "tags": ["a11y", "layout", "i18n"],
               "acceptance": ["The Registration and events route has no horizontal overflow at 320px or 1024px with large text, in en-US and es-US, left-to-right and right-to-left, checked in a real browser", "The choose-option action, its consent and saved choice behave as before", "npm test and npm run pmo -- check --for-pr pass"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/ui-student/src/schedule-screen.js", "packages/ui-student/src/acceptance-browser.test.js"],
+              "notes": "Option reasons now wrap inside the card (white-space normal, max width 100%, long words break) through a local reasonChip in schedule-screen.js, because the shared chip style in shared-ui is out of this step's scope and never wraps; other screens that use the shared chip are unchanged. The real-browser test now checks the registration route at large text in both languages and both directions at 320px and 1024px, and fails without the fix (1040 at 1024px). The 'Needs permission' chip in views.js and the Degree progress chips are single short labels and were not changed. GitHub Actions did not run (billing)."
             },
             {
               "id": "8.27.8", "title": "Receive STOP replies from logmap-channels and record the opt-out", "summary": "8.27.5 sends reminders and honours a STOP recorded in HigherEd, but a student who replies STOP to a text reaches logmap-channels, not HigherEd. Add an authenticated inbound route on the platform server that logmap-channels (or its provider webhook) calls with the sender number and the word STOP, that matches the number to the student whose recorded opt-in carries it, records the opt-out through the reminder service and the enrollment consent record, and answers without echoing the number. Needs a counterpart forward in logmap-channels, which is outside this repository; record that as an external dependency.",

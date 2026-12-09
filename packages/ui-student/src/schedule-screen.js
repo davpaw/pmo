@@ -87,13 +87,16 @@ const eventRows = (state, events, today) => html`<ul class="plain stack">${event
   <span>${event.title}${event.place && html` <small class="muted">${event.place}</small>`}</span>
 </li>`)}</ul>`
 
+// A reason can be a whole sentence, longer still in Spanish or at large text: the shared chip never wraps, so these wrap inside the card.
+const WRAP = 'white-space:normal;max-inline-size:100%;min-inline-size:0;overflow-wrap:anywhere;border-radius:var(--radius-md)'
+const reasonChip = (line, tone) => html`<span class="chip chip--${tone}" style="${WRAP}">${line}</span>`
 const optionCard = (state, option, selected) => {
   const t = text(state)
   return html`<article class="card option ${selected === option.id ? 'is-selected' : ''}" aria-labelledby="opt-${option.id}">
     <h3 id="opt-${option.id}">${t('registration.option', { id: option.id, name: option.name })}</h3>
     <p class="muted">${t('registration.credits', { count: option.credits })}</p>
     <ul class="plain">${option.courses.map((course) => html`<li class="today"><strong>${course.code}</strong><span>${course.title}<small>${course.time}</small></span></li>`)}</ul>
-    <div class="chips">${option.met.map((line) => chip(line, 'ok'))}${option.tradeoffs.map((line) => chip(line, 'warn'))}</div>
+    <div class="chips">${option.met.map((line) => reasonChip(line, 'ok'))}${option.tradeoffs.map((line) => reasonChip(line, 'warn'))}</div>
     <details><summary>${t('registration.trace')}</summary>
       <ul class="plain">${option.trace.map((item) => html`<li>${chip(...OUTCOME[item.outcome])} ${item.rule}${item.note && html`<small>${item.note}</small>`}</li>`)}</ul>
     </details>
