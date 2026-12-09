@@ -5135,6 +5135,37 @@
               "onboarding": "none",
               "evidence": ["packages/ui-kernel/src/footer-browser.test.js", "packages/ui-kernel/src/style.css", "packages/ui-kernel/src/mobile-runtime.js"],
               "notes": "The shared shell footer now sits at the bottom edge of the viewport on a short page and follows the content on a long one (flex column on #app, auto top margin, checked in real Chrome at 320, 768 and 1280 px). The Install HigherEd disclosure, its copy, the install button and the beforeinstallprompt capture are removed, so the browser keeps its own install offer; offline, ready, update and unavailable messages stay. The footer stays in the page flow rather than fixed, so it never covers content."
+            },
+            {
+              "id": "8.1.25", "title": "Show the shared Display menu as an icon without the word Display", "summary": "The Display disclosure in the shared header (language, text size, theme, motion) shows its icon and the word Display. Show the icon only, in every pilot UI. The control keeps its accessible name (Display in English, Pantalla in Spanish) as visually hidden text, its tap target and its focus ring, and nothing else about the menu changes. Update the kernel test and the browser checks that read the visible word.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["8.1.24"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "One label hidden visually; the accessible name must stay." },
+              "value": { "score": 2, "why": "A cleaner header; the owner asked for it." },
+              "tags": ["ui", "shell"],
+              "acceptance": ["No visible word Display or Pantalla in the header menu in any pilot UI, at 320 and 1024 px", "The control still has the accessible name Display / Pantalla and a tap target of at least 44px", "ui-kernel and ui-suite tests pass"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.1.26", "title": "Classify the recruiter cohorts screen in the suite state labels", "summary": "The ui-suite test every screen the suite renders is listed with a state label fails on main because the recruiter cohorts screen (#/recruiter/cohorts, added with 8.52.2) has no state label in the contract. Add its label with the others and confirm the test and the Atlas checks that read it pass. The root Atlas tests also fail on main with Module design validation failed: recruiting service has no prospects() and similar; find whether the recruiting module design or the service is behind and fix the one that is.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-suite"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Labels and design data only; the recruiting service may need a separate step if it is the part that is missing." },
+              "value": { "score": 4, "why": "Main is red on ui-suite state-labels and the root Atlas tests until this lands." },
+              "tags": ["ci", "regression"],
+              "acceptance": ["ui-suite state-labels test passes", "The root group Atlas tests pass or the missing recruiting service work is filed as its own step", "The cause of each failure is named in the completion notes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.1.27", "title": "Stop the shared header and status pill overflowing at 320px and 200% text", "summary": "Found while testing 8.46.5. At 320px with text at 200% the compact header logo and the shared status pill (ds-pill, white-space nowrap) push the page wider than the screen in every pilot UI, and the Not yet activated pill leaves its card. Let the pill wrap and let the compact header shrink, check in real Chrome at 320px with text at 200% in English and Spanish, left to right and right to left, on the student Home, and record the checks that were limited to normal text.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "shared-ui"],
+              "scope": { "crossModuleReason": "The pill style is in shared-ui and the header in ui-kernel." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Shared styles; every UI is affected, so the check covers more than one screen." },
+              "value": { "score": 3, "why": "Large text on a phone is a stated accessibility need (G-036)." },
+              "tags": ["ui", "accessibility"],
+              "acceptance": ["No horizontal overflow at 320px with text at 200% on the student Home, English and Spanish, both directions", "A status pill wraps inside its card", "The 8.46.5 and 8.27.7 browser checks that were limited to normal text are widened"],
+              "onboarding": "none"
             }
           ]
         },
