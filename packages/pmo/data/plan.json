@@ -3096,6 +3096,17 @@
               "tasks": ["Create the scoped step in the PMO source repository before generic source edits; merge it upstream first.", "Add roadmap.workstream (default all) to DEFAULT_UI and a select of workstream names labelled by id and title next to the Status select in roadmapView.", "Render only the chosen workstream with all its epics; keep the Status filter combinable and hide epics with no matching step.", "Add a views test covering all, one workstream, and workstream combined with status.", "Record the verified content-bound contribution receipt in HigherEd."],
               "acceptance": ["The Roadmap tab has a Workstream filter listing each workstream by id and name, with an all option that is the default.", "Selecting a workstream shows only that workstream, including all of its epics and steps; no other workstream is rendered.", "The Workstream and Status filters combine, and epics with no matching step stay hidden.", "A test covers all, a single workstream, and the combination with status.", "A scoped upstream PMO step/PR is merged before HigherEd adopts the source change, and its contribution receipt verifies against remote main."],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.72", "title": "Require supplied PR or requirements markdown as agent implementation source", "summary": "Codify PMO operating rules so implementation work starts only from a supplied pull request or requirements markdown source, and every new request first creates or references a roadmap step before code changes begin.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "scope": { "extra": ["AGENTS.md"], "docs": ["docs/plans"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Documentation and process guardrails only." },
+              "value": { "score": 4, "why": "Prevents unscoped implementation and makes PMO traceability mandatory for every new request." },
+              "tags": ["pmo", "agent-governance", "process"],
+              "acceptance": ["AGENTS.md states that implementation starts only from a supplied PR or requirements markdown source", "AGENTS.md states that each new request must create or map to a PMO step before implementation", "PMO checks pass for the step branch"],
+              "onboarding": "none"
             }
           ]
         },
