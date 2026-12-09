@@ -72,7 +72,12 @@ test('the architecture viewer uses design tokens, never colour literals', async 
 test('every token the viewer reads exists in the shipped theme and resolves at runtime', async () => {
   const { readFileSync } = await import('node:fs')
   const { KIND_TOKENS, MARKER_TOKEN, GRID_TOKEN, resolvePalette, resolveToken } = await import('./architecture/colors.js')
-  const tokens = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8')
+  const { createRequire } = await import('node:module')
+  const { fileURLToPath } = await import('node:url')
+  const entry = readFileSync(new URL('./style.css', import.meta.url), 'utf8').match(/@import\s+['"]([^'"]*tokens\.css)['"]/)?.[1]
+  assert.ok(entry, 'style.css imports the theme tokens')
+  const tokensPath = entry.startsWith('.') ? fileURLToPath(new URL(entry, import.meta.url)) : createRequire(import.meta.url).resolve(entry)
+  const tokens = readFileSync(tokensPath, 'utf8')
   const css = ['viewer.css', 'FlowEdge.tsx'].map(name => readFileSync(new URL(`./architecture/${name}`, import.meta.url), 'utf8')).join('\n')
   const used = new Set([...Object.values(KIND_TOKENS), MARKER_TOKEN, GRID_TOKEN, ...[...css.matchAll(/var\((--[a-z0-9-]+)\)/g)].map(m => m[1])])
   const local = new Set([...css.matchAll(/(--[a-z0-9-]+)\s*:/g)].map(m => m[1]))
