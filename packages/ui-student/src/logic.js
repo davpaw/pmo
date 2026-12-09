@@ -2,7 +2,10 @@ import { personOf } from '@highered/ui-kernel'
 import { buildProgramChange, minimizationFor, statusLine } from '@highered/ui-requests'
 import { FINANCE, degreeFor, scheduleGroupFor, selectedOptionFor } from './data.js'
 import { scheduleMessage } from './schedule-copy.js'
+import { acceptanceText } from './acceptance-copy.js'
+import { offerState, tasksView } from './acceptance-model.js'
 import { dayLines, formattersFor, plainDayText, todayKey, weekDays } from './schedule-model.js'
+import { plainOf } from './schedule-copy.js'
 
 /** The consent each kind of question needs before the assistant may use personal data. */
 export const REQUIRED_SCOPES = Object.freeze({
@@ -11,11 +14,15 @@ export const REQUIRED_SCOPES = Object.freeze({
   left: ['ai-context:registration'],
   owe: ['ai-context:financial'],
   schedule: ['ai-context:registration'],
+  offer: ['ai-context:guidance'],
+  dorm: ['ai-context:guidance'],
   next: ['ai-context:guidance'],
 })
 
 export const interpret = (text) => {
   const t = String(text || '').toLowerCase()
+  if (/\b(dorm|dorms|housing|residence|roommate)\b.*\b(preferences?|prefer|request|choose|set|give)\b|\b(preferences?)\b.*\b(dorm|dorms|housing|residence)\b/.test(t)) return 'dorm'
+  if (/\b(accept|decline|reject)\b.*\b(offer|admission)\b|\b(my|the)\s+(offer|admission offer)\b/.test(t)) return 'offer'
   if (/\b(my|today'?s?|this week'?s?)\s+(schedule|classes|timetable)\b|\b(schedule|classes)\b.*\b(today|this week)\b|what.*\b(do i have|am i doing)\b.*\b(today|this week)\b/.test(t) && !/option|compare|computer science|switch/.test(t)) return 'schedule'
   if (/switch|change (my )?(major|program)|computer science|transfer to/.test(t)) return 'program-change'
   if (/\b(owe|balance|bill|tuition due|pay)\b/.test(t)) return 'owe'
@@ -71,6 +78,8 @@ export const nextMoveFor = (state) => {
  * fields each scope releases, and never changes a record: a program change
  * becomes a proposal that the advisor decides.
  */
+const plainDate = (state, value) => plainOf(formattersFor(state).date(value, { dateStyle: 'long' }))
+
 export const answerFor = (ctx, kind, utterance) => {
   const state = ctx.get()
   const at = ctx.nowIso()
@@ -107,6 +116,19 @@ export const answerFor = (ctx, kind, utterance) => {
         lines: latest ? [statusLine(latest)] : ['You have not asked for anything that needs approval.'],
         proposalId: latest?.id,
       },
+      lastAI: { question: utterance, ...minimizationFor(scopes) },
+    }
+  }
+  if (kind === 'offer' || kind === 'dorm') {
+    // The assistant only points at the screen: accepting is the student's own confirmed action, never done for them.
+    const acc = state.acceptance, now = Date.parse(at), status = offerState(acc, now), deadline = acc ? plainDate(state, acc.deadline) : ''
+    const say = (id, values) => acceptanceText(state, id, values)
+    const housing = tasksView(acc, now).find((task) => task.id === 'housing')
+    const lines = kind === 'offer'
+      ? (!acc ? [say('assistant.noOffer')] : status === 'open' ? [say('assistant.offerOpen', { deadline }), say('assistant.confirmNote')] : [say(status === 'accepted' ? 'assistant.offerAccepted' : 'assistant.offerClosed')])
+      : (status !== 'accepted' ? [say('assistant.housingNone')] : housing?.status === 'completed' ? [say('assistant.housingDone'), say('assistant.housingNote')] : [say('assistant.housingOpen', { deadline }), say('assistant.housingNote')])
+    return {
+      answer: { kind: 'info', utterance, title: say(kind === 'offer' ? 'offer.title' : 'housing.title'), lines, ...(acc ? { action: { label: say('assistant.open'), route: 'home' } } : {}), scopesUsed: scopes, at },
       lastAI: { question: utterance, ...minimizationFor(scopes) },
     }
   }

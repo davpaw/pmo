@@ -8,6 +8,9 @@ import { nextMoveFor, studentAssistant } from './logic.js'
 import { renderHome, renderRegistrationRoute, renderRequests, renderSchedule, renderTrust } from './views.js'
 import { addDays, shownDay } from './schedule-model.js'
 import { renderMoney, renderProgress } from './views-money.js'
+import { acceptanceText } from './acceptance-copy.js'
+import { checkSms, housingValues, initialAcceptance, offerState, respond, saveHousing, setSms, skipHousing } from './acceptance-model.js'
+import { emptyUi } from './acceptance-view.js'
 import { renderAcademicSupport } from './support-view.js'
 import { preferencesBindings, renderPreferences } from './preferences-view.js'
 import { applyProfileChanges, profileBindings, profileResource, profileAccessResource, renderProfile, studentProfileDomain } from './profile.js'
@@ -104,6 +107,8 @@ const apiRead = (id) => {
   return { id, label: unit.label, path: unit.api.path }
 }
 
+const smsOf = (form) => ({ smsOn: form.elements.smsOn?.checked === true, smsNumber: form.elements.smsNumber?.value ?? '' })
+
 export const studentModule = defineModule({
   headerLayout: 'compact',
   platform: {
@@ -141,7 +146,7 @@ export const studentModule = defineModule({
   answerExtras,
   drawers,
   // scheduleNow is the clock when the screen last showed today; scheduleDate is the day the student moved to (null: today).
-  state: (ctx) => ({ selectedOption: null, scheduleView: 'day', scheduleDate: null, scheduleNow: ctx.nowIso(), lastAI: null, localProfile: { version: 0, profile: { personId: STUDENT.id, names: { legal: { full: STUDENT.name } } } } }),
+  state: (ctx) => ({ acceptance: initialAcceptance(ctx.nowIso()), acceptanceUi: emptyUi(), selectedOption: null, scheduleView: 'day', scheduleDate: null, scheduleNow: ctx.nowIso(), lastAI: null, localProfile: { version: 0, profile: { personId: STUDENT.id, names: { legal: { full: STUDENT.name } } } } }),
   actions: (ctx) => ({
     notePreferences({ status, issues, stored }) { ctx.set({ prefsStatus: status, prefsIssues: issues, prefsStored: stored }); return { ok: true } },
     saveLocalProfile(changes) {
@@ -168,6 +173,54 @@ export const studentModule = defineModule({
       ctx.set({ scheduleNow: ctx.nowIso(), scheduleDate: null })
       return { ok: true }
     },
+    // The acceptance journey: each action runs the same rules the owners enforce (acceptance-model.js) and shows the result in the student's language.
+    offerAsk({ decision, smsOn, smsNumber }) {
+      const state = ctx.get()
+      if (state.role !== 'student' || !['accept', 'decline'].includes(decision) || offerState(state.acceptance, Date.parse(ctx.nowIso())) !== 'open') return { ok: false, code: 'OFFER_RESPONSE_INVALID' }
+      const draft = { smsOn: smsOn === true, smsNumber: String(smsNumber ?? '').slice(0, 20) }
+      const checked = decision === 'accept' ? checkSms({ on: draft.smsOn, number: draft.smsNumber }) : { ok: true }
+      ctx.set({ acceptanceUi: { ...emptyUi(), draft, ...(checked.ok ? { confirm: decision } : { errors: checked.errors }) } })
+      return checked.ok ? { ok: true } : { ok: false, code: checked.code }
+    },
+    offerBack() { ctx.set({ acceptanceUi: { ...ctx.get().acceptanceUi, confirm: null, errors: {} } }); return { ok: true } },
+    offerConfirm() {
+      const state = ctx.get(), ui = state.acceptanceUi
+      if (state.role !== 'student' || !ui?.confirm) return { ok: false, code: 'OFFER_RESPONSE_INVALID' }
+      const result = respond(state.acceptance, { decision: ui.confirm, smsOn: ui.draft.smsOn, smsNumber: ui.draft.smsNumber }, Date.parse(ctx.nowIso()))
+      if (!result.ok) { ctx.set({ acceptanceUi: { ...ui, confirm: null, errors: result.errors }, ...ctx.flash(acceptanceText(state, 'error.closed')) }); return { ok: false, code: result.code } }
+      // The number is kept only inside the opt-in record; the draft is dropped.
+      ctx.set({ acceptance: result.acceptance, acceptanceUi: emptyUi(), ...ctx.flash(acceptanceText(state, ui.confirm === 'accept' ? 'flash.accepted' : 'flash.declined')) })
+      return { ok: true }
+    },
+    saveHousing(values) {
+      const state = ctx.get()
+      if (state.role !== 'student') return { ok: false, code: 'OFFER_RESPONSE_INVALID' }
+      const result = saveHousing(state.acceptance, values, Date.parse(ctx.nowIso()))
+      if (!result.ok) { ctx.set({ acceptanceUi: { ...state.acceptanceUi, errors: result.errors, housing: values, editHousing: true } }); return { ok: false, code: result.code } }
+      ctx.set({ acceptance: result.acceptance, acceptanceUi: emptyUi(), ...ctx.flash(acceptanceText(state, 'flash.housingSaved')) })
+      return { ok: true }
+    },
+    skipHousing() {
+      const state = ctx.get(), result = skipHousing(state.acceptance, Date.parse(ctx.nowIso()))
+      if (state.role !== 'student' || !result.ok) return { ok: false, code: 'OFFER_RESPONSE_INVALID' }
+      ctx.set({ acceptance: result.acceptance, acceptanceUi: emptyUi(), ...ctx.flash(acceptanceText(state, 'flash.housingSkipped')) })
+      return { ok: true }
+    },
+    editHousing() {
+      const state = ctx.get(), request = state.acceptance?.housing.request
+      if (state.role !== 'student' || offerState(state.acceptance, Date.parse(ctx.nowIso())) !== 'accepted') return { ok: false, code: 'OFFER_RESPONSE_INVALID' }
+      const housing = request ? { sleep: request.sleep, guests: request.guests, cleanliness: request.cleanliness, smokes: request.smokes ? 'yes' : 'no', needsAccessibleRoom: request.needsAccessibleRoom, accessibleRoomConsent: false, ranks: request.ranks } : undefined
+      ctx.set({ acceptanceUi: { ...emptyUi(), editHousing: true, housing } })
+      return { ok: true }
+    },
+    setSmsOptIn({ on, number }) {
+      const state = ctx.get()
+      if (state.role !== 'student') return { ok: false, code: 'OFFER_RESPONSE_INVALID' }
+      const result = setSms(state.acceptance, { on, number }, Date.parse(ctx.nowIso()))
+      if (!result.ok) { ctx.set({ acceptanceUi: { ...state.acceptanceUi, errors: result.errors, draft: { smsOn: on, smsNumber: String(number ?? '').slice(0, 20) } } }); return { ok: false, code: result.code } }
+      ctx.set({ acceptance: result.acceptance, acceptanceUi: emptyUi(), ...ctx.flash(acceptanceText(state, on ? 'flash.smsOn' : 'flash.smsOff')) })
+      return { ok: true }
+    },
     chooseOption(id) {
       const option = scheduleGroupFor(ctx.get()).options.find((item) => item.id === id)
       if (!option) return { ok: false, code: 'UNKNOWN_OPTION' }
@@ -181,6 +234,12 @@ export const studentModule = defineModule({
       ...profileBindings.click,
       ...preferencesBindings.click,
       'choose-option': (store, el) => store.chooseOption(el.dataset.option),
+      'offer-ask': (store, el) => store.offerAsk({ decision: el.dataset.decision, ...smsOf(el.closest('form')) }),
+      'offer-confirm': (store) => store.offerConfirm(),
+      'offer-back': (store) => store.offerBack(),
+      'housing-skip': (store) => store.skipHousing(),
+      'housing-edit': (store) => store.editHousing(),
+      'sms-off': (store) => store.setSmsOptIn({ on: false }),
       'schedule-view': (store, el) => store.setScheduleView(el.dataset.view),
       'schedule-step': (store, el) => store.stepSchedule(el.dataset.direction),
       'schedule-today': (store) => store.showScheduleToday(),
@@ -191,13 +250,18 @@ export const studentModule = defineModule({
         store.ask(el.dataset.text)
       },
     },
-    submit: { ...profileBindings.submit, ...preferencesBindings.submit },
+    submit: {
+      ...profileBindings.submit, ...preferencesBindings.submit,
+      'housing-preferences': (store, form) => store.saveHousing(housingValues(new FormData(form))),
+      'sms-settings': (store, form) => { const { smsOn, smsNumber } = smsOf(form); return store.setSmsOptIn({ on: smsOn, number: smsNumber }) },
+    },
   },
   tour: [
     'Ask “Switch me to computer science and graduate by May 2029”. A request is drafted for your advisor.',
     'Open Requests to see the plan, the effect and who decides.',
     'Open Schedule to see your day, switch to the week and move between days. Ask “What is my schedule today?” for the same answer.',
     'Open Registration and events to compare your schedule options and use one.',
+    'On Home, answer your offer: accept it (after a confirmation) and give your housing preferences. Ask “Set my dorm preferences” to be pointed to the same place.',
     'Open Privacy. Turn off Guidance, then ask “What should I do next?” to see the generic answer.',
     'Ask “What do I owe?” with Financial off and use the button to turn it on.',
   ],

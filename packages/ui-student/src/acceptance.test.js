@@ -1,0 +1,160 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { toHtml } from '@highered/shared-ui'
+import { createHost, renderAppHtml } from '@highered/ui-kernel'
+import { studentModule } from './index.js'
+import { renderAcceptance } from './acceptance-view.js'
+import { checkHousing, initialAcceptance, offerState, respond, saveHousing, setSms, skipHousing, tasksView } from './acceptance-model.js'
+
+// Step 8.27.3: accepting an offer, an optional SMS opt-in, housing preferences, and what is due.
+
+const NOW = '2026-12-08T14:00:00Z', NOW_MS = Date.parse(NOW)
+const clock = () => new Date(NOW)
+const host = () => createHost({ modules: [studentModule], clock })
+const page = (store) => renderAppHtml(store.getState(), store.meta)
+const GOOD = { sleep: 'early', guests: 'rarely', cleanliness: '4', smokes: 'no', needsAccessibleRoom: false, accessibleRoomConsent: false, ranks: ['oak-hall', 'elm-house'] }
+const open = () => initialAcceptance(NOW)
+const accepted = (extra = {}) => respond(open(), { decision: 'accept', ...extra }, NOW_MS).acceptance
+
+test('an open offer asks for a decision; nothing shows when there is no offer', () => {
+  assert.equal(offerState(open(), NOW_MS), 'open')
+  assert.equal(offerState(null, NOW_MS), 'none')
+  assert.equal(toHtml(renderAcceptance({ acceptance: null })), '')
+  const out = page(host())
+  assert.match(out, /Your offer of admission/)
+  assert.match(out, /Accept my offer/); assert.match(out, /Decline my offer/)
+  assert.match(out, /\$500\.00/)
+  assert.match(out, /December 22, 2026/)
+})
+
+test('accepting opens the deposit and housing tasks due at the deadline; declining closes everything; a second answer is refused', () => {
+  const acc = accepted()
+  assert.equal(acc.status, 'accepted')
+  assert.deepEqual(tasksView(acc, NOW_MS).map((task) => [task.id, task.status, task.dueAt]), [['deposit', 'open', acc.deadline], ['housing', 'open', acc.deadline]])
+  assert.equal(respond(acc, { decision: 'decline' }, NOW_MS).code, 'OFFER_RESPONSE_INVALID')
+  const declined = respond(open(), { decision: 'decline' }, NOW_MS).acceptance
+  assert.deepEqual(tasksView(declined, NOW_MS), [])
+  assert.equal(declined.status, 'declined')
+  const late = Date.parse(open().deadline) + 1
+  assert.equal(offerState(open(), late), 'expired')
+  assert.equal(respond(open(), { decision: 'accept' }, late).code, 'OFFER_RESPONSE_INVALID')
+  assert.deepEqual(tasksView(acc, Date.parse(acc.deadline) + 1).map((task) => task.status), ['overdue', 'overdue'], 'an unfinished task past its date is overdue')
+})
+
+test('the SMS opt-in is optional, explicit, validated, and never blocks accepting', () => {
+  assert.equal(accepted().sms.active, false)
+  assert.equal(accepted({ smsOn: false, smsNumber: 'garbage' }).sms.active, false)
+  const bad = respond(open(), { decision: 'accept', smsOn: true, smsNumber: '555-1212' }, NOW_MS)
+  assert.deepEqual([bad.ok, bad.code, bad.errors], [false, 'SMS_OPT_IN_INVALID', { smsNumber: 'invalid' }])
+  const on = accepted({ smsOn: true, smsNumber: '+1 (555) 123-4567' })
+  assert.equal(on.sms.active, true)
+  assert.equal(on.sms.number, '+15551234567')
+  const off = setSms(on, { on: false }, NOW_MS).acceptance
+  assert.equal(off.sms.active, false)
+  assert.deepEqual(off.sms.history.map((event) => event.type), ['granted', 'revoked'])
+  assert.equal(setSms(off, { on: false }, NOW_MS).code, 'SMS_OPT_IN_NOT_ACTIVE')
+  assert.equal(setSms(off, { on: true, number: 'x' }, NOW_MS).code, 'SMS_OPT_IN_INVALID')
+})
+
+test('the housing request validates each field, needs consent for an accessible room, and completes the task with an evidence reference', () => {
+  assert.deepEqual(checkHousing(GOOD), {})
+  assert.deepEqual(checkHousing({ ...GOOD, sleep: '', guests: 'x', cleanliness: '9', smokes: '' }), { sleep: 'required', guests: 'required', cleanliness: 'invalid', smokes: 'required' })
+  assert.deepEqual(checkHousing({ ...GOOD, needsAccessibleRoom: true }), { accessibleRoomConsent: 'consent' })
+  assert.deepEqual(checkHousing({ ...GOOD, ranks: ['oak-hall', 'oak-hall'] }), { ranks: 'duplicate' })
+  assert.deepEqual(checkHousing({ ...GOOD, ranks: ['nowhere'] }), { ranks: 'invalid' })
+  const acc = accepted()
+  const refused = saveHousing(acc, { ...GOOD, needsAccessibleRoom: true }, NOW_MS)
+  assert.equal(refused.ok, false)
+  assert.equal(acc.housing.request, null, 'a refused save stores nothing')
+  const saved = saveHousing(acc, GOOD, NOW_MS).acceptance
+  assert.equal(saved.housing.request.status, 'requested')
+  assert.equal(saved.housing.request.purpose, 'housing-assignment-request')
+  assert.equal(saved.tasks.housing.status, 'completed')
+  assert.match(saved.tasks.housing.evidenceRef, /^housing-preference:/)
+  assert.equal(saveHousing(open(), GOOD, NOW_MS).code, 'OFFER_RESPONSE_INVALID')
+  assert.equal(skipHousing(acc, NOW_MS).acceptance.tasks.housing.status, 'open')
+})
+
+test('the screen: accept needs a confirmation that states the consequence, then shows the tasks and the housing form', () => {
+  const store = host()
+  assert.equal(store.offerAsk({ decision: 'accept', smsOn: false, smsNumber: '' }).ok, true)
+  assert.equal(store.getState().acceptance.status, 'open', 'asking is not accepting')
+  assert.match(page(store), /Accepting tells the college you plan to enroll/)
+  store.offerBack()
+  assert.doesNotMatch(page(store), /Accepting tells the college/)
+  store.offerAsk({ decision: 'accept', smsOn: false, smsNumber: '' })
+  assert.equal(store.offerConfirm().ok, true)
+  const out = page(store)
+  assert.match(out, /You accepted your offer/)
+  assert.match(out, /data-task="deposit"/); assert.match(out, /data-task="housing"/)
+  assert.match(out, /data-form="housing-preferences"/)
+  assert.match(out, /a request, not a room assignment|request, not a room assignment/i)
+  assert.equal(store.getState().flash.text, 'You accepted your offer. Two tasks are open.')
+})
+
+test('a bad number is shown on the field and nothing is confirmed; saving with a missing field names it', () => {
+  const store = host()
+  const refused = store.offerAsk({ decision: 'accept', smsOn: true, smsNumber: '555' })
+  assert.equal(refused.ok, false)
+  const out = page(store)
+  assert.match(out, /aria-invalid="true" aria-describedby="sms-number-error"/)
+  assert.match(out, /id="sms-number-error" role="alert"/)
+  assert.doesNotMatch(out, /Accepting tells the college/)
+  store.offerAsk({ decision: 'accept', smsOn: false, smsNumber: '' }); store.offerConfirm()
+  assert.equal(store.saveHousing({ ...GOOD, sleep: '' }).ok, false)
+  const form = page(store)
+  assert.match(form, /id="housing-sleep-error" role="alert"/)
+  assert.match(form, /aria-describedby="housing-sleep-error"/)
+  assert.match(form, /value="early"/, 'the other answers stay in the form')
+  assert.equal(store.saveHousing(GOOD).ok, true)
+  const done = page(store)
+  assert.match(done, /data-housing-saved/)
+  assert.match(done, /This is a request, not a room assignment/)
+  assert.match(done, /Oak Hall and Elm House/)
+  assert.doesNotMatch(done, /data-form="housing-preferences"/)
+  store.editHousing()
+  assert.match(page(store), /data-form="housing-preferences"/)
+})
+
+test('skip keeps the task open; the opt-in can be turned on and off from the task list; a number is never shown back', () => {
+  const store = host()
+  store.offerAsk({ decision: 'accept', smsOn: false, smsNumber: '' }); store.offerConfirm()
+  store.skipHousing()
+  assert.match(page(store), /You skipped this for now/)
+  assert.equal(store.getState().acceptance.tasks.housing.status, 'open')
+  assert.equal(store.setSmsOptIn({ on: true, number: 'bad' }).ok, false)
+  assert.equal(store.setSmsOptIn({ on: true, number: '+15551234567' }).ok, true)
+  const out = page(store)
+  assert.match(out, /Text reminders are on/)
+  assert.doesNotMatch(out, /5551234567/)
+  store.setSmsOptIn({ on: false })
+  assert.match(page(store), /Text reminders are off/)
+})
+
+test('the screen is in Spanish for a Spanish preference, with dates and amounts for the locale', () => {
+  const store = host()
+  const es = { ...store.getState(), preferences: { language: 'es-US', locale: 'es-US', timeZone: 'America/New_York' } }
+  const out = toHtml(renderAcceptance(es))
+  assert.match(out, /Su oferta de admisión/); assert.match(out, /Aceptar mi oferta/)
+  assert.match(out, /22 de diciembre de 2026/)
+  assert.match(out, /\$500\.00/)
+  assert.doesNotMatch(out, /Accept my offer/)
+})
+
+test('the assistant points at the screen and never accepts or saves for the student', () => {
+  const store = host()
+  store.ask('I want to accept my offer')
+  let state = store.getState()
+  assert.equal(state.answer.kind, 'info')
+  assert.match(state.answer.lines.join(' '), /do not accept for you/)
+  assert.equal(state.answer.action.route, 'home')
+  assert.equal(state.acceptance.status, 'open')
+  store.ask('Set my dorm preferences')
+  state = store.getState()
+  assert.match(state.answer.lines.join(' '), /open once you accept your offer/)
+  store.offerAsk({ decision: 'accept', smsOn: false, smsNumber: '' }); store.offerConfirm()
+  store.ask('Set my dorm preferences')
+  state = store.getState()
+  assert.match(state.answer.lines.join(' '), /housing task is open until December 22, 2026/)
+  assert.equal(state.acceptance.housing.request, null)
+})
