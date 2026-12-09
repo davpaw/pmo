@@ -558,6 +558,15 @@
                 "pmo/docs/entity-metadata-v2.md"
               ],
               "notes": "Added closed v2 physical/security sections while preserving v1 logical entities and input compatibility. Checked references, strict bounds and office/type constraints exclude values, defaults and key references. Scanner/snapshot identities carry v2 declarations; physical table/CSV modes, PK/FK edges, security ownership, stale/unknown labels and equivalent accessible inspector views use the existing browser. Synthetic local browser checks exercise RTL, dark theme, safe rendering and metadata navigation. No host imports/data, live database access, credentials or deployment."
+            },
+            {
+              "id": "4.2.15", "title": "Architecture viewer: replace literal colours with design tokens", "summary": "Replace the hex and rgb literals in pmo/src/architecture (viewer.css, viewer.jsx, FlowEdge.tsx) with var(--token) values from pmo/src/tokens.css so the view follows the active theme and contrast settings. React Flow needs concrete colour strings for the minimap, markers and background, so JS-set colours are resolved from CSS custom properties at runtime with getComputedStyle.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "React Flow cannot take var() for minimap or marker colours; they must be resolved at runtime and refreshed when the theme changes." },
+              "value": { "score": 3, "why": "The architecture view follows the theme instead of a fixed light palette." },
+              "tags": ["ui", "design-tokens"],
+              "acceptance": ["grep -nE '#[0-9a-fA-F]{3,8}\\b|rgba?\\(' over pmo/src/architecture returns no matches outside tests.", "A test fails if a literal colour is added under pmo/src/architecture.", "Edge, node, minimap, marker and background colours resolve from the active theme's tokens."]
             }
           ]
         }
