@@ -152,7 +152,7 @@ test('the shell renders the shared theme menu in the header and no theme picker 
   const header = out.slice(0, out.indexOf('</header>'))
   assert.match(header, /<details class="theme-menu display-menu" id="theme-menu">/)
   assert.match(header, /<label for="theme-select">Theme<select id="theme-select"/)
-  assert.match(header, /<span>Display<\/span>/)
+  assert.match(header, /<span class="sr-only">Display<\/span>/, 'the menu keeps its name for assistive technology, hidden from view')
   assert.match(header, /<option value="midnight" selected>/)
   assert.ok(!out.includes('theme-pick'))
   assert.equal(host.setTheme('neon').ok, false)

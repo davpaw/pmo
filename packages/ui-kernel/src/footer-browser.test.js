@@ -22,7 +22,7 @@ const probe = async () => {
     const foot = document.querySelector('.proto-foot').getBoundingClientRect(), end = document.querySelector('#content-end').getBoundingClientRect()
     const doc = document.documentElement
     return { footBottom: Math.round(foot.bottom + scrollY), footTop: Math.round(foot.top + scrollY), contentBottom: Math.round(end.bottom + scrollY), pageHeight: doc.scrollHeight, viewport: innerHeight,
-      install: /install/i.test(document.body.textContent), details: document.querySelectorAll('.mobile-status details').length, overflow: doc.scrollWidth > doc.clientWidth + 1 }
+      install: /install/i.test(document.body.textContent), displayWord: [...document.querySelectorAll('.theme-menu__toggle > span:not(.theme-menu__icon)')].some(el => el.getBoundingClientRect().width > 1), displayName: document.querySelector('.theme-menu__toggle')?.textContent.trim(), toggle: (() => { const r = document.querySelector('.theme-menu__toggle')?.getBoundingClientRect(); return r ? [Math.round(r.width), Math.round(r.height)] : null })(), details: document.querySelectorAll('.mobile-status details').length, overflow: doc.scrollWidth > doc.clientWidth + 1 }
   }
   document.title = 'ready'
 }
@@ -63,6 +63,7 @@ test('the shared footer sits at the bottom of the screen on a short page, follow
     assert.equal(short.pageHeight, short.viewport, `short page does not scroll at ${width}px`)
     assert.ok(short.viewport - short.footBottom <= 40, `footer at the bottom edge at ${width}px (gap ${short.viewport - short.footBottom})`)
     assert.ok(short.footTop >= short.contentBottom, `footer below the content at ${width}px`)
+    assert.equal(short.displayWord, false, `no visible Display word at ${width}px`); assert.equal(short.displayName, 'Display', 'the menu keeps its accessible name'); assert.ok(short.toggle[0] >= 44 && short.toggle[1] >= 44, `tap target ${short.toggle} at ${width}px`)
     assert.equal(short.install, false, 'no Install option'); assert.equal(short.details, 0); assert.equal(short.overflow, false)
     const long = await open(true, width, height)
     assert.ok(long.footTop >= long.contentBottom, `footer follows a long page at ${width}px`)

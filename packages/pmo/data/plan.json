@@ -5138,13 +5138,15 @@
             },
             {
               "id": "8.1.25", "title": "Show the shared Display menu as an icon without the word Display", "summary": "The Display disclosure in the shared header (language, text size, theme, motion) shows its icon and the word Display. Show the icon only, in every pilot UI. The control keeps its accessible name (Display in English, Pantalla in Spanish) as visually hidden text, its tap target and its focus ring, and nothing else about the menu changes. Update the kernel test and the browser checks that read the visible word.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["8.1.24"],
+              "status": "complete", "completedAt": "2026-12-08", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["8.1.24"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "One label hidden visually; the accessible name must stay." },
               "value": { "score": 2, "why": "A cleaner header; the owner asked for it." },
               "tags": ["ui", "shell"],
               "acceptance": ["No visible word Display or Pantalla in the header menu in any pilot UI, at 320 and 1024 px", "The control still has the accessible name Display / Pantalla and a tap target of at least 44px", "ui-kernel and ui-suite tests pass"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/ui-kernel/src/preferences.js", "packages/ui-kernel/src/footer-browser.test.js"],
+              "notes": "The shared Display menu shows its icon only; the word stays as visually hidden text so the accessible name (Display / Pantalla) is kept, and the toggle stays a 44px centred tap target. Checked in real Chrome at 320, 768 and 1280 px. The only failing ui-suite test is the state-labels one for the recruiter cohorts screen on main, filed as 8.1.26."
             },
             {
               "id": "8.1.26", "title": "Classify the recruiter cohorts screen in the suite state labels", "summary": "The ui-suite test every screen the suite renders is listed with a state label fails on main because the recruiter cohorts screen (#/recruiter/cohorts, added with 8.52.2) has no state label in the contract. Add its label with the others and confirm the test and the Atlas checks that read it pass. The root Atlas tests also fail on main with Module design validation failed: recruiting service has no prospects() and similar; find whether the recruiting module design or the service is behind and fix the one that is.",

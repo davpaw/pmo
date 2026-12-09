@@ -12,9 +12,9 @@ const syncLine = state => {
   return ['applied', 'saving', 'saved', 'failed'].includes(status) ? html`<p class="display-sync" role="status" data-status="${status}">${t(state, `displaySync.${status}`)}</p>` : ''
 }
 
-/** The Display menu: language, text size, theme and motion in one disclosure, saved to the person's profile when they have one. */
+/** The Display menu, shown as its icon alone (the name stays for assistive technology): language, text size, theme and motion in one disclosure, saved to the person's profile when they have one. */
 export const renderDisplayMenu = state => html`<details class="theme-menu display-menu" id="${THEME_MENU_ID}">
-  <summary class="theme-menu__toggle" id="${THEME_MENU_ID}-toggle"><span class="theme-menu__icon" aria-hidden="true"></span><span>${t(state, 'displayMenu')}</span></summary>
+  <summary class="theme-menu__toggle" id="${THEME_MENU_ID}-toggle"><span class="theme-menu__icon" aria-hidden="true"></span><span class="sr-only">${t(state, 'displayMenu')}</span></summary>
   <div class="theme-menu__panel display-menu__panel">${renderDisplayControls(state)}</div>
 </details>`
 
