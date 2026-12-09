@@ -1356,3 +1356,11 @@ The 18 Admissions, Enrollment and Programs cells above now derive `gap` in the c
 | 8.1.10 | Independent delivery/negative-boundary evidence for all 18 cells and honest Atlas representation | All three plans; depends on existing policy-enforcement step 7.4.8 |
 
 Eight cells receive connected contextual-read work. Ten cells retain deliberate exclusions or policy/delegation handoffs with executable negative coverage. This is not a proposal for 18 new screens, fixed permanent role bans, fabricated Atlas routes or expanded privileges. Existing live screens, demo-only cells and wholly unmodeled/empty matrix cells are outside this follow-up. The final verification step preserves the distinction between a served screen, contextual delivery and an intentional exclusion; completed decision history is not reopened or overwritten.
+
+## Verification result — 2026-12-09 (8.1.10)
+
+The 18 cells are no longer reported as `gap`. `src/contracts/module-atlas.js` now has two states beside the screen and demo states: `contextual-journey` (◈, eight cells served by a shared contextual read in the connected clients, built in 8.9.14, 8.9.15 and 8.21.9) and `excluded` (⊘, eight cells that stay deliberately API-only or a policy/delegation handoff; the programs|admin cell stays demo-only). `ATLAS_COVERAGE` records, per cell, the decision steps it covers, the build step and the evidence files; `atlasCoverageErrors` fails the build when a decision step is covered twice or not at all, or when evidence is missing. No screen, route or demo is promoted for these cells.
+
+Evidence: `packages/platform-server/src/journey-access-matrix.test.js` (self and peer, assigned and unassigned advisor, director against reader and registrar, mixed roles, missing and revoked policy, proxy absent/covered/expired/withdrawn); `packages/ui-suite/src/journeys-real.test.js` (the eight journeys run through the suite's own modules against the real launcher with real signed identities, not a role-switch fixture, asserting what the page shows and that no journey wrote anything).
+
+Limits: browser tests in the clients still use fixtures that follow platform rules; the live-launcher test is rendered in Node, not in a browser. The registrar's application-status response contains evidence references that the page hides; trimming it is a follow-up.

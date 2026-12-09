@@ -43,3 +43,7 @@ Atlas screen state changes only for actual registered served routes. Contextual 
 The platform keeps the authority. An advisor reaches only assigned students; an unassigned student is refused with no offer data and an access audit entry. An admissions director may read a permitted offer; an admissions reader in the same shell is refused by the published access policy, so the shared presentation alias never elevates authority. Aid, operations, proxy and access-administration cells are unchanged and remain with 8.1.10.
 
 Evidence: kernel host tests, `packages/platform-server/src/enrollment-offer-reads.test.js`, the real-launcher test in `serve-wiring.test.js`, and real-browser tests for the advisor and admissions shells at 320px and 1024px (`offer-browser.test.js` in each package). As for application status, the browser tests answer from a fixture that follows the platform's rules rather than the live platform; the assigned-advisor success is covered by the harness test because the demonstration data assigns no advisor.
+
+## Verification — 8.1.10
+
+The cells in this plan are now recorded in `ATLAS_COVERAGE` (`src/contracts/module-atlas.js`) as `contextual-journey` or `excluded`, with the access matrix in `packages/platform-server/src/journey-access-matrix.test.js` and the real-launcher run in `packages/ui-suite/src/journeys-real.test.js`. See [ATLAS-GAP-COVERAGE-2026-12-04.md](ATLAS-GAP-COVERAGE-2026-12-04.md).

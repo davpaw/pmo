@@ -1,6 +1,6 @@
 import { definePart, html, raw } from '@highered/ui-kernel'
 import atlasData from '../../../src/contracts/module-atlas.generated.json' with { type: 'json' }
-import { NO_SCREEN, PLATFORM_STATE_INFO, SCREEN_STATE_IDS, STATE_INFO, contractScreens, contractState, labelOf, screenState } from './state-labels.js'
+import { COVERED_STATE_IDS, NO_SCREEN, PLATFORM_STATE_INFO, SCREEN_STATE_IDS, STATE_INFO, contractScreens, contractState, labelOf, screenState } from './state-labels.js'
 
 /**
  * The Module atlas: every designed module for every role, on one host view (#/atlas). It belongs to no role and grants
@@ -39,7 +39,7 @@ export const cellState = (key, meta) => {
   const cell = cellByKey[key]
   if (!cell) return null
   const id = contractState(key)
-  if (showsDelivery(meta) || SCREEN_STATE_IDS.includes(id)) return id
+  if (showsDelivery(meta) || SCREEN_STATE_IDS.includes(id) || COVERED_STATE_IDS.includes(id)) return id
   return cell.access || cell.designed ? NO_SCREEN.id : null
 }
 

@@ -12,6 +12,8 @@ import { suiteModules } from './suite.js'
 const DEMO = { mode: 'demo' }
 const PLATFORM = { mode: 'platform' }
 const BUYER = { 'live-api': 'Live on the platform API', 'pilot-fixture': 'Sample data', 'demo-only': 'Demo only' }
+// A recorded journey or exclusion is delivery evidence, not plan detail, so a platform URL keeps it (step 8.1.10).
+const RECORDED = ['contextual-journey', 'excluded']
 const clock = () => new Date('2026-10-18T14:00:00Z')
 const store = () => createHost({ modules: suiteModules, clock, hostViews: [atlasHostView] })
 const view = (layout, meta) => {
@@ -37,7 +39,7 @@ test('every contract state has a buyer label, and the three buyer states read as
   assert.deepEqual(STATE_INFO.map((state) => state.id), ATLAS_CELL_STATES.map((state) => state.id))
   for (const [id, label] of Object.entries(BUYER)) assert.equal(labelOf(id), label)
   for (const state of STATE_INFO) assert.ok(state.label && !/pilot|fixture/i.test(state.label), state.id)
-  assert.deepEqual(PLATFORM_STATE_INFO.map((state) => state.id), ['live-api', 'pilot-fixture', 'demo-only', NO_SCREEN.id])
+  assert.deepEqual(PLATFORM_STATE_INFO.map((state) => state.id), ['live-api', 'pilot-fixture', 'demo-only', ...RECORDED, NO_SCREEN.id])
   for (const id of Object.values(atlasData.plan.states)) assert.ok(STATE_INFO.some((state) => state.id === id), id)
 })
 
@@ -47,7 +49,7 @@ test('a label always agrees with the contract: cells, screens and modules, in bo
     const contract = atlasData.plan.states[key]
     assert.equal(cellState(key, DEMO), contract, key)
     const platform = cellState(key, PLATFORM)
-    if (BUYER[contract]) assert.equal(platform, contract, `${key} keeps its contract state with a platform URL`)
+    if (BUYER[contract] || RECORDED.includes(contract)) assert.equal(platform, contract, `${key} keeps its contract state with a platform URL`)
     else assert.ok(platform === NO_SCREEN.id || platform === null, key)
     // A cell that is not classified as live is never shown as live (and the reverse).
     assert.equal(platform === 'live-api', contract === 'live-api', key)
@@ -107,4 +109,18 @@ test('the cell panel labels each screen it links, and hostile text stays escaped
   assert.ok(cellDrawer(host.getState(), { ref: 'dorms|housing-coordinator' }, DEMO).body)
   const hostile = renderAppHtml({ ...host.getState(), hostView: 'atlas', atlas: { ...host.getState().atlas, layout: 'screens', query: '<img src=x onerror=1>' } }, host.meta)
   assert.doesNotMatch(hostile, /<img src=x/)
+})
+
+// Step 8.1.10: a recorded journey or exclusion is worded as such in both modes and never counts as a screen.
+test('a journey and an exclusion have their own words and glyphs, in both modes, and are not screens', () => {
+  assert.equal(labelOf('contextual-journey'), 'No screen, answered by asking')
+  assert.equal(labelOf('excluded'), 'No screen, deliberately not offered')
+  for (const id of ['contextual-journey', 'excluded']) {
+    assert.ok(STATE_INFO.some((state) => state.id === id) && PLATFORM_STATE_INFO.some((state) => state.id === id), id)
+    assert.ok(![...contractScreens()].some((screen) => screen.state === id), 'no screen has this state')
+  }
+  assert.equal(cellState('enrollment|advisor', DEMO), 'contextual-journey')
+  assert.equal(cellState('enrollment|advisor', PLATFORM), 'contextual-journey')
+  assert.equal(cellState('enrollment|aid', PLATFORM), 'excluded')
+  assert.equal(cellState('programs|admin', PLATFORM), 'demo-only')
 })

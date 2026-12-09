@@ -15,11 +15,13 @@
 /** A route that serves more than one module (a home page, the policy studio, a student's own requests or privacy). */
 export const CROSS_MODULE = 'cross-module'
 
-/** The five cell states, best first. */
+/** The seven cell states, best first. A cell with a contextual journey or a deliberate exclusion has no screen, and says so. */
 export const ATLAS_CELL_STATES = Object.freeze([
   Object.freeze({ id: 'live-api', glyph: '●', label: 'Live on platform API' }),
   Object.freeze({ id: 'pilot-fixture', glyph: '◐', label: 'Pilot screen, fixture data' }),
   Object.freeze({ id: 'demo-only', glyph: '◇', label: 'Demo only' }),
+  Object.freeze({ id: 'contextual-journey', glyph: '◈', label: 'No screen · answered in the shared Ask' }),
+  Object.freeze({ id: 'excluded', glyph: '⊘', label: 'No screen · deliberately excluded' }),
   Object.freeze({ id: 'no-screen-open-work', glyph: '○', label: 'Access, no screen · open steps' }),
   Object.freeze({ id: 'gap', glyph: '!', label: 'Gap · no step covers it' }),
 ])
@@ -157,6 +159,38 @@ export const DEMO_ROLE_ALIASES = Object.freeze({
   'institution-admin': Object.freeze(['admin']),
 })
 
+const journey = (unit, steps, build, evidence) => Object.freeze({ kind: 'journey', unit, steps: Object.freeze(steps), build, evidence: Object.freeze(evidence) })
+const exclusion = (kind, steps, reason) => Object.freeze({ kind, steps: Object.freeze(steps), reason })
+const STATUS_EVIDENCE = ['packages/ui-kernel/src/read-presenters.js', 'packages/ui-kernel/src/contextual-read-host.test.js', 'packages/platform-server/src/serve-wiring.test.js', 'packages/platform-server/src/journey-access-matrix.test.js']
+const OFFER_EVIDENCE = ['packages/ui-kernel/src/read-presenters.js', 'packages/platform-server/src/enrollment-offer-reads.test.js', 'packages/platform-server/src/serve-wiring.test.js', 'packages/platform-server/src/journey-access-matrix.test.js']
+const PROGRAM_EVIDENCE = ['packages/ui-kernel/src/read-presenters.js', 'packages/platform-server/src/serve-wiring.test.js', 'packages/platform-server/src/journey-access-matrix.test.js']
+
+/**
+ * The delivery or exclusion recorded for each cell that has no screen and was decided in steps 8.9.2-8.9.13 and 8.21.3-8.21.8.
+ * A journey is a read in the shared Ask and result area (ui-kernel read presenters) that a real role can complete; an exclusion or a
+ * handoff is a decision not to give the role a screen or an entitlement. Neither is a screen: the state a cell shows is still derived
+ * from the registered served routes first (see `atlasCellState`), so a cell that has a screen or a demo keeps that state.
+ * `build` is the step that delivered the journey; `evidence` lists files that exist and are checked by the atlas test.
+ */
+export const ATLAS_COVERAGE = Object.freeze({
+  'admissions|student': journey('highered.admissions.application-status', ['8.9.2'], '8.9.14', [...STATUS_EVIDENCE, 'packages/ui-student/src/status-browser.test.js']),
+  'admissions|registrar': journey('highered.admissions.application-status', ['8.9.3'], '8.9.14', [...STATUS_EVIDENCE, 'packages/ui-registrar/src/status-browser.test.js']),
+  'enrollment|advisor': journey('highered.enrollment.offer', ['8.9.7'], '8.9.15', [...OFFER_EVIDENCE, 'packages/ui-advisor/src/offer-browser.test.js']),
+  'enrollment|admissions': journey('highered.enrollment.offer', ['8.9.8'], '8.9.15', [...OFFER_EVIDENCE, 'packages/ui-admissions/src/offer-browser.test.js']),
+  'programs|student': journey('highered.programs.program-details', ['8.21.3'], '8.21.9', [...PROGRAM_EVIDENCE, 'packages/ui-student/src/program-browser.test.js']),
+  'programs|advisor': journey('highered.programs.program-details', ['8.21.4'], '8.21.9', [...PROGRAM_EVIDENCE, 'packages/ui-advisor/src/program-browser.test.js']),
+  'programs|registrar': journey('highered.programs.program-details', ['8.21.5'], '8.21.9', [...PROGRAM_EVIDENCE, 'packages/ui-registrar/src/program-browser.test.js']),
+  'programs|catalog-manager': journey('highered.programs.program-details', ['8.21.6'], '8.21.9', [...PROGRAM_EVIDENCE, 'packages/ui-catalog/src/program-browser.test.js']),
+  'admissions|admin': exclusion('handoff', ['8.9.4', '8.9.5'], 'No admissions screen or entitlement for the operations or access job; the Operations and People context stays, and access is whatever published policy grants.'),
+  'admissions|proxy': exclusion('exclusion', ['8.9.6'], 'Beta proxy suite-UI exclusion (8.1.8); the consent-bound read API remains, with no student alias, proposal or shell.'),
+  'enrollment|aid': exclusion('exclusion', ['8.9.9'], 'Enrollment records and a screen are excluded for aid; authorized aid summary and eligibility context remain.'),
+  'enrollment|aid-reviewer': exclusion('exclusion', ['8.9.10'], 'Same canonical financial_aid_reviewer boundary as aid; no enrollment offer facts or decision control.'),
+  'enrollment|admin': exclusion('handoff', ['8.9.11', '8.9.12'], 'No enrollment screen or entitlement for the operations or access job; the existing Operations and People context stays.'),
+  'enrollment|proxy': exclusion('exclusion', ['8.9.13'], 'Beta proxy suite-UI exclusion (8.1.8); the consent-bound delegated read API remains, with no shell.'),
+  'programs|admin': exclusion('handoff', ['8.21.7'], 'No programs screen, private AI context or curriculum entitlement for the People or access job; a demo screen, if any, keeps its own state.'),
+  'programs|proxy': exclusion('exclusion', ['8.21.8'], 'Beta proxy suite-UI exclusion; the relationship and consent-bound read-only API remains.'),
+})
+
 /** The step that moves each pilot package onto the platform API. */
 export const PILOT_API_STEPS = Object.freeze({
   'ui-student': '5.2.1',
@@ -186,9 +220,12 @@ export const atlasRoleIds = () => ATLAS_ROLE_FAMILIES.flatMap((family) => family
  * One cell's state, best first. `hasScreen` and `demo` come from the registries; `apiComplete` and `openSteps` from the
  * plan snapshot. Returns null for a cell no source puts the role in.
  */
-export const atlasCellState = ({ hasScreen, apiComplete, demo, access, designed, openSteps }) => {
+export const atlasCellState = ({ hasScreen, apiComplete, demo, access, designed, openSteps, coverage }) => {
   if (hasScreen) return apiComplete ? 'live-api' : 'pilot-fixture'
   if (demo) return 'demo-only'
+  // A recorded journey or exclusion is evidence, not a screen: it never outranks a real screen or a demo, and it is shown as its own state.
+  if (coverage === 'journey') return 'contextual-journey'
+  if (coverage === 'exclusion' || coverage === 'handoff') return 'excluded'
   if (access || designed) return openSteps > 0 ? 'no-screen-open-work' : 'gap'
   return null
 }
@@ -202,6 +239,24 @@ const resolveWith = (table, canonical) => (name) => {
  * Problems with the tables, given the names the registries really use. Empty when every route is classified to a
  * designed module or CROSS_MODULE, and every role name in every source resolves to a canonical atlas role.
  */
+export const atlasCoverageErrors = ({ cellKeys, states, planSteps, fileExists }) => {
+  const errors = []
+  const status = new Map(planSteps.map((step) => [step.id, step.status]))
+  for (const [key, entry] of Object.entries(ATLAS_COVERAGE)) {
+    if (!cellKeys.includes(key)) errors.push(`coverage names ${key}, which is not an atlas cell`)
+    for (const id of entry.steps) if (status.get(id) !== 'complete') errors.push(`coverage for ${key} relies on step ${id}, which is ${status.get(id) ?? 'not in the plan'}, not complete`)
+    if (entry.kind === 'journey') {
+      if (!entry.unit || !entry.build || status.get(entry.build) !== 'complete') errors.push(`journey ${key} names no complete build step`)
+      if (!entry.evidence.length) errors.push(`journey ${key} lists no evidence`)
+      for (const file of entry.evidence) if (!fileExists(file)) errors.push(`journey ${key} evidence ${file} does not exist`)
+    } else if (!entry.reason || entry.reason.length < 20) errors.push(`${entry.kind} ${key} gives no reason`)
+    // Evidence is never a promotion: a cell with a screen or a demo keeps that state.
+    const state = states[key]
+    if (state && !['contextual-journey', 'excluded', 'demo-only', 'live-api', 'pilot-fixture'].includes(state)) errors.push(`covered cell ${key} shows state ${state}`)
+  }
+  return errors
+}
+
 export const atlasMappingErrors = ({ moduleIds, suiteRoutes, directoryRoles, designPersonas, platformRoles, pilotPlatformRoles, demoRoles, demoModuleIds, suitePackages = {}, planStepIds }) => {
   const errors = []
   const canonical = new Set(atlasRoleIds())

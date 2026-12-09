@@ -24,6 +24,8 @@
 .atlas-glyph--pilot-fixture { background: var(--info-soft); color: var(--info-text); border-color: var(--info); }
 .atlas-glyph--demo-only { background: var(--warn-soft); color: var(--warn-text); border-color: var(--warn); }
 .atlas-glyph--no-screen-open-work, .atlas-glyph--no-screen { background: var(--surface-2); color: var(--text); border: var(--border-width) dashed var(--border-strong); }
+.atlas-glyph--contextual-journey { background: var(--accent-soft); color: var(--text); border-color: var(--accent); }
+.atlas-glyph--excluded { background: var(--surface-2); color: var(--text); border: var(--border-width) solid var(--border-strong); }
 .atlas-glyph--gap { background: var(--danger-soft); color: var(--danger-text); border-color: var(--danger); }
 
 .atlas-scroll { overflow: auto; max-height: 72vh; border: var(--border-width) solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); }

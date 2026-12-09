@@ -3902,12 +3902,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "d8888cbda0503132e9860c2ef694c80fbba2d6dc",
-    "committedAt": "2026-12-09T09:56:06-05:00",
-    "sha256": "f318e9724dbc76900ed38334d190b227cf49aede764e0d91935cb1bdedb6687f",
+    "commit": "2fe9d96b2040058745ea37d9b816364c3a035b52",
+    "committedAt": "2026-12-09T14:44:33-05:00",
+    "sha256": "376031ef0764b2fb2eb9183c289413228e5e7dd96e55eaea78e7e550f714c393",
     "stepCounts": {
-      "complete": 608,
-      "roadmap": 101
+      "complete": 616,
+      "roadmap": 94
     },
     "modules": {
       "admissions": [
@@ -4040,8 +4040,8 @@
         {
           "id": "8.9.15",
           "title": "Deliver contextual enrollment offers for advisors and admissions directors",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-09"
         },
         {
           "id": "8.41.1",
@@ -4254,8 +4254,8 @@
         {
           "id": "8.9.15",
           "title": "Deliver contextual enrollment offers for advisors and admissions directors",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-09"
         },
         {
           "id": "8.46.1",
@@ -4370,8 +4370,8 @@
         {
           "id": "8.21.9",
           "title": "Deliver named-program contextual results for four authorized roles",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-09"
         },
         {
           "id": "8.51.1",
@@ -4444,14 +4444,14 @@
         {
           "id": "8.9.14",
           "title": "Deliver contextual admissions status for students and registrars",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-09"
         },
         {
           "id": "8.21.9",
           "title": "Deliver named-program contextual results for four authorized roles",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-09"
         },
         {
           "id": "8.23.1",
@@ -4572,8 +4572,8 @@
         {
           "id": "8.9.15",
           "title": "Deliver contextual enrollment offers for advisors and admissions directors",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-09"
         },
         {
           "id": "8.10.1",
@@ -4614,8 +4614,8 @@
         {
           "id": "8.21.9",
           "title": "Deliver named-program contextual results for four authorized roles",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-09"
         }
       ],
       "catalog": [
@@ -4766,8 +4766,8 @@
         {
           "id": "8.21.9",
           "title": "Deliver named-program contextual results for four authorized roles",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-09"
         },
         {
           "id": "8.32.1",
@@ -4980,14 +4980,14 @@
         {
           "id": "8.9.14",
           "title": "Deliver contextual admissions status for students and registrars",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-09"
         },
         {
           "id": "8.21.9",
           "title": "Deliver named-program contextual results for four authorized roles",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-09"
         },
         {
           "id": "8.23.1",
@@ -7981,14 +7981,14 @@
         {
           "id": "8.9.14",
           "title": "Deliver contextual admissions status for students and registrars",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-09"
         },
         {
           "id": "8.9.15",
           "title": "Deliver contextual enrollment offers for advisors and admissions directors",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-09"
         }
       ],
       "ui-advisor": [
@@ -8497,8 +8497,8 @@
         {
           "id": "8.21.9",
           "title": "Deliver named-program contextual results for four authorized roles",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-09"
         }
       ],
       "ui-prototype": [
@@ -8759,8 +8759,8 @@
         {
           "id": "8.27.5",
           "title": "Send due-date reminders through logmap-channels with proxied credentials",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-09"
         },
         {
           "id": "8.27.6",
@@ -8771,8 +8771,14 @@
         {
           "id": "8.27.7",
           "title": "Fix the registration option chips that overflow the page at large text in Spanish",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.27.8",
+          "title": "Receive STOP replies from logmap-channels and record the opt-out",
+          "status": "complete",
+          "completedAt": "2026-12-09"
         }
       ],
       "ui-suite": [
@@ -8929,14 +8935,14 @@
         {
           "id": "8.1.26",
           "title": "Classify the recruiter cohorts screen in the suite state labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-09"
         },
         {
           "id": "8.1.27",
           "title": "Stop the shared header and status pill overflowing at 320px and 200% text",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-09"
         }
       ],
       "ui-workflow": [
@@ -8962,13 +8968,13 @@
     },
     "pendingPackages": {},
     "states": {
-      "admissions|student": "no-screen-open-work",
+      "admissions|student": "contextual-journey",
       "admissions|applicant": "live-api",
       "admissions|prospect": "demo-only",
-      "admissions|registrar": "no-screen-open-work",
+      "admissions|registrar": "contextual-journey",
       "admissions|admissions": "live-api",
-      "admissions|admin": "no-screen-open-work",
-      "admissions|proxy": "no-screen-open-work",
+      "admissions|admin": "excluded",
+      "admissions|proxy": "excluded",
       "recruiting|recruiter": "live-api",
       "recruiting|enrollment-manager": "live-api",
       "recruiting|talent-lead": "live-api",
@@ -8976,25 +8982,25 @@
       "recruiting|admin": "demo-only",
       "enrollment|student": "demo-only",
       "enrollment|applicant": "demo-only",
-      "enrollment|advisor": "no-screen-open-work",
+      "enrollment|advisor": "contextual-journey",
       "enrollment|registrar": "live-api",
-      "enrollment|admissions": "no-screen-open-work",
+      "enrollment|admissions": "contextual-journey",
       "enrollment|enrollment-manager": "live-api",
-      "enrollment|aid": "no-screen-open-work",
-      "enrollment|aid-reviewer": "no-screen-open-work",
-      "enrollment|admin": "no-screen-open-work",
-      "enrollment|proxy": "no-screen-open-work",
-      "programs|student": "no-screen-open-work",
-      "programs|advisor": "no-screen-open-work",
+      "enrollment|aid": "excluded",
+      "enrollment|aid-reviewer": "excluded",
+      "enrollment|admin": "excluded",
+      "enrollment|proxy": "excluded",
+      "programs|student": "contextual-journey",
+      "programs|advisor": "contextual-journey",
       "programs|educator": "demo-only",
-      "programs|registrar": "no-screen-open-work",
+      "programs|registrar": "contextual-journey",
       "programs|curriculum-lead": "live-api",
       "programs|curriculum-committee": "live-api",
       "programs|dean": "live-api",
-      "programs|catalog-manager": "no-screen-open-work",
+      "programs|catalog-manager": "contextual-journey",
       "programs|staff": "demo-only",
       "programs|admin": "demo-only",
-      "programs|proxy": "no-screen-open-work",
+      "programs|proxy": "excluded",
       "registration|student": "live-api",
       "registration|advisor": "no-screen-open-work",
       "registration|registrar": "live-api",
@@ -9113,11 +9119,189 @@
       "compliance|auditor": "live-api",
       "compliance|compliance-officer": "no-screen-open-work"
     },
+    "coverage": {
+      "admissions|student": {
+        "kind": "journey",
+        "unit": "highered.admissions.application-status",
+        "steps": [
+          "8.9.2"
+        ],
+        "build": "8.9.14",
+        "evidence": [
+          "packages/ui-kernel/src/read-presenters.js",
+          "packages/ui-kernel/src/contextual-read-host.test.js",
+          "packages/platform-server/src/serve-wiring.test.js",
+          "packages/platform-server/src/journey-access-matrix.test.js",
+          "packages/ui-student/src/status-browser.test.js"
+        ]
+      },
+      "admissions|registrar": {
+        "kind": "journey",
+        "unit": "highered.admissions.application-status",
+        "steps": [
+          "8.9.3"
+        ],
+        "build": "8.9.14",
+        "evidence": [
+          "packages/ui-kernel/src/read-presenters.js",
+          "packages/ui-kernel/src/contextual-read-host.test.js",
+          "packages/platform-server/src/serve-wiring.test.js",
+          "packages/platform-server/src/journey-access-matrix.test.js",
+          "packages/ui-registrar/src/status-browser.test.js"
+        ]
+      },
+      "enrollment|advisor": {
+        "kind": "journey",
+        "unit": "highered.enrollment.offer",
+        "steps": [
+          "8.9.7"
+        ],
+        "build": "8.9.15",
+        "evidence": [
+          "packages/ui-kernel/src/read-presenters.js",
+          "packages/platform-server/src/enrollment-offer-reads.test.js",
+          "packages/platform-server/src/serve-wiring.test.js",
+          "packages/platform-server/src/journey-access-matrix.test.js",
+          "packages/ui-advisor/src/offer-browser.test.js"
+        ]
+      },
+      "enrollment|admissions": {
+        "kind": "journey",
+        "unit": "highered.enrollment.offer",
+        "steps": [
+          "8.9.8"
+        ],
+        "build": "8.9.15",
+        "evidence": [
+          "packages/ui-kernel/src/read-presenters.js",
+          "packages/platform-server/src/enrollment-offer-reads.test.js",
+          "packages/platform-server/src/serve-wiring.test.js",
+          "packages/platform-server/src/journey-access-matrix.test.js",
+          "packages/ui-admissions/src/offer-browser.test.js"
+        ]
+      },
+      "programs|student": {
+        "kind": "journey",
+        "unit": "highered.programs.program-details",
+        "steps": [
+          "8.21.3"
+        ],
+        "build": "8.21.9",
+        "evidence": [
+          "packages/ui-kernel/src/read-presenters.js",
+          "packages/platform-server/src/serve-wiring.test.js",
+          "packages/platform-server/src/journey-access-matrix.test.js",
+          "packages/ui-student/src/program-browser.test.js"
+        ]
+      },
+      "programs|advisor": {
+        "kind": "journey",
+        "unit": "highered.programs.program-details",
+        "steps": [
+          "8.21.4"
+        ],
+        "build": "8.21.9",
+        "evidence": [
+          "packages/ui-kernel/src/read-presenters.js",
+          "packages/platform-server/src/serve-wiring.test.js",
+          "packages/platform-server/src/journey-access-matrix.test.js",
+          "packages/ui-advisor/src/program-browser.test.js"
+        ]
+      },
+      "programs|registrar": {
+        "kind": "journey",
+        "unit": "highered.programs.program-details",
+        "steps": [
+          "8.21.5"
+        ],
+        "build": "8.21.9",
+        "evidence": [
+          "packages/ui-kernel/src/read-presenters.js",
+          "packages/platform-server/src/serve-wiring.test.js",
+          "packages/platform-server/src/journey-access-matrix.test.js",
+          "packages/ui-registrar/src/program-browser.test.js"
+        ]
+      },
+      "programs|catalog-manager": {
+        "kind": "journey",
+        "unit": "highered.programs.program-details",
+        "steps": [
+          "8.21.6"
+        ],
+        "build": "8.21.9",
+        "evidence": [
+          "packages/ui-kernel/src/read-presenters.js",
+          "packages/platform-server/src/serve-wiring.test.js",
+          "packages/platform-server/src/journey-access-matrix.test.js",
+          "packages/ui-catalog/src/program-browser.test.js"
+        ]
+      },
+      "admissions|admin": {
+        "kind": "handoff",
+        "steps": [
+          "8.9.4",
+          "8.9.5"
+        ],
+        "reason": "No admissions screen or entitlement for the operations or access job; the Operations and People context stays, and access is whatever published policy grants."
+      },
+      "admissions|proxy": {
+        "kind": "exclusion",
+        "steps": [
+          "8.9.6"
+        ],
+        "reason": "Beta proxy suite-UI exclusion (8.1.8); the consent-bound read API remains, with no student alias, proposal or shell."
+      },
+      "enrollment|aid": {
+        "kind": "exclusion",
+        "steps": [
+          "8.9.9"
+        ],
+        "reason": "Enrollment records and a screen are excluded for aid; authorized aid summary and eligibility context remain."
+      },
+      "enrollment|aid-reviewer": {
+        "kind": "exclusion",
+        "steps": [
+          "8.9.10"
+        ],
+        "reason": "Same canonical financial_aid_reviewer boundary as aid; no enrollment offer facts or decision control."
+      },
+      "enrollment|admin": {
+        "kind": "handoff",
+        "steps": [
+          "8.9.11",
+          "8.9.12"
+        ],
+        "reason": "No enrollment screen or entitlement for the operations or access job; the existing Operations and People context stays."
+      },
+      "enrollment|proxy": {
+        "kind": "exclusion",
+        "steps": [
+          "8.9.13"
+        ],
+        "reason": "Beta proxy suite-UI exclusion (8.1.8); the consent-bound delegated read API remains, with no shell."
+      },
+      "programs|admin": {
+        "kind": "handoff",
+        "steps": [
+          "8.21.7"
+        ],
+        "reason": "No programs screen, private AI context or curriculum entitlement for the People or access job; a demo screen, if any, keeps its own state."
+      },
+      "programs|proxy": {
+        "kind": "exclusion",
+        "steps": [
+          "8.21.8"
+        ],
+        "reason": "Beta proxy suite-UI exclusion; the relationship and consent-bound read-only API remains."
+      }
+    },
     "summary": {
       "live-api": 43,
       "pilot-fixture": 0,
       "demo-only": 34,
-      "no-screen-open-work": 55,
+      "contextual-journey": 8,
+      "excluded": 7,
+      "no-screen-open-work": 40,
       "gap": 18
     }
   }

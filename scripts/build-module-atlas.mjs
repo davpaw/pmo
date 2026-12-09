@@ -9,7 +9,7 @@
 //                                                            only checked for steps that no longer exist (npm test)
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { MODULE_DESIGNS } from '../src/contracts/module-designs.js'
@@ -17,7 +17,7 @@ import { PILOT_PLATFORM_ROLES } from '../src/contracts/pilot-roles.js'
 import {
   ATLAS_MODULE_LABELS, ATLAS_PLATFORM_ROLE_ALIASES, ATLAS_ROLE_FAMILIES, CROSS_MODULE, DEMO_ROLE_ALIASES, DESIGN_PERSONA_ALIASES,
   EXTRA_ATLAS_ROLES, NON_PERSON_PLATFORM_ROLES, PILOT_API_STEPS, ROUTE_MODULES, UI_DEVELOPMENT_WORKSTREAM_TITLE, UI_RENDERING_PACKAGES,
-  atlasCellState, atlasMappingErrors, atlasPackageErrors, atlasRoleIds, isLocalOnlyPackage, uiEpicPackage,
+  ATLAS_CELL_STATES, ATLAS_COVERAGE, atlasCellState, atlasCoverageErrors, atlasMappingErrors, atlasPackageErrors, atlasRoleIds, isLocalOnlyPackage, uiEpicPackage,
 } from '../src/contracts/module-atlas.js'
 import { pendingPackages } from '../packages/pmo/src/pending-packages.js'
 import { expandPlanFromDisk } from '../packages/pmo/src/node/archive.js'
@@ -229,7 +229,7 @@ export const buildAtlas = async ({ planText = expandedPlanText(), catalogText = 
     if (stepId) platformApi[role.id] = { step: stepId, status: stepById[stepId].status, completedAt: stepById[stepId].completedAt || null }
   }
   const states = {}
-  const summary = Object.fromEntries(['live-api', 'pilot-fixture', 'demo-only', 'no-screen-open-work', 'gap'].map((state) => [state, 0]))
+  const summary = Object.fromEntries(ATLAS_CELL_STATES.map((state) => [state.id, 0]))
   for (const item of sortedCells) {
     const state = atlasCellState({
       hasScreen: item.pilotPages.length > 0,
@@ -238,9 +238,12 @@ export const buildAtlas = async ({ planText = expandedPlanText(), catalogText = 
       access: item.access,
       designed: item.designed,
       openSteps: planModules[item.module].filter((step) => step.status !== 'complete').length,
+      coverage: ATLAS_COVERAGE[`${item.module}|${item.role}`]?.kind,
     })
     if (state) { states[`${item.module}|${item.role}`] = state; summary[state] += 1 }
   }
+  const coverageErrors = atlasCoverageErrors({ cellKeys: sortedCells.map((item) => `${item.module}|${item.role}`), states, planSteps: steps, fileExists: (file) => existsSync(join(root, file)) })
+  if (coverageErrors.length) return { errors: coverageErrors }
   const planPackages = Object.fromEntries(packages.map((pkg) => [pkg.id, (epicOf[pkg.id].steps || []).map(stepRecord)]))
   // A pending package is not built yet, so it is not in `packages`; its creating steps and UI epic are noted here.
   const planPendingPackages = Object.fromEntries([...pending.keys()].sort().map((id) => [id, {
@@ -274,6 +277,7 @@ export const buildAtlas = async ({ planText = expandedPlanText(), catalogText = 
         packages: planPackages,
         pendingPackages: planPendingPackages,
         states,
+        coverage: Object.fromEntries(Object.entries(ATLAS_COVERAGE).filter(([key]) => states[key]).map(([key, entry]) => [key, entry])),
         summary,
       },
     },

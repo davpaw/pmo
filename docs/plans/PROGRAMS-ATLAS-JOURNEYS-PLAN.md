@@ -38,3 +38,7 @@ Final 8.1.10 joins these four positive journeys with the two exclusions, adminis
 The server keeps the authority: all four roles get the same program definition and nothing about a person, even when a registrar names one with a stated reason; the other roles are refused before anything is returned. This read has no proposal, review or program-record effect, and a catalog manager cannot use it to inspect a student.
 
 Evidence: kernel host tests, the real-launcher test in `packages/platform-server/src/serve-wiring.test.js`, and real-browser tests for the four shells at 320px and 1024px (`program-browser.test.js` in ui-student, ui-advisor, ui-registrar and ui-catalog). As for the admissions and enrollment journeys, the browser tests answer from a fixture that follows the platform's rules rather than the live platform. Computer Science is not in the demonstration dataset; the real named program used is Theatre Arts, BA.
+
+## Verification — 8.1.10
+
+The cells in this plan are now recorded in `ATLAS_COVERAGE` (`src/contracts/module-atlas.js`) as `contextual-journey` or `excluded`, with the access matrix in `packages/platform-server/src/journey-access-matrix.test.js` and the real-launcher run in `packages/ui-suite/src/journeys-real.test.js`. See [ATLAS-GAP-COVERAGE-2026-12-04.md](ATLAS-GAP-COVERAGE-2026-12-04.md).

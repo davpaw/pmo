@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ATLAS_CELL_STATES, CROSS_MODULE, ROUTE_MODULES, UI_RENDERING_PACKAGES, atlasCellState, atlasMappingErrors, atlasPackageErrors, atlasRoleIds, isLocalOnlyPackage } from '../src/contracts/module-atlas.js'
+import { ATLAS_CELL_STATES, ATLAS_COVERAGE, CROSS_MODULE, ROUTE_MODULES, UI_RENDERING_PACKAGES, atlasCellState, atlasCoverageErrors, atlasMappingErrors, atlasPackageErrors, atlasRoleIds, isLocalOnlyPackage } from '../src/contracts/module-atlas.js'
 import { ATLAS_PATH, atlasDrift, buildAtlas, expandedPlanText } from '../scripts/build-module-atlas.mjs'
 import { suiteModules } from '../packages/ui-suite/src/suite.js'
 import { READ_ONLY_ROLES } from '../packages/platform-server/src/auth.js'
@@ -115,6 +115,13 @@ test('cell state follows the documented order', () => {
   assert.equal(atlasCellState({ access: 'read', openSteps: 2 }), 'no-screen-open-work')
   assert.equal(atlasCellState({ designed: 'also', openSteps: 0 }), 'gap')
   assert.equal(atlasCellState({}), null)
+  // A recorded journey or exclusion is not a screen: it never outranks a screen or a demo, and an uncovered cell is unchanged.
+  assert.equal(atlasCellState({ access: 'read', openSteps: 0, coverage: 'journey' }), 'contextual-journey')
+  assert.equal(atlasCellState({ access: 'read', openSteps: 0, coverage: 'exclusion' }), 'excluded')
+  assert.equal(atlasCellState({ access: 'read', openSteps: 0, coverage: 'handoff' }), 'excluded')
+  assert.equal(atlasCellState({ demo: true, access: 'read', coverage: 'exclusion' }), 'demo-only')
+  assert.equal(atlasCellState({ hasScreen: true, apiComplete: false, coverage: 'journey' }), 'pilot-fixture')
+  assert.equal(atlasCellState({ access: 'read', openSteps: 0 }), 'gap')
 })
 
 test('the plan overlay records steps per module and the platform API step per pilot role', () => {
@@ -300,4 +307,42 @@ test('Atlas publishes canonical design names and the admitted lifecycle context'
   assert.ok(enrollment.designPersona.also.includes('applicant'))
   assert.deepEqual(enrollment.designPersona.contexts, [{ role: 'applicant', lifecycleStatus: 'admitted' }])
   for (const [moduleId, primary] of Object.entries({ dorms: 'housing-coordinator', 'food-plans': 'dining-manager', parking: 'parking-manager', safety: 'safety-responder' })) assert.equal(built.atlas.modules.find(module => module.id === moduleId).designPersona.primary, primary)
+})
+
+// Step 8.1.10: the eighteen decisions (8.9.2-8.9.13, 8.21.3-8.21.8) are traceable as eight journeys and ten exclusions or handoffs.
+const DECIDED = ['8.9.2', '8.9.3', '8.9.4', '8.9.5', '8.9.6', '8.9.7', '8.9.8', '8.9.9', '8.9.10', '8.9.11', '8.9.12', '8.9.13', '8.21.3', '8.21.4', '8.21.5', '8.21.6', '8.21.7', '8.21.8']
+const JOURNEY_STEPS = ['8.9.2', '8.9.3', '8.9.7', '8.9.8', '8.21.3', '8.21.4', '8.21.5', '8.21.6']
+
+test('every one of the eighteen decisions is covered exactly once: eight by a journey, ten by an exclusion or handoff', () => {
+  const entries = Object.values(ATLAS_COVERAGE)
+  const covered = entries.flatMap((entry) => entry.steps)
+  assert.deepEqual([...covered].sort(), [...DECIDED].sort(), 'each decision step appears once and none is missing')
+  assert.deepEqual(entries.filter((entry) => entry.kind === 'journey').flatMap((entry) => entry.steps).sort(), [...JOURNEY_STEPS].sort())
+  assert.equal(entries.filter((entry) => entry.kind !== 'journey').flatMap((entry) => entry.steps).length, 10)
+})
+
+test('coverage is valid against the plan and the files, and a journey names the build that delivered it', () => {
+  const root = fileURLToPath(new URL('..', import.meta.url))
+  const exists = (file) => { try { return statSync(join(root, file)).isFile() } catch { return false } }
+  assert.deepEqual(atlasCoverageErrors({ cellKeys: built.atlas.cells.map((cell) => `${cell.module}|${cell.role}`), states: built.atlas.plan.states, planSteps: Object.values(built.atlas.plan.modules).flat(), fileExists: exists }), [])
+  for (const entry of Object.values(ATLAS_COVERAGE).filter((item) => item.kind === 'journey')) assert.ok(['8.9.14', '8.9.15', '8.21.9'].includes(entry.build))
+  const broken = atlasCoverageErrors({ cellKeys: ['x|y'], states: {}, planSteps: [], fileExists: () => false })
+  assert.ok(broken.some((error) => /not an atlas cell/.test(error)) && broken.some((error) => /not in the plan/.test(error)) && broken.some((error) => /does not exist/.test(error)))
+})
+
+test('the atlas shows each covered cell as its own state, never as a screen, and leaves every other cell as it was', () => {
+  const { states, coverage } = built.atlas.plan
+  for (const [key, entry] of Object.entries(ATLAS_COVERAGE)) {
+    if (!states[key]) continue
+    if (['demo-only', 'live-api', 'pilot-fixture'].includes(states[key])) { assert.equal(coverage[key]?.kind, entry.kind); continue }
+    assert.equal(states[key], entry.kind === 'journey' ? 'contextual-journey' : 'excluded', key)
+  }
+  const journeys = Object.entries(states).filter(([, state]) => state === 'contextual-journey').map(([key]) => key).sort()
+  assert.deepEqual(journeys, Object.entries(ATLAS_COVERAGE).filter(([, entry]) => entry.kind === 'journey').map(([key]) => key).sort())
+  // Cells with a real screen or a demo are not promoted or demoted by a decision.
+  for (const key of ['admissions|applicant', 'admissions|admissions', 'enrollment|registrar', 'enrollment|enrollment-manager', 'programs|curriculum-lead', 'programs|dean']) assert.equal(states[key], 'live-api', key)
+  assert.equal(states['programs|admin'], 'demo-only', 'a demo cell keeps its state')
+  assert.equal(states['enrollment|student'], 'demo-only')
+  // Cells outside these three modules keep what the plan gives them.
+  assert.ok(Object.entries(states).filter(([key]) => !/^(admissions|enrollment|programs)\|/.test(key)).every(([key, state]) => state === built.atlas.plan.states[key]))
 })

@@ -13,11 +13,13 @@ const BUYER_LABELS = Object.freeze({
   'live-api': 'Live on the platform API',
   'pilot-fixture': 'Sample data',
   'demo-only': 'Demo only',
+  'contextual-journey': 'No screen, answered by asking',
+  'excluded': 'No screen, deliberately not offered',
   'no-screen-open-work': 'No screen yet, work planned',
   gap: 'No screen yet, no work planned',
 })
 
-/** The five contract states with a glyph (from the contract) and a buyer label, best first. */
+/** The seven contract states with a glyph (from the contract) and a buyer label, best first. */
 export const STATE_INFO = Object.freeze(ATLAS_CELL_STATES.map((state) => {
   if (!BUYER_LABELS[state.id]) throw new Error(`module atlas state "${state.id}" has no buyer label in state-labels.js`)
   return Object.freeze({ id: state.id, glyph: state.glyph, label: BUYER_LABELS[state.id] })
@@ -26,9 +28,12 @@ export const STATE_INFO = Object.freeze(ATLAS_CELL_STATES.map((state) => {
 /** The states a screen can have: it exists, so it is live, sample data or demo only. */
 export const SCREEN_STATE_IDS = Object.freeze(['live-api', 'pilot-fixture', 'demo-only'])
 
-/** With a platform URL the two no-screen states collapse into one: plan detail stays out of that mode. */
+/** A recorded decision is delivery evidence, not plan detail, so it shows in every mode. */
+export const COVERED_STATE_IDS = Object.freeze(['contextual-journey', 'excluded'])
+
+/** With a platform URL the two plan-detail no-screen states collapse into one; a recorded journey or exclusion keeps its own. */
 export const NO_SCREEN = Object.freeze({ id: 'no-screen', glyph: '○', label: 'No screen yet' })
-export const PLATFORM_STATE_INFO = Object.freeze([...STATE_INFO.filter((state) => SCREEN_STATE_IDS.includes(state.id)), NO_SCREEN])
+export const PLATFORM_STATE_INFO = Object.freeze([...STATE_INFO.filter((state) => SCREEN_STATE_IDS.includes(state.id) || COVERED_STATE_IDS.includes(state.id)), NO_SCREEN])
 
 /** The contract's state for a `module|role` cell key, or null when the cell is unknown. */
 export const contractState = (key) => atlasData.plan.states[key] || null
