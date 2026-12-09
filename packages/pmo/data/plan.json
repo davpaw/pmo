@@ -5175,6 +5175,17 @@
               "onboarding": "none",
               "evidence": ["packages/shared-ui/src/patterns.css", "packages/ui-student/src/connected-browser.test.js"],
               "notes": "The shared status pill and chip (patterns.css) no longer use white-space nowrap: they wrap, break long words, and shrink inside their card, which fixes 'Not yet activated' leaving its card at 200% text. The connected-Home real-browser check now runs at 320px and 1024px with text at 200% in English and Spanish, both directions, and checks the page width, the card box and the compact header. It fails without the pill fix. The 8.27.7 registration check already ran at 200% at both widths. Finding: the compact header did not overflow in any of those checks even without a change, so no header CSS was changed; the compact logo overflow reported in the step text was not reproduced on the student Home. Other pilot UIs were not individually re-measured at 320px and 200%; the ui-suite mobile browser test and the ui and kernel tests pass. GitHub Actions did not run (billing)."
+            },
+            {
+              "id": "8.1.28", "title": "Run the connected Atlas journeys in a real browser against the live platform", "summary": "Found in 8.9.14, 8.9.15, 8.21.9 and 8.1.10. The client browser tests answer from fixtures that follow platform rules, and the real-launcher test renders in Node. Run the eight connected journeys (admissions status for student and registrar, enrollment offer for advisor and admissions director, named program for student, advisor, registrar and catalog-manager) in real Chrome against a locally started launcher with real signed identities, at least in English and Spanish, and record any difference from the fixtures. Local only; no deployment.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-suite", "ui-kernel", "platform-server"], "dependsOn": ["8.1.10"],
+              "scope": { "crossModuleReason": "The suite shell hosts the kernel and the other clients' routes and talks to the platform launcher; the browser run needs all three." },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Test-only; the browser run depends on a local Chrome and a free port." },
+              "value": { "score": 3, "why": "The journeys are proven against the real server in a browser, not only against fixtures that mirror it." },
+              "tags": ["test", "follow-up"],
+              "acceptance": ["A browser test starts the real launcher and runs the eight journeys in Chrome with real identities, in English and Spanish.", "Any difference between the fixture answers and the live answers is recorded and fixed or planned.", "No deployment beyond the local machine is made."],
+              "onboarding": "none"
             }
           ]
         },
@@ -5454,6 +5465,17 @@
               "onboarding": "none",
               "evidence": ["packages/ui-kernel/src/read-presenters.js", "packages/ui-kernel/src/contextual-read-host.test.js", "packages/platform-server/src/enrollment-offer-reads.test.js", "packages/platform-server/src/serve-wiring.test.js", "packages/ui-advisor/src/offer-browser.test.js", "packages/ui-admissions/src/offer-browser.test.js", "docs/plans/ENROLLMENT-ATLAS-JOURNEYS-PLAN.md"],
               "notes": "Added an offer presenter to the shared result area (ui-kernel read-presenters.js): status pill, deposit, deadline, onboarding tasks with status, text-reminder choice; en-US and es-US with locale dates and currency; no identifiers, revisions, evidence references or decision controls. Advisor and admissions shells reuse the shared Ask and result area, with no new screen. Tests: kernel host tests; a harness API test (assigned advisor reads or is told none is on file, unassigned student refused with no data and an access audit entry, director reads, reader refused, nothing written); a real-launcher test (director reads, reader and aid refused by the access policy, unassigned advisor refused, routed Ask names the unit and inputs, no proposal created); real-browser tests for the advisor and admissions shells at 320px and 1024px in both languages and directions at 200% text, including page-side refusal of a missing reason or invalid subject, an unassigned student, a reader in the same shell as a director, a role change clearing the result, and a failure. Not verified: a real browser against the live platform (browser tests use a fixture that follows its rules); the demonstration data assigns no advisor, so an assigned-advisor success is proven only against the harness. GitHub Actions did not run (billing)."
+            },
+            {
+              "id": "8.9.16", "title": "Return only what the caller may see from the application-status read", "summary": "Found in 8.9.14. The registrar's application-status response is the full office view, including evidence references; only the page hides them. Return a trimmed shape (stage, status, decision date and next step, no evidence references or reviewer notes) to every caller outside the admissions office, decided by the server, and keep the full view for admissions staff. Update the status presenter and the platform-server, admissions and launcher tests so a registrar's response is checked for the absent fields, not just the rendered page.",
+              "status": "roadmap", "kind": "build", "modules": ["admissions", "platform-server"], "dependsOn": ["8.9.14"],
+              "scope": { "crossModuleReason": "The admissions package owns the status shape; platform-server applies the caller-based trimming at the contextual-read boundary." },
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "A privacy boundary: the existing student and admissions-office views must not lose fields they use, and the trimming must live on the server, not in the page." },
+              "value": { "score": 4, "why": "A staff role outside admissions no longer receives evidence references it is never shown." },
+              "tags": ["privacy", "follow-up"],
+              "acceptance": ["A registrar's and a student's application-status response contains no evidence references or reviewer notes, asserted on the response body.", "Admissions staff still receive the full office view.", "The student and registrar status browser tests and the launcher test still pass."],
+              "onboarding": "none"
             }
           ]
         },
