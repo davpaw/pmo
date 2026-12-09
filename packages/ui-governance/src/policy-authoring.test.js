@@ -23,3 +23,302 @@ test('opening a review packet preserves review context rather than hiding the dr
  policyAuthoringBindings.click['policy-edit-draft'](store,{dataset:{id:'d'}})
  assert.deepEqual(routes,['policy-review'])
 })
+
+test('policy source editor keeps draft id immutable once created', async () => {
+	const form = {
+		dataset: { id: 'draft-1', revision: '2', policyId: 'policy-1', policyVersion: '1' },
+		elements: {
+			namedItem: (key) => ({
+				value: ({
+					id: 'changed-id',
+					title: 'Title',
+					objective: 'Objective',
+					explanation: 'Explanation',
+					kind: 'consent',
+					effect: 'require_consent',
+					authority: 'institution',
+					effectiveFrom: '2030-01-01',
+					effectiveUntil: '',
+					changeNote: 'note',
+					consentScope: 'records-release',
+					approverRole: '',
+					metadata: '{}',
+					conditions: '[]',
+					appliesTo: '{}',
+				}[key] ?? ''),
+			}),
+		},
+		querySelector: () => ({ textContent: '', focus: () => {} }),
+	}
+	const store = {
+		getState: () => ({
+			preferences: { language: 'en' },
+			resources: { 'policy-workspace': { data: { drafts: [{ id: 'draft-1', policy: { id: 'policy-1' } }] } } },
+			detail: { data: { rows: [] } },
+		}),
+		setViewState: () => ({ ok: true }),
+		change: async () => ({ status: 201 }),
+	}
+	const result = await policyAuthoringBindings.submit['policy-source-editor'](store, form)
+	assert.equal(result.code, 'IMMUTABLE_ID')
+})
+
+test('policy source editor blocks local conflicts in overlapping workflow scope', async () => {
+	const metadata = JSON.stringify({
+		schemaVersion: '2026-12-04.policy-inventory.v1',
+		institutionId: 'college',
+		organizationIds: ['campus-north'],
+		includeDescendants: true,
+		ownerId: 'registrar',
+		workspaceIds: ['records'],
+		moduleIds: ['records'],
+		categories: ['privacy'],
+		frameworks: ['ferpa'],
+		jurisdictions: ['us'],
+		roles: ['registrar'],
+		populations: ['students'],
+		dataClasses: ['directory'],
+		duration: 'ongoing',
+		enforcement: 'mapped',
+		reviewBy: '2027-01-01',
+		timezone: 'UTC',
+		sources: [{ id: 'src', reference: 'source://approved', section: '1.2', approvedBy: 'gc' }],
+		relationship: { mode: 'accumulate' },
+		allowOverride: false,
+		ruleMappings: [],
+	})
+	const conditions = JSON.stringify([{ source: { path: 'request.amount' }, operator: 'gte', value: 1000 }])
+	const form = {
+		dataset: { id: '', policyId: 'allow-1', policyVersion: '1' },
+		elements: {
+			namedItem: (key) => ({
+				value: ({
+					id: 'deny-1',
+					title: 'Deny',
+					objective: 'Objective',
+					explanation: 'Explanation',
+					kind: 'eligibility',
+					effect: 'deny',
+					authority: 'institution',
+					effectiveFrom: '2030-01-01',
+					effectiveUntil: '',
+					changeNote: 'note',
+					consentScope: '',
+					approverRole: '',
+					metadata,
+					conditions,
+					appliesTo: JSON.stringify({ workUnitIds: ['records.release'] }),
+				}[key] ?? ''),
+			}),
+		},
+		querySelector: () => ({ textContent: '', focus: () => {} }),
+	}
+	const existing = {
+		id: 'draft-allow',
+		policy: {
+			id: 'allow-1',
+			title: 'Allow',
+			objective: 'Objective',
+			explanation: 'Explanation',
+			kind: 'eligibility',
+			effect: 'allow',
+			authority: 'institution',
+			effectiveFrom: '2030-01-01',
+			appliesWhen: 'conditions_met',
+			conditions: [{ source: { path: 'request.amount' }, operator: 'gte', value: 1000 }],
+			appliesTo: { workUnitIds: ['records.release'] },
+			metadata: JSON.parse(metadata),
+			schemaVersion: '2026-10-17.policy.v1',
+			version: 1,
+			dependsOn: [],
+		},
+	}
+	const store = {
+		getState: () => ({
+			preferences: { language: 'en' },
+			resources: { 'policy-workspace': { data: { drafts: [existing] } } },
+			detail: { data: { rows: [] } },
+		}),
+		setViewState: () => ({ ok: true }),
+		change: async () => ({ status: 201 }),
+	}
+	const result = await policyAuthoringBindings.submit['policy-source-editor'](store, form)
+	assert.equal(result.code, 'POLICY_CONFLICT')
+})
+
+test('policy source editor renders visual logic builder controls', () => {
+	const authorState = {
+		route: 'policy-drafts',
+		actor: { id: 'author' },
+		preferences: { language: 'en', locale: 'en-US', timeZone: 'UTC' },
+		viewState: {},
+	}
+	const body = {
+		context: {
+			canCreate: true,
+			organizations: [{ id: 'campus', institutionId: 'college', actions: ['write'] }],
+			taxonomy: { categories: ['privacy'] },
+		},
+		drafts: [],
+	}
+	const page = toHtml(renderPolicyDrafts(body, authorState))
+	assert.match(page, /Visual logic builder/)
+	assert.match(page, /name="builderRoot"/)
+	assert.match(page, /name="builderOperator1"/)
+})
+
+test('policy source editor accepts visual logic builder conditions without relying on raw JSON conditions', async () => {
+	let lastBody = null
+	const form = {
+		dataset: { id: '', policyId: 'new-policy', policyVersion: '1' },
+		elements: {
+			namedItem: (key) => ({
+				value: ({
+					id: 'logic-policy',
+					title: 'Logic policy',
+					objective: 'Objective',
+					explanation: 'Explanation',
+					kind: 'eligibility',
+					effect: 'deny',
+					authority: 'institution',
+					effectiveFrom: '2030-01-01',
+					effectiveUntil: '',
+					changeNote: 'note',
+					consentScope: '',
+					approverRole: '',
+					metadata: JSON.stringify({
+						schemaVersion: '2026-12-04.policy-inventory.v1',
+						institutionId: 'college',
+						organizationIds: ['campus-north'],
+						includeDescendants: true,
+						ownerId: 'registrar',
+						workspaceIds: ['records'],
+						moduleIds: ['records'],
+						categories: ['privacy'],
+						frameworks: ['ferpa'],
+						jurisdictions: ['us'],
+						roles: ['registrar'],
+						populations: ['students'],
+						dataClasses: ['directory'],
+						duration: 'ongoing',
+						enforcement: 'mapped',
+						reviewBy: '2027-01-01',
+						timezone: 'UTC',
+						sources: [{ id: 'src', reference: 'source://approved', section: '1.2', approvedBy: 'gc' }],
+						relationship: { mode: 'accumulate' },
+						allowOverride: false,
+						ruleMappings: [],
+					}),
+					conditions: 'not-valid-json',
+					appliesTo: JSON.stringify({ workUnitIds: ['records.release'] }),
+					builderRoot: 'AND',
+					builderSource1: 'request.amount',
+					builderOperator1: '>',
+					builderValue1: '1000',
+					builderSource2: 'request.channel',
+					builderOperator2: 'IN',
+					builderValue2: '["manual","api"]',
+				}[key] ?? ''),
+			}),
+		},
+		querySelector: () => ({ textContent: '', focus: () => {} }),
+	}
+	const store = {
+		getState: () => ({
+			preferences: { language: 'en' },
+			resources: { 'policy-workspace': { data: { drafts: [] } } },
+			detail: { data: { rows: [] } },
+		}),
+		setViewState: () => ({ ok: true }),
+		change: async (_path, body) => { lastBody = body; return { status: 201 } },
+	}
+	const result = await policyAuthoringBindings.submit['policy-source-editor'](store, form)
+	assert.equal(result.status, 201)
+	assert.deepEqual(lastBody.policy.conditions, [{ operator: 'AND', conditions: [
+		{ source: { path: 'request.amount' }, operator: 'gt', value: 1000 },
+		{ source: { path: 'request.channel' }, operator: 'in', value: ['manual', 'api'] },
+	] }])
+})
+
+test('policy source editor supports nested group logic in visual builder', async () => {
+	let lastBody = null
+	const form = {
+		dataset: { id: '', policyId: 'new-policy', policyVersion: '1' },
+		elements: {
+			namedItem: (key) => ({
+				value: ({
+					id: 'logic-policy-nested',
+					title: 'Logic policy nested',
+					objective: 'Objective',
+					explanation: 'Explanation',
+					kind: 'eligibility',
+					effect: 'deny',
+					authority: 'institution',
+					effectiveFrom: '2030-01-01',
+					effectiveUntil: '',
+					changeNote: 'note',
+					consentScope: '',
+					approverRole: '',
+					metadata: JSON.stringify({
+						schemaVersion: '2026-12-04.policy-inventory.v1',
+						institutionId: 'college',
+						organizationIds: ['campus-north'],
+						includeDescendants: true,
+						ownerId: 'registrar',
+						workspaceIds: ['records'],
+						moduleIds: ['records'],
+						categories: ['privacy'],
+						frameworks: ['ferpa'],
+						jurisdictions: ['us'],
+						roles: ['registrar'],
+						populations: ['students'],
+						dataClasses: ['directory'],
+						duration: 'ongoing',
+						enforcement: 'mapped',
+						reviewBy: '2027-01-01',
+						timezone: 'UTC',
+						sources: [{ id: 'src', reference: 'source://approved', section: '1.2', approvedBy: 'gc' }],
+						relationship: { mode: 'accumulate' },
+						allowOverride: false,
+						ruleMappings: [],
+					}),
+					conditions: 'not-valid-json',
+					appliesTo: JSON.stringify({ workUnitIds: ['records.release'] }),
+					builderRoot: 'AND',
+					builderGroup1Root: 'OR',
+					builderTarget1: 'root',
+					builderSource1: 'request.amount',
+					builderOperator1: '>',
+					builderValue1: '1000',
+					builderTarget2: 'group1',
+					builderSource2: 'request.channel',
+					builderOperator2: 'IN',
+					builderValue2: '["manual","api"]',
+					builderTarget3: 'group1',
+					builderSource3: 'request.override',
+					builderOperator3: '=',
+					builderValue3: 'true',
+				}[key] ?? ''),
+			}),
+		},
+		querySelector: () => ({ textContent: '', focus: () => {} }),
+	}
+	const store = {
+		getState: () => ({
+			preferences: { language: 'en' },
+			resources: { 'policy-workspace': { data: { drafts: [] } } },
+			detail: { data: { rows: [] } },
+		}),
+		setViewState: () => ({ ok: true }),
+		change: async (_path, body) => { lastBody = body; return { status: 201 } },
+	}
+	const result = await policyAuthoringBindings.submit['policy-source-editor'](store, form)
+	assert.equal(result.status, 201)
+	assert.deepEqual(lastBody.policy.conditions, [{ operator: 'AND', conditions: [
+		{ source: { path: 'request.amount' }, operator: 'gt', value: 1000 },
+		{ operator: 'OR', conditions: [
+			{ source: { path: 'request.channel' }, operator: 'in', value: ['manual', 'api'] },
+			{ source: { path: 'request.override' }, operator: 'equals', value: true },
+		] },
+	] }])
+})

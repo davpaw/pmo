@@ -190,3 +190,16 @@ HOST=0.0.0.0 PORT=4174 npm run start:local
 ```bash
 npm run build
 ```
+
+## UAT Feedback Intake
+
+Use the screen-batched UAT intake flow when collecting visual feedback from Rubber-band annotations and routing it through Jira into PMO developer assignments.
+
+- SOP: [docs/UAT-ANNOTATION-JIRA-PMO-SOP.md](docs/UAT-ANNOTATION-JIRA-PMO-SOP.md)
+- PMO step template: [docs/plans/UAT-SCREEN-STEP-TEMPLATE.json](docs/plans/UAT-SCREEN-STEP-TEMPLATE.json)
+
+## Campaign Governance Plan
+
+For multi-channel campaign composition, reusable approved content, cohort-bound sends, and cross-org ownership approvals, see:
+
+- [docs/plans/CAMPAIGN-MULTICHANNEL-GOVERNANCE-PLAN.md](docs/plans/CAMPAIGN-MULTICHANNEL-GOVERNANCE-PLAN.md)

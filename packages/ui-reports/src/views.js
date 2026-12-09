@@ -1,10 +1,27 @@
-import { html, statusPill } from '@highered/shared-ui'
+import { html, lookupInput, statusPill } from '@highered/shared-ui'
 import { pausedNote } from '@highered/ui-kernel'
 import { DIMENSIONS, METRIC_SOURCES, describeDefinition, describeSchedule, formatCell, nextOccurrence } from '@highered/reports'
 import { METRIC_CHIP, METRIC_OPS, METRIC_TABLES, STATE_CHIP, catalogFor, libraryFor, registryFor, reportsFor } from './data.js'
 
 const errorsOf = (list) => list.length > 0 && html`<div class="notice notice--warn" role="alert"><ul class="plain">${list.map((item) => html`<li>${item}</li>`)}</ul></div>`
 const BASIS_TEXT = Object.freeze({ observed: 'observed', modeled: 'modeled', mixed: 'part modeled' })
+const uniqueSorted = (items) => [...new Set(items.map((item) => String(item ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b))
+const METRIC_ID_SUGGESTIONS = Object.freeze([
+  'housing.occupancy_rate',
+  'housing.accessible_rooms',
+  'incidents.open_count',
+  'enrollment.headcount',
+])
+const metricLookupCatalog = () => {
+  const fieldOptions = uniqueSorted(METRIC_TABLES.flatMap((table) => METRIC_SOURCES[table]?.fields || []))
+  const numericOptions = uniqueSorted(METRIC_TABLES.flatMap((table) => METRIC_SOURCES[table]?.numeric || []))
+  const dimensionOptions = uniqueSorted(Object.keys(DIMENSIONS))
+  return {
+    fieldOptions,
+    numericOptions,
+    synonyms: [...dimensionOptions, ...fieldOptions].slice(0, 40),
+  }
+}
 
 /** A report result as a table. A hidden cell says so; it is never shown as a small number. */
 const resultTable = (result) => {
@@ -97,13 +114,16 @@ export const renderLibrary = (state) => {
 }
 
 const field = (id, label, control, hint = '') => html`<div class="field"><label for="${id}">${label}</label>${control}${hint ? html`<span class="small muted">${hint}</span>` : ''}</div>`
-const clauseFields = (prefix, legend) => html`<fieldset><legend>${legend}</legend>
+const clauseFields = (prefix, legend) => {
+  const catalog = metricLookupCatalog()
+  return html`<fieldset><legend>${legend}</legend>
   <div class="fields">
-    ${field(`metric-${prefix}-field`, 'Field', html`<input id="metric-${prefix}-field" name="${prefix}-field" maxlength="40" autocomplete="off" />`, 'Leave blank for no condition.')}
+    ${field(`metric-${prefix}-field`, 'Field', lookupInput({ id: `metric-${prefix}-field`, name: `${prefix}-field`, maxlength: 40, autocomplete: 'on', options: catalog.fieldOptions, aiPrompt: 'Suggest a valid metric source field name for this report filter.' }), 'Leave blank for no condition.')}
     ${field(`metric-${prefix}-op`, 'Test', html`<select id="metric-${prefix}-op" name="${prefix}-op">${METRIC_OPS.map((op) => html`<option value="${op}">${op}</option>`)}</select>`)}
-    ${field(`metric-${prefix}-value`, 'Value', html`<input id="metric-${prefix}-value" name="${prefix}-value" maxlength="80" autocomplete="off" />`, 'Separate several values with commas for in and not_in.')}
+    ${field(`metric-${prefix}-value`, 'Value', lookupInput({ id: `metric-${prefix}-value`, name: `${prefix}-value`, maxlength: 80, autocomplete: 'on', options: catalog.synonyms, aiPrompt: 'Suggest filter values for the selected metric field.' }), 'Separate several values with commas for in and not_in.')}
   </div>
-</fieldset>`
+  </fieldset>`
+}
 
 const sourceLine = (table) => {
   const source = METRIC_SOURCES[table]
@@ -116,6 +136,7 @@ export const renderMetrics = (state) => {
   const records = registry.list()
   const analyst = state.role === 'institutional-research'
   const added = registry.catalog().metrics.filter((item) => item.governed?.proposalId)
+  const catalog = metricLookupCatalog()
   return html`<section aria-labelledby="metrics-h">
     <h2 id="metrics-h">Metrics</h2>
     ${pausedNote(state)}
@@ -124,11 +145,11 @@ export const renderMetrics = (state) => {
       <h3>Propose a metric</h3>
       <p class="small muted">A metric reads one table and counts, adds up or rates it. It cannot reach a name, an id or a contact field. A data steward decides it; you cannot approve your own.</p>
       <div class="fields">
-        ${field('metric-id', 'Metric id', html`<input id="metric-id" name="id" required maxlength="80" autocomplete="off" placeholder="housing.accessible_rooms" />`, 'domain.name, in lower case.')}
-        ${field('metric-label', 'Label', html`<input id="metric-label" name="label" required maxlength="80" autocomplete="off" />`)}
+        ${field('metric-id', 'Metric id', lookupInput({ id: 'metric-id', name: 'id', required: true, maxlength: 80, placeholder: 'housing.accessible_rooms', options: METRIC_ID_SUGGESTIONS, aiPrompt: 'Suggest a governed metric id using domain.name format.' }), 'domain.name, in lower case.')}
+        ${field('metric-label', 'Label', lookupInput({ id: 'metric-label', name: 'label', required: true, maxlength: 80, options: ['Accessible rooms', 'Occupancy rate', 'Enrollment headcount', 'Open incidents'], aiPrompt: 'Suggest a concise metric label for the proposed id.' }))}
         ${field('metric-measure', 'How to total', html`<select id="metric-measure" name="measure"><option value="count">Count rows</option><option value="sum">Add up a number field</option><option value="ratio">Rate of rows meeting a condition</option></select>`)}
         ${field('metric-table', 'Table', html`<select id="metric-table" name="table">${METRIC_TABLES.map((table) => html`<option value="${table}">${table}</option>`)}</select>`)}
-        ${field('metric-valueField', 'Number field to add up', html`<input id="metric-valueField" name="valueField" maxlength="40" autocomplete="off" />`, 'Only for adding up.')}
+        ${field('metric-valueField', 'Number field to add up', lookupInput({ id: 'metric-valueField', name: 'valueField', maxlength: 40, options: catalog.numericOptions, aiPrompt: 'Suggest a numeric source field that can be summed.' }), 'Only for adding up.')}
       </div>
       ${clauseFields('where', 'Only rows where')}
       ${clauseFields('numerator', 'Counts toward the rate when (rates only)')}
@@ -136,7 +157,7 @@ export const renderMetrics = (state) => {
         <div class="row">${Object.entries(DIMENSIONS).map(([id, item]) => html`<label class="small"><input type="checkbox" name="dimensions" value="${id}" /> ${item.label}</label>`)}</div>
       </fieldset>
       <div class="fields">
-        ${field('metric-synonyms', 'Other words for it', html`<input id="metric-synonyms" name="synonyms" maxlength="200" autocomplete="off" />`, 'Separate with commas.')}
+        ${field('metric-synonyms', 'Other words for it', lookupInput({ id: 'metric-synonyms', name: 'synonyms', maxlength: 200, options: catalog.synonyms, aiPrompt: 'Suggest comma-separated synonyms users might use for this metric.' }), 'Separate with commas.')}
         ${field('metric-rationale', 'Why it is needed', html`<textarea id="metric-rationale" name="rationale" rows="3" maxlength="500" required></textarea>`)}
       </div>
       <button type="submit" class="btn btn--primary">Send to the data steward</button>

@@ -1,7 +1,7 @@
-import { html, statusPill } from '@highered/shared-ui'
+import { html, lookupInput, statusPill } from '@highered/shared-ui'
 import { bar, pausedNote } from '@highered/ui-kernel'
 import { CHANNELS, POOLS } from '@highered/recruiting'
-import { STATUS_CHIP, audienceOf, campaignStatus, pipelineOf } from './data.js'
+import { STATUS_CHIP, audienceOf, campaignStatus, cohortBuilder, pipelineOf } from './data.js'
 
 const list = (text) => String(text ?? '').split(',').map((item) => item.trim()).filter(Boolean)
 const lines = (text) => String(text ?? '').split('\n').map((item) => item.trim()).filter(Boolean)
@@ -12,6 +12,23 @@ const FILTER_LABELS = Object.freeze({
   track: 'Track (staff or faculty)', roleFamily: 'Role family',
 })
 const LIST_FILTERS = Object.freeze(['excludeTerritory', 'majorAny'])
+const COHORT_FIELDS = Object.freeze(['id', 'territory', 'source', 'intendedMajor', 'stage'])
+const uniqueSorted = (items) => [...new Set(items.map((item) => String(item ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b))
+const channelLabel = (channel) => (channel === 'sms' ? 'SMS' : channel === 'email' ? 'Email' : channel)
+const lookupCatalog = () => {
+  const service = cohortBuilder()
+  const prospects = Array.isArray(service?.tables?.prospects) ? service.tables.prospects : []
+  const candidates = Array.isArray(service?.tables?.candidates) ? service.tables.candidates : []
+  return {
+    territory: uniqueSorted(prospects.map((row) => row.territory)),
+    excludeTerritory: uniqueSorted(prospects.map((row) => row.territory)),
+    majorAny: uniqueSorted(prospects.map((row) => row.intendedMajor)),
+    source: uniqueSorted([...prospects.map((row) => row.source), ...candidates.map((row) => row.source)]),
+    track: uniqueSorted(candidates.map((row) => row.track)),
+    roleFamily: uniqueSorted(candidates.map((row) => row.roleFamily)),
+    fields: COHORT_FIELDS,
+  }
+}
 
 /**
  * Reads a submitted form into the change the domain validates. The 'limit' scope
@@ -132,14 +149,19 @@ export const renderCampaigns = (state) => {
 
 const settingsForm = (kind) => {
   const pool = POOLS[kind.pool]
+  const catalog = lookupCatalog()
   return html`<form class="card" data-form="target-configure" data-id="${kind.id}" data-scope="settings">
     <h3>${kind.label} settings</h3>
     <div class="fields">
       <div class="field field--grow"><label for="t-label">Label</label><input id="t-label" name="label" value="${kind.label}" maxlength="60" required /></div>
       <div class="field field--grow"><label for="t-summary">Summary</label><input id="t-summary" name="summary" value="${kind.summary}" /></div>
-      ${pool.filters.map((key) => html`<div class="field field--grow"><label for="t-${key}">${FILTER_LABELS[key]}</label><input id="t-${key}" name="${key}" value="${commas(kind.filter[key])}" /></div>`)}
+    </div>
+    <div class="fields">
+      ${pool.filters.map((key) => html`<div class="field field--grow"><label for="t-${key}">${FILTER_LABELS[key]}</label>${lookupInput({ id: `t-${key}`, name: key, value: commas(kind.filter[key]), options: catalog[key] || [] })}</div>`)}
+    </div>
+    <div class="fields">
       <fieldset class="field"><legend>Channels</legend>
-        ${kind.limits.channels.map((channel) => html`<label><input type="checkbox" name="channel-${channel}" ${kind.channels.includes(channel) ? 'checked' : ''} /> ${channel}</label>`)}
+        ${kind.limits.channels.map((channel) => html`<label><input type="checkbox" name="channel-${channel}" ${kind.channels.includes(channel) ? 'checked' : ''} /> ${channelLabel(channel)}</label>`)}
       </fieldset>
       <div class="field field--grow"><label for="t-notices">Required notices (one per line)</label><textarea id="t-notices" name="notices" rows="3">${kind.notices.join('\n')}</textarea></div>
     </div>
@@ -220,6 +242,7 @@ const cohortMap = (preview) => {
 export const renderCohorts = (state) => {
   const preview = state.cohortPreview
   const published = state.publishedCohorts || []
+  const catalog = lookupCatalog()
   return html`<section aria-labelledby="cohorts-h">
     <h2 id="cohorts-h">Cohort builder</h2>
     ${pausedNote(state)}
@@ -233,7 +256,7 @@ export const renderCohorts = (state) => {
             <option value="reports">Reports</option>
           </select>
         </div>
-        <div class="field field--grow"><label for="cohort-fields">Selected fields (comma list)</label><input id="cohort-fields" name="fields" value="id, territory, source, intendedMajor, stage" /></div>
+        <div class="field field--grow"><label for="cohort-fields">Selected fields (comma list)</label>${lookupInput({ id: 'cohort-fields', name: 'fields', value: 'id, territory, source, intendedMajor, stage', options: catalog.fields, aiPrompt: 'Suggest selected fields for a recruiting cohort preview.' })}</div>
         <div class="field field--grow"><label for="cohort-prompt">Prompt</label><textarea id="cohort-prompt" name="prompt" rows="4" required minlength="8" maxlength="600"></textarea></div>
       </div>
       <button type="submit" class="btn btn--primary">Preview cohort</button>

@@ -1,0 +1,51 @@
+{
+  "id": "X.Y.Z",
+  "title": "Implement UAT annotations for <SCREEN_ID>",
+  "status": "roadmap",
+  "summary": "Batch and implement approved Rubber-band/Jira annotations for one screen ID as one delivery unit.",
+  "workstream": "<WORKSTREAM_ID>",
+  "epic": "<EPIC_ID>",
+  "modules": [
+    "<module-id-1>",
+    "<module-id-2>"
+  ],
+  "effort": 2,
+  "risk": 2,
+  "value": 3,
+  "dependsOn": [],
+  "acceptance": [
+    "All Approved-for-Build Jira items with screen:<SCREEN_ID> are implemented or explicitly declined with reason.",
+    "Each annotation is verifiable at its captured anchor location (box or selector).",
+    "Updated page renders correctly on desktop and mobile breakpoints.",
+    "Accessibility of changed controls and labels is validated.",
+    "Targeted tests for touched modules pass."
+  ],
+  "scope": {
+    "extra": [],
+    "contracts": [],
+    "docs": [
+      "docs/UAT-ANNOTATION-JIRA-PMO-SOP.md"
+    ]
+  },
+  "tasks": [
+    "Sync Jira feedback and group issues by screen id.",
+    "Handoff grouped Jira issues to this step.",
+    "Implement UI updates and capture before/after screenshots.",
+    "Run targeted tests and update evidence paths."
+  ],
+  "questions": {
+    "blocking": [
+      "Which screen id is in scope for this step?",
+      "Which Jira issue keys are Approved for Build in this batch?"
+    ],
+    "nonBlocking": [
+      "Should low-severity cosmetic items be deferred to a follow-up step?"
+    ]
+  },
+  "evidence": [
+    "<path-to-before-screenshot>",
+    "<path-to-after-screenshot>",
+    "<path-to-test-output-or-report>",
+    "<merged-pr-link>"
+  ]
+}

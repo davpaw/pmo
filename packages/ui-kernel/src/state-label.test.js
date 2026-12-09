@@ -64,7 +64,7 @@ test('hostile label text is escaped', () => {
 test('the brand no longer says Pilot', () => {
   const out = render([advisor(), auditor])
   assert.ok(!/pilot|piloto/i.test(out))
-  assert.match(out, /<div class="brand">/)
+  assert.match(out, /compact-logo|<div class="brand">/)
 })
 
 test('no user-facing Pilot wording remains in the kernel sources', () => {

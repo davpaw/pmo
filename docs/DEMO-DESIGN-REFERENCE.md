@@ -32,6 +32,12 @@ Components reference semantic tokens, never a literal colour. The demo's own sty
 - **Buttons:** one secondary style (`.secondary-button`: 1px border, 12px radius, elevated background, 10/14px padding, panel colour on hover, a disabled state) for most actions. In the proposal card (`.ix-*` in `src/style.css`) Approve has a success-coloured outline, Decline a warning-coloured outline, and disabled buttons drop to half opacity. Buttons and selects inherit the page font.
 - **Status pills:** small rounded labels for state and severity (for example "Needs decision", "high"), always with text, never colour alone.
 - **Decision card:** plan, reasons, policy, simulated impact, then the action row, with a required Reason field before Approve.
+- **Lookup/edit fields (required direction):** any field used to look up, filter or select data must offer guided entry. Do not ship a bare text box when a bounded set or common values exists.
+	- Provide one of: dropdown, type-ahead suggestions, or both.
+	- Provide a useful default or starter suggestion where a default can be inferred.
+	- Keep free text only as a fallback, never as the only option for known vocabularies.
+	- Use this for examples such as majors, territory, last name and selected fields, plus equivalent fields in every module.
+	- Where available, include an AI-assist control that proposes valid values for the current screen; person review and submit remain explicit.
 
 ## Content
 
@@ -51,6 +57,7 @@ All of these live in `packages/shared-ui` and are exported from `@highered/share
 | Eyebrow | `eyebrow` | 12px, bold, 0.14em tracking |
 | Status pill | `statusPill` | five tones: neutral, info, ok, warn, danger; the words carry the meaning |
 | Ask box | `askBox` | submits through `data-form`; suggestions use the kernel's `ask-preset` action |
+| Lookup input | `lookupInput` | text input with native type-ahead suggestions (`datalist`) and optional AI-assist trigger |
 | Decision card | `decisionCard` | plan, reasons, policy and impact sections, a reason field, actions through `data-decision-action` |
 | Button | `button` | kinds: secondary, primary, approve, decline |
 
@@ -66,6 +73,7 @@ The demo's own stylesheet still uses older token names (`--bg-elevated`, `--pane
 2. Use the shared tokens and the components above. If the demo has a pattern `shared-ui` still lacks, extract it to `shared-ui` in its own step first, with tests, instead of copying the demo's CSS.
 3. Keep module-specific content in the module; keep type, spacing, button, rail and header placement the same as above.
 4. Do not copy the frozen demo's literals or its markup.
+5. For lookup/filter/select inputs, use guided entry by default (dropdown and/or type-ahead) and include AI-assist where available; document exceptions in the step if a field must remain free text.
 
 ## Open points
 

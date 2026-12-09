@@ -160,6 +160,15 @@ summary { cursor: pointer; min-height: 32px; }
 .data tr.is-broken td { background: var(--danger-soft); color: var(--danger-text); }
 .mono { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.8rem; word-break: break-all; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
+.nowrap { white-space: nowrap; }
+
+/* Policy revisions table alignment */
+.policy-history-table .col-version { width: 7ch; }
+.policy-history-table .col-state { width: 11ch; }
+.policy-history-table .col-owner { min-width: 14ch; }
+.policy-history-table .col-dates { min-width: 28ch; }
+.policy-history-table .col-review { min-width: 14ch; }
+.policy-history-table .col-sources { width: 10ch; }
 
 /* Server records (renderApiRecord): a record is a facts grid, a list of records a table, a nested record a section. Tokens only. */
 .api-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-3) var(--space-5); margin: 0 0 var(--space-4); }

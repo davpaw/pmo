@@ -24,6 +24,16 @@ export const PILL_TONES = Object.freeze(['neutral', 'info', 'ok', 'warn', 'dange
  */
 export const button = ({ label, kind = 'secondary', data = {}, type = 'button', disabled = false, title = '', name = '', value = '' }) => html`<button type="${type}" class="ds-button ds-button--${BUTTON_KINDS.includes(kind) ? kind : 'secondary'}"${dataAttributes(data)}${name ? raw(` name="${escapeHtml(name)}" value="${escapeHtml(value)}"`) : ''} ${disabled ? raw('disabled') : ''} ${title ? raw(`title="${escapeHtml(title)}"`) : ''}>${label}</button>`
 
+/** Input with native type-ahead suggestions and an optional AI assist trigger. */
+export const lookupInput = ({ id, name, value = '', placeholder = '', required = false, maxlength = '', minlength = '', options = [], autocomplete = 'on', aiPrompt = '', aiLabel = '', ariaInvalid = false, ariaDescribedBy = '' }) => {
+  const items = [...new Set((Array.isArray(options) ? options : []).map((item) => String(item ?? '').trim()).filter(Boolean))]
+  const listId = `${id}-lookup`
+  return html`<div class="ds-lookup">${raw(`<input id="${escapeHtml(id)}" name="${escapeHtml(name)}" value="${escapeHtml(String(value ?? ''))}" placeholder="${escapeHtml(String(placeholder ?? ''))}"${required ? ' required' : ''}${maxlength ? ` maxlength="${Number(maxlength)}"` : ''}${minlength ? ` minlength="${Number(minlength)}"` : ''}${items.length ? ` list="${escapeHtml(listId)}"` : ''} autocomplete="${escapeHtml(String(autocomplete || 'on'))}"${ariaInvalid ? ' aria-invalid="true"' : ''}${ariaDescribedBy ? ` aria-describedby="${escapeHtml(String(ariaDescribedBy))}"` : ''}>`)}
+    ${items.length ? html`<datalist id="${listId}">${items.map((item) => html`<option value="${item}"></option>`)}</datalist>` : ''}
+    ${aiPrompt ? button({ label: aiLabel || 'AI suggest', data: { action: 'ask-preset', text: aiPrompt } }) : ''}
+  </div>`
+}
+
 /** Small uppercase label above a title or group heading. */
 export const eyebrow = ({ text, as = 'p' }) => {
   const tag = ['p', 'span', 'div'].includes(as) ? as : 'p'

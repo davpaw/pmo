@@ -1,7 +1,7 @@
 import { createGovernanceApi, governanceResources } from '@highered/ui-governance'
 import { createLifecycleApi, lifecycleResources } from '@highered/ui-lifecycle'
 import { apiRequests, decisionTitle, renderDecisionHeader, renderProposalReasoning, requestResources } from '@highered/ui-requests'
-import { html } from '@highered/shared-ui'
+import { html, lookupInput } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 
 const unitsOf = (proposal) => proposal.workUnitIds || proposal.steps?.map((step) => step.workUnitId) || []
@@ -11,6 +11,8 @@ const field = (form, name) => String(form.elements.namedItem(name)?.value ?? '')
 const CATALOG_UNITS = new Set(['highered.catalog.release-publication'])
 const SCHEDULE_UNITS = new Set(['highered.schedule-optimizer.scenario-approval', 'highered.schedule-optimizer.scheduler-handoff'])
 const CORRECTION_UNITS = new Set(['highered.records.record-correction'])
+const SUBJECT_SUGGESTIONS = Object.freeze(['student-1', 'person-1', 'record-1'])
+const ACCESS_REASON_SUGGESTIONS = Object.freeze(['Transcript correction review', 'Records verification', 'Accreditation audit'])
 
 const held = new WeakMap()
 const once = (store, path, body) => {
@@ -91,8 +93,8 @@ export const createRegistrarApi = () => {
           <form data-form="record-correction" class="card">
             <h3>Request a records correction</h3>
             <p>This creates a server proposal. The records office still reviews and executes separately.</p>
-            <label>Person record reference<input name="subject" required maxlength="100" /></label>
-            <label>Why you need this record<input name="accessReason" required minlength="3" maxlength="500" /></label>
+            <label>Person record reference${lookupInput({ id: 'registrar-subject', name: 'subject', required: true, maxlength: 100, options: SUBJECT_SUGGESTIONS, aiPrompt: 'Suggest a valid person record reference for this correction request.' })}</label>
+            <label>Why you need this record${lookupInput({ id: 'registrar-access-reason', name: 'accessReason', required: true, minlength: 3, maxlength: 500, options: ACCESS_REASON_SUGGESTIONS, aiPrompt: 'Suggest an appropriate access reason for this records correction request.' })}</label>
             <label>Correction summary<textarea name="summary" required minlength="3" maxlength="500"></textarea></label>
             <label>Reason<textarea name="rationale" required minlength="3" maxlength="2000"></textarea></label>
             <button class="btn">Submit correction proposal</button>

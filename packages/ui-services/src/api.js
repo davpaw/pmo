@@ -1,4 +1,4 @@
-import { button, decisionCard, html } from '@highered/shared-ui'
+import { button, decisionCard, html, lookupInput } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 import { SMALL_CASE_COUNT } from '@highered/student-support'
 import { CARD_STAGES } from '@highered/student-id'
@@ -14,6 +14,8 @@ const inbox = { id: 'services-inbox', label: 'Service decisions', path: '/v1/pla
 const requests = { id: 'services-requests', label: 'Service requests', path: '/v1/platform/proposals' }
 const roles = { 'support-coach': 'support-coach', 'id-office': 'id-office', 'department-admin': 'department-admin', 'access-admin': 'access-admin' }
 const personal = { 'support-coach': 'support.case-status', 'id-office': 'student-id.credential-status', 'department-admin': 'people.profile', 'access-admin': 'people.profile' }
+const SUBJECT_SUGGESTIONS = Object.freeze(['person-1', 'student-1', 'staff-1'])
+const ACCESS_REASON_SUGGESTIONS = Object.freeze(['Review assigned service record', 'Credential verification', 'Department access review'])
 const operations = {
  'support.referral': { fields: ['caseId', 'summary'] },
  'support.case-route': { fields: ['caseId'] },
@@ -90,7 +92,7 @@ export const servicesApi = Object.freeze({
       reasonId: `services-reason-${item.id}`, reasonName: 'rationale', reasonLabel: t.reason,
       actions: [{ id: 'approve', label: t.approve, kind: 'approve' }, { id: 'reject', label: t.reject, kind: 'decline' }],
     })
-  }) : html`<p>${t.empty}</p>`}` : html`${renderApiRecord(display(aggregateProjection(id, body), state, '', true), 0, state.preferences)}<p>${t.records}</p>${ready(state, state.resources[id]) ? html`<form data-form="services-lookup"><label>${t.subject}<input name="subject" required maxlength="100" /></label><label>${t.access}<textarea name="accessReason" required minlength="3" maxlength="500"></textarea></label><button class="btn">${t.read}</button></form>` : ''}`}
+  }) : html`<p>${t.empty}</p>`}` : html`${renderApiRecord(display(aggregateProjection(id, body), state, '', true), 0, state.preferences)}<p>${t.records}</p>${ready(state, state.resources[id]) ? html`<form data-form="services-lookup"><label>${t.subject}${lookupInput({ id: `services-subject-${id}`, name: 'subject', required: true, maxlength: 100, options: SUBJECT_SUGGESTIONS, aiPrompt: 'Suggest a valid person record reference for this services lookup.' })}</label><label>${t.access}${lookupInput({ id: `services-access-reason-${id}`, name: 'accessReason', required: true, minlength: 3, maxlength: 500, options: ACCESS_REASON_SUGGESTIONS, aiPrompt: 'Suggest an appropriate access reason for this services lookup.' })}</label><button class="btn">${t.read}</button></form>` : ''}`}
    ${result ? html`<section role="status"><h3>${t.result}</h3>${renderApiRecord(result.body?.proposal ? { id: result.body.proposal.id, status: result.body.proposal.status } : { code: result.body?.error?.code || result.code || 'NOT_CONFIRMED' }, 0, state.preferences)}</section>` : ''}`
  },
  bindings: { submit: {

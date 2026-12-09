@@ -27,7 +27,21 @@ export const POLICY_EFFECTS = Object.freeze([
   'flag', // classify a read-side exception; never grants or withholds execution authority
 ])
 
-export const POLICY_OPERATORS = Object.freeze(['gte', 'lte', 'gt', 'lt', 'equals', 'in'])
+export const POLICY_OPERATORS = Object.freeze(['gte', 'lte', 'gt', 'lt', 'equals', 'not_equals', 'in'])
+export const POLICY_SYMBOLIC_OPERATORS = Object.freeze(['always', 'never', '>', '<', '=', '<>', 'IN', 'AND', 'OR', 'NOT'])
+export const POLICY_LOGIC_OPERATORS = Object.freeze(['AND', 'OR', 'NOT'])
+
+const OPERATOR_ALIASES = Object.freeze({
+  '>': 'gt',
+  '<': 'lt',
+  '=': 'equals',
+  '<>': 'not_equals',
+  IN: 'in',
+  and: 'AND',
+  or: 'OR',
+  not: 'NOT',
+})
+const LEAF_OPERATORS = Object.freeze(['gte', 'lte', 'gt', 'lt', 'equals', 'not_equals', 'in', 'always', 'never'])
 
 /**
  * `conditions_met`: the effect applies when every condition holds (a trigger,
@@ -58,6 +72,52 @@ const text = (value) => String(value ?? '').trim()
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 const clone = (value) => JSON.parse(JSON.stringify(value))
 const safePath = (value) => typeof value === 'string' && value.split('.').every((part) => part && !['__proto__', 'prototype', 'constructor'].includes(part))
+const normalizedOp = (value) => {
+  if (typeof value !== 'string') return ''
+  const raw = value.trim()
+  if (!raw) return ''
+  if (POLICY_LOGIC_OPERATORS.includes(raw.toUpperCase())) return raw.toUpperCase()
+  return OPERATOR_ALIASES[raw] || OPERATOR_ALIASES[raw.toUpperCase()] || raw.toLowerCase()
+}
+const arraysOverlap = (a = [], b = []) => {
+  if (!Array.isArray(a) || !Array.isArray(b)) return true
+  if (!a.length || !b.length) return true
+  const set = new Set(a)
+  return b.some((item) => set.has(item))
+}
+
+const validateConditionNode = (node, label, errors, path = 'condition') => {
+  if (!isObject(node)) { errors.push(`${label}: ${path} must be an object`); return }
+  const operator = normalizedOp(node.operator)
+  if (!operator) { errors.push(`${label}: ${path} operator is required`); return }
+  if (POLICY_LOGIC_OPERATORS.includes(operator)) {
+    if (operator === 'NOT') {
+      if (!isObject(node.condition)) errors.push(`${label}: ${path}.condition is required for NOT`)
+      else validateConditionNode(node.condition, label, errors, `${path}.condition`)
+      return
+    }
+    if (!Array.isArray(node.conditions) || node.conditions.length === 0) {
+      errors.push(`${label}: ${path}.conditions must be a non-empty array for ${operator}`)
+      return
+    }
+    node.conditions.forEach((child, index) => validateConditionNode(child, label, errors, `${path}.conditions[${index}]`))
+    return
+  }
+  if (!LEAF_OPERATORS.includes(operator)) {
+    errors.push(`${label}: ${path} operator is invalid`)
+    return
+  }
+  if (operator === 'always' || operator === 'never') return
+  if (!isObject(node.source) || !safePath(node.source.path)) errors.push(`${label}: ${path} source.path is required`)
+  if (['gte', 'lte', 'gt', 'lt'].includes(operator) && node.valueFrom === undefined && (typeof node.value !== 'number' || !Number.isFinite(node.value))) {
+    errors.push(`${label}: ${path} numeric conditions require a finite numeric bound`)
+  }
+  if (node.valueFrom !== undefined) {
+    if (!isObject(node.valueFrom) || !safePath(node.valueFrom.path)) errors.push(`${label}: ${path} valueFrom.path is required`)
+  } else if (operator === 'in' ? !Array.isArray(node.value) : node.value === undefined) {
+    errors.push(`${label}: ${path} value is invalid`)
+  }
+}
 
 export const createPolicy = ({
   id,
@@ -118,16 +178,8 @@ export const validatePolicy = (policy = {}) => {
   if (!isObject(policy.appliesTo)) errors.push(`${label}: appliesTo must be an object`)
   if (!POLICY_TRIGGER_MODES.includes(policy.appliesWhen)) errors.push(`${label}: appliesWhen is invalid`)
   if (!Array.isArray(policy.conditions)) errors.push(`${label}: conditions must be an array`)
-  for (const condition of Array.isArray(policy.conditions) ? policy.conditions : []) {
-    if (!isObject(condition)) { errors.push(`${label}: condition must be an object`); continue }
-    if (!isObject(condition.source) || !safePath(condition.source.path)) errors.push(`${label}: condition source.path is required`)
-    if (!POLICY_OPERATORS.includes(condition.operator)) errors.push(`${label}: condition operator is invalid`)
-    if (['gte', 'lte', 'gt', 'lt'].includes(condition.operator) && condition.valueFrom === undefined && (typeof condition.value !== 'number' || !Number.isFinite(condition.value))) errors.push(`${label}: numeric conditions require a finite numeric bound`)
-    if (condition.valueFrom !== undefined) {
-      if (!isObject(condition.valueFrom) || !safePath(condition.valueFrom.path)) errors.push(`${label}: condition valueFrom.path is required`)
-    } else if (condition.operator === 'in' ? !Array.isArray(condition.value) : condition.value === undefined) {
-      errors.push(`${label}: condition value is invalid`)
-    }
+  for (const [index, condition] of (Array.isArray(policy.conditions) ? policy.conditions : []).entries()) {
+    validateConditionNode(condition, label, errors, `conditions[${index}]`)
   }
   if (policy.appliesWhen === 'conditions_unmet' && !policy.conditions?.length) errors.push(`${label}: a requirement policy needs at least one condition`)
   if (policy.approverRoles !== undefined) {
@@ -140,6 +192,9 @@ export const validatePolicy = (policy = {}) => {
   if (policy.effect === 'require_consent' && !text(policy.consentScope)) errors.push(`${label}: require_consent needs consentScope`)
   if (!text(policy.explanation)) errors.push(`${label}: explanation is required so decisions can be explained`)
   if (policy.metadata !== undefined) errors.push(...validatePolicyMetadata(policy.metadata).map((message) => `${label}: ${message}`))
+  if (policy.authority === 'institution' && policy.metadata && policy.metadata.includeDescendants !== true) {
+    errors.push(`${label}: institution authority policies must set metadata.includeDescendants=true so subordinate organizations inherit them`)
+  }
   // Optional so policies published before these fields existed stay valid.
   if (policy.authority !== undefined && !POLICY_AUTHORITIES.includes(policy.authority)) errors.push(`${label}: authority is invalid`)
   if (policy.dependsOn !== undefined) {
@@ -151,6 +206,33 @@ export const validatePolicy = (policy = {}) => {
     }
   }
   return errors
+}
+
+export const findPolicyConflicts = (policies = []) => {
+  const rows = Array.isArray(policies) ? policies.filter(isObject) : []
+  const conflicts = []
+  for (let i = 0; i < rows.length; i++) {
+    for (let j = i + 1; j < rows.length; j++) {
+      const a = rows[i]
+      const b = rows[j]
+      if (a.id === b.id) continue
+      if ((a.metadata?.institutionId || '') !== (b.metadata?.institutionId || '')) continue
+      if (!arraysOverlap(a.metadata?.organizationIds, b.metadata?.organizationIds)) continue
+      if (!arraysOverlap(a.metadata?.workspaceIds, b.metadata?.workspaceIds)) continue
+      if (!arraysOverlap(a.metadata?.moduleIds, b.metadata?.moduleIds)) continue
+      if (!arraysOverlap(a.appliesTo?.workUnitIds, b.appliesTo?.workUnitIds)) continue
+      const sameTrigger = (a.appliesWhen || 'conditions_met') === (b.appliesWhen || 'conditions_met')
+      const sameLogic = JSON.stringify(a.conditions || []) === JSON.stringify(b.conditions || [])
+      const contradictory = (a.effect === 'allow' && b.effect === 'deny') || (a.effect === 'deny' && b.effect === 'allow')
+      if (sameTrigger && sameLogic && contradictory) {
+        conflicts.push({
+          policyIds: [a.id, b.id],
+          reason: 'conflicting outcomes in shared workflow scope',
+        })
+      }
+    }
+  }
+  return conflicts
 }
 
 export const POLICY_METADATA_VERSION = '2026-12-04.policy-inventory.v1'

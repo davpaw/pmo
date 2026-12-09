@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { raw, toHtml } from './html.js'
-import { askBox, button, decisionCard, demoBar, eyebrow, railLayout, statusPill } from './patterns.js'
+import { askBox, button, decisionCard, demoBar, eyebrow, lookupInput, railLayout, statusPill } from './patterns.js'
 
 const out = value => toHtml(value)
 const css = readFileSync(new URL('./patterns.css', import.meta.url), 'utf8')
@@ -73,6 +73,20 @@ test('askBox labels its field, submits through data-form and offers suggestions 
   assert.match(box, /data-text="What needs my approval\?"/)
   assert.doesNotMatch(box, /<now>/)
   assert.doesNotMatch(out(askBox({ label: 'l', submitLabel: 's' })), /ds-ask__suggestions/)
+})
+
+test('lookupInput renders type-ahead list options and optional AI-assist trigger', () => {
+  const control = out(lookupInput({
+    id: 'major', name: 'major', value: '', placeholder: 'Type a major', required: true,
+    options: ['Biology', 'Nursing', 'Biology'],
+    aiPrompt: 'Suggest major values for this screen', aiLabel: 'AI suggest values',
+  }))
+  assert.match(control, /<input id="major" name="major" value="" placeholder="Type a major" required[^>]*list="major-lookup" autocomplete="on">/)
+  assert.equal((control.match(/<option value="Biology"><\/option>/g) || []).length, 1, 'duplicate options are deduplicated')
+  assert.match(control, /<option value="Nursing"><\/option>/)
+  assert.match(control, /data-action="ask-preset"/)
+  assert.match(control, /data-text="Suggest major values for this screen"/)
+  assert.match(control, />AI suggest values<\/button>/)
 })
 
 const card = (extra = {}) => decisionCard({

@@ -1,5 +1,5 @@
 import { createLifecycleApi } from '@highered/ui-lifecycle'
-import { button, decisionCard, html } from '@highered/shared-ui'
+import { button, decisionCard, html, lookupInput } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 
 const lifecycle = createLifecycleApi({ actions: ['releaseAid'] })
@@ -9,6 +9,8 @@ const READS = Object.freeze({
   award: { label: 'Aid award summary', path: '/v1/student-aid/aid-summary' },
   eligibility: { label: 'Continuing-student eligibility', path: '/v1/aid-eligibility/eligibility' },
 })
+const LOOKUP_SUBJECT_SUGGESTIONS = Object.freeze(['student-1', 'applicant-1', 'person-1'])
+const ACCESS_REASON_SUGGESTIONS = Object.freeze(['Aid review', 'Eligibility check', 'Appeal review'])
 export const aidResources = Object.freeze({
   inbox: { id: 'aid-inbox', label: 'Aid review inbox', path: '/v1/platform/inbox' },
   proposals: { id: 'aid-proposals', label: 'Visible aid requests', path: '/v1/platform/proposals' },
@@ -57,7 +59,7 @@ export const aidApi = Object.freeze({
       const recent = (body.recent || []).filter(relevant)
       const decision = actor && lastDecision.get(actor)
       return html`${state.route === 'aid' ? html`<p>Review a person’s applicant status and aid award separately. The server requires a record reference and an access reason.</p>
-        <form data-form="aid-lookup"><label>Record type<select name="kind"><option value="application">Applicant status</option><option value="award">Aid award summary</option><option value="eligibility">Continuing-student eligibility</option></select></label><label>Person record reference<input name="subject" required maxlength="100" /></label><label>Reason for access<input name="accessReason" required minlength="3" maxlength="500" /></label>${button({ label: 'Read authorized record', type: 'submit' })}</form>
+        <form data-form="aid-lookup"><label>Record type<select name="kind"><option value="application">Applicant status</option><option value="award">Aid award summary</option><option value="eligibility">Continuing-student eligibility</option></select></label><label>Person record reference${lookupInput({ id: 'aid-subject', name: 'subject', required: true, maxlength: 100, options: LOOKUP_SUBJECT_SUGGESTIONS, aiPrompt: 'Suggest a valid person record reference for this aid lookup.' })}</label><label>Reason for access${lookupInput({ id: 'aid-access-reason', name: 'accessReason', required: true, minlength: 3, maxlength: 500, options: ACCESS_REASON_SUGGESTIONS, aiPrompt: 'Suggest an appropriate access reason for this aid lookup.' })}</label>${button({ label: 'Read authorized record', type: 'submit' })}</form>
         <p role="status">Package release and hold require the current authorized award record, independent approval and server execution.</p>
         ${actor?.roles?.includes('financial_aid_reviewer') ? html`<form data-form="aid-rule-simulation"><h3>Propose an eligibility rule simulation</h3><label>Review goal<textarea name="summary" required minlength="3" maxlength="500"></textarea></label>${button({ label: 'Submit proposal', type: 'submit' })}</form>` : ''}` : ''}
         <h3>${state.route === 'aid-appeals' ? 'Aid appeals and exceptions awaiting review' : 'Aid decisions awaiting review'}</h3>

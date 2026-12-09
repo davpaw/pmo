@@ -49,6 +49,20 @@ for a value that came from a file, a form, or storage.
 | `escapeHtml(value)` | Escape for content *or* attribute position (quotes included). |
 | `escapeUrl(value)` | Escape a URL and reject script-bearing schemes. |
 | `escapeRecord(record)` | Escape every field of an object one level deep. |
+| `lookupInput({...})` | Lookup/type-ahead input (`datalist`) with optional AI-assist trigger (`ask-preset`). |
+
+## Lookup Direction (Design Standard)
+
+When a field is used to look up, filter or select data (for example majors,
+territory, last name, selected fields), do not use a bare text box as the only
+interaction. Use guided entry by default:
+
+- dropdown, type-ahead suggestions, or both
+- a useful default or starter suggestion when one is known
+- optional AI-assisted value suggestions through `data-action="ask-preset"`
+
+This aligns module forms with docs/DEMO-DESIGN-REFERENCE.md and keeps data-entry
+flows consistent across surfaces.
 
 ## Tests
 

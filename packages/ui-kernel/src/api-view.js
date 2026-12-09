@@ -1,4 +1,4 @@
-import { html, raw, createFormatters, toHtml } from '@highered/shared-ui'
+import { html, raw, createFormatters, lookupInput, toHtml } from '@highered/shared-ui'
 import { renderCompactHeader, hasCompactHeader } from './compact-header.js'
 import { renderDisplayMenu, renderDisplayControls } from './preferences.js'
 import { shellMessage as t } from './shell-copy.js'
@@ -84,6 +84,39 @@ const resourceView = (resource, result, state, config) => {
   return html`<section class="card" data-stale="${String(Boolean(result.stale))}"><h2>${resource.label}</h2>${result.stale ? html`<p role="status">${mobileMessage('stale', state.preferences?.language || state.locale)}</p>` : ''}${result.status === 'partial' ? renderReadNotice({ label: resource.label }, result, resource.id, state.preferences) : ''}${custom ?? renderApiRecord(result.data?.data ?? result.data, 0, state.preferences)}</section>`
 }
 const renderUatBadge = (state) => state.runtime?.uatMode ? html`<p class="runtime-badge" aria-live="off">UAT ${state.runtime.uatId || 'unknown'}</p>` : ''
+const allowsViewAs = (state, meta) => {
+  const mode = String(meta.mode || '').trim().toLowerCase()
+  if (['demo', 'design', 'debug', 'uat'].includes(mode)) return true
+  return Boolean(state.runtime?.debugMode || state.runtime?.uatMode)
+}
+const shouldShowWorkspaceSwitch = (state, meta, allowed, views) => (allowed.length > 1 || views.length) && allowsViewAs(state, meta)
+const READ_LOOKUP_SUGGESTIONS = Object.freeze({
+  subject: ['person-1', 'student-1', 'applicant-1'],
+  accessReason: ['Student success review', 'Accreditation audit', 'Records verification'],
+  major: ['Computer Science', 'Biology', 'Business Administration'],
+  revisionId: ['2026-FALL', '2027-SPRING', 'v1'],
+})
+const readInputControl = (state, item, value, hasError = false, errorId = '') => {
+  const suggestions = READ_LOOKUP_SUGGESTIONS[item.type] || []
+  if (suggestions.length > 0) {
+    return lookupInput({
+      id: `read-input-${item.name}`,
+      name: item.name,
+      value,
+      maxlength: READ_PARAMETER_TYPES[item.type]?.maxLength ?? 200,
+      options: suggestions,
+      autocomplete: 'on',
+      ariaInvalid: hasError,
+      ariaDescribedBy: hasError ? errorId : '',
+      aiPrompt: item.type === 'accessReason'
+        ? 'Suggest an appropriate access reason for this contextual read request.'
+        : item.type === 'subject'
+          ? 'Suggest a valid person record reference for this contextual read request.'
+          : `Suggest a valid ${item.name} value for this contextual read request.`,
+    })
+  }
+  return html`<input id="read-input-${item.name}" name="${item.name}" value="${value}" maxlength="${READ_PARAMETER_TYPES[item.type]?.maxLength ?? 200}" autocomplete="off" ${hasError ? raw(`aria-invalid="true" aria-describedby="${errorId}"`) : ''}>`
+}
 /** The typed inputs of a contextual read: labels and errors come from the shell catalogue, limits from the read contract. */
 const renderReadInputs = (state) => {
   const suggestion = state.suggestion
@@ -91,7 +124,7 @@ const renderReadInputs = (state) => {
   return html`<section class="card" aria-labelledby="read-inputs-title"><h2 id="read-inputs-title">${suggestion.label}</h2><p>${t(state, 'readInputsIntro')}</p>
     <form data-form="read-inputs">
       ${suggestion.parameters.map((item) => html`<div class="field"><label for="read-input-${item.name}">${t(state, item.label)}</label>
-        <input id="read-input-${item.name}" name="${item.name}" value="${suggestion.values?.[item.name] ?? ''}" maxlength="${READ_PARAMETER_TYPES[item.type]?.maxLength ?? 200}" autocomplete="off" ${problems.has(item.name) ? raw(`aria-invalid="true" aria-describedby="read-error-${item.name}"`) : ''}>
+        ${readInputControl(state, item, suggestion.values?.[item.name] ?? '', problems.has(item.name), `read-error-${item.name}`)}
         ${problems.has(item.name) ? html`<p id="read-error-${item.name}" role="alert" class="field-error">${t(state, `read.error.${problems.get(item.name)}`)}</p>` : ''}</div>`)}
       <button class="btn" type="submit" ${state.submission ? raw('disabled') : ''}>${t(state, 'readRecord')}</button>
     </form></section>`
@@ -116,13 +149,13 @@ export const renderApiApp = (state, meta, tools = '') => {
     ${compact ? renderCompactHeader(state, {
       stateLabel: activeStateLabel(state, meta, hostView), placeholder: t(state, 'askCollege'), homeRoute: meta.roles.find(role => role.id === state.role)?.landing, disabledReason: requestBlocked,
       menu: html`<p data-private>${state.actor?.id || t(state, 'signInContinue')}</p>
-        ${allowed.length > 1 || views.length ? html`<label>${t(state, 'workspace')} <select id="role-select" data-change="role">${views.map((view) => html`<option value="view:${view.id}" ${hostView?.id === view.id ? raw('selected') : ''}>${hostViewEntryText(state, view)}</option>`)}${allowed.map((role) => html`<option value="${role.id}" ${!hostView && state.role === role.id ? raw('selected') : ''}>${roleEntryText(state, meta, role)}</option>`)}</select></label>` : ''}
+        ${shouldShowWorkspaceSwitch(state, meta, allowed, views) ? html`<label>${t(state, 'workspace')} <select id="role-select" data-change="role">${views.map((view) => html`<option value="view:${view.id}" ${hostView?.id === view.id ? raw('selected') : ''}>${hostViewEntryText(state, view)}</option>`)}${allowed.map((role) => html`<option value="${role.id}" ${!hostView && state.role === role.id ? raw('selected') : ''}>${roleEntryText(state, meta, role)}</option>`)}</select></label>` : ''}
         ${navigation}
         <button type="button" class="btn" data-action="api-refresh">${t(state, 'refresh')}</button>
         <div class="compact-menu-settings">${renderDisplayControls(state)}</div>
         ${renderConnectionStatus(state)}${tools}`,
     }) : html`<header class="topbar"><div class="brand"><span>HigherEd</span>${renderStateLabel(state, activeStateLabel(state, meta, hostView))}</div><p>${state.actor?.id || t(state, 'signInContinue')}</p>
-      ${allowed.length > 1 || views.length ? html`<label>${t(state, 'workspace')} <select id="role-select" data-change="role">${views.map((view) => html`<option value="view:${view.id}" ${hostView?.id === view.id ? raw('selected') : ''}>${hostViewEntryText(state, view)}</option>`)}${allowed.map((role) => html`<option value="${role.id}" ${!hostView && state.role === role.id ? raw('selected') : ''}>${roleEntryText(state, meta, role)}</option>`)}</select></label>` : ''}
+      ${shouldShowWorkspaceSwitch(state, meta, allowed, views) ? html`<label>${t(state, 'workspace')} <select id="role-select" data-change="role">${views.map((view) => html`<option value="view:${view.id}" ${hostView?.id === view.id ? raw('selected') : ''}>${hostViewEntryText(state, view)}</option>`)}${allowed.map((role) => html`<option value="${role.id}" ${!hostView && state.role === role.id ? raw('selected') : ''}>${roleEntryText(state, meta, role)}</option>`)}</select></label>` : ''}
       <button class="btn" data-action="api-refresh">${t(state, 'refresh')}</button>
       ${renderDisplayMenu(state)}
     </header>`}

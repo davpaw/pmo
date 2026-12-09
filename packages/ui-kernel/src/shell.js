@@ -8,12 +8,18 @@ import { activeStateLabel, hostViewEntryText, renderStateLabel, roleEntryText } 
 
 const roleOf = (state, meta) => meta.roles.find((role) => role.id === state.role) || meta.roles[0]
 const renderUatBadge = (state) => state.runtime?.uatMode ? html`<p class="runtime-badge" aria-live="off">UAT ${state.runtime.uatId || 'unknown'}</p>` : ''
+const allowsViewAs = (state, meta) => {
+  const mode = String(meta.mode || '').trim().toLowerCase()
+  if (['demo', 'design', 'debug', 'uat'].includes(mode)) return true
+  return Boolean(state.runtime?.debugMode || state.runtime?.uatMode)
+}
+const shouldShowViewAs = (state, meta) => (meta.roles.length > 1 || meta.hostViews.length) && allowsViewAs(state, meta)
 
 const renderTopbar = (state, meta, tools = '', hostView = null) => hasCompactHeader(state, meta) ? renderCompactHeader(state, {
   stateLabel: activeStateLabel(state, meta, hostView),
   placeholder: t(state, 'askPlaceholder'), homeRoute: roleOf(state, meta).landing,
   menu: html`${renderRail(state, meta)}
-    ${meta.roles.length > 1 || meta.hostViews.length ? html`<label for="role-select">${t(state, 'viewAs')}<select id="role-select" data-change="role">${meta.hostViews.map(view => html`<option value="view:${view.id}">${hostViewEntryText(state, view)}</option>`)}${meta.roles.map(role => html`<option value="${role.id}" ${state.role === role.id ? raw('selected') : ''}>${roleEntryText(state, meta, role)}</option>`)}</select></label>` : ''}
+    ${shouldShowViewAs(state, meta) ? html`<label for="role-select">${t(state, 'viewAs')}<select id="role-select" data-change="role">${meta.hostViews.map(view => html`<option value="view:${view.id}">${hostViewEntryText(state, view)}</option>`)}${meta.roles.map(role => html`<option value="${role.id}" ${state.role === role.id ? raw('selected') : ''}>${roleEntryText(state, meta, role)}</option>`)}</select></label>` : ''}
     <div class="compact-menu-settings">${renderDisplayControls(state)}</div>
     <section aria-label="${t(state, 'channels')}" title="${t(state, 'channelHint')}"><ul class="channels"><li class="channel is-active">${t(state, 'web')}</li><li class="channel">${t(state, 'sms')}</li><li class="channel">${t(state, 'voice')}</li></ul></section>
     ${tools}`,
@@ -28,7 +34,7 @@ const renderTopbar = (state, meta, tools = '', hostView = null) => hasCompactHea
   <ul class="channels" aria-label="${t(state, 'channels')}" title="${t(state, 'channelHint')}">
     <li class="channel is-active">${t(state, 'web')}</li><li class="channel">${t(state, 'sms')}</li><li class="channel">${t(state, 'voice')}</li>
   </ul>
-  ${meta.roles.length > 1 || meta.hostViews.length ? html`<div class="role-switch">
+  ${shouldShowViewAs(state, meta) ? html`<div class="role-switch">
     <label for="role-select">${t(state, 'viewAs')}</label>
     <select id="role-select" data-change="role">
       ${meta.hostViews.map((view) => html`<option value="view:${view.id}" ${state.hostView === view.id ? raw('selected') : ''}>${hostViewEntryText(state, view)}</option>`)}

@@ -82,9 +82,13 @@ test('on the platform API a host view opens only for its audience, in platform m
   assert.equal(reader.meta.mode, 'platform')
   assert.equal(reader.openHostView('overview').code, 'ROLE_REQUIRED')
   assert.doesNotMatch(renderAppHtml(reader.getState(), reader.meta), /view:overview/)
+  assert.doesNotMatch(renderAppHtml(reader.getState(), reader.meta), /id="role-select"/)
 
   const admin = apiRig(['institution-admin'])
   await admin.ready
+  assert.doesNotMatch(renderAppHtml(admin.getState(), admin.meta), /id="role-select"/)
+  assert.equal(admin.setDebugMode(true).ok, true)
+  assert.match(renderAppHtml(admin.getState(), admin.meta), /id="role-select"/)
   assert.equal(admin.openHostView('overview').ok, true)
   admin.openDrawer('overview-item', 'y')
   const out = renderAppHtml(admin.getState(), admin.meta)

@@ -1,15 +1,95 @@
 import {POLICY_FINDING_VERSION,policyFindingRecordErrors} from '../../../src/contracts/policy-assurance.js'
 import {html,raw,createFormatters} from '@highered/shared-ui'
 import {renderApiRecord} from '@highered/ui-kernel'
-import {POLICY_KINDS,POLICY_EFFECTS,POLICY_AUTHORITIES,POLICY_METADATA_VERSION} from '../../../src/contracts/policy.js'
+import {POLICY_KINDS,POLICY_EFFECTS,POLICY_AUTHORITIES,POLICY_METADATA_VERSION,POLICY_CONTRACT_VERSION,POLICY_SYMBOLIC_OPERATORS,validatePolicy,findPolicyConflicts} from '../../../src/contracts/policy.js'
 const messages={en:{noDrafts:'No authorized drafts are available in this view.',history:'History',unsupported:'Finding records are incomplete or use an unsupported version. Refresh before taking an action.',unknownRevision:'Revision unavailable',consentScope:'Required consent scope',approverRole:'Required reviewer role',lab:'Simulation lab',reviewQueue:'Review queue',edit:'Edit source-aware draft',new:'Create a policy draft',save:'Save draft',title:'Title',objective:'Objective',explanation:'Policy narrative',kind:'Policy kind',effect:'Outcome',authority:'Authority',effectiveFrom:'Effective from',effectiveUntil:'Effective until',changeNote:'Reason for change',metadata:'Sources, organization scope, ownership, duration and mappings (JSON)',conditions:'Executable conditions (JSON)',appliesTo:'Governed work units and roles (JSON)',id:'Policy identifier',packet:'Independent review packet',before:'Previous published version',candidate:'Candidate version',unavailable:'Previous version is not available in this scope.',reason:'Independent rationale',approve:'Approve',reject:'Reject',scenario:'Manage synthetic scenarios',cases:'Synthetic scenario definitions (JSON)',at:'Analysis date',replay:'Also replay authorized historical requests',saveCases:'Save scenario set',simulate:'Run saved scenarios',compare:'Compare selected drafts',submit:'Submit for independent review',publish:'Publish reviewed version',revise:'Revise draft',findings:'Findings',collect:'Collect current report findings',unassessed:'No findings have been collected. This does not establish that there are no issues.',action:'Finding action',owner:'Owner identifier',due:'Due date',expires:'Acceptance expires',draft:'Corrective draft identifier',record:'Record finding action',corrective:'Open corrective draft',report:'Pinned simulation report',limits:'Bounded analysis; unassessed areas are not certification.',inputs:'Synthetic case inputs remain author-only. Scenario scope and ancestry are validated by the server.',invalid:'Check structured input and required fields. No request was sent.',large:'The editor input exceeds its local bound; use a smaller change.',stale:'The report is stale. Run the current scenarios and obtain fresh independent reviews.',pending:'The outcome is not confirmed. Keep these inputs and refresh before another write.'},es:{edit:'Editar borrador con fuentes',new:'Crear borrador de política',save:'Guardar borrador',title:'Título',objective:'Objetivo',explanation:'Texto de la política',changeNote:'Motivo del cambio',reason:'Motivo independiente',approve:'Aprobar',reject:'Rechazar',scenario:'Gestionar escenarios sintéticos',saveCases:'Guardar escenarios',simulate:'Ejecutar escenarios guardados',compare:'Comparar borradores seleccionados',submit:'Enviar a revisión independiente',publish:'Publicar versión revisada',findings:'Hallazgos',owner:'Identificador del responsable',due:'Fecha límite',expires:'La aceptación caduca',record:'Registrar acción',report:'Informe de simulación vinculado'}}
 Object.assign(messages.es,{history:'Historial',unsupported:'Los hallazgos están incompletos o usan una versión no compatible. Actualice antes de actuar.',unknownRevision:'Revisión no disponible',consentScope:'Ámbito de consentimiento requerido',approverRole:'Rol de revisión requerido',lab:'Laboratorio de simulación',reviewQueue:'Cola de revisión',kind:'Tipo de política',effect:'Resultado',authority:'Autoridad',effectiveFrom:'Vigente desde',effectiveUntil:'Vigente hasta',metadata:'Fuentes, alcance, responsables, duración y correspondencias (JSON)',conditions:'Condiciones ejecutables (JSON)',appliesTo:'Unidades de trabajo y roles (JSON)',id:'Identificador de política',packet:'Expediente de revisión independiente',before:'Versión publicada anterior',candidate:'Versión propuesta',unavailable:'La versión anterior no está disponible en este ámbito.',cases:'Definiciones de escenarios sintéticos (JSON)',at:'Fecha del análisis',replay:'Repetir también solicitudes históricas autorizadas',revise:'Revisar borrador',collect:'Recopilar hallazgos de informes actuales',unassessed:'No se han recopilado hallazgos. Esto no demuestra que no haya problemas.',noDrafts:'No hay borradores autorizados para esta vista.',action:'Acción sobre el hallazgo',draft:'Identificador del borrador correctivo',corrective:'Abrir borrador correctivo',limits:'Análisis limitado; las áreas no evaluadas no constituyen una certificación.',inputs:'Las entradas sintéticas solo están disponibles para su autor. El servidor valida el ámbito y sus relaciones.',invalid:'Revise los datos estructurados y los campos obligatorios. No se envió ninguna solicitud.',large:'La entrada supera el límite local del editor. Use un cambio menor.',stale:'El informe ha quedado obsoleto. Ejecute los escenarios actuales y obtenga nuevas revisiones independientes.',pending:'El resultado no está confirmado. Conserve estas entradas y actualice antes de volver a escribir.'})
 const copy=state=>({...messages.en,...(state.preferences?.language?.startsWith('es')?messages.es:{})})
 const field=(form,key)=>String(form.elements.namedItem(key)?.value||'').trim()
 const json=(form,key)=>JSON.parse(field(form,key)||'null')
-const input=(key,label,value='',type='text',required=false)=>html`<label>${label}<input name="${key}" type="${type}" value="${value??''}" ${required?raw('required'):''} /></label>`
+const input=(key,label,value='',type='text',required=false,attrs='')=>html`<label>${label}<input name="${key}" type="${type}" value="${value??''}" ${required?raw('required'):''} ${attrs?raw(attrs):''} /></label>`
 const structured=(key,label,value)=>html`<label>${label}<textarea name="${key}" rows="8" spellcheck="false" dir="ltr">${JSON.stringify(value,null,2)}</textarea></label>`
 const select=(key,label,value,options)=>html`<label>${label}<select name="${key}">${options.map(option=>html`<option value="${option}" ${option===value?raw('selected'):''}>${option}</option>`)}</select></label>`
+const BUILDER_ROWS=4
+const CANONICAL_OP={'>':'gt','<':'lt','=':'equals','<>':'not_equals','IN':'in',always:'always',never:'never',gte:'gte',lte:'lte',gt:'gt',lt:'lt',equals:'equals',not_equals:'not_equals',in:'in'}
+const SYMBOLIC_OP={gt:'>',lt:'<',equals:'=',not_equals:'<>',in:'IN'}
+const normalizeOperator=value=>CANONICAL_OP[String(value||'').trim()]||String(value||'').trim().toLowerCase()
+const normalizeLogicOperator=value=>{const logic=String(value||'').trim().toUpperCase();return ['AND','OR','NOT'].includes(logic)?logic:null}
+const asLiteral=(value)=>{const text=String(value||'').trim();if(!text)return undefined;try{return JSON.parse(text)}catch{return /^-?\d+(\.\d+)?$/.test(text)?Number(text):text}}
+const symbolicOperator=value=>SYMBOLIC_OP[String(value||'').trim()]||String(value||'').trim()
+const conditionFromRows=(logic,rows)=>{
+ if(!rows.length)return null
+ if(logic==='NOT')return {operator:'NOT',condition:rows[0]}
+ if(rows.length===1)return rows[0]
+ return {operator:logic,conditions:rows}
+}
+const rowFromNode=(node,target='root')=>({
+ target,
+ source:node?.source,
+ operator:symbolicOperator(node?.operator||''),
+ value:node?.value,
+})
+const builderConditionFromForm=(form)=>{
+ const root=normalizeLogicOperator(field(form,'builderRoot'))||'AND'
+ const group1Root=normalizeLogicOperator(field(form,'builderGroup1Root'))||'AND'
+ const rootRows=[]
+ const groupRows=[]
+ for(let i=1;i<=BUILDER_ROWS;i++){
+  const target=field(form,`builderTarget${i}`)||'root'
+  const source=field(form,`builderSource${i}`)
+  const symbolic=field(form,`builderOperator${i}`)
+  const valueRaw=field(form,`builderValue${i}`)
+  if(!source&&!symbolic&&!valueRaw)continue
+  if(!symbolic)return {ok:false,error:'Logic builder row is missing an operator.'}
+  const operator=normalizeOperator(symbolic)
+  if(!operator)return {ok:false,error:'Logic builder row has an invalid operator.'}
+  if(['always','never'].includes(operator)){
+   const leaf={operator}
+   if(target==='group1')groupRows.push(leaf)
+   else rootRows.push(leaf)
+   continue
+  }
+  if(!source)return {ok:false,error:'Logic builder row is missing source.path.'}
+  const value=asLiteral(valueRaw)
+  if(value===undefined&&operator!=='always'&&operator!=='never')return {ok:false,error:'Logic builder row is missing a value.'}
+  const leaf={source:{path:source},operator,value}
+  if(target==='group1')groupRows.push(leaf)
+  else rootRows.push(leaf)
+ }
+ const groupCondition=conditionFromRows(group1Root,groupRows)
+ const combined=groupCondition?[...rootRows,groupCondition]:rootRows
+ return {ok:true,condition:conditionFromRows(root,combined)}
+}
+const builderDefaults=(conditions=[])=>{
+ const baseRows=[]
+ const first=Array.isArray(conditions)?conditions[0]:null
+ let root='AND'
+ let nodes=Array.isArray(conditions)?conditions:[]
+ if(first&&first.operator==='NOT'&&first.condition){
+  root='NOT'
+  nodes=[first.condition]
+ }else if(first&&['AND','OR'].includes(first.operator)&&Array.isArray(first.conditions)){
+  root=first.operator
+  nodes=first.conditions
+ }
+ let group1Root='AND'
+ let groupRows=[]
+ for(const node of nodes){
+  if(node&&node.operator==='NOT'&&node.condition&&!groupRows.length){
+   group1Root='NOT'
+   groupRows=[rowFromNode(node.condition,'group1')]
+   continue
+  }
+  if(node&&['AND','OR'].includes(node.operator)&&Array.isArray(node.conditions)&&!groupRows.length){
+   group1Root=node.operator
+   groupRows=node.conditions.map(item=>rowFromNode(item,'group1'))
+   continue
+  }
+  baseRows.push(rowFromNode(node,'root'))
+ }
+ const rows=[...baseRows,...groupRows]
+ return {root,group1Root,rows}
+}
 const path=id=>`/v1/platform/policies/drafts/${encodeURIComponent(id)}`
 const records=store=>store.getState().resources['policy-workspace']?.data?.drafts||[]
 const localError=(form,text)=>{const notice=form.querySelector('[data-editor-error]');if(notice){notice.textContent=text;notice.focus()}}
@@ -17,7 +97,9 @@ const guarded=(fn)=>async(store,form,event)=>{try{return await fn(store,form,eve
 export const renderPolicyEditor=(policy,state,draft=null)=>{
  const t=copy(state),buffer=state.viewState?.policyEditor,values=buffer?.id===(draft?.id||`new-${policy.id}@${policy.version||0}`)?buffer.values:null
  const p=values?{...policy,...values}:policy
- return html`<form class="stack" data-form="policy-source-editor" data-id="${draft?.id||''}" data-revision="${draft?.revision||0}" data-policy-id="${policy.id}" data-policy-version="${policy.version||0}"><h3>${draft?t.edit:t.new}</h3><p>${t.inputs}</p><p data-editor-error role="alert" tabindex="-1"></p>${input('id',t.id,p.id,'text',true)}${input('title',t.title,p.title,'text',true)}${input('objective',t.objective,p.objective,'text',true)}<label>${t.explanation}<textarea name="explanation" required rows="5">${p.explanation||''}</textarea></label><div class="fields">${select('kind',t.kind,p.kind,POLICY_KINDS)}${select('effect',t.effect,p.effect,POLICY_EFFECTS)}${select('authority',t.authority,p.authority,POLICY_AUTHORITIES)}${input('effectiveFrom',t.effectiveFrom,p.effectiveFrom,'text',true)}${input('effectiveUntil',t.effectiveUntil,p.effectiveUntil,'text')}</div>${structured('metadata',t.metadata,values?JSON.parse(values.metadata||'null'):policy.metadata||null)}${structured('conditions',t.conditions,values?JSON.parse(values.conditions||'[]'):policy.conditions||[])}${structured('appliesTo',t.appliesTo,values?JSON.parse(values.appliesTo||'{}'):policy.appliesTo||{})}${input('consentScope',t.consentScope,p.consentScope)}${input('approverRole',t.approverRole,p.approverRole)}${input('changeNote',t.changeNote,values?.changeNote||'','text',true)}<button class="btn" type="submit">${t.save}</button></form>`
+ const immutableId=Boolean(draft?.id)
+ const defaults=builderDefaults(values?JSON.parse(values.conditions||'[]'):policy.conditions||[])
+ return html`<form class="stack" data-form="policy-source-editor" data-id="${draft?.id||''}" data-revision="${draft?.revision||0}" data-policy-id="${policy.id}" data-policy-version="${policy.version||0}"><h3>${draft?t.edit:t.new}</h3><p>${t.inputs}</p><p data-editor-error role="alert" tabindex="-1"></p>${input('id',t.id,p.id,'text',true,immutableId?'readonly aria-readonly="true"':'')}${input('title',t.title,p.title,'text',true)}${input('objective',t.objective,p.objective,'text',true)}<label>${t.explanation}<textarea name="explanation" required rows="5">${p.explanation||''}</textarea></label><div class="fields">${select('kind',t.kind,p.kind,POLICY_KINDS)}${select('effect',t.effect,p.effect,POLICY_EFFECTS)}${select('authority',t.authority,p.authority,POLICY_AUTHORITIES)}${input('effectiveFrom',t.effectiveFrom,p.effectiveFrom,'date',true)}${input('effectiveUntil',t.effectiveUntil,p.effectiveUntil,'date')}</div>${structured('metadata',t.metadata,values?JSON.parse(values.metadata||'null'):policy.metadata||null)}<fieldset class="stack"><legend>Visual logic builder</legend><p class="muted">Compose rule logic using symbolic operators. JSON conditions remain available as fallback.</p>${select('builderRoot','Root logic',defaults.root,['AND','OR','NOT'])}${select('builderGroup1Root','Nested group logic',defaults.group1Root,['AND','OR','NOT'])}${Array.from({length:BUILDER_ROWS},(_,idx)=>{const row=defaults.rows[idx]||{};return html`<div class="fields">${select(`builderTarget${idx+1}`,'target',row.target||'root',['root','group1'])}${input(`builderSource${idx+1}`,'source.path',row.source?.path||'')}${select(`builderOperator${idx+1}`,'operator',row.operator||'',POLICY_SYMBOLIC_OPERATORS)}${input(`builderValue${idx+1}`,'value (JSON literal)',row.value===undefined?'':JSON.stringify(row.value))}</div>`})}</fieldset>${structured('conditions',t.conditions,values?JSON.parse(values.conditions||'[]'):policy.conditions||[])}${structured('appliesTo',t.appliesTo,values?JSON.parse(values.appliesTo||'{}'):policy.appliesTo||{})}${input('consentScope',t.consentScope,p.consentScope)}${input('approverRole',t.approverRole,p.approverRole)}${input('changeNote',t.changeNote,values?.changeNote||'','text',true)}<button class="btn" type="submit">${t.save}</button></form>`
 }
 export const renderPolicyReport=(report,state)=>{
  const t=copy(state),f=createFormatters(state.preferences)
@@ -47,8 +129,22 @@ export const policyAuthoringBindings={click:{
 },submit:{
  'policy-source-editor':guarded(async(store,form)=>{
   const values=Object.fromEntries(['id','title','objective','explanation','kind','effect','authority','effectiveFrom','effectiveUntil','changeNote','consentScope','approverRole','metadata','conditions','appliesTo'].map(key=>[key,field(form,key)]))
+    if(form.dataset.id&&values.id!==form.dataset.id){localError(form,'Policy identifier is immutable after draft creation.');return{ok:false,code:'IMMUTABLE_ID'}}
+  const built=builderConditionFromForm(form)
+  if(!built.ok){localError(form,built.error);return{ok:false,code:'INVALID_POLICY'}}
+  const parsedConditions=built.condition?[built.condition]:json(form,'conditions')
   const original=records(store).find(d=>d.id===form.dataset.id)?.policy||(store.getState().detail?.data?.rows||[]).find(p=>p.id===form.dataset.policyId&&p.version===Number(form.dataset.policyVersion))||{}
-  const policy={...original,...Object.fromEntries(['id','title','objective','explanation','kind','effect','authority','effectiveFrom','consentScope','approverRole'].map(key=>[key,values[key]])),effectiveUntil:values.effectiveUntil||null,consentScope:values.consentScope||null,approverRole:values.approverRole||null,metadata:json(form,'metadata'),conditions:json(form,'conditions'),appliesTo:json(form,'appliesTo')}
+  const policy={...original,...Object.fromEntries(['id','title','objective','explanation','kind','effect','authority','effectiveFrom','consentScope','approverRole'].map(key=>[key,values[key]])),effectiveUntil:values.effectiveUntil||null,consentScope:values.consentScope||null,approverRole:values.approverRole||null,metadata:json(form,'metadata'),conditions:parsedConditions,appliesTo:json(form,'appliesTo')}
+    const validationErrors=validatePolicy({
+     schemaVersion: policy.schemaVersion || POLICY_CONTRACT_VERSION,
+     version: policy.version || Number(form.dataset.policyVersion) || 1,
+      appliesWhen: policy.appliesWhen || 'conditions_met',
+     ...policy,
+    })
+    if(validationErrors.length){localError(form,validationErrors[0]);return{ok:false,code:'INVALID_POLICY'}}
+    const others=records(store).filter(d=>d.id!==form.dataset.id).map(d=>d.policy).filter(Boolean)
+    const conflicts=findPolicyConflicts([...others,policy]).filter(entry=>entry.policyIds.includes(policy.id))
+    if(conflicts.length){localError(form,`Conflicts with existing workflow policy: ${conflicts[0].policyIds.join(' vs ')}`);return{ok:false,code:'POLICY_CONFLICT'}}
   if(!store.setViewState({policyEditor:{id:form.dataset.id||`new-${form.dataset.policyId}@${form.dataset.policyVersion||0}`,values}}).ok){localError(form,copy(store.getState()).large);return}
   const result=await store.change(form.dataset.id?`${path(form.dataset.id)}/revise`:'/v1/platform/policies/drafts',{policy,changeNote:values.changeNote,...(form.dataset.id?{expectedRevision:Number(form.dataset.revision)}:{})})
   if(result?.status>=200&&result.status<300)store.setViewState({policyEditor:null})
