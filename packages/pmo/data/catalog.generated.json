@@ -17,9 +17,9 @@
       "ui-role": 20,
       "ui-suite": 1
     },
-    "capabilities": 161,
-    "read": 66,
-    "propose": 95,
+    "capabilities": 164,
+    "read": 67,
+    "propose": 97,
     "agents": 13,
     "agentsDefined": 13,
     "designs": 24
@@ -4117,6 +4117,19 @@
       "agentDefined": true
     },
     {
+      "id": "highered.dining.plan-catalog",
+      "module": "food-plans",
+      "phase": "post-beta",
+      "label": "Compare the meal plans on offer",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/dining/plan-catalog",
+      "proposalPath": null,
+      "agent": "campus-services-agent",
+      "agentDefined": true
+    },
+    {
       "id": "highered.dining.plan-change",
       "module": "food-plans",
       "phase": "post-beta",
@@ -4126,6 +4139,19 @@
       "method": "POST",
       "path": "/v1/dining/plan-change",
       "proposalPath": "/v1/dining/plan-change/proposals",
+      "agent": "campus-services-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.dining.plan-choice",
+      "module": "food-plans",
+      "phase": "post-beta",
+      "label": "Choose my meal plan",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/dining/plan-choice",
+      "proposalPath": "/v1/dining/plan-choice/proposals",
       "agent": "campus-services-agent",
       "agentDefined": true
     },
@@ -4542,6 +4568,19 @@
       "method": "GET",
       "path": "/v1/identity/credential-status",
       "proposalPath": null,
+      "agent": "campus-services-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.identity.first-card",
+      "module": "student-id",
+      "phase": "beta",
+      "label": "Request my first student ID",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/identity/first-card",
+      "proposalPath": "/v1/identity/first-card/proposals",
       "agent": "campus-services-agent",
       "agentDefined": true
     },

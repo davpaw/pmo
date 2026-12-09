@@ -19,6 +19,7 @@ export const createFoodPlansService = (dataset = defaultDataset()) => {
   })
 }
 export * from './service.js'
+export * from './decisions.js'
 
 export const foodPlansPackage = Object.freeze({
   name: '@highered/food-plans',

@@ -79,6 +79,8 @@ export const createDiningService = (dataset = defaultDataset()) => {
   return Object.freeze({
     ...base,
     termProgress,
+    /** The plans on offer: what each includes and its price. Public facts with no person in them. */
+    planCatalog: () => diningPlans.map((plan) => ({ id: plan.id, name: plan.name, swipes: plan.swipes, flexCents: plan.flexCents, priceCents: plan.priceCents })),
     /** One student's balance and where they stand against the term. */
     balanceFor: (studentId, rule = DEFAULT_DINING_RULE) => {
       const account = diningAccounts.find((item) => item.studentId === studentId)
@@ -131,6 +133,7 @@ export const createDiningReadHandlers = (service = createDiningService()) => Obj
     if (!menus.length) return { found: false, message: 'No menu is published for that day, meal or place.' }
     return { found: true, menus: menus.slice(0, 20), notice: 'Allergen and dietary labels come from the dining provider and are for information only; ask the dining location about a food allergy.' }
   },
+  'highered.dining.plan-catalog': () => ({ found: true, plans: service.planCatalog(), notice: 'Choosing a plan records a request; it is not a charge.' }),
   'highered.dining.meal-plan-balance': ({ subject }) => {
     const balance = service.balanceFor(subject)
     return balance ? { found: true, ...balance } : { found: false, message: 'No dining plan is on file for this person.' }

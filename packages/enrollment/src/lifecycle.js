@@ -1,7 +1,9 @@
 import { LIFECYCLE_DECISION_UNITS } from '../../../src/contracts/gw-mcp-work-units.js'
 const refuse = code => { throw Object.assign(new Error(code), { code }) }
 const text = value => typeof value === 'string' && value.trim() && value.length <= 200
-const OPEN_TASKS = Object.freeze(['deposit', 'housing'])
+const OPEN_TASKS = Object.freeze(['deposit', 'housing', 'student-id', 'meal-plan'])
+/** A task owned by another module completes only with that owner's own evidence reference. */
+const EVIDENCE_PREFIX = Object.freeze({ housing: 'housing-preference:', 'student-id': 'student-id-request:', 'meal-plan': 'meal-plan-choice:' })
 const MOBILE = /^\+[1-9]\d{7,14}$/
 /** SMS opt-in is optional and explicit: a block that does not say yes records nothing; a yes needs a mobile number and the wording shown. */
 const smsConsentFrom = (block, at) => {
@@ -45,7 +47,7 @@ export const createEnrollmentLifecycleOwner = ({ createStore, now = () => Date.n
           if (!offer.smsConsent?.active) refuse('SMS_OPT_IN_NOT_ACTIVE')
           offer.smsConsent = { ...offer.smsConsent, active: false, events: [...offer.smsConsent.events, { type: 'revoked', at, evidenceRef: payload.evidenceRef }] }
         } else {
-          if (payload.taskId === 'housing' && !payload.evidenceRef.startsWith('housing-preference:')) refuse('HOUSING_EVIDENCE_INVALID')
+          if (EVIDENCE_PREFIX[payload.taskId] && !payload.evidenceRef.startsWith(EVIDENCE_PREFIX[payload.taskId])) refuse('TASK_EVIDENCE_INVALID')
           if (offer.tasks?.[payload.taskId]?.status === 'closed') refuse('TASK_CLOSED')
           offer.tasks = { ...(offer.tasks || {}), [payload.taskId]: { ...(offer.tasks?.[payload.taskId] || {}), status: 'completed', evidenceRef: payload.evidenceRef, at } }
         }
