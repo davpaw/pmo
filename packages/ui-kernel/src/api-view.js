@@ -6,6 +6,7 @@ import { renderConnectionStatus } from './mobile-runtime.js'
 import { mobileMessage } from './mobile-copy.js'
 import { renderReadNotice } from './reads.js'
 import { READ_PARAMETER_TYPES } from '../../../src/contracts/contextual-read.js'
+import { READ_PRESENTERS } from './read-presenters.js'
 import { activeStateLabel, hostViewEntryText, renderStateLabel, roleEntryText } from './state-label.js'
 
 /** Escaped, bounded records; individual domains can replace this with their own presentation. */
@@ -136,7 +137,7 @@ export const renderApiApp = (state, meta, tools = '') => {
         ${state.suggestion ? (state.suggestion.effect === 'read' && state.suggestion.parameters?.length ? renderReadInputs(state) : html`<section class="card"><h2>${state.suggestion.label}</h2><p>${state.suggestion.effect === 'read' ? t(state, 'readCurrent') : t(state, 'submitExplanation')}</p><button class="btn" data-action="api-submit" ${state.submission ? raw('disabled') : ''}>${state.suggestion.effect === 'read' ? t(state, 'readRecord') : t(state, 'submitRequest')}</button></section>`) : ''}
         ${state.answer?.status === 'loaded' && !state.suggestion ? html`<p role="status">${state.answer.data?.clarify || t(state, 'noService')}</p>` : ''}
         ${state.submission?.agent && state.submission.status !== 'loading' && state.submission.status !== 'session-expired' ? renderAgentResult(state) : ''}
-        ${state.submission && !(state.submission.agent && state.submission.status !== 'loading' && state.submission.status !== 'session-expired') ? (['loaded', 'partial'].includes(state.submission.status) ? html`<section class="card"><h2>${t(state, 'serverResponse')}</h2>${renderApiRecord(state.submission.data, 0, state.preferences)}</section>` : renderReadNotice({ label: toHtml(t(state, 'yourSubmission')) }, state.submission, '', state.preferences)) : ''}
+        ${state.submission && !(state.submission.agent && state.submission.status !== 'loading' && state.submission.status !== 'session-expired') ? (['loaded', 'partial'].includes(state.submission.status) ? (state.submission.workUnitId && READ_PRESENTERS[state.submission.workUnitId]?.(state.submission.data, state)) || html`<section class="card"><h2>${t(state, 'serverResponse')}</h2>${renderApiRecord(state.submission.data, 0, state.preferences)}</section>` : renderReadNotice({ label: toHtml(t(state, 'yourSubmission')) }, state.submission, '', state.preferences)) : ''}
         `}
         ${state.detail ? resourceView({ id: 'detail', label: toHtml(t(state, 'details')) }, state.detail, state, config) : ''}
         ${(config.routes?.[state.route] || []).map((resource) => resourceView(resource, state.resources[resource.id], state, config))}

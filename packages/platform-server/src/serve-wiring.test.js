@@ -819,3 +819,41 @@ test('8.27.8 the real launcher mounts the inbound STOP route only with the proxy
   assert.equal((await post(off, secret, { from: '+15551234567', text: 'STOP' })).status, 404)
   assert.doesNotMatch(on.output() + off.output(), /15551234567/)
 })
+
+test('8.9.14 over the real launcher a student reads only their own application status and a registrar reads one person with a stated reason', async (t) => {
+  const server = await startServer({ PLATFORM_DEMONSTRATION_DATA: 'true' })
+  t.after(() => fs.rmSync(server.dataDir, { recursive: true, force: true }))
+  t.after(server.stop)
+  const PATH = '/v1/admissions/application-status'
+  const routed = await server.call('student-full', 'POST', '/v1/platform/ai/route', { body: { text: 'What is the status of my application?' } })
+  assert.equal(routed.status, 200)
+  assert.equal(routed.body.service.workUnitId, 'highered.admissions.application-status')
+  assert.deepEqual(routed.body.service.parameters.map((item) => item.name), ['subject', 'accessReason'])
+  // A student reads their own record (none is on file for this demonstration student) and never another person's.
+  const own = await server.call('student-full', 'GET', PATH)
+  assert.equal(own.status, 200, JSON.stringify(own.body))
+  assert.equal(own.body.data.found, false)
+  const peer = await server.call('student-full', 'GET', PATH, { query: { subject: 'S1000003', accessReason: 'curious' } })
+  assert.equal(peer.status, 403)
+  assert.doesNotMatch(JSON.stringify(peer.body), /in-review|application-demo|2027/)
+  // A registrar needs a subject and a stated reason, then reads that person's status.
+  const noReason = await server.call('registrar-demo', 'GET', PATH, { query: { subject: 'S1000003' } })
+  assert.equal(noReason.status, 400)
+  const badSubject = await server.call('registrar-demo', 'GET', PATH, { query: { subject: '<script>', accessReason: 'Checking the file' } })
+  assert.equal(badSubject.status, 400)
+  assert.doesNotMatch(JSON.stringify(badSubject.body), /script/)
+  const read = await server.call('registrar-demo', 'GET', PATH, { query: { subject: 'S1000003', accessReason: 'Checking the file' } })
+  assert.equal(read.status, 200, JSON.stringify(read.body))
+  assert.equal(read.body.data.stage, 'in-review')
+  const unknown = await server.call('registrar-demo', 'GET', PATH, { query: { subject: 'S9999999', accessReason: 'Checking the file' } })
+  assert.equal(unknown.status, 200)
+  assert.equal(unknown.body.data.found, false)
+  // Roles outside the permitted set are refused.
+  for (const actor of ['aid-demo', 'operations-demo', 'auditor-demo']) {
+    const refused = await server.call(actor, 'GET', PATH, { query: { subject: 'S1000003', accessReason: 'Checking the file' } })
+    assert.equal(refused.status, 403, actor)
+  }
+  // Reading is not a write: nothing was proposed and the status is unchanged.
+  const again = await server.call('registrar-demo', 'GET', PATH, { query: { subject: 'S1000003', accessReason: 'Checking the file again' } })
+  assert.equal(again.body.data.revision, read.body.data.revision)
+})

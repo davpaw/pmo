@@ -233,7 +233,7 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
           if (generation !== epoch) return response
           if (read.status === 200 && read.body?.proposal) stored = { rationale: read.body.proposal.rationale, citations: read.body.proposal.citations }
         }
-        emit({ submission: { ...record(response), ...(agent ? { agent } : {}), ...(stored ? { stored } : {}) } })
+        emit({ submission: { ...record(response), workUnitId: suggestion.workUnitId, ...(agent ? { agent } : {}), ...(stored ? { stored } : {}) } })
         // Preserve uncertain outcomes. A new submission is a new explicit intent, never a network retry.
         return response
       } finally { mutationInFlight = false; busy(false) }

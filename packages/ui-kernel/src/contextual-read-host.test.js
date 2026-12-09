@@ -133,3 +133,43 @@ test('a read with no declared inputs keeps its one-click flow and old behaviour'
   await store.submitSuggestion()
   assert.ok(calls.some((call) => call.path === '/v1/academics/academic-plan'))
 })
+
+// Step 8.9.14: application status in the shared result area.
+const STATUS = { workUnitId: 'highered.admissions.application-status', label: 'Check application status', effect: 'read', method: 'GET', path: '/v1/admissions/application-status', parameters: PARAMS.slice(1), parameterContract: '2026-12-08.contextual-read.v1' }
+const APPLICATION = { found: true, applicationId: 'application-1', term: '2027FA', intendedMajor: 'Theatre Arts, BA', stage: 'in-review', submittedAt: '2026-11-02T15:00:00Z', documents: ['private-evidence-ref-1', 'private-evidence-ref-2'], decision: null, interview: { evidenceRef: 'private-interview-ref' } }
+
+test('an application status is shown as a status, with only the fields that answer it, and offers no decision', async () => {
+  const { store, calls } = await rig({ service: STATUS, read: () => response({ data: APPLICATION }) })
+  await store.ask('What is the status of my application?')
+  await store.submitSuggestion({})
+  const html = page(store)
+  assert.match(html, /data-read-status="application"/)
+  assert.match(html, /ds-pill ds-pill--info[^>]*>In review</)
+  assert.match(html, /2027FA/); assert.match(html, /Theatre Arts, BA/); assert.match(html, /Nov 2, 2026/)
+  assert.match(html, /<dt>Documents received<\/dt><dd>2<\/dd>/)
+  assert.ok(!/private-evidence-ref|private-interview-ref|application-1/.test(html), 'evidence references and ids are not shown')
+  assert.ok(!/data-action="api-submit"|data-form="lifecycle-proposal"|<textarea/.test(html), 'no decision or proposal control')
+  assert.deepEqual(calls.filter((call) => call.path.startsWith('/v1/admissions')), [{ method: 'GET', path: '/v1/admissions/application-status' }])
+})
+
+test('the status follows the language and says plainly when no application is on file', async () => {
+  const es = await rig({ service: STATUS, read: () => response({ data: APPLICATION }), preferences: { language: 'es-US', locale: 'es-US' } })
+  await es.store.ask('¿Cuál es el estado de mi solicitud?'); await es.store.submitSuggestion({})
+  assert.match(page(es.store), /En revisión/); assert.match(page(es.store), /Estado de la solicitud/); assert.match(page(es.store), /2 nov 2026/)
+  const none = await rig({ service: STATUS, read: () => response({ data: { found: false } }) })
+  await none.store.ask('status'); await none.store.submitSuggestion({})
+  assert.ok(!/data-read-status/.test(page(none.store)), 'no status card for an empty result')
+  assert.match(page(none.store), /If you expected something, check with the office that owns it\./)
+})
+
+test('a refused or failed status read shows the refusal and none of the record, and a new sign-in clears the result', async () => {
+  const { store } = await rig({ service: STATUS, read: () => response({ error: { code: 'CROSS_SUBJECT_DENIED', message: 'You can only act on your own record.' } }, 403) })
+  await store.ask('status'); await store.submitSuggestion({ subject: 'person-b', accessReason: 'checking' })
+  assert.ok(!/data-read-status/.test(page(store)))
+  assert.ok(!/person-b/.test(page(store)), 'the other person is not echoed')
+  const ok = await rig({ service: STATUS, read: () => response({ data: APPLICATION }) })
+  await ok.store.ask('status'); await ok.store.submitSuggestion({})
+  assert.match(page(ok.store), /data-read-status/)
+  await ok.store.refresh()
+  assert.ok(!/data-read-status|Theatre Arts/.test(page(ok.store)), 'the result is cleared when the identity is read again')
+})
