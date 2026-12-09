@@ -58,3 +58,31 @@ test('directed layout keeps dependencies to the right and handles cycles determi
   assert.notDeepEqual(cyclic.get('a'), cyclic.get('b'))
   assert.deepEqual(cyclic, graphPositions(g))
 })
+
+test('the architecture viewer uses design tokens, never colour literals', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs')
+  const dir = new URL('./architecture/', import.meta.url)
+  const files = readdirSync(dir).filter(name => /\.(css|jsx?|tsx?)$/.test(name) && !/\.test\./.test(name))
+  assert.ok(files.includes('viewer.css') && files.includes('FlowEdge.tsx') && files.includes('viewer.jsx'))
+  for (const name of files) {
+    const source = readFileSync(new URL(name, dir), 'utf8').replace(/\/\/.*$/gm, '')
+    assert.deepEqual(source.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(|:\s*(white|black)\b/g) ?? [], [], `${name} has a literal colour`)
+  }
+})
+test('every token the viewer reads exists in the shipped theme and resolves at runtime', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { KIND_TOKENS, MARKER_TOKEN, GRID_TOKEN, resolvePalette, resolveToken } = await import('./architecture/colors.js')
+  const tokens = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8')
+  const css = ['viewer.css', 'FlowEdge.tsx'].map(name => readFileSync(new URL(`./architecture/${name}`, import.meta.url), 'utf8')).join('\n')
+  const used = new Set([...Object.values(KIND_TOKENS), MARKER_TOKEN, GRID_TOKEN, ...[...css.matchAll(/var\((--[a-z0-9-]+)\)/g)].map(m => m[1])])
+  const local = new Set([...css.matchAll(/(--[a-z0-9-]+)\s*:/g)].map(m => m[1]))
+  for (const token of used) if (!local.has(token)) assert.match(tokens, new RegExp(`${token}:`), `${token} is not defined in tokens.css`)
+  const element = { values: { '--accent': ' #123456 ' } }
+  const original = globalThis.getComputedStyle
+  globalThis.getComputedStyle = el => ({ getPropertyValue: name => el.values[name] ?? '' })
+  try {
+    assert.equal(resolveToken('--accent', element), '#123456')
+    assert.equal(resolveToken('--missing', element), 'currentColor')
+    assert.equal(resolvePalette(element).kinds.module, '#123456')
+  } finally { globalThis.getComputedStyle = original }
+})

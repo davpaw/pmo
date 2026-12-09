@@ -1,18 +1,18 @@
 // Canvas adapted from scheduler's FlowDesigner.tsx: React Flow, background,
 // controls, minimap, node/edge selection and side inspector. No scheduler API required.
-import React, { useEffect, useReducer, useMemo } from 'react'
+import React, { useEffect, useReducer, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import ReactFlow, { Background, Controls, MiniMap, MarkerType, Handle, Position } from 'reactflow'
 import 'reactflow/dist/style.css'
 import { FlowEdge } from './FlowEdge.tsx'
 import { visibleGraph, securitySummary, graphPositions } from './graph.js'
+import { KIND_TOKENS, resolvePalette, watchTheme } from './colors.js'
 import './viewer.css'
 
-const COLORS = { module: '#355f98', offered: '#297963', called: '#6a58a0', persistence: '#9b702b', integration: '#9a526f', package: '#5e6877' }
 const LABELS = { offered: 'Services offered', called: 'Services called', persistence: 'Persistence', integration: 'Integrations', package: 'External packages', locations: 'Locations', security: 'Security', evidence: 'Evidence', planned: 'Planned modules' }
 function ArchitectureNode({ data }) {
   const n = data.item
-  return <div className="architecture-node" style={{ borderColor: COLORS[n.kind], opacity: n.planned ? .7 : 1 }}>
+  return <div className="architecture-node" style={{ borderColor: `var(${KIND_TOKENS[n.kind]})`, opacity: n.planned ? .7 : 1 }}>
     <Handle type="target" position={Position.Left} />
     <span className="architecture-kind">{n.kind} · {n.origin}{n.planned ? ' · no scanned source' : ''}</span>
     <strong>{n.label}</strong>
@@ -42,6 +42,8 @@ export function ArchitectureViewer({ client }) {
   const [, redraw] = useReducer(n => n + 1, 0)
   useEffect(() => client.subscribe(redraw), [client])
   useEffect(() => { client.load().catch(() => {}) }, [client])
+  const [palette, setPalette] = useState(() => resolvePalette())
+  useEffect(() => watchTheme(() => setPalette(resolvePalette())), [])
   const { graph, busy, error, options, query, focus, selected } = client.state
   const visible = useMemo(() => graph ? visibleGraph(graph, options, query, focus) : { nodes: [], edges: [] }, [graph, options, query, focus])
   const nodes = useMemo(() => {
@@ -55,9 +57,9 @@ export function ArchitectureViewer({ client }) {
     for (const e of visible.edges) { const key = `${e.source}|${e.target}`; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(e.id) }
     return visible.edges.map(e => {
       const group = groups.get(`${e.source}|${e.target}`)
-      return { ...e, type: 'flowEdge', selected: e.id === selected, markerEnd: { type: MarkerType.ArrowClosed, color: '#8293a8' }, data: { lane: group.indexOf(e.id) - (group.length - 1) / 2, displayLabel: `${e.label}${options.security ? ` · transit ${e.security.transit.type} · disk ${e.security.atRest.type}` : ''}`, tone: e.origin === 'declared' ? 'yes' : 'neutral' } }
+      return { ...e, type: 'flowEdge', selected: e.id === selected, markerEnd: { type: MarkerType.ArrowClosed, color: palette.marker }, data: { lane: group.indexOf(e.id) - (group.length - 1) / 2, displayLabel: `${e.label}${options.security ? ` · transit ${e.security.transit.type} · disk ${e.security.atRest.type}` : ''}`, tone: e.origin === 'declared' ? 'yes' : 'neutral' } }
     })
-  }, [visible, selected, options.security])
+  }, [visible, selected, options.security, palette])
   const chosen = graph && [...graph.nodes, ...graph.edges].find(n => n.id === selected)
   return <section className="architecture">
     <div className="architecture-heading"><div><h2>Logical architecture</h2><p>Explore modules and their connections. Add layers to inspect services, data and security.</p></div>
@@ -73,7 +75,7 @@ export function ArchitectureViewer({ client }) {
         {nodes.length ? <ReactFlow key={`${graph.generatedAt}:${query}:${focus}:${Object.values(options).join()}`} nodes={nodes} edges={edges} nodeTypes={NODE_TYPES} edgeTypes={EDGE_TYPES} nodesDraggable={false} nodesConnectable={false} deleteKeyCode={null} onlyRenderVisibleElements
           onNodeClick={(_, n) => client.update({ selected: n.id })} onEdgeClick={(_, e) => client.update({ selected: e.id })} onPaneClick={() => client.update({ selected: null })}
           fitView fitViewOptions={{ maxZoom: .9 }} minZoom={.05}>
-          <Background gap={24} size={1} color="#c0cbd9" /><Controls showInteractive={false} /><MiniMap pannable zoomable nodeColor={n => COLORS[n.data.item.kind]} />
+          <Background gap={24} size={1} color={palette.grid} /><Controls showInteractive={false} /><MiniMap pannable zoomable nodeColor={n => palette.kinds[n.data.item.kind]} />
         </ReactFlow> : <p>No nodes match these layers and filters.</p>}
       </div><Inspector item={chosen} graph={graph} /></div>
       <details className="architecture-coverage"><summary>Scan coverage and limitations</summary><p>{graph.coverage.scanned} files scanned; {graph.coverage.unassigned} unassigned; {graph.coverage.unsupported} unsupported; {graph.coverage.unresolved} unresolved constructs; {graph.coverage.skipped} skipped.</p><ul>{graph.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul></details>
