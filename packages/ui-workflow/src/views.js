@@ -93,6 +93,9 @@ const renderCanvas = (state) => {
   const visited = new Set(simulation?.run?.visitedNodeIds || [])
   const pending = simulation?.run?.pendingNodeIds?.[0]
   const graph = graphLayout(draft, { ...(draft.ui?.nodePositions || {}), ...(nodePositions || {}) })
+  const zoom = Math.min(1.8, Math.max(0.6, Number(state.workflow.canvasZoom) || 1))
+  const scaledWidth = Math.ceil(graph.width * zoom)
+  const scaledHeight = Math.ceil(graph.height * zoom)
   const sourceName = linkDraft?.sourceId ? (labels[linkDraft.sourceId] || linkDraft.sourceId) : null
   return html`<section class="card" aria-labelledby="wf-canvas-h">
     <h3 id="wf-canvas-h">Canvas</h3>
@@ -101,14 +104,21 @@ const renderCanvas = (state) => {
       <button type="button" class="btn" data-action="workflow-link-start">Start link from selected step</button>
       ${linkDraft ? html`<button type="button" class="btn btn--quiet" data-action="workflow-link-cancel">Cancel link</button>` : ''}
     </div>
+    <div class="row" aria-label="Canvas zoom controls">
+      <button type="button" class="btn" data-action="workflow-zoom-out" aria-label="Zoom out">-</button>
+      <button type="button" class="btn" data-action="workflow-zoom-in" aria-label="Zoom in">+</button>
+      <button type="button" class="btn btn--quiet" data-action="workflow-zoom-reset">Reset zoom</button>
+      <span class="small muted">${Math.round(zoom * 100)}%</span>
+    </div>
     ${linkDraft ? html`<form data-form="workflow-link-draft" class="row" aria-label="Canvas link draft">
       <label for="wf-canvas-link-label">Link condition from ${sourceName}</label>
       <input id="wf-canvas-link-label" name="label" value="${linkDraft.label || 'then'}" maxlength="40" />
       <button type="submit" class="btn">Set condition</button>
       <span class="small muted">Then click a target node on the graph.</span>
     </form>` : ''}
-    <div style="overflow:auto; border:1px solid var(--border-subtle); border-radius:12px; padding:12px; background:var(--surface-1);">
-      <div style="position:relative; width:${graph.width}px; height:${graph.height}px;">
+    <div style="overflow:auto; min-height:min(58vh, 600px); border:1px solid var(--border-subtle); border-radius:12px; padding:12px; background:var(--surface-1);">
+      <div style="position:relative; width:${scaledWidth}px; height:${scaledHeight}px;">
+        <div style="position:relative; width:${graph.width}px; height:${graph.height}px; transform-origin:top left; transform:scale(${zoom});">
         <svg width="${graph.width}" height="${graph.height}" viewBox="0 0 ${graph.width} ${graph.height}" role="img" aria-label="Workflow flowchart">
           <defs>
             <marker id="wf-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -121,7 +131,7 @@ const renderCanvas = (state) => {
           </g>`)}
         </svg>
         ${graph.nodes.map(({ node, x, y }) => html`<div style="position:absolute; left:${x}px; top:${y}px; width:${graph.nodeWidth}px;">
-          <button type="button" class="btn ${node.id === selectedId ? 'btn--primary' : ''}" data-action="workflow-canvas-node" data-pointerdown="workflow-drag-start" data-pointermove="workflow-drag-move" data-pointerup="workflow-drag-end" data-id="${node.id}" ${node.id === selectedId ? raw('aria-current="true"') : ''} aria-pressed="${node.id === selectedId ? 'true' : 'false'}" style="width:${graph.nodeWidth}px; height:${graph.nodeHeight}px; text-align:left; touch-action:none;">
+          <button type="button" class="btn ${node.id === selectedId ? 'btn--primary' : ''}" data-action="workflow-canvas-node" data-pointerdown="workflow-drag-start" data-pointermove="workflow-drag-move" data-pointerup="workflow-drag-end" data-id="${node.id}" ${node.id === selectedId ? raw('aria-current="true"') : ''} aria-pressed="${node.id === selectedId ? 'true' : 'false'}" style="width:${graph.nodeWidth}px; height:${graph.nodeHeight}px; display:flex; align-items:center; justify-content:center; text-align:center; white-space:normal; overflow-wrap:anywhere; line-height:1.15; font-size:0.9rem; padding:6px; touch-action:none;" title="${node.label}">
             ${node.label}
           </button>
           <div class="row" style="margin-top:4px;">
@@ -129,6 +139,7 @@ const renderCanvas = (state) => {
             ${node.id === pending ? chip('Next', 'info') : visited.has(node.id) ? chip('Visited', 'ok') : ''}
           </div>
         </div>`)}
+        </div>
       </div>
     </div>
     <ul class="plain small muted" aria-label="Flow links">
@@ -254,9 +265,11 @@ export const renderDesigner = (state) => {
   return html`<section aria-labelledby="wf-h" class="stack">
     <div class="page-head"><h2 id="wf-h">${say('view.title', { title: draft.title })}</h2></div>
     ${pausedNote(state)}
-    <div class="grid grid--3">
-      ${renderOutline(state)}
+    <div class="grid">
       ${renderCanvas(state)}
+    </div>
+    <div class="grid grid--2">
+      ${renderOutline(state)}
       ${renderInspector(state)}
     </div>
     <div class="grid grid--3">

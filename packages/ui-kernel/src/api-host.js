@@ -4,19 +4,13 @@ import { checkHostViews } from './host-views.js'
 import { roleStateLabels } from './state-label.js'
 import { mobileMessage } from './mobile-copy.js'
 import { initialHostPreferences, validatePreferencePatch } from './preferences.js'
+import { pageRuntimeId } from './runtime-id.js'
 import { THEME_IDS } from '@highered/shared-personalization'
 import { toProfileDisplay, fromProfileDisplay } from './display-sync.js'
 import { readUrl, subjectNeedsReason, validateReadQuery } from '../../../src/contracts/contextual-read.js'
 
 /** A suggestion for one of these services goes to the server agent that owns it; the browser never interprets the request itself. */
 export const AGENT_SERVICES = Object.freeze({ '/v1/schedule-optimizer/scenario-approval': 'scheduling' })
-
-const runtimeId = () => {
-  if (typeof globalThis?.crypto?.randomUUID === 'function') return globalThis.crypto.randomUUID()
-  const now = Date.now().toString(36)
-  const seed = Math.random().toString(36).slice(2, 10)
-  return `uat-${now}-${seed}`
-}
 
 /** Configured hosts never construct local state, services, assistants or mutation actions. */
 export const createApiHost = ({ modules, platform, theme = 'daylight', preferences, hostViews = [] }) => {
@@ -64,7 +58,7 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
     sync('saving')
     saving = saving.then(saveDisplay, saveDisplay)
   }
-  let state = { viewState: {}, remote: true, role: first.role.id, route: first.role.landing, hostView: null, theme: initialPreferences.theme, preferences: initialPreferences, drawer: null, flash: null, answer: null, actor: null, identity: { status: 'loading' }, resources: {}, detail: null, suggestion: null, submission: null, platform: { mode: 'normal' }, session: null, busy: false, locale, connection: { online: platform.online !== false, needsRefresh: false, uncertain: false, lastCheckedAt: null }, displaySync: { status: 'local' }, runtime: { debugMode: false, uatMode: false, uatId: runtimeId() } }
+  let state = { viewState: {}, remote: true, role: first.role.id, route: first.role.landing, hostView: null, theme: initialPreferences.theme, preferences: initialPreferences, drawer: null, flash: null, answer: null, actor: null, identity: { status: 'loading' }, resources: {}, detail: null, suggestion: null, submission: null, platform: { mode: 'normal' }, session: null, busy: false, locale, connection: { online: platform.online !== false, needsRefresh: false, uncertain: false, lastCheckedAt: null }, displaySync: { status: 'local' }, runtime: { debugMode: false, uatMode: false, uatId: pageRuntimeId() } }
   const emit = (patch) => { state = { ...state, ...patch }; listeners.forEach((fn) => fn(state)) }
   const current = () => eligible.find((module) => module.role.id === state.role)
   const permitted = (module) => Boolean(state.actor && module.platform?.roles?.some((role) => state.actor.roles.includes(role)))
@@ -111,7 +105,7 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
       return { ok: true }
     },
     setUatMode(enabled) {
-      emit({ runtime: { ...state.runtime, uatMode: Boolean(enabled), uatId: state.runtime?.uatId || runtimeId() } })
+      emit({ runtime: { ...state.runtime, uatMode: Boolean(enabled), uatId: state.runtime?.uatId || pageRuntimeId() } })
       return { ok: true }
     },
     setConnection(online) {

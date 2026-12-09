@@ -6,19 +6,13 @@ import { platformPart } from './platform.js'
 import { appendEntry } from './ledger.js'
 import { sourceText } from './shell-copy.js'
 import { initialHostPreferences, validatePreferencePatch } from './preferences.js'
+import { pageRuntimeId } from './runtime-id.js'
 import { THEME_IDS } from '@highered/shared-personalization'
 
 const MAX_UTTERANCE = 280
 const RATE_LIMIT = { count: 8, windowMs: 10_000 }
 const CORE_KEYS = Object.freeze(['role', 'route', 'hostView', 'drawer', 'theme', 'preferences', 'locale', 'answer', 'flash', 'runtime'])
 const CORE_ACTIONS = Object.freeze(['getState', 'subscribe', 'setRole', 'navigate', 'setTheme', 'setPreferences', 'setDebugMode', 'setUatMode', 'openDrawer', 'closeDrawer', 'dismissAnswer', 'dismissFlash', 'ask', 'reset', 'interpret', 'can', 'meta', 'openHostView'])
-
-const runtimeId = () => {
-  if (typeof globalThis?.crypto?.randomUUID === 'function') return globalThis.crypto.randomUUID()
-  const now = Date.now().toString(36)
-  const seed = Math.random().toString(36).slice(2, 10)
-  return `uat-${now}-${seed}`
-}
 
 const resolveParts = (modules) => {
   const ordered = []
@@ -109,7 +103,7 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
   }
 
   const freshState = () => {
-    const core = { role: initialRole, route: byRole.get(initialRole).role.landing, hostView: null, drawer: null, theme: state?.theme ?? themeId, preferences: state?.preferences ?? initialPreferences, locale: state?.preferences?.locale ?? initialPreferences.locale, answer: null, flash: null, runtime: state?.runtime || { debugMode: false, uatMode: false, uatId: runtimeId() } }
+    const core = { role: initialRole, route: byRole.get(initialRole).role.landing, hostView: null, drawer: null, theme: state?.theme ?? themeId, preferences: state?.preferences ?? initialPreferences, locale: state?.preferences?.locale ?? initialPreferences.locale, answer: null, flash: null, runtime: state?.runtime || { debugMode: false, uatMode: false, uatId: pageRuntimeId() } }
     const slices = parts.map((part) => (part.state ? part.state(ctx) : {}))
     const merged = { ...core }
     parts.forEach((part, index) => {
@@ -204,7 +198,7 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
     },
 
     setUatMode(enabled) {
-      set({ runtime: { ...state.runtime, uatMode: Boolean(enabled), uatId: state.runtime?.uatId || runtimeId() } })
+      set({ runtime: { ...state.runtime, uatMode: Boolean(enabled), uatId: state.runtime?.uatId || pageRuntimeId() } })
       return { ok: true }
     },
 

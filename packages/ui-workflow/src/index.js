@@ -20,6 +20,10 @@ const field = (form, name) => String(form.elements.namedItem(name)?.value ?? '')
 const normalizeVoice = (text) => String(text || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()
 const VOICE_APPLY_PATTERNS = Object.freeze(['apply this change', 'confirm apply', 'yes apply'])
 const isVoiceApplyConfirmation = (text) => VOICE_APPLY_PATTERNS.includes(normalizeVoice(text))
+const MIN_CANVAS_ZOOM = 0.6
+const MAX_CANVAS_ZOOM = 1.8
+const CANVAS_ZOOM_STEP = 0.2
+const clampCanvasZoom = (value) => Math.min(MAX_CANVAS_ZOOM, Math.max(MIN_CANVAS_ZOOM, Number(value) || 1))
 const stepMatchesForPhrase = (draft, phrase) => {
   const tokens = normalizeVoice(phrase).split(' ').filter(Boolean)
   if (!tokens.length) return []
@@ -71,6 +75,7 @@ const freshWorkflow = () => {
     activation: null,
     activeWorkspace: null,
     nodePositions: {},
+    canvasZoom: 1,
     drag: null,
     linkDraft: null,
     edgeDraft: null,
@@ -236,9 +241,10 @@ export const workflowPart = definePart({
         const state = wf()
         const drag = state.drag
         if (!drag || drag.pointerId !== pointerId) return { ok: false, code: 'NOT_READY' }
-        const dx = x - drag.startX
-        const dy = y - drag.startY
-        const moved = drag.moved || Math.abs(dx) + Math.abs(dy) > 3
+        const zoom = clampCanvasZoom(state.canvasZoom)
+        const dx = (x - drag.startX) / zoom
+        const dy = (y - drag.startY) / zoom
+        const moved = drag.moved || Math.abs(x - drag.startX) + Math.abs(y - drag.startY) > 3
         const nodePositions = { ...state.nodePositions, [drag.nodeId]: { x: Math.max(0, drag.originX + dx), y: Math.max(0, drag.originY + dy) } }
         put({ nodePositions, drag: { ...drag, moved } })
         return { ok: true }
@@ -269,6 +275,19 @@ export const workflowPart = definePart({
           const problems = validateFlowDesignerWorkspace(next)
           return { workspace: next, errors: problems.map((message) => ({ code: 'WORKSPACE_INVALID', message })) }
         }, 'Link label saved')
+      },
+
+      zoomWorkflowCanvasIn() {
+        put({ canvasZoom: clampCanvasZoom(wf().canvasZoom + CANVAS_ZOOM_STEP) })
+        return { ok: true }
+      },
+      zoomWorkflowCanvasOut() {
+        put({ canvasZoom: clampCanvasZoom(wf().canvasZoom - CANVAS_ZOOM_STEP) })
+        return { ok: true }
+      },
+      resetWorkflowCanvasZoom() {
+        put({ canvasZoom: 1 })
+        return { ok: true }
       },
 
       checkWorkflow() {
@@ -409,6 +428,9 @@ export const workflowPart = definePart({
       'workflow-link-cancel': (store) => store.cancelWorkflowLinkDraft(),
       'workflow-edge-edit': (store, el) => store.editWorkflowEdgeLabel(el.dataset.id),
       'workflow-edge-edit-cancel': (store) => store.cancelWorkflowEdgeEdit(),
+      'workflow-zoom-in': (store) => store.zoomWorkflowCanvasIn(),
+      'workflow-zoom-out': (store) => store.zoomWorkflowCanvasOut(),
+      'workflow-zoom-reset': (store) => store.resetWorkflowCanvasZoom(),
       'workflow-check': (store) => store.checkWorkflow(),
       'workflow-sim-step': (store) => store.stepWorkflowSimulation(),
       'workflow-sim-reset': (store, el, ui) => { ui?.focusAfter?.('#wf-sim-form button[type="submit"]'); return store.resetWorkflowSimulation() },

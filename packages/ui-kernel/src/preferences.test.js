@@ -30,6 +30,8 @@ test('preferences change all shell roles without domain writes and survive demo 
 
 test('runtime switches toggle debug and UAT mode, and UAT mode shows an unobtrusive id badge', () => {
   const host = createHost({ modules, clock })
+  const firstId = host.getState().runtime.uatId
+  assert.match(firstId, /.+/)
   assert.equal(host.getState().runtime.debugMode, false)
   assert.equal(host.getState().runtime.uatMode, false)
   assert.equal(host.setDebugMode(true).ok, true)
@@ -37,7 +39,14 @@ test('runtime switches toggle debug and UAT mode, and UAT mode shows an unobtrus
   assert.equal(host.setUatMode(true).ok, true)
   const state = host.getState()
   assert.equal(state.runtime.uatMode, true)
-  assert.match(state.runtime.uatId, /.+/)
+  assert.equal(state.runtime.uatId, firstId)
+  assert.equal(host.setUatMode(false).ok, true)
+  assert.equal(host.getState().runtime.uatId, firstId)
+  host.reset()
+  assert.equal(host.getState().runtime.uatId, firstId)
+
+  const secondHost = createHost({ modules, clock })
+  assert.equal(secondHost.getState().runtime.uatId, firstId)
   const html = renderAppHtml(state, host.meta)
   assert.match(html, /runtime-badge/)
   assert.match(html, /UAT /)
