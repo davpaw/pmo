@@ -800,3 +800,22 @@ test('8.27.5 the real launcher runs reminders with text off and email simulated 
   assert.doesNotMatch(configured.output(), /Reminders:/, 'an interval of 0 turns the sweep off')
   assert.doesNotMatch(configured.output(), /a-proxy-token-value/)
 })
+
+test('8.27.8 the real launcher mounts the inbound STOP route only with the proxy token, refuses a wrong token, and answers an authentic call alike', async (t) => {
+  const secret = 'inbound-proxy-token-value-0123'
+  const on = await startServer({ LOGMAP_CHANNELS_URL: 'https://channels.example', LOGMAP_CHANNELS_PROXY_TOKEN: secret, REMINDER_INTERVAL_MINUTES: '0' })
+  t.after(() => fs.rmSync(on.dataDir, { recursive: true, force: true }))
+  t.after(on.stop)
+  const post = (server, token, body) => fetch(`http://127.0.0.1:${server.port}/v1/platform/inbound/sms`, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { 'x-internal-token': token } : {}) }, body: JSON.stringify(body) })
+  assert.equal((await post(on, null, { from: '+15551234567', text: 'STOP' })).status, 401)
+  assert.equal((await post(on, 'not-the-token', { from: '+15551234567', text: 'STOP' })).status, 401)
+  const known = await post(on, secret, { from: '+15551234567', text: 'STOP' })
+  const unknown = await post(on, secret, { from: '+15550000000', text: 'STOP' })
+  assert.equal(known.status, 200)
+  assert.deepEqual(await known.json(), await unknown.json())
+  const off = await startServer({ LOGMAP_CHANNELS_URL: '', LOGMAP_CHANNELS_PROXY_TOKEN: '', REMINDER_INTERVAL_MINUTES: '0' })
+  t.after(() => fs.rmSync(off.dataDir, { recursive: true, force: true }))
+  t.after(off.stop)
+  assert.equal((await post(off, secret, { from: '+15551234567', text: 'STOP' })).status, 404)
+  assert.doesNotMatch(on.output() + off.output(), /15551234567/)
+})

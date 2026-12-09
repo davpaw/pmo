@@ -111,6 +111,7 @@ import { createDiningActionHandlers, createDiningDecisionOwner, createDiningRead
 import { createAcceptanceGate } from '../packages/platform-server/src/acceptance-gate.js'
 import { createEmailAdapter, createLogmapSmsAdapter, createSimulatedOutbox, REMINDER_ENV } from '../packages/platform-server/src/reminder-channels.js'
 import { createReminderService } from '../packages/platform-server/src/reminders.js'
+import { createInboundSms } from '../packages/platform-server/src/sms-inbound.js'
 import { createParkingReadHandlers, createParkingPermitView, recordFinePaid } from '../packages/parking/src/index.js'
 import { createSafetyReadHandlers, createSafetyService, recordDisclosureDecided } from '../packages/safety/src/index.js'
 import { createCampusLifeActionHandlers, createCampusLifeReadHandlers, recordContentDecided } from '../packages/campus-life/src/index.js'
@@ -635,6 +636,15 @@ api = createPlatformApi({
   ltiRegistrationSeed: process.env.PLATFORM_LTI_REGISTRATIONS_FILE ? parseLtiRegistrationsFile(fs.readFileSync(process.env.PLATFORM_LTI_REGISTRATIONS_FILE, 'utf8')) : [],
   authenticator: combineAuthenticators(...[oidc, signIn, devAuthenticator].filter(Boolean)),
   signIn,
+  // STOP replies forwarded by logmap-channels (8.27.8): authenticated with the proxy token, and only mounted when it is set.
+  inboundSms: process.env[REMINDER_ENV.token]
+    ? createInboundSms({
+      token: process.env[REMINDER_ENV.token],
+      offers: () => enrollmentLifecycle.tables().offers || [],
+      stop: (studentId) => reminders.stop(studentId),
+      log: (type, payload) => { try { api.audit.append({ event: createEvent({ type, actor: { kind: 'system', id: 'reminders' }, at: new Date().toISOString(), payload }) }) } catch { /* nothing to learn from a ledger that cannot be written */ } },
+    })
+    : null,
   stubIdentityProvider,
   // Demonstration mode knows the simulated Google people's records; otherwise only published students and staff are matched.
   demonstrationPeople: demonstration.on ? GOOGLE_SEED_RECORDS : [],

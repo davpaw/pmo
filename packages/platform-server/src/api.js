@@ -194,6 +194,8 @@ export const createPlatformApi = ({
   reportHost = null,
   /** Browser sign-in with the college's provider (sign-in.js). Without one there are no sign-in routes. */
   signIn = null,
+  /** Inbound text replies (sms-inbound.js): { authentic(token), handle({ from, text }) }. Without one the route does not exist. */
+  inboundSms = null,
   /** The local stand-in provider (stub-idp.js); its authorize and key routes are mounted only when given. */
   stubIdentityProvider = null,
   /** LTI 1.3 (lti-registrations.js, lti-keys.js): registrations loaded at startup, and the tool signing key { privateKeyPem, keyId }. Without a key there is no key-set route. */
@@ -628,6 +630,15 @@ export const createPlatformApi = ({
       const { audit: verificationAudit, transcript: _transcript, ...answer } = checked || {}
       if (verificationAudit) auditEvent(verificationAudit.action, { kind: 'system', id: 'transcript-verifier' }, [{ type: 'transcript-document', id: verificationAudit.documentId || 'unknown' }], { valid: verificationAudit.valid })
       return respond(200, answer)
+    }, { public: true })
+  }
+
+  if (inboundSms) {
+    // Called by logmap-channels. A wrong or missing token changes nothing; a right one is always answered alike, so the answer never says whether a number is on file.
+    route('POST', '/v1/platform/inbound/sms', null, async ({ body, headers }) => {
+      if (!inboundSms.authentic(headers?.['x-internal-token'])) return failure(401, 'UNAUTHENTICATED', 'The caller is not recognised.')
+      try { await inboundSms.handle({ from: body?.from, text: body?.text }) } catch { /* the caller learns nothing either way */ }
+      return respond(200, { ok: true })
     }, { public: true })
   }
 

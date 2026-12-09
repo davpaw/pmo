@@ -6854,14 +6854,16 @@
             },
             {
               "id": "8.27.8", "title": "Receive STOP replies from logmap-channels and record the opt-out", "summary": "8.27.5 sends reminders and honours a STOP recorded in HigherEd, but a student who replies STOP to a text reaches logmap-channels, not HigherEd. Add an authenticated inbound route on the platform server that logmap-channels (or its provider webhook) calls with the sender number and the word STOP, that matches the number to the student whose recorded opt-in carries it, records the opt-out through the reminder service and the enrollment consent record, and answers without echoing the number. Needs a counterpart forward in logmap-channels, which is outside this repository; record that as an external dependency.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["8.27.5"],
+              "status": "complete", "completedAt": "2026-12-09", "kind": "build", "modules": ["platform-server"], "dependsOn": ["8.27.5"],
               "scope": { "crossModuleReason": "The inbound route and matcher live in platform-server; the launcher script composes them with the reminder service and reads the existing logmap-channels proxy token, so it adds no new setting.", "extra": ["scripts/serve-platform.mjs"], "onboardingReason": "No new setting: the inbound route authenticates with LOGMAP_CHANNELS_PROXY_TOKEN, already recorded, referenced in the vault and rotated by the reminders setup module (8.27.5, reminders-adapter.js). The address logmap-channels forwards replies to is the platform address it is already told about." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Inbound webhook that changes consent; it must authenticate the caller and never reveal whether a number is on file." },
               "value": { "score": 3, "why": "Without it a STOP reply is honoured by the carrier but HigherEd keeps trying." },
               "tags": ["sms", "consent"],
               "acceptance": ["An unauthenticated or wrongly signed call is refused and changes nothing", "A STOP from a number on file opts that student out and no later SMS is sent; a STOP from an unknown number answers the same way and changes nothing", "No phone number appears in logs or responses", "npm test and pmo check --for-pr pass"],
-              "onboarding": "config"
+              "onboarding": "config",
+              "evidence": ["packages/platform-server/src/sms-inbound.js", "packages/platform-server/src/sms-inbound.test.js", "packages/platform-server/src/api.js", "packages/platform-server/src/server.js", "scripts/serve-platform.mjs"],
+              "notes": "Assumptions: logmap-channels forwards a reply as POST /v1/platform/inbound/sms with JSON { from, text } and the x-internal-token header carrying the proxy token (no new setting; the same token the reminders setup module records and rotates). The forward itself is an external dependency in logmap-channels, outside this repository. A STOP is recorded in the reminder service, which refuses every later text to that student whatever the stored consent says; the enrollment consent record is not rewritten because only the owner's approved proposal may change it, so the student's existing 'Turn off text reminders' path still revokes it there. Stop words: STOP, STOPALL, UNSUBSCRIBE, CANCEL, END, QUIT as the whole reply. The server now forwards the x-internal-token header. A live call from logmap-channels is an unverified manual check. GitHub Actions did not run (billing)."
             }
           ]
         },

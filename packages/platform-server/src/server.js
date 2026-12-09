@@ -123,7 +123,7 @@ export const createPlatformServer = ({ api, bodyLimit = 64 * 1024, allowedOrigin
         method: req.method,
         path: url.pathname,
         query: Object.fromEntries(url.searchParams),
-        headers: { authorization: req.headers.authorization, cookie: req.headers.cookie, 'x-channel': req.headers['x-channel'] },
+        headers: { authorization: req.headers.authorization, cookie: req.headers.cookie, 'x-channel': req.headers['x-channel'], 'x-internal-token': req.headers['x-internal-token'] },
         body,
         ip: forwarded || req.socket.remoteAddress || 'unknown',
       })
