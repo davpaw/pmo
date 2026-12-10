@@ -3165,6 +3165,17 @@
               "tags": ["pmo", "guardrail", "ci", "evaluation"],
               "acceptance": ["The brief and pmo check --for-pr list the test commands of every package that depends on a changed module.", "pmo check --for-pr fails when a dependent package's tests fail, naming the package and test.", "A new guardrail records cross-package test ownership with its source and how it is enforced, and pmo:validate accepts it.", "Plan-only branches skip the dependent tests."],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.78", "title": "Keep PR sync working past 1000 pull requests", "summary": "Found 2026-12-10: pmo prs sync fails with 'Could not verify PR state' because packages/pmo/src/node/pull-requests.js lists pull requests with --limit 1000 and treats a full page as an incomplete listing; the repository reached 1000 pull requests when #1000 was opened. Every step then shows 'waiting on PR sync (blocked)' and pmo start refuses, so no step can start, including 6.1.74. Replace the fixed cap with paging (gh api --paginate on the pull request list), or list only open and recently updated pull requests plus the ones named by requiresPullRequests and dismissedPullRequests, and keep treating a listing that could not be fully read as unresolved. PMO is an attached copy of the upstream source, so the generic fix is made in the upstream repo, merged there, and recorded here with a contribution receipt (G-033). Because this step cannot start while sync is blocked, the owner decides how to start it (see the question).",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "A silent truncation would clear blockers that are still open, so a listing that cannot be fully read must stay unresolved and a test must cover the exact-cap case." },
+              "value": { "score": 5, "why": "It unblocks pmo start, brief, next and finish for every step, which are all stopped today." },
+              "tags": ["pmo", "ci", "evaluation"],
+              "questions": [{ "id": "start-while-blocked", "ask": "How should this step start while PR sync is blocked?", "why": "pmo start refuses until sync is verified, and this step is what fixes sync.", "blocking": false, "default": "Fix it first in the upstream PMO repo, merge it there, then bring it into HigherEd with the contribution receipt, so no guard is bypassed here." }],
+              "acceptance": ["pmo prs sync succeeds when the repository has more than 1000 pull requests, and its listing is complete or reported unresolved.", "A test with a fixture of exactly 1000 and of 1001 pull requests passes offline, with no GitHub credentials.", "A listing that fails part way still reports the state as unresolved and never clears an open blocker.", "pmo brief and pmo start no longer report 'waiting on PR sync' for an unblocked step on main.", "The upstream PMO pull request is merged and the contribution receipt is recorded in HigherEd."],
+              "onboarding": "none"
             }
           ]
         },
