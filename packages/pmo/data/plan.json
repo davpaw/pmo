@@ -5233,6 +5233,16 @@
               "status": "complete", "dependsOn": ["8.38.2", "8.37.2"],
               "completedAt": "2026-12-04",
               "archived": { "file": "archive/8.json", "sha256": "8de34b4aa85bca57386be3e239dff1156f01981e4b272e6b21f895718df2a709" }
+            },
+            {
+              "id": "8.2.3", "title": "Copy UAT screen code when the UAT code badge is clicked", "summary": "When UAT mode is enabled, make the UAT screen code badge clickable in both local and platform shell rendering so clicking the code copies it to the clipboard.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["8.2.2"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "UI-only interaction change in the shared shell runtime badge." },
+              "value": { "score": 3, "why": "Speeds UAT handoff by letting operators copy the exact screen code without manual typing." },
+              "tags": ["uat", "ui-kernel", "clipboard"],
+              "acceptance": ["When UAT mode is on, the runtime badge exposes a click action for the current UAT code", "Clicking the UAT code attempts to copy the code value to the clipboard in both local and platform shell rendering", "Kernel tests cover the copy action markup/behavior and existing runtime badge behavior remains intact"],
+              "onboarding": "none"
             }
           ]
         },
