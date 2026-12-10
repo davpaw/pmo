@@ -21,6 +21,7 @@ If neither source is supplied, the request is planning-first: create or map a PM
 ## Rules that are enforced
 
 - One step per branch. Branch names: `step/<id>-<slug>`, `plan/<slug>` (plan and docs only), `release/<slug>` (versions and `integrity.lock.json` only).
+- Every new request starts on a fresh dedicated branch; never continue coding on an unrelated existing branch. Use `npm run pmo -- start <id>` for implementation branches, and switch to a new `plan/<slug>` or `release/<slug>` branch for plan-only or release-only work.
 - Implementation source is mandatory: implementation work starts only from a supplied pull request or a supplied requirements markdown source.
 - Every new request must map to an existing PMO step or create a new roadmap step first; implementation begins only after that step exists and its plan change is merged.
 - A step may change the packages it lists, explicit `scope.extra`, `scope.contracts` and `scope.docs`, plus completion fields for its own step in `plan.json`. Importing another package needs a declared dependency; relative imports may not leave the package (except `src/contracts/**`).
