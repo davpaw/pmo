@@ -6924,6 +6924,16 @@
               "onboarding": "none",
               "evidence": ["docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md", "src/contracts/pilot-roles.js", "src/contracts/gw-mcp-work-units.js", "src/contracts/module-atlas.js", "packages/platform-server/src/auth.js", "packages/platform-server/src/access-scope.js", "packages/ui-services/src/index.js"],
               "notes": "Decision: Scope correction, no new screen. No code, screen or permission change; narrowing and refusal tests stay with 7.4.8. Access remains policy-defined independently of UI."
+            },
+            {
+              "id": "8.24.7", "title": "Review and enrich the data-steward Decisions screen", "summary": "Screen review (observed 2026-12-10, data-steward > Decisions in the suite prototype). Shows: Needs your decision 0, Nothing is waiting. New requests appear here by due time., and Select a request to review it. Opening a student's plan is logged and the student can see it. The text is the shared inbox component used in other roles.\n\nPurpose: clear as the data steward's approval queue for proposed metrics, but empty, and nothing says metrics arrive here.\nLabels: the closing sentence about a student's plan is not relevant to a data steward deciding on metrics; it looks copied from the advisor inbox and is misleading. Request should say Metric proposal.\nValue: low when empty; essential when populated, but the decision needs the proposed definition, the read-back, the fields touched and any near-duplicates, none of which the empty screen promises.\nEnrichment: role-specific empty state (Metric proposals from analysts appear here); item view with definition, read-back, privacy check result, similar existing metrics, analyst reason, and Approve or Decline with a required reason.\nAI (G-037): the inbox is the approval surface. The assistant summarises a proposal, runs the privacy checks as contextual answers (does it touch a person field, is it a duplicate) and drafts the decision reason; the steward decides, cannot decide their own proposals, and audit is unchanged.\nLocale and preferences (G-036): labels, counts and dates from the data dictionary and locale, text ready for translation, no text assembled from fragments, large text and right-to-left safe.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-reports"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Presentation and drafting only; sending and deciding stay in the existing governed flow, so authority is unchanged." },
+              "value": { "score": 3, "why": "Corrects misleading shared text and makes the metric approval decision faster and better informed." },
+              "tags": ["screen-review", "ai-assist", "i18n", "approval-inbox"],
+              "acceptance": ["The student's plan sentence no longer shows for this role and the empty state names metric proposals.", "A proposal shows its definition, read-back, privacy check and similar metrics from server fields.", "Decline requires a reason and approval needs the steward's confirmation; a steward cannot decide their own proposal.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
             }
           ]
         },
