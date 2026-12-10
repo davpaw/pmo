@@ -5,6 +5,7 @@ import { createHost, renderAppHtml } from '@highered/ui-kernel'
 import { studentModule } from './index.js'
 import { acceptanceFromRead, renderConnectedOffer } from './connected-offer.js'
 import { connectedActions } from './connected-actions.js'
+import { renderPreferences } from './preferences-view.js'
 
 // Steps 8.46.4 and 8.46.5: the connected Home shows the offer from the server's reads and acts only by sending requests the student confirms.
 
@@ -58,9 +59,16 @@ test('the read\'s overdue and expired states are rebuilt from dates, a number is
 test('the card follows the language and locale', () => {
   const out = render(ACCEPTED, ES)
   assert.match(out, /Aceptó su oferta/); assert.match(out, /20 de diciembre de 2026/)
-  assert.match(out, /Obtenga su identificación estudiantil/); assert.match(out, /Los recordatorios por texto están activados/)
+  assert.match(out, /Obtenga su identificación estudiantil/); assert.doesNotMatch(out, /recordatorios por texto/, 'reminders are on Preferences, not Home')
   assert.match(out, /Referencia de la foto/)
   assert.doesNotMatch(out, /You accepted|Done|Overdue|Photo reference/)
+})
+
+test('connected Preferences shows the reminder status and STOP wording in English and Spanish', () => {
+  for (const [state, on, stop] of [[EN, /Text reminders are on\. Reply STOP to a message to end them\./, /Turn off text reminders/], [ES, /Los recordatorios por texto están activados\. Responda STOP a un mensaje para cancelarlos\./, /Desactivar los recordatorios por texto/]]) {
+    const out = toHtml(renderPreferences({ ...state, acceptance: acceptanceFromRead(ACCEPTED), acceptanceConnected: true }))
+    assert.match(out, on); assert.match(out, stop)
+  }
 })
 
 const response = (body, status = 200) => ({ status, json: async () => body })

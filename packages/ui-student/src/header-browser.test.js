@@ -84,7 +84,7 @@ const probe = async () => {
       input().closest('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
       check(store.getState().answer && input().value === '', 'Header did not use the existing assistant')
       store.setRole('other')
-      check(!document.querySelector('.compact-topbar') && document.querySelector('.topbar #theme-menu'), 'Another role received student chrome')
+      check(document.querySelector('.compact-topbar #header-menu'), 'A module that names no layout did not get the default compact header (8.52.8)')
       store.setRole('student')
     } else {
       input().value = 'An authorized request'

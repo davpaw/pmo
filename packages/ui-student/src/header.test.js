@@ -17,7 +17,7 @@ const rig = async ({ readOnly = false, authenticated = true } = {}) => {
   return { store, calls }
 }
 
-test('only the student opts into the compact header and its navigation/settings live in the menu', () => {
+test('the student header is compact, its navigation/settings live in the menu, and a module that names no layout gets the same default (8.52.8)', () => {
   const store = createHost({ modules: [studentModule, other] })
   const out = view(store), header = out.slice(out.indexOf('<header'), out.indexOf('</header>'))
   assert.match(header, /compact-topbar/)
@@ -28,8 +28,8 @@ test('only the student opts into the compact header and its navigation/settings 
   assert.doesNotMatch(out.slice(out.indexOf('</header>')), /class="rail"/)
   store.setRole('other')
   const regular = view(store)
-  assert.doesNotMatch(regular, /compact-topbar|id="header-menu"/)
-  assert.match(regular.slice(0, regular.indexOf('</header>')), /id="theme-menu"/)
+  assert.match(regular, /compact-topbar/)
+  assert.match(regular.slice(0, regular.indexOf('</header>')), /id="header-menu"/)
 })
 
 test('connected, signed-out and read-only student states keep one gated header field', async () => {
