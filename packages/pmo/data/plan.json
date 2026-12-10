@@ -6055,6 +6055,16 @@
               "status": "complete", "dependsOn": ["5.2.28", "8.1.8"],
               "completedAt": "2026-12-05",
               "archived": { "file": "archive/8.json", "sha256": "8de34b4aa85bca57386be3e239dff1156f01981e4b272e6b21f895718df2a709" }
+            },
+            {
+              "id": "8.15.11", "title": "Review and enrich the catalog-manager Publication gate screen", "summary": "Screen review (observed 2026-12-10, catalog-manager > Publication gate in the suite prototype). Shows: the heading Publication gate, When a draft may come to the registrar, A draft may carry 0 open source conflicts and lose up to 1% of its courses., and Only the registrar changes this, so the catalog manager cannot loosen the check on their own work. It is read-only; the registrar's variant owns the numbers.\n\nPurpose: clear: it states the two tests a draft must pass and why the manager cannot change them.\nLabels: Publication gate and Releases both say gate; the page says come to the registrar and the releases page says goes to the registrar, so use one verb. Lose up to 1% of its courses reads oddly: say removes more than 1% of the published courses. Source conflicts is used here without link to the Source review name.\nValue: moderate: transparent about the rules. It does not show the current draft against them (3 conflicts, 0 allowed; courses lost: n of 2448), which the manager actually needs.\nEnrichment: (1) show the draft status next to each rule with pass or fail and the numbers; (2) when the rule was last set and by whom; (3) link a failing rule to the exact fix (Source review or the removed courses list).\nAI (G-037): the assistant answers can I send this draft and what is left, citing the two tests with the current numbers, and drafts a request to the registrar for an exception that gives the evidence; sending is the manager's decision and the registrar decides; nothing is sent or decided without the person's confirmation, and the existing consent, approval and audit boundaries apply. This is best a contextual answer, not a new screen.\nLocale and preferences (G-036): labels, numbers, percentages, currency and dates come from the data dictionary and the person's locale, text is ready for translation and never assembled from fragments, and the screen works with large text and right-to-left.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-catalog"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Read-only explanation; the registrar keeps the thresholds." },
+              "value": { "score": 3, "why": "The manager knows how close a draft is without reading two screens." },
+              "tags": ["screen-review", "ai-assist", "i18n"],
+              "acceptance": ["Each rule shows the current draft result and numbers from the server, with a link to the fix.", "The wording matches Releases and Source review for conflicts and registrar handoff.", "A drafted exception request is sent only after confirmation; the manager still cannot change the gate.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
             }
           ]
         },
