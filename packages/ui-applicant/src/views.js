@@ -1,28 +1,49 @@
 import { eyebrow, html, raw, statusPill } from '@highered/shared-ui'
+import { REQUEST_LANGUAGES, copyFor, deadlineLine, draftRequest, fill, messagesFor } from './copy.js'
 import { money, renderTimeline, when } from '@highered/ui-kernel'
 import { FILE_ITEMS, FIRST_TERM_OPTIONS, JOURNEY_STEPS, OFFER_DEADLINE, PROGRAM, STAGES, TERM, journeyIndex, matriculation, missingItems, nextStepFor, stageChip, mineOf, CHANNEL_LABEL, renderPackage } from '@highered/ui-lifecycle'
 
 const pill = ([label, tone = 'neutral']) => statusPill({ label, tone })
 
-export const renderSteps = (app) => {
+export const renderSteps = (app, t = copyFor()) => {
   const current = journeyIndex(app)
-  return html`<ol class="steps" aria-label="Your progress">
-    ${JOURNEY_STEPS.map((label, index) => html`<li class="${index < current ? 'is-done' : index === current ? 'is-current' : ''}" ${index === current ? raw('aria-current="step"') : ''}>${index < current ? '✓ ' : ''}${label}</li>`)}
+  const total = JOURNEY_STEPS.length
+  return html`<ol class="steps" aria-label="${t.progress}">
+    ${JOURNEY_STEPS.map((_, index) => html`<li class="${index < current ? 'is-done' : index === current ? 'is-current' : ''}" ${index === current ? raw('aria-current="step"') : ''}>${index < current ? '✓ ' : ''}${t.stages[index]}${index === current ? html`<span class="sr-only"> ${fill(t.stepOf, { n: index + 1, total, label: t.stages[index] })}</span>` : ''}<small class="muted"> · ${t.stageHints[index]}</small></li>`)}
   </ol>`
 }
 
-export const renderFile = (app) => {
+const renderRecommenderForm = (app, state, t) => {
+  const preferred = String(state?.preferences?.language || 'en').split('-')[0]
+  const language = REQUEST_LANGUAGES.includes(preferred) ? preferred : 'en'
+  return html`<form class="card" data-form="recommender-request" aria-labelledby="rec-title">
+    <h3 id="rec-title">${t.recTitle}</h3>
+    <p class="muted">${t.recIntro} ${statusPill({ label: t.recStatusDraft, tone: 'warn' })}</p>
+    <div style="display:grid;gap:var(--space-1, .25rem);margin-block:.5rem"><label for="rec-name">${t.recName}</label><input id="rec-name" name="name" dir="auto" autocomplete="off" required maxlength="200" /></div>
+    <div style="display:grid;gap:var(--space-1, .25rem);margin-block:.5rem"><label for="rec-email">${t.recEmail}</label><input id="rec-email" name="email" type="email" dir="auto" autocomplete="off" required maxlength="254" /></div>
+    <div style="display:grid;gap:var(--space-1, .25rem);margin-block:.5rem"><label for="rec-language">${t.recLanguage}</label><select id="rec-language" name="language">${REQUEST_LANGUAGES.map((code) => html`<option value="${code}" lang="${code}" ${code === language ? raw('selected') : ''}>${messagesFor(code).languages[code]}</option>`)}</select></div>
+    <div style="display:grid;gap:var(--space-1, .25rem);margin-block:.5rem"><label for="rec-message">${t.recMessage}</label><textarea id="rec-message" name="message" dir="auto" rows="8" required maxlength="2000">${draftRequest({ language, program: PROGRAM, term: TERM, applicant: app.name })}</textarea></div>
+    <p class="muted" role="status">${t.recStatusUnavailable}</p>
+    <button type="submit" class="btn">${t.recSend}</button>
+  </form>`
+}
+
+export const renderFile = (app, state = {}) => {
+  const t = copyFor(state)
   const missing = missingItems(app)
   const editable = ['prospect', 'more_info_needed'].includes(app.stage)
   const rows = [...FILE_ITEMS.map((item) => ({ id: item.id, label: item.label, done: app.file[item.id] })),
     ...(app.request ? [{ id: 'requested', label: app.request.label, done: app.request.done }] : [])]
   return html`<section class="card" aria-labelledby="file-title">
-    <h2 id="file-title">Your file</h2>
+    <h2 id="file-title">${t.fileTitle}</h2>
+    <p class="muted">${deadlineLine(t, app, state, new Date(state.now || Date.now()))}</p>
     <ul class="plain">${rows.map((row) => html`<li class="request-row" data-item="${row.id}"><span>${row.label}</span>
-      <span class="row">${statusPill({ label: row.done ? 'Received' : 'Missing', tone: row.done ? 'ok' : 'warn' })}
-      ${!row.done && editable && html`<button type="button" class="btn" data-action="upload-item" data-item="${row.id}">Add it (demo)</button>`}</span></li>`)}</ul>
-    ${app.stage === 'prospect' && html`<div class="row"><button type="button" class="btn btn--primary" data-action="submit-application">Submit application</button>
-      ${missing.length > 0 && html`<span class="muted">You can submit now and add the rest after.</span>`}</div>`}
+      <span class="row">${statusPill({ label: row.done ? t.received : t.missing, tone: row.done ? 'ok' : 'warn' })}
+      ${!row.done && editable && row.id !== 'recommendation' && html`<button type="button" class="btn" data-action="upload-item" data-item="${row.id}">${t.add[row.id] || t.add.requested}</button>`}</span></li>`)}</ul>
+    ${!app.file.recommendation && editable && renderRecommenderForm(app, state, t)}
+    ${app.stage === 'prospect' && html`<div class="row"><button type="button" class="btn btn--primary" data-action="submit-application">${t.submit}</button>
+      ${missing.length > 0 && html`<span class="muted">${t.submitHint}</span>`}</div>
+      <p class="muted">${t.afterSubmit}</p>`}
   </section>`
 }
 
@@ -97,9 +118,9 @@ export const renderJourney = (state) => {
   const step = nextStepFor(app)
   return html`<div class="stack">
     <header><h1>My application</h1><p class="muted">${PROGRAM}, ${TERM}. ${stageChip(app)}</p></header>
-    ${renderSteps(app)}
+    ${renderSteps(app, copyFor(state))}
     <section class="card card--hero" aria-labelledby="step-title">${eyebrow({ text: 'Your next step' })}<h2 id="step-title">${step.title}</h2><p>${step.detail}</p></section>
-    ${['prospect', 'more_info_needed', 'applicant'].includes(app.stage) && renderFile(app)}
+    ${['prospect', 'more_info_needed', 'applicant'].includes(app.stage) && renderFile(app, state)}
     ${renderDecision(app)}
     ${renderOffer(app)}
     ${renderAid(app)}

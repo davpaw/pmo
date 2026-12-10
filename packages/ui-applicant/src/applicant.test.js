@@ -72,3 +72,34 @@ test('the applicant cannot take reviewer, aid or registrar actions', () => {
   assert.equal(store.clearHold('app-chen', 'hold-id', 'Fine').code, 'POLICY_DENIED')
   assert.equal(store.selectApplication('app-priya').code, 'POLICY_DENIED')
 })
+
+test('My application names the action, the current step, and a deadline or its absence', () => {
+  const store = standalone()
+  const html = page(store)
+  assert.doesNotMatch(html, /\(demo\)/)
+  assert.match(html, /Add recommendation|Request recommendation|Ask a recommender/)
+  assert.match(html, /Step 1 of 7: Apply\. Current step\./)
+  assert.match(html, /Deadline: not available yet/)
+  assert.match(html, /data-form="recommender-request"/)
+})
+
+test('the screen reads in Spanish', () => {
+  const store = standalone()
+  store.setPreference?.('language', 'es-US')
+  const state = { ...store.getState(), preferences: { ...store.getState().preferences, language: 'es-US' } }
+  const html = renderAppHtml(state, store.meta)
+  assert.match(html, /Paso 1 de 7/)
+  assert.match(html, /Enviar solicitud/)
+})
+
+test('a recommender request needs a valid, confirmed form and is never sent without a server unit', () => {
+  const store = standalone()
+  const submit = applicantModule.bindings.submit['recommender-request']
+  const form = (values) => ({ elements: { namedItem: (name) => ({ value: values[name] }) } })
+  assert.equal(submit(store, form({ name: '', email: 'x', message: 'm' })).code, 'INVALID')
+  assert.equal(submit(store, form({ name: 'Ana', email: 'ana@example.org', language: 'es', message: 'Hola' })).code, 'NOT_AVAILABLE')
+  const sent = []
+  const ok = submit({ requestRecommendation: (v) => (sent.push(v), { ok: true }) }, form({ name: '李', email: 'a@b.cn', language: 'en', message: 'Hi' }))
+  assert.equal(ok.ok, true)
+  assert.equal(sent.length, 1)
+})

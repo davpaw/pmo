@@ -3,6 +3,7 @@ export { applicantApi, applicantResources } from './api.js'
 import { defineModule, roleOf } from '@highered/ui-kernel'
 import { lifecyclePart, mineOf, nextStepFor } from '@highered/ui-lifecycle'
 import { renderJourney, renderNotices } from './views.js'
+import { validateRequest } from './copy.js'
 
 export const APPLICANT_ROUTES = Object.freeze([
   { id: 'journey', label: 'My application', icon: '→' },
@@ -70,6 +71,15 @@ export const applicantModule = defineModule({
       register: (store, el, ui) => { ui.focusMain(); store.register(el.dataset.option) },
       'toggle-notice': (store, el) => store.setNoticePref(el.dataset.channel, el.getAttribute('aria-checked') !== 'true'),
       'read-notices': (store) => store.markNoticesRead(),
+    },
+    submit: {
+      // The request goes out only from this explicit confirm. There is no server work unit
+      // for recommender invitations yet, so the store must offer one or nothing is sent.
+      'recommender-request': (store, form) => {
+        const values = Object.fromEntries(['name', 'email', 'language', 'message'].map((field) => [field, String(form.elements.namedItem(field)?.value || '').trim()]))
+        if (!validateRequest(values)) return { ok: false, code: 'INVALID' }
+        return typeof store.requestRecommendation === 'function' ? store.requestRecommendation(values) : { ok: false, code: 'NOT_AVAILABLE' }
+      },
     },
   },
   tour: [
