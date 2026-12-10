@@ -4942,6 +4942,17 @@
               "tags": ["demo-readiness"],
               "acceptance": ["The comment in src/contracts/student-portal-sources.js states the boundary and why it stays, and no longer calls it a stopgap", "A test fails if any file under packages/student-portal imports a root src/ path other than src/contracts/**, and if the barrel exports a name the portal does not import", "No module is moved and no importer outside packages/student-portal changes", "npm test and npm run pmo -- check --for-pr pass"],
               "onboarding": "none"
+            },
+            {
+              "id": "7.10.61", "title": "The buyer demo publishes a demonstration access policy so every screen has content", "summary": "Since 7.4.8 (#724) access is deny-by-default until an institution access policy is published. npm run demo:suite starts the platform server on demonstration data but publishes no policy, so after simulated sign-in every account has scopes [] and every screen shows 'Published institution access policy does not permit this work unit.' Found 2026-12-10 by signing in as student, advisor, registrar and admin: GET /v1/platform/access-policy returned drafts [] and published []. Make the demo launcher seed and publish a demonstration policy through the normal draft, review and publish path (author, a second reviewer, publisher) on start, only in local demonstration mode, so each demo persona opens the work units its role should. The policy is demonstration data and is labelled as such; real-data and non-local starts never get it. Reuse packages/platform-server/src/access-policy.test-fixture.json where it fits.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["7.10.7"],
+              "scope": { "extra": ["scripts/demo-suite.mjs", "package.json"], "docs": ["README.md"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Local demo only. The risk is a seeded policy leaking into a real start; mitigation: seeding runs only when demonstration data and the simulated provider are on, and a test proves a non-local start publishes nothing." },
+              "value": { "score": 5, "why": "A buyer demo whose screens all say 'no access' cannot be shown; this is the first thing a viewer sees after sign-in." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["After npm run demo:suite and simulated sign-in, GET /v1/platform/access-policy shows one published policy and the student, advisor, registrar, admissions and administrator personas each have non-empty scopes", "Review an enrollment offer opens for the advisor persona and is refused for the student persona, as the published policy says", "The policy is published through the draft, second-reviewer and publish path, so the ledger records who did each, and it is labelled as demonstration data", "A start with a database, a real identity provider or outside local mode publishes no demonstration policy (test)", "The demo launcher test covers seeding, and the README demo section says the policy is seeded"],
+              "onboarding": "none"
             }
           ]
         }
