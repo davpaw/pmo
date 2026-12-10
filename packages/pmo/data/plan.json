@@ -6078,6 +6078,16 @@
               "tags": ["screen-review", "ai-assist", "i18n", "approval-inbox"],
               "acceptance": ["The empty state names the kinds of request that arrive and how due time is set.", "Each item shows its kind, due time, audience size and screening result from server fields.", "A summary and draft decline reason are offered by the assistant; the decision needs the approver's confirmation.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.14.28", "title": "Review and enrich the student-affairs Reported posts screen", "summary": "Screen review (observed 2026-12-10, student-affairs > Reported posts in the suite prototype). Shows: the same Waiting for review summary as the events moderator (Waiting, Urgent, Messages, Events all fewer than 5; rows event - 1 report - safetyUrgent and message - 3 reports - spamReview; the anonymity and 3-report note) and, instead of the threshold form, the note Only the owning office changes this setting. The view is shared with the events-moderator screen; only the setting block differs.\n\nPurpose: clear as awareness, unclear as a role task. Student affairs sees what waits but cannot act on a post.\nLabels: safetyUrgent and spamReview are raw codes; the threshold is mentioned in the note but its current value (3) is only in a sentence. Only the owning office does not say which office.\nValue: low. Read-only counts that are fuzzed to fewer than 5, no case view, no hand-off to the moderator, no link to a student support case.\nEnrichment: name the owning office and show the current threshold as a read-only value; plain-language reasons; for urgent safety items, a route to the safety work with who has it and since when.\nAI (G-037): contextual answers (what is urgent, how long it has waited) and a summary of a post with the policy it may breach; any escalation is a governed proposal that a person confirms. Reporter anonymity, consent and audit unchanged.\nLocale and preferences (G-036): labels, counts and dates from the data dictionary and locale, text ready for translation, no text assembled from fragments, large text and right-to-left safe.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-campus"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Shared view with the moderator role; safety routing and reporter anonymity must remain unchanged." },
+              "value": { "score": 3, "why": "Helps student affairs act on urgent reports and know who owns the threshold." },
+              "tags": ["screen-review", "ai-assist", "i18n", "privacy"],
+              "acceptance": ["Reason codes appear as translated labels and the owning office is named.", "The current threshold is shown read-only and no edit control appears for this role.", "Urgent items show a route to the next owner from server fields; any escalation needs confirmation.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
             }
           ]
         },
