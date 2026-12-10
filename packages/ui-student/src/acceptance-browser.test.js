@@ -26,7 +26,7 @@ const probe = async () => {
     check(card()?.dataset.acceptance === 'open', 'Home does not show the open offer')
     fits('offer'); named('offer')
     if (new URL(location.href).searchParams.get('mode') === 'keyboard') { result({ ok: true, width: innerWidth }); return }
-    check(card().querySelector('#sms-number').autocomplete === 'tel' && card().querySelector('[name=smsOn]').checked === false, 'The opt-in is not off by default')
+    check(!card().querySelector('#sms-number') && !card().querySelector('[name=smsOn]') && !card().innerText.includes('Text reminders'), 'Text reminders are not on the Home offer')
     click('[data-action="offer-ask"][data-decision="accept"]')
     check(card().querySelector('[data-offer-confirm="accept"]'), 'No confirmation before accepting')
     check(store.getState().acceptance.status === 'open', 'Asking accepted the offer')
@@ -114,7 +114,7 @@ test('accepting an offer and giving housing preferences works in a real browser 
       await evaluate('document.querySelector("[data-action=offer-ask][data-decision=accept]").focus()')
       await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', text: '\r' })
       await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter' })
-      assert.equal(await evaluate('Boolean(document.querySelector("[data-offer-confirm=accept]"))'), true)
+      assert.equal(await evaluate('document.querySelector("[data-offer-confirm=accept]")'), true)
       assert.equal(await evaluate('document.querySelector("[data-acceptance]").dataset.acceptance'), 'open')
       await evaluate('document.querySelector("[data-action=offer-confirm]").focus()')
       await call('Input.dispatchKeyEvent', { type: 'keyDown', key: ' ', code: 'Space', text: ' ' })

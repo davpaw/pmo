@@ -116,7 +116,7 @@ test('a bad number is shown on the field and nothing is confirmed; saving with a
   assert.match(page(store), /data-form="housing-preferences"/)
 })
 
-test('skip keeps the task open; the opt-in can be turned on and off from the task list; a number is never shown back', () => {
+test('skip keeps the task open; the opt-in is managed from Preferences; a number is never shown back', () => {
   const store = host()
   store.offerAsk({ decision: 'accept', smsOn: false, smsNumber: '' }); store.offerConfirm()
   store.skipHousing()
@@ -124,6 +124,7 @@ test('skip keeps the task open; the opt-in can be turned on and off from the tas
   assert.equal(store.getState().acceptance.tasks.housing.status, 'open')
   assert.equal(store.setSmsOptIn({ on: true, number: 'bad' }).ok, false)
   assert.equal(store.setSmsOptIn({ on: true, number: '+15551234567' }).ok, true)
+  store.navigate('preferences')
   const out = page(store)
   assert.match(out, /Text reminders are on/)
   assert.doesNotMatch(out, /5551234567/)

@@ -7996,7 +7996,10 @@
               "tags": ["student", "preferences", "sms", "a11y", "i18n"],
               "tasks": ["Remove Text reminders and mobile-number controls from the Home offer/task section.", "Add phone and text-reminder settings to the Student Preferences screen.", "Reuse the existing SMS opt-in model, validation, status, turn-on, turn-off and STOP copy.", "Keep connected-offer behavior unchanged and do not claim a phone opt-in can be activated outside its governed flow.", "Update unit and browser tests for Home removal and Preferences placement."],
               "acceptance": ["The Student Home offer/task section has no Text reminders phone or opt-in controls.", "The Student Preferences screen shows phone/mobile and text-reminder settings using the existing opt-in state.", "Invalid mobile numbers are refused by the existing validation and saving is never presented as sent or charged.", "Turn-on and turn-off states retain existing STOP and consent wording.", "Unit and browser tests pass in English and Spanish, at narrow and wide layouts."],
-              "onboarding": "none"
+              "onboarding": "none",
+              "status": "complete",
+              "completedAt": "2026-12-10",
+              "evidence": ["packages/ui-student/src/acceptance-view.js", "packages/ui-student/src/preferences-view.js", "packages/ui-student/src/acceptance.test.js", "packages/ui-student/src/connected-offer.test.js", "packages/ui-student/src/acceptance-browser.test.js", "packages/ui-student/src/connected-browser.test.js"]
             }
           ]
         },

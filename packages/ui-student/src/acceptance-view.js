@@ -25,18 +25,6 @@ const fieldError = (state, errors, name, id) => {
   return code ? html`<p class="muted" id="${id}" role="alert"><span class="ds-pill ds-pill--danger">${t(state)(name === 'smsNumber' ? 'error.number' : `error.${code}`)}</span></p>` : ''
 }
 
-const smsFields = (state, ui, { standalone = false } = {}) => {
-  const m = t(state), draft = ui.draft
-  return html`<fieldset class="field">
-    <legend>${m('sms.legend')}</legend>
-    <label><input type="checkbox" name="smsOn" ${draft.smsOn ? 'checked' : ''}> ${m('sms.on')}</label>
-    <label for="${standalone ? 'sms-number-later' : 'sms-number'}">${m('sms.number')}</label>
-    <input id="${standalone ? 'sms-number-later' : 'sms-number'}" name="smsNumber" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="${draft.smsNumber ?? ''}" aria-invalid="${ui.errors.smsNumber ? 'true' : 'false'}" aria-describedby="${ui.errors.smsNumber ? 'sms-number-error' : ''}">
-    ${fieldError(state, ui.errors, 'smsNumber', 'sms-number-error')}
-    <p class="muted">${m('sms.hint')}</p>
-  </fieldset>`
-}
-
 const confirmPanel = (state, ui, acc) => {
   const m = t(state), accept = ui.confirm === 'accept', deadline = dateText(state, acc.deadline)
   return html`<div class="card" role="group" aria-labelledby="offer-confirm-title" data-offer-confirm="${ui.confirm}">
@@ -54,7 +42,6 @@ const openOffer = (state, acc, ui) => {
   return html`<form data-form="offer" class="stack" novalidate>
     <p>${m('offer.open', { deadline: dateText(state, acc.deadline), deposit: moneyText(state, acc.depositCents) })}
       ${statusPill({ label: m('offer.daysLeft', { count: Math.max(0, daysUntil(acc.deadline, now)) }), tone: daysUntil(acc.deadline, now) <= 3 ? 'warn' : 'info' })}</p>
-    ${smsFields(state, ui)}
     ${ui.confirm ? confirmPanel(state, ui, acc) : html`<div class="row">
       ${button({ label: m('offer.accept'), kind: 'primary', data: { action: 'offer-ask', decision: 'accept' } })}
       ${button({ label: m('offer.decline'), data: { action: 'offer-ask', decision: 'decline' } })}
@@ -108,17 +95,6 @@ const savedRequest = (state, acc) => {
     <p class="muted">${m('housing.savedNote')}</p>
     ${button({ label: m('housing.edit'), data: { action: 'housing-edit' } })}
   </div>`
-}
-
-const smsStatus = (state, acc, ui) => {
-  const m = t(state)
-  // Connected: the opt-in is part of answering the offer; later the student can only turn the reminders off.
-  if (state.acceptanceConnected) return acc.sms.active
-    ? html`<p>${m('sms.statusOn')} ${button({ label: m('sms.turnOff'), data: { action: 'sms-off' } })}</p>`
-    : html`<p>${m('sms.statusOff')} ${m('connected.smsLater')}</p>`
-  return acc.sms.active
-    ? html`<p>${m('sms.statusOn')} ${button({ label: m('sms.turnOff'), data: { action: 'sms-off' } })}</p>`
-    : html`<form data-form="sms-settings" class="stack" novalidate><p>${m('sms.statusOff')}</p>${smsFields(state, ui, { standalone: true })}${button({ label: m('sms.turnOn'), type: 'submit' })}</form>`
 }
 
 const idForm = (state, ui) => {
@@ -176,7 +152,6 @@ const taskList = (state, acc, ui) => {
       : housingForm(state, acc, ui)}
     ${idSection(state, acc, ui)}
     ${mealSection(state, acc)}
-    ${smsStatus(state, acc, ui)}
   </section>`
 }
 

@@ -1,15 +1,16 @@
 import { html, imageFileToDataUrl, preferencesFeedback, preferencesPanel, preferencesFromForm, checkPreferences } from '@highered/shared-ui'
 import { GLOBAL_THEME_STORAGE_KEY, PREFERENCES_STORAGE_KEY, applyPreferences, preferenceStorage, readPreferences, storePreferences } from '@highered/shared-personalization'
 import { pronounSummary } from './profile.js'
+import { acceptanceText } from './acceptance-copy.js'
 
 /** The Preferences screen: the shared panel over the shared preference store. Pronouns are shown here and edited on the profile screen. */
-export const renderPreferences = state => html`<section class="card">${preferencesPanel({
+export const renderPreferences = state => html`<div class="stack"><section class="card">${preferencesPanel({
   preferences: state.preferences ?? readPreferences(),
   issues: state.prefsIssues ?? [],
   status: state.prefsStatus ?? '',
   stored: state.prefsStored !== false,
   pronouns: { summary: pronounSummary(state), route: 'profile' },
-})}</section>`
+})}</section>${renderReminderSettings(state)}</div>`
 
 // Saving and resetting go through the store: the screen then re-renders from what was saved.
 const note = (store, status, issues = [], stored = true) => store.notePreferences?.({ status, issues, stored })
@@ -50,6 +51,30 @@ const previewChange = async (store, form) => {
     for (const radio of form.querySelectorAll('input[name=background]')) radio.checked = radio.value === 'image'
   }
   preview(store, form)
+}
+
+const renderReminderSettings = state => {
+  const acc = state.acceptance
+  const ui = state.acceptanceUi ?? {}
+  const draft = ui.draft ?? { smsOn: acc?.sms?.active === true, smsNumber: acc?.sms?.number ?? '' }
+  const errors = ui.errors ?? {}
+  if (state.acceptanceConnected) {
+    return acc?.sms?.active
+      ? html`<section class="card" aria-labelledby="reminders-title"><h2 id="reminders-title">Text reminders</h2><p>${acceptanceText(state, 'sms.statusOn')}</p><button type="button" class="btn btn--quiet" data-action="sms-off">${acceptanceText(state, 'sms.turnOff')}</button></section>`
+      : html`<section class="card" aria-labelledby="reminders-title"><h2 id="reminders-title">Text reminders</h2><p>${acceptanceText(state, 'sms.statusOff')} ${acceptanceText(state, 'connected.smsLater')}</p></section>`
+  }
+  return acc?.sms?.active
+    ? html`<section class="card" aria-labelledby="reminders-title"><h2 id="reminders-title">Text reminders</h2><p>${acceptanceText(state, 'sms.statusOn')}</p><button type="button" class="btn btn--quiet" data-action="sms-off">${acceptanceText(state, 'sms.turnOff')}</button></section>`
+    : html`<section class="card" aria-labelledby="reminders-title"><h2 id="reminders-title">Text reminders</h2><form data-form="sms-settings" novalidate><p>${acceptanceText(state, 'sms.statusOff')}</p>
+      <fieldset class="field"><legend>${acceptanceText(state, 'sms.legend')}</legend>
+        <label><input type="checkbox" name="smsOn" ${draft.smsOn ? 'checked' : ''}> ${acceptanceText(state, 'sms.on')}</label>
+        <label for="sms-number-preferences">${acceptanceText(state, 'sms.number')}</label>
+        <input id="sms-number-preferences" name="smsNumber" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="${draft.smsNumber ?? ''}" aria-invalid="${errors.smsNumber ? 'true' : 'false'}" aria-describedby="${errors.smsNumber ? 'sms-number-preferences-error' : ''}">
+        ${errors.smsNumber ? html`<p id="sms-number-preferences-error" role="alert">${acceptanceText(state, 'error.number')}</p>` : ''}
+        <p class="muted">${acceptanceText(state, 'sms.hint')}</p>
+      </fieldset>
+      <button type="submit" class="btn btn--primary">${acceptanceText(state, 'sms.turnOn')}</button>
+    </form></section>`
 }
 
 export const preferencesBindings = {

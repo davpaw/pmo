@@ -17,7 +17,7 @@ const ACCEPTED = {
 }
 const render = (data, state = EN) => toHtml(renderConnectedOffer(data, state))
 
-test('an accepted offer shows each task with its state and date, the due notices and the text-reminder state', () => {
+test('an accepted offer shows each task and due notices without reminder controls on Home', () => {
   const out = render(ACCEPTED)
   assert.match(out, /data-connected-offer="accepted"/)
   assert.match(out, /You accepted your offer/)
@@ -25,7 +25,7 @@ test('an accepted offer shows each task with its state and date, the due notices
   assert.match(out, /Done/); assert.match(out, /Overdue/)
   assert.match(out, /data-due-item="deposit"/, 'the due notices come from the same data')
   assert.doesNotMatch(out, /data-due-item="housing"/, 'a finished task is not due')
-  assert.match(out, /Text reminders are on/)
+  assert.doesNotMatch(out, /Text reminders|smsNumber|smsOn/)
   assert.match(out, /confirm it under “Your requests”/)
   assert.match(out, /data-form="connected-id"/, 'the first-ID request asks for a photo reference, not a sample')
   assert.doesNotMatch(out, /sample photo/i)
@@ -33,7 +33,7 @@ test('an accepted offer shows each task with its state and date, the due notices
 
 test('open, declined, expired and no offer each read plainly; only an open or accepted offer offers anything to do', () => {
   const open = render({ ...ACCEPTED, status: 'open', tasks: {}, smsConsent: { active: false } })
-  assert.match(open, /data-acceptance="open"/); assert.match(open, /data-action="offer-ask"/); assert.match(open, /name="smsNumber"/)
+  assert.match(open, /data-acceptance="open"/); assert.match(open, /data-action="offer-ask"/); assert.doesNotMatch(open, /Text reminders|smsNumber|smsOn/)
   const declined = render({ ...ACCEPTED, status: 'declined', tasks: {} })
   assert.match(declined, /You declined your offer/); assert.doesNotMatch(declined, /data-action="offer-ask"|data-due-item|<form/)
   const expired = render({ ...ACCEPTED, status: 'expired', tasks: {}, deadline: '2026-12-09T17:00:00.000Z' }, { ...EN, scheduleNow: '2026-12-08T14:00:00Z' })
