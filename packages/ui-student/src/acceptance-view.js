@@ -40,6 +40,13 @@ const confirmPanel = (state, ui, acc) => {
 const openOffer = (state, acc, ui) => {
   const m = t(state), now = nowMs(state)
   return html`<form data-form="offer" class="stack" novalidate>
+    <section class="card" aria-label="${m('offer.composedLabel')}" data-composed-offer>
+      <p><strong>${m('offer.congrats')}</strong></p>
+      <p><strong>${m('offer.school')}</strong> · ${m('offer.attendance')}</p>
+      <p>${m('offer.leadership')}</p>
+      <h3>${m('offer.next')}</h3>
+      <ul class="plain"><li>${m('offer.next.deposit')}</li><li>${m('offer.next.housing')}</li><li>${m('offer.next.meal')}</li><li>${m('offer.next.parking')}</li><li>${m('offer.next.id')}</li><li>${m('offer.next.registration')}</li><li>${m('offer.next.aid')}</li></ul>
+    </section>
     <p>${m('offer.open', { deadline: dateText(state, acc.deadline), deposit: moneyText(state, acc.depositCents) })}
       ${statusPill({ label: m('offer.daysLeft', { count: Math.max(0, daysUntil(acc.deadline, now)) }), tone: daysUntil(acc.deadline, now) <= 3 ? 'warn' : 'info' })}</p>
     ${ui.confirm ? confirmPanel(state, ui, acc) : html`<div class="row">

@@ -2,6 +2,7 @@ import { createServiceFacade, defaultDataset } from '@highered/synthetic-data'
 
 import { resolveAdmissionsCriteria } from '../../../src/contracts/front-door-policies.js'
 import { ADMISSIONS_EVALUATION_POLICIES, ADMISSIONS_SCHOOLS, admissionsCohortAnalytics, admissionsScoringRubric, admissionsSchoolFor, evaluateAdmissionsApplication, runAdmissionsEvaluationWorkflow } from './evaluation.js'
+export { OFFER_COMPOSITION_VERSION, OFFER_STATUSES, composeAdmissionsOffer, offerNextStepsForStatus, validateOfferComposition } from './offer-composition.js'
 
 export const WORKSPACE_ID = 'admissions'
 const OPEN_STAGES = ['in-review', 'decision-ready', 'missing-documents']

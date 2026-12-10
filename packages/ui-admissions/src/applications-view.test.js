@@ -52,6 +52,15 @@ test('the request text is escaped and carries no applicant data beyond the item 
   assert.doesNotMatch(html.match(/<textarea[\s\S]*?<\/textarea>/)[0], /Priya|<img/)
 })
 
+test('selected applicants render a provenance-labelled personalized offer preview', () => {
+  const html = toHtml(renderApplications(stateWith('en-US')))
+  assert.match(html, /Personalized admissions offer/)
+  assert.match(html, /Dietrich School of Arts and Sciences/)
+  assert.match(html, /Next steps/)
+  assert.match(html, /Sources:/)
+  assert.match(html, /Response deadline:/)
+})
+
 test('workflow, rubric, ranking and suppressed cohort counts are visible behind the review action', () => {
   const html = toHtml(renderApplications(stateWith('en-US')))
   assert.match(html, /Admissions evaluation/)

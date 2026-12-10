@@ -55,6 +55,7 @@ export const createAdmissionsModule = ({ criteria } = {}) => defineModule({
   bindings: {
     click: {
       'open-admissions-attachment': (store, el) => store.openAdmissionsAttachment(el.dataset.id, el.dataset.item),
+      'print-composed-offer': (store, el) => store.printComposedOffer(el.dataset.id),
       'run-admissions-evaluation': (store) => store.runAdmissionsEvaluation(),
     },
     submit: { 'application-decision': (store, form, event) => store.decideApplication(form.dataset.id, event.submitter?.value, form.elements.reason.value) },
@@ -64,8 +65,8 @@ export const createAdmissionsModule = ({ criteria } = {}) => defineModule({
     'Decide with a reason. Admit is refused when no seat is left; use the waitlist.',
     'The applicant is told through their account. Nothing sensitive goes to email or text.',
   ],
-  state: () => ({ selectedAttachment: null, admissionsEvaluation: null }),
-  onRoleChange: () => ({ selectedAttachment: null, admissionsEvaluation: null }),
+  state: () => ({ selectedAttachment: null, admissionsEvaluation: null, composedOffer: null }),
+  onRoleChange: () => ({ selectedAttachment: null, admissionsEvaluation: null, composedOffer: null }),
   actions: (ctx) => ({
     openAdmissionsAttachment(applicationId, itemId) {
       if (!ctx.can('application.open')) return ctx.denied()
@@ -82,6 +83,13 @@ export const createAdmissionsModule = ({ criteria } = {}) => defineModule({
       const ranked = runs.flatMap((run) => run.ranked).sort((a, b) => b.score - a.score || String(a.applicationId).localeCompare(String(b.applicationId)))
       const analytics = admissionsCohortAnalytics({ applications, minimumVisibleCount: 10 })
       ctx.set({ admissionsEvaluation: { runs, ranked, analytics } })
+      return { ok: true }
+    },
+    printComposedOffer(applicationId) {
+      if (!ctx.can('application.open')) return ctx.denied()
+      const app = ctx.get().applications.find((item) => item.id === applicationId)
+      if (!app) return { ok: false, code: 'NOT_FOUND' }
+      ctx.set({ composedOffer: { applicationId, printRequested: true } })
       return { ok: true }
     },
   }),

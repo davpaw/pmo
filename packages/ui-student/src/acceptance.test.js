@@ -41,6 +41,16 @@ test('accepting opens the deposit, housing, student ID and meal plan tasks due a
   assert.deepEqual(tasksView(acc, Date.parse(acc.deadline) + 1).map((task) => task.status), ['overdue', 'overdue', 'overdue', 'overdue'], 'an unfinished task past its date is overdue')
 })
 
+test('the open offer shows a composed personalized presentation and applicable next steps', () => {
+  const store = host()
+  const out = page(store)
+  assert.match(out, /data-composed-offer/)
+  assert.match(out, /Congratulations on your admission/)
+  assert.match(out, /Dietrich School of Arts and Sciences/)
+  assert.match(out, /Enrollment deposit/)
+  assert.match(out, /Student ID/)
+})
+
 test('the SMS opt-in is optional, explicit, validated, and never blocks accepting', () => {
   assert.equal(accepted().sms.active, false)
   assert.equal(accepted({ smsOn: false, smsNumber: 'garbage' }).sms.active, false)

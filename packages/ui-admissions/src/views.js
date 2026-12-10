@@ -2,7 +2,7 @@ import { html, raw, toHtml } from '@highered/shared-ui'
 import { OUTCOME, chip, renderTimeline } from '@highered/ui-kernel'
 import { FILE_ITEMS, PROGRAM, SEATS, TERM, reviewTrace, suggestDecision, stageChipFor, noticesFor } from '@highered/ui-lifecycle'
 import { GRADE_SCALE, admissionsMessage as m, listOf, numberOf } from './admissions-copy.js'
-import { ADMISSIONS_EVALUATION_RUBRIC, admissionsCohortAnalytics, runAdmissionsEvaluationWorkflow } from './evaluation.js'
+import { ADMISSIONS_EVALUATION_RUBRIC, admissionsCohortAnalytics, admissionsSchoolFor, runAdmissionsEvaluationWorkflow } from './evaluation.js'
 
 const QUEUE_GROUPS = Object.freeze([
   ['queue.group.ready', (app) => app.stage === 'applicant'],
@@ -29,6 +29,7 @@ export const renderApplicationDetail = (state, app) => {
   return html`<article class="card" aria-labelledby="app-title">
     <div class="row row--between"><h2 id="app-title">${app.name}</h2>${stageLabel(state, app)}</div>
     <p class="muted">${app.program}, ${app.term} · ${gradeText(state, app)}</p>
+    ${composedOfferView(app)}
     <h3>${m(state, 'detail.file')}</h3>
     <ul class="plain">${FILE_ITEMS.map((item) => html`<li class="request-row"><span>${itemLabel(state, item)}</span><span>${chip(plain(state, app.file[item.id] ? 'detail.received' : 'detail.missing'), app.file[item.id] ? 'ok' : 'warn')} ${app.file[item.id] ? html`<button type="button" class="btn btn--quiet" data-action="open-admissions-attachment" data-id="${app.id}" data-item="${item.id}">Review attachment</button>` : ''}</span></li>`)}
       ${app.request && html`<li class="request-row"><span>${m(state, 'detail.requested', { label: app.request.label })}</span>${chip(plain(state, app.request.done ? 'detail.received' : 'detail.waiting'), app.request.done ? 'ok' : 'warn')}</li>`}</ul>
@@ -70,6 +71,26 @@ const evaluationPanel = (state) => {
     ${analytics ? html`<h3>Cohort counts</h3><p class="muted">Buckets with fewer than ${analytics.minimumVisibleCount} applicants are suppressed.</p><dl>
       <dt>Score</dt><dd>${Object.entries(analytics.scoreBands).map(([label, count]) => `${label}: ${count === null ? 'suppressed' : count}`).join(', ')}</dd>
       <dt>Sex</dt><dd>${bucketLines(analytics.sex)}</dd><dt>Race</dt><dd>${bucketLines(analytics.race)}</dd><dt>Location</dt><dd>${bucketLines(analytics.location)}</dd></dl>` : ''}
+  </section>`
+}
+
+const composedOfferStatus = (app) => app.stage === 'waitlisted' ? 'Wait-listed' : app.stage === 'deferred' ? 'Deferred' : app.offer?.status === 'declined' ? 'Offer declined' : app.stage === 'applicant' ? 'Pending decision' : 'Admitted'
+
+const composedOfferView = (app) => {
+  const status = composedOfferStatus(app)
+  const school = admissionsSchoolFor(app)
+  const steps = app.stage === 'waitlisted' || app.stage === 'deferred' ? [] : ['Deposit', 'Dorm selection', 'Meal plan', 'Parking', 'Student ID', 'Registration', 'Financial aid']
+  return html`<section class="card" aria-labelledby="composed-offer-title" data-composed-offer="${app.id}">
+    <h3 id="composed-offer-title">Personalized admissions offer</h3>
+    <p><strong>Congratulations, ${app.name}</strong></p>
+    <p>Office of Admissions · <strong>${school}</strong></p>
+    <dl class="impact"><div><dt>Program</dt><dd>${app.program}</dd></div><div><dt>Term</dt><dd>${app.term}</dd></div><div><dt>Status</dt><dd>${status}</dd></div><div><dt>Enrollment</dt><dd>${app.attendance || 'Full-time'}</dd></div></dl>
+    <p class="muted">From the dean/chancellor: “We look forward to welcoming you to ${school}.”</p>
+    ${app.offer?.deadline ? html`<p><strong>Response deadline:</strong> ${app.offer.deadline}</p>` : ''}
+    ${app.offer?.depositCents !== undefined ? html`<p><strong>Enrollment deposit:</strong> $${(app.offer.depositCents / 100).toFixed(2)}</p>` : ''}
+    ${steps.length ? html`<h4>Next steps</h4><ul class="plain">${steps.map((step) => html`<li>${step}</li>`)}</ul>` : html`<p class="muted">No enrollment next steps are shown while the admission status is wait-listed or deferred.</p>`}
+    <p class="small muted">Sources: admissions applicant record · admissions school/program · enrollment offer · office boilerplate · leadership copy · next-step availability.</p>
+    <button type="button" class="btn" data-action="print-composed-offer" data-id="${app.id}">Print or save offer</button>
   </section>`
 }
 
