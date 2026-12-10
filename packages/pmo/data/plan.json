@@ -6058,6 +6058,16 @@
               "tags": ["screen-review", "ai-assist", "i18n"],
               "acceptance": ["Plural labels such as 1 field are correct in English and Spanish.", "Disclosure rows state Open or Closed separately from approved or requested, with the grant's expiry.", "A link opens the restricted record only for roles with a named read.", "Escalation and disclosure changes show their effect before Save and need confirmation.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome, with dates and role names formatted from the locale."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.14.26", "title": "Review and enrich the student-affairs Announcements screen", "summary": "Screen review (observed 2026-12-10, student-affairs > Announcements in the suite prototype). Shows only: the heading Announcements, a second heading Announcements, and No announcement has been drafted yet. Unlike the events-moderator view there is no form, no list and no explanation of the role.\n\nPurpose: unclear. A student-affairs user would expect to see announcements waiting for approval, approved and sent ones, and the audience size; the screen shows none of this and the duplicated heading looks unfinished.\nLabels: Announcements appears twice; the sentence says drafted, but this role approves, not drafts.\nValue: very low. It is close to a placeholder. The same data source as the moderator's screen (shared campus announcements view) is used, but this role gets only the empty list.\nEnrichment: a list with status (waiting, approved, declined), title, drafter, audience and reach, screening result, with Approve and Decline with a reason opening in the Decisions inbox; the ability to see the sent message exactly as students see it; a link to Decisions.\nAI (G-037): summarise each waiting announcement and its screening result, suggest decline reasons, and answer who has been told what this week. Approval stays human, and the drafter cannot approve their own. The screen should only show records the server's announcement work units return.\nLocale and preferences (G-036): labels, counts and dates from the data dictionary and locale, text ready for translation, no text assembled from fragments, large text and right-to-left safe.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-campus"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Presentation and drafting only; sending and deciding stay in the existing governed flow, so authority is unchanged." },
+              "value": { "score": 2, "why": "Removes a duplicated empty list and gives approvers a status view." },
+              "tags": ["screen-review", "i18n", "ai-assist"],
+              "acceptance": ["The duplicated heading is removed and an empty state explains what appears here for this role.", "Announcements are listed with status, audience, reach and screening result from server fields.", "Opening one leads to the Decisions inbox with the same details; approval needs the approver's confirmation.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
             }
           ]
         },
