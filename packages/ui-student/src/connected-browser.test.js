@@ -30,11 +30,7 @@ const probe = async () => {
     const click = selector => { const el = card().querySelector(selector); check(el, `missing ${selector}`); el.click() }
     check(card().dataset.connectedOffer === 'open' && card().querySelector('[data-acceptance=open]'), 'Home does not show the open offer')
     fits('offer'); named('offer')
-    card().querySelector('[name=smsOn]').checked = true
-    card().querySelector('#sms-number').value = '12345'
-    click('[data-action="offer-ask"][data-decision="accept"]'); await frame()
-    check(card().querySelector('#sms-number-error[role=alert]') && !card().querySelector('[data-offer-confirm]'), 'A bad number was not refused before confirming')
-    card().querySelector('#sms-number').value = '+15551234567'
+    check(!card().querySelector('[name=smsOn]') && !card().querySelector('#sms-number'), 'Text reminders are not on the connected Home offer')
     click('[data-action="offer-ask"][data-decision="accept"]'); await frame()
     check(card().querySelector('[data-offer-confirm="accept"]'), 'No confirmation before accepting')
     fits('confirm')
@@ -126,7 +122,7 @@ test('the connected Home acts on the acceptance workflow in a real browser at 32
     assert.equal(result.error, undefined, result.error)
     assert.equal(result.width, width)
     assert.deepEqual(result.posted.map((post) => post.path), ['/v1/enrollment/acceptance', '/v1/housing/housing-preference', '/v1/identity/first-card', '/v1/dining/plan-choice'])
-    assert.deepEqual(result.posted[0].payload, { decision: 'accept', expectedRevision: 'rev-1', smsOptIn: { optIn: true, number: '+15551234567', wordingVersion: 'sms-reminders-v1' } })
+    assert.deepEqual(result.posted[0].payload, { decision: 'accept', expectedRevision: 'rev-1' })
     assert.deepEqual(result.posted[2].payload, { photoRef: 'photos/mine.jpg' })
     assert.deepEqual(result.posted[3].payload, { planId: 'unlimited', housingStatus: 'unknown' })
   }

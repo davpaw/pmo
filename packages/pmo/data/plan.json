@@ -8048,7 +8048,7 @@
             },
             {
               "id": "8.27.22", "title": "Align the student acceptance and connected Home browser tests with reminders moving to Preferences", "summary": "Since 8.27.19 (#1008) the phone and text reminder controls are on Preferences, not the Home offer, and the browser tests still assume the old Home. Two edits were found uncommitted in the working tree and kept in a stash: connected-browser.test.js drops the Home SMS-number steps and asserts the controls are absent from the connected Home offer (reminder behaviour is covered by connected-preferences-browser.test.js from 8.27.20); acceptance-browser.test.js wraps a querySelector result in Boolean() so the equality assertion compares a boolean. Apply them, run both browser tests, and record in the pull request which other ui-student tests still fail on main and why.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-student"], "dependsOn": ["8.27.20"],
+              "status": "complete", "completedAt": "2026-12-10", "evidence": ["packages/ui-student/src/connected-browser.test.js", "packages/ui-student/src/acceptance-browser.test.js"], "kind": "build", "modules": ["ui-student"], "dependsOn": ["8.27.20"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Test-only change; no source file is edited. Mitigation: both browser tests are run before and after." },
               "value": { "score": 2, "why": "The student browser tests fail on main for reasons unrelated to the code they guard, which hides real regressions." },

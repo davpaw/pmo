@@ -114,7 +114,7 @@ test('accepting an offer and giving housing preferences works in a real browser 
       await evaluate('document.querySelector("[data-action=offer-ask][data-decision=accept]").focus()')
       await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', text: '\r' })
       await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter' })
-      assert.equal(await evaluate('document.querySelector("[data-offer-confirm=accept]")'), true)
+      assert.equal(await evaluate('Boolean(document.querySelector("[data-offer-confirm=accept]"))'), true)
       assert.equal(await evaluate('document.querySelector("[data-acceptance]").dataset.acceptance'), 'open')
       await evaluate('document.querySelector("[data-action=offer-confirm]").focus()')
       await call('Input.dispatchKeyEvent', { type: 'keyDown', key: ' ', code: 'Space', text: ' ' })
