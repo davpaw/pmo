@@ -7109,6 +7109,18 @@
               "tags": ["screen-review", "ai-assist", "thin"],
               "acceptance": ["Each kind shows who decides it, and kinds owned by this role are editable.", "The filter summary is a plain sentence, not a code-like line.", "Read-only kinds say why they are read-only.", "The text and numbers follow the user's locale and language.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.22.11", "title": "Connect the recruiter Cohorts screen in the connected shell", "summary": "Found while building 8.27.20: recruiter Cohorts (renderCohorts) has a view and no resource list, so a connected session shows 'This screen is not yet connected to a service.'. The view draws published cohorts from the local cohortBuilder fixture. Decide the platform read for published cohorts (add one or reuse an existing unit), list the route in platform.screens with it, and keep the demo behaviour unchanged. UI work must follow the data dictionary, locale, language and user-preference rules (G-036).",
+              "status": "roadmap", "kind": "build", "modules": ["ui-recruiting", "ui-kernel"], "dependsOn": ["8.27.20"],
+              "scope": { "crossModuleReason": "The route is drawn by the shared connected shell (ui-kernel, platform.screens from 8.27.20) and the screen belongs to ui-recruiting." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "A platform read for cohorts may not exist yet and may need a contract first (G-001); mitigated by confirming the read before starting." },
+              "value": { "score": 2, "why": "A connected recruiter opening Cohorts sees an unfinished-looking line; recruiting is not the buyer demo's main path." },
+              "tags": ["ui"],
+              "questions": [{ "id": "cohort-read", "ask": "Is there an existing platform read for published cohorts, or does this step add one?", "why": "The screen cannot show server data without a read.", "blocking": false, "default": "Add a read under src/contracts first, then connect the screen in this step." }],
+              "acceptance": ["Connected to the platform server, the recruiter Cohorts route draws server data, not 'This screen is not yet connected to a service.' and no local fixture", "The route is listed in platform.screens with its read", "A browser-level test opens the route through the connected host and fails if fixture data or the not-connected line appears", "The demo (no platform URL) renders exactly as before"],
+              "onboarding": "none"
             }
           ]
         },
@@ -8021,6 +8033,17 @@
               "value": { "score": 5, "why": "A buyer or student opening Preferences in the connected demo sees an unfinished-looking error, and the reminder settings have no other place to be reached." },
               "tags": ["demo-readiness", "ui", "preferences"],
               "acceptance": ["Connected to the platform server, the student Preferences screen shows the phone and text reminder controls and the display preferences, not 'This screen is not yet connected to a service.'", "Reminder turn-on and turn-off use the existing SMS opt-in model, international phone validation and STOP wording, unchanged", "A browser-level test opens Preferences through the connected host (not by calling the view directly) and fails if the not-connected line appears", "A test lists every module route that has a custom view and no resource list and shows each renders in the connected shell, or names the follow-up step for it", "Routes that have a resource list render exactly as before"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.27.21", "title": "Connect the student Registration and events screen in the connected shell", "summary": "Found while building 8.27.20: of all module routes, student Registration (renderRegistrationRoute) has a view and no resource list. In a connected session it shows 'This screen is not yet connected to a service.' because 8.27.20 draws a module's own view only when platform.screens names it, and this view draws demo fixtures (schedule options, events) that would mislead as real data. Connect it to platform reads for registration options and events (or reuse the registration schedule read), add it to platform.screens with those reads, and keep the demo behaviour unchanged. UI work must follow the data dictionary, locale, language and user-preference rules (G-036).",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student", "ui-kernel"], "dependsOn": ["8.27.20"],
+              "scope": { "crossModuleReason": "The route is drawn by the shared connected shell (ui-kernel, platform.screens from 8.27.20) and the screen belongs to ui-student." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "The screen must show only server data when connected; mitigated by a browser-level test through the connected host that fails if demo fixtures or the not-connected line appear." },
+              "value": { "score": 3, "why": "A connected student opening Registration and events sees an unfinished-looking line instead of their options." },
+              "tags": ["demo-readiness", "ui"],
+              "acceptance": ["Connected to the platform server, the student Registration and events route draws server data, not 'This screen is not yet connected to a service.' and no demo fixture", "The route is listed in platform.screens with its reads, and the 8.27.20 route-pin test is updated", "A browser-level test opens the route through the connected host and fails if fixture data or the not-connected line appears", "The demo (no platform URL) renders exactly as before"],
               "onboarding": "none"
             }
           ]
