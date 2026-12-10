@@ -5786,6 +5786,28 @@
               "tags": ["screen-review", "ai-assist", "i18n"],
               "acceptance": ["Each channel shows state as a labelled switch, the address used and verification, not just On or Off.", "Giving text consent shows the wording, date and a withdraw option, and records only after confirmation.", "A summary of a notice states its source and never includes a decision or aid amount outside the account.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.12.4", "title": "Send a recommender invitation from the applicant file", "summary": "Follow-up to 8.12.2. The applicant's recommender request form (name, email, language, edited message) is built, but its confirm action returns NOT_AVAILABLE because no server work unit exists. Add a governed work unit that records the request and invites the recommender only after the applicant confirms, with consent and an audit entry, then connect the form's binding to it. The request status (draft, sent, received) shows on the file row from server fields.",
+              "status": "roadmap", "kind": "build", "modules": ["admissions", "platform-server", "ui-applicant"], "dependsOn": ["8.12.2"],
+              "scope": { "crossModuleReason": "The work unit belongs to admissions, is exposed by platform-server, and is called from the ui-applicant form." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Sends mail to a third party, so it needs applicant confirmation, rate limits and an audit entry; delivery goes through the existing channel service and no credential values enter the repository." },
+              "value": { "score": 4, "why": "Applicants can complete a file that depends on a recommender without leaving the screen or chasing by hand." },
+              "tags": ["applicant", "g-036", "g-037"],
+              "acceptance": ["A recommender request is created only by an explicit applicant confirm, and a refused or unavailable send leaves no record claiming it was sent.", "The request and its status (sent, opened, received) come from server fields and appear on the file row.", "The ledger records who asked, for which item and when, and never stores the message body in the audit entry.", "The recommender's name and email accept any script, and the request is sent in the language the applicant chose.", "Contract, server and ui-applicant tests pass, and the screen is checked in English and Spanish in real Chrome."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.12.5", "title": "Translate and make locale-safe the lifecycle text on applicant screens", "summary": "Follow-up to 8.12.2. The My application title, the Your next step text, the file item names (Transcript, Personal essay, Recommendation letter) and the status chip come from ui-lifecycle as English literals, so the screen is half Spanish. Move them into message catalogues keyed by language with whole-sentence placeholders, read the language and locale from preferences, and add a right-to-left check in real Chrome using a right-to-left test language.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-lifecycle", "ui-applicant"], "dependsOn": ["8.12.2"],
+              "scope": { "crossModuleReason": "The text lives in ui-lifecycle and is shown by ui-applicant, ui-admissions and others, so consumers must be re-tested." },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Wording changes only; stage rules stay derived (G-008). Other roles that show the same strings must still read correctly." },
+              "value": { "score": 3, "why": "Spanish-speaking applicants see one language on the whole screen, and layouts are proven right-to-left safe." },
+              "tags": ["applicant", "g-036"],
+              "acceptance": ["The page title, next step, file item names and stage chip render in English and Spanish with no English left on the My application screen in Spanish.", "No user-facing sentence is assembled from fragments; amounts, dates and deadlines use the locale.", "The screen is checked left to right and right to left at 200% text in real Chrome, including long names in any script.", "ui-lifecycle, ui-applicant, ui-admissions and ui-suite tests pass."],
+              "onboarding": "none"
             }
           ]
         },
