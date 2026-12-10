@@ -6290,6 +6290,16 @@
               "tags": ["screen-review", "ai-assist", "i18n"],
               "acceptance": ["The queue shows cases with type, rule, age and due date from the server, minimized for privacy.", "A decision needs a reason recorded by a person; automated flags never decide.", "The assistant's summary and recommendation are labelled as suggestions.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.18.18", "title": "Review and enrich the aid-reviewer Aid by year screen", "summary": "Screen review (observed 2026-12-10, aid-reviewer > Aid by year in the suite prototype). Shows: the heading Aid across years; By aid year: 2026-27, 360 awards $1,540,200; Borrowing and the year ahead: Students with aid 267, Loans to date $720,000, Students with renewable aid 160, Next year if all renews $725,200; and Modeled, not promised: renewable aid renews only while a student meets its terms, and loans are not carried forward. Totals only.\n\nPurpose: clear: aggregate aid by year and a modeled next year.\nLabels: Aid across years (heading) versus Aid by year (nav) versus By aid year. Next year if all renews is clear and the caution is good; Loans to date is not tied to a year. Only one year is listed, so the by-year heading promises more than it shows. 360 awards here versus 367 on Disbursement is unexplained.\nValue: moderate: honest totals. Thin as analysis: one year, no breakdown by fund, no scenario for renewal rate.\nEnrichment: (1) previous years for a trend; (2) by fund and award type; (3) an adjustable renewal rate for next year with the range; (4) reconcile the award counts with Disbursement. From the server's aggregate work units.\nAI (G-037): the assistant answers what if only 80% renew, and explains the gap between the 360 and 367 awards, as modeled drafts; any change to a plan or policy goes through a proposal the reviewer confirms; nothing is sent or decided without the person's confirmation, and the existing consent, approval and audit boundaries apply.\nLocale and preferences (G-036): labels, numbers, percentages, currency and dates come from the data dictionary and the person's locale, text is ready for translation and never assembled from fragments, and the screen works with large text and right-to-left.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-money"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Aggregate modeling only." },
+              "value": { "score": 3, "why": "Reviewers see a planning view of aid and borrowing." },
+              "tags": ["screen-review", "ai-assist", "i18n"],
+              "acceptance": ["More than one aid year is shown when the data exists, with totals that match other screens.", "Currency, number and date format follow locale.", "An assumption entered or suggested is labelled modeled and never changes an award.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
             }
           ]
         },
