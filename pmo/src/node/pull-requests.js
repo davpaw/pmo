@@ -12,7 +12,28 @@ export const readPrState = (root) => {
   try { return normalizedPrState(JSON.parse(readFileSync(join(root, pmoDirectory(root), '.data/pull-requests.json'), 'utf8'))) } catch { return null }
 }
 const ghDefault = (root, args) => JSON.parse(execFileSync('gh', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000, maxBuffer: 32 * 1024 * 1024 }))
-const fields = 'number,title,state,isDraft,headRefName,headRefOid,baseRefName,baseRefOid,mergeCommit,reviewDecision'
+const fields = 'number,title,state,isDraft,headRefName,headRefOid,baseRefName,baseRefOid,mergeCommit,reviewDecision,createdAt'
+const PAGE = 1000
+/**
+ * Every pull request, read in date windows: a full page asks again for pull requests created at or before
+ * its oldest one, and pages merge by number. A page that fails, adds nothing new or lacks dates is an error,
+ * so a truncated listing is never taken for a complete one.
+ */
+export const listAllPullRequests = (gh, repository, pageSize = PAGE) => {
+  const seen = new Map()
+  let search = null
+  for (let page = 0; page < 1000; page++) {
+    const listed = gh(['pr', 'list', '--repo', repository, '--state', 'all', '--limit', String(pageSize), '--json', fields, ...(search ? ['--search', search] : [])])
+    if (!Array.isArray(listed)) throw Error('incomplete listing')
+    const before = seen.size
+    for (const item of listed) if (Number.isSafeInteger(item?.number) && item.number > 0) seen.set(item.number, item)
+    if (listed.length < pageSize) return seen
+    const oldest = listed.map((item) => item?.createdAt).filter((value) => typeof value === 'string' && Number.isFinite(Date.parse(value))).sort()[0]
+    if (!oldest || seen.size === before) throw Error('incomplete listing')
+    search = `created:<=${oldest}`
+  }
+  throw Error('incomplete listing')
+}
 const oid = (value) => typeof value === 'string' && /^[0-9a-f]{40,64}$/.test(value)
 
 /** Git/gh run only locally, never in the public browser. No PR content is executed. */
@@ -36,9 +57,7 @@ export const syncPullRequests = ({ root, project, plan, now = () => new Date().t
     const approved = planAt(snapshot.mainOid)
     if (validatePlan(approved).length) throw Error('approved plan')
     snapshot.approvedPlan = approved
-    const listed = gh(['pr', 'list', '--repo', project.repository, '--state', 'all', '--limit', '1000', '--json', fields])
-    if (!Array.isArray(listed) || listed.length >= 1000) throw Error('incomplete listing')
-    const prs = new Map(listed.filter((p) => Number.isSafeInteger(p.number) && p.number > 0).map((p) => [p.number, p]))
+    const prs = listAllPullRequests(gh, project.repository)
     // Keep previously discovered blockers even when they disappear from the listing.
     const required = new Set(snapshot.pullRequests.map((p) => p.number))
     for (const w of plan.workstreams) for (const e of w.epics) for (const s of e.steps) for (const ref of s.requiresPullRequests || []) if (!ref.repository || ref.repository === project.repository) required.add(ref.number)
