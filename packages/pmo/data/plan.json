@@ -5708,6 +5708,16 @@
               "status": "complete",
               "completedAt": "2026-12-03",
               "archived": { "file": "archive/8.json", "sha256": "8de34b4aa85bca57386be3e239dff1156f01981e4b272e6b21f895718df2a709" }
+            },
+            {
+              "id": "8.12.2", "title": "Review and enrich the applicant My application screen", "summary": "Screen review (observed 2026-12-10, applicant > My application in the suite prototype). Shows: Biology B.S., Spring 2027, Not submitted; a stage list Apply, Review, Decision, Accept offer, Aid, Enroll, Register; Your next step: Add your recommendation letter (Your file is not complete yet. You can still submit and add it afterwards.); Your file with Transcript (Received), Personal essay (Received), Recommendation letter (Missing) and an Add it (demo) button; and Submit application (You can submit now and add the rest after.). Source: ui-applicant views.js, with an api path for a connected variant.\n\nPurpose: very clear: where I am, what is next, what is missing, and a primary action.\nLabels: Add it (demo) is vague and shows demo to a real user; use Add recommendation letter. Not submitted is correct but the stage list does not mark the current step in the text. Aid, Enroll and Register after a decision are unexplained to a first-time applicant.\nValue: good. Missing: a deadline, how a recommender is invited (who, by what contact), an estimate of when a decision comes, and what editing remains after submitting.\nEnrichment: (1) show the deadline and days left; (2) for the letter, enter a recommender's name and email and see status of the request; (3) a short line under each future stage; (4) confirm what happens after Submit.\nAI (G-037): the assistant answers what is missing or can I submit without the letter, using the file, and helps draft a polite request to a recommender for the applicant to edit and send. It does not submit the application or contact anyone without the applicant's confirmation and consent, and the audit record is unchanged.\nLocale and preferences (G-036): labels, dates and numbers from the data dictionary and locale, text ready for translation and not assembled from fragments, large text and right-to-left safe. Names and addresses accept any script, and the language of the recommender request can be chosen.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-applicant"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Additions are hints and a drafted message; submission stays with the applicant. Recommender invitation needs a server work unit." },
+              "value": { "score": 4, "why": "Applicants complete a file with less confusion and fewer late submissions." },
+              "tags": ["screen-review", "ai-assist", "i18n"],
+              "acceptance": ["The demo button is replaced by a clear named action, and the current stage is announced to a screen reader.", "A deadline and the next action show from server fields, or a stated not-available note.", "A drafted recommender request is sent only after the applicant edits and confirms it.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
             }
           ]
         },
