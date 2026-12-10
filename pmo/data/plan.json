@@ -882,7 +882,7 @@
             },
             {
               "id": "6.1.23", "title": "Pull request sync reads past 1000 pull requests", "summary": "prs sync lists pull requests with one gh pr list --limit 1000 and throws 'incomplete listing' when a full page returns, so any project with 1000 or more pull requests can never sync and every step is blocked on PR sync. Read the listing in date windows (--search created:<=oldest of the previous page), merge pages by number, and keep reporting an unresolved state when progress stalls or a page cannot be read. Found in the HigherEd host on 2026-12-10.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "status": "complete", "evidence": ["pmo/src/node/pull-requests.js", "pmo/src/node/pull-requests.test.js"], "completedAt": "2026-12-10", "kind": "build", "modules": ["pmo"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "A truncated listing must never clear an open blocker, so a stalled or failed page stays unresolved." },
               "value": { "score": 5, "why": "Every attached project with 1000 or more pull requests is blocked from starting, finishing or checking steps." },

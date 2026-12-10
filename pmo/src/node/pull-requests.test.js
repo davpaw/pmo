@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { syncPullRequests } from './pull-requests.js'
+import { listAllPullRequests, syncPullRequests } from './pull-requests.js'
 const MAIN = 'a'.repeat(40), HEAD = 'b'.repeat(40), BASE = 'c'.repeat(40), MERGE = 'd'.repeat(40)
 const project = { repository: 'owner/repo', remote: 'origin', mainBranch: 'main' }
 const plan = { workstreams: [{ id: '1', title: 'w', summary: 's', epics: [{ id: '1.1', title: 'e', summary: 's', steps: [{ id: '1.1.1', title: 's', summary: 's', status: 'roadmap', modules: ['pmo'], effort: { size: 'S' }, risk: { level: 'low', notes: 'n' }, value: { score: 3, why: 'w' }, acceptance: ['a'], onboarding: 'none' }] }] }] }
@@ -83,4 +83,27 @@ test('previously tracked or explicit prerequisites are fetched even outside the 
   assert.equal(result.pullRequests[0].state, 'CLOSED')
   assert.equal(result.pullRequests[0].blocks.length, 1)
   assert.equal(calls[1][1], 'view')
+})
+
+// A fake GitHub that returns the newest `limit` pull requests, optionally only those created at or before a date.
+const archive = (count) => Array.from({ length: count }, (_, i) => ({ number: count - i, createdAt: new Date(Date.UTC(2026, 0, 1) + (count - i) * 1000).toISOString() }))
+const fakeGh = (all) => (args) => {
+  const limit = Number(args[args.indexOf('--limit') + 1]), at = args.includes('--search') ? args[args.indexOf('--search') + 1].replace('created:<=', '') : null
+  return all.filter((item) => !at || Date.parse(item.createdAt) <= Date.parse(at)).slice(0, limit)
+}
+test('a listing of exactly the page size and of one more is read completely', () => {
+  for (const count of [999, 1000, 1001, 2500]) assert.equal(listAllPullRequests(fakeGh(archive(count)), 'owner/repo').size, count, `${count}`)
+  assert.equal(listAllPullRequests(fakeGh(archive(7)), 'owner/repo', 3).size, 7)
+})
+test('a failed, non-advancing or undated page is an error and never a complete listing', () => {
+  const full = archive(5)
+  assert.throws(() => listAllPullRequests(() => { throw Error('network') }, 'owner/repo', 3), /network/)
+  assert.throws(() => listAllPullRequests((args) => (args.includes('--search') ? 'not a list' : full.slice(0, 3)), 'owner/repo', 3), /incomplete listing/)
+  assert.throws(() => listAllPullRequests(() => full.slice(0, 3), 'owner/repo', 3), /incomplete listing/)
+  assert.throws(() => listAllPullRequests(() => [{ number: 1 }, { number: 2 }, { number: 3 }], 'owner/repo', 3), /incomplete listing/)
+})
+test('sync past the page size keeps the earlier blockers instead of failing', () => {
+  const result = syncPullRequests({ ...setup(), gh: (args) => (args[1] === 'list' ? fakeGh([...archive(1100).map((item) => raw(item.number, { createdAt: item.createdAt, state: 'CLOSED' }))])(args) : raw(1, { state: 'CLOSED' })) })
+  assert.equal(result.ok, true)
+  assert.equal(result.pullRequests.length, 1100)
 })
