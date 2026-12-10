@@ -7277,6 +7277,16 @@
               "tags": ["screen-review", "ai-assist", "i18n"],
               "acceptance": ["Rows show kind, reason, due time and link to the scenario from server fields only; the empty state is specific to the scheduler.", "The footer text matches the content the scheduler can open.", "A proposed fix is loaded as a draft and nothing is sent without confirmation.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.25.9", "title": "Review and enrich the scheduler Scenario gate screen", "summary": "Screen review (observed 2026-12-10, scheduler > Scenario gate in the suite prototype). Shows: the heading Scenario gate, When a scenario may come to the registrar, A scenario may leave up to 2% of sections unassigned and may break no hard constraint., and Only the registrar changes this, so the scheduler cannot loosen the check on their own scenario. It is read-only. It is the scheduler's copy of the view the registrar edits.\n\nPurpose: clear: two tests and who owns them.\nLabels: Scenario gate and the Within the gate line on Scenario match, but unassigned sections and hard constraint are not defined here; give a short example of a hard constraint (a room double booked). Come to the registrar and Send to the registrar should use one verb.\nValue: moderate: transparent. It does not show the current scenario against the rule (0 unassigned, 0 hard violations, in the gate), which Scenario shows.\nEnrichment: (1) the current scenario result beside each rule; (2) definitions for hard constraint and unassigned with an example; (3) when the rule was set and by whom.\nAI (G-037): the assistant answers can I send this and what blocks it, with the numbers, and drafts an exception request to the registrar; the scheduler sends it after confirming; nothing is sent or decided without the person's confirmation, and the existing consent, approval and audit boundaries apply. A contextual answer, not a new screen.\nLocale and preferences (G-036): labels, numbers, percentages, currency and dates come from the data dictionary and the person's locale, text is ready for translation and never assembled from fragments, and the screen works with large text and right-to-left.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-scheduler"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Read-only explanation; the registrar keeps the thresholds." },
+              "value": { "score": 2, "why": "Clarifies the check; most value is on Scenario itself." },
+              "tags": ["screen-review", "ai-assist", "i18n"],
+              "acceptance": ["Each rule shows the current scenario result from the server and defines its terms.", "Wording for sending to the registrar matches Scenario.", "A drafted exception request needs the scheduler's confirmation and does not change the gate.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
             }
           ]
         },
