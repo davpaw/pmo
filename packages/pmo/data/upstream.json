@@ -10,6 +10,26 @@
       "kind": "generic",
       "upstream": {
         "repository": "davpaw/pmo",
+        "pullRequest": 65,
+        "commit": "7043a1090d0eb4185599ea9eaadf1f912973a4ca"
+      },
+      "files": [
+        {
+          "path": "src/node/pull-requests.js",
+          "sha256": "b938f6d40ec6af08c042712db3885797f49f1d81117a912d5379a537ff77c95f",
+          "upstreamPath": "pmo/src/node/pull-requests.js"
+        },
+        {
+          "path": "src/node/pull-requests.test.js",
+          "sha256": "32bde936badac32472678d933f60d6bc92c89e00a7b010539bb7105bf26ef6ed",
+          "upstreamPath": "pmo/src/node/pull-requests.test.js"
+        }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
         "pullRequest": 63,
         "commit": "860f69fe0f1225eddf95e91a2370a980141c18b3"
       },
