@@ -7898,7 +7898,7 @@
             },
             {
               "id": "8.27.18", "title": "Add financial-aid card to the student Money workspace", "summary": "Add a clear financial-aid card to the student Money workspace showing government aid disbursements already received or posted and the next scheduled deposit date and amount. Use the existing student-aid disbursement data and locale-aware formatting; show a safe empty/pending state when no disbursement is scheduled and never show provider bank or household details.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-student", "student-aid", "platform-server"], "dependsOn": ["8.27.11"],
+              "status": "roadmap", "kind": "build", "modules": ["ui-student", "student-aid", "platform-server"],
               "scope": { "crossModuleReason": "ui-student renders the student Money card, student-aid owns disbursement and award facts, and platform-server provides the governed subject-bound read path.", "contracts": ["src/contracts/gw-mcp-work-units.js"], "docs": ["docs/plans"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Financial data must remain subject-bound, consent-aware and auditable. Scheduled deposits must be distinguished from posted or already disbursed aid." },
