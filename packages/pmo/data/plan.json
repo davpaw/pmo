@@ -7013,6 +7013,16 @@
               "status": "complete",
               "completedAt": "2026-12-03",
               "archived": { "file": "archive/8.json", "sha256": "8de34b4aa85bca57386be3e239dff1156f01981e4b272e6b21f895718df2a709" }
+            },
+            {
+              "id": "8.28.2", "title": "Review and enrich the admin Policy studio screen", "summary": "Screen review (observed 2026-12-10, admin > Policy studio in the suite prototype). Shows exactly the same text as the registrar Policy studio, because both use renderStudio from ui-governance: Review changes written by others. 0 waiting for you.; Policies in force (Credit overload review v3, Transfer credit review v2 as a Guard policy, Waitlist offer window v1); Drafts: No drafts yet. Reviews appear here once an author submits a draft.\n\nPurpose: for an institution admin the intro is wrong or at least odd: an admin may author or publish drafts (the module lists roles institution-admin and policy-author) yet the screen says Review changes written by others, which reads as reviewer-only. There is no visible way to start a draft in the observed text.\nLabels: Guard policy, Institution policy and Unit policy need plain definitions; the word Drafts is fine.\nValue: medium for reviewing, low for an author: no New draft action, no list of who may review, and no simulation or impact.\nEnrichment: (1) show a role-specific intro (author versus reviewer); (2) a start-a-draft entry that lists parameters the platform allows to change; (3) who is assigned to review a submitted draft; (4) history and impact per policy.\nAI (G-037): the author describes the change in words (let students take 21 credits before review); the assistant proposes the parameter change and rationale, runs the existing simulation on past requests and shows the result; the author confirms submission and a different person reviews. The assistant never publishes. Shared view: findings are the same as the registrar review, listed there.\nLocale and preferences (G-036): labels, dates and numbers from the data dictionary and locale, text ready for translation and not assembled from fragments, large text and right-to-left safe.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-governance"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Same shared view as the registrar screen; policy authority and the two-reviewer rule do not change." },
+              "value": { "score": 3, "why": "An admin can author a change from a sentence and see its effect, rather than only read policies." },
+              "tags": ["screen-review", "ai-assist", "i18n", "shared-view"],
+              "acceptance": ["The intro reflects what this role may do (author, review or both) and a draft can be started only when the role allows it.", "A drafted change shows the simulation result and the reviewer needed before submission.", "The assistant drafts but nothing is submitted or published without the author's confirmation.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
             }
           ]
         },
