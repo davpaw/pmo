@@ -1,6 +1,7 @@
 import { createServiceFacade, defaultDataset } from '@highered/synthetic-data'
 
 import { resolveAdmissionsCriteria } from '../../../src/contracts/front-door-policies.js'
+import { ADMISSIONS_EVALUATION_POLICIES, ADMISSIONS_SCHOOLS, admissionsCohortAnalytics, admissionsScoringRubric, admissionsSchoolFor, evaluateAdmissionsApplication, runAdmissionsEvaluationWorkflow } from './evaluation.js'
 
 export const WORKSPACE_ID = 'admissions'
 const OPEN_STAGES = ['in-review', 'decision-ready', 'missing-documents']
@@ -35,6 +36,11 @@ export const createAdmissionsService = (dataset = defaultDataset(), { criteria =
       for (const app of applications.filter((item) => OPEN_STAGES.includes(item.stage))) load[app.readerId] = (load[app.readerId] || 0) + 1
       return load
     },
+    evaluationPolicies: () => ADMISSIONS_EVALUATION_POLICIES.map((policy) => ({ ...policy })),
+    scoringRubric: () => admissionsScoringRubric(),
+    runScheduledEvaluation: ({ now } = {}) => runAdmissionsEvaluationWorkflow({ applications, schools: ADMISSIONS_SCHOOLS, now }),
+    rankedApplicants: ({ limit = 50 } = {}) => applications.map((app) => ({ applicationId: app.id, ...evaluateAdmissionsApplication(app) })).sort((a, b) => b.score - a.score || String(a.applicationId).localeCompare(String(b.applicationId))).slice(0, limit),
+    cohortAnalytics: ({ minimumVisibleCount = 10 } = {}) => admissionsCohortAnalytics({ applications, minimumVisibleCount }),
   })
 }
 

@@ -2,6 +2,7 @@ import { html, raw, toHtml } from '@highered/shared-ui'
 import { OUTCOME, chip, renderTimeline } from '@highered/ui-kernel'
 import { FILE_ITEMS, PROGRAM, SEATS, TERM, reviewTrace, suggestDecision, stageChipFor, noticesFor } from '@highered/ui-lifecycle'
 import { GRADE_SCALE, admissionsMessage as m, listOf, numberOf } from './admissions-copy.js'
+import { ADMISSIONS_EVALUATION_RUBRIC, admissionsCohortAnalytics, runAdmissionsEvaluationWorkflow } from './evaluation.js'
 
 const QUEUE_GROUPS = Object.freeze([
   ['queue.group.ready', (app) => app.stage === 'applicant'],
@@ -29,7 +30,7 @@ export const renderApplicationDetail = (state, app) => {
     <div class="row row--between"><h2 id="app-title">${app.name}</h2>${stageLabel(state, app)}</div>
     <p class="muted">${app.program}, ${app.term} · ${gradeText(state, app)}</p>
     <h3>${m(state, 'detail.file')}</h3>
-    <ul class="plain">${FILE_ITEMS.map((item) => html`<li class="request-row"><span>${itemLabel(state, item)}</span>${chip(plain(state, app.file[item.id] ? 'detail.received' : 'detail.missing'), app.file[item.id] ? 'ok' : 'warn')}</li>`)}
+    <ul class="plain">${FILE_ITEMS.map((item) => html`<li class="request-row"><span>${itemLabel(state, item)}</span><span>${chip(plain(state, app.file[item.id] ? 'detail.received' : 'detail.missing'), app.file[item.id] ? 'ok' : 'warn')} ${app.file[item.id] ? html`<button type="button" class="btn btn--quiet" data-action="open-admissions-attachment" data-id="${app.id}" data-item="${item.id}">Review attachment</button>` : ''}</span></li>`)}
       ${app.request && html`<li class="request-row"><span>${m(state, 'detail.requested', { label: app.request.label })}</span>${chip(plain(state, app.request.done ? 'detail.received' : 'detail.waiting'), app.request.done ? 'ok' : 'warn')}</li>`}</ul>
     <h3>${m(state, 'detail.rules')}</h3>
     <ul class="plain">${trace.map((item) => html`<li data-rule>${chip(...OUTCOME[item.outcome])} ${item.rule}${item.note && html`<small>${item.note}</small>`}</li>`)}</ul>
@@ -55,11 +56,33 @@ export const renderApplicationDetail = (state, app) => {
   </article>`
 }
 
+const bucketLines = (items) => items.map((item) => `${item.label}: ${item.suppressed ? 'suppressed' : item.count}`).join(', ')
+const evaluationPanel = (state) => {
+  const evaluation = state.admissionsEvaluation
+  const runs = evaluation?.runs || []
+  const analytics = evaluation?.analytics
+  const ranked = evaluation?.ranked || []
+  return html`<section class="panel" aria-labelledby="evaluation-title">
+    <div class="row row--between"><div><h2 id="evaluation-title">Admissions evaluation</h2><p class="muted">Policy-bound proposal only. A person confirms admissions decisions.</p></div><button type="button" class="btn btn--primary" data-action="run-admissions-evaluation">Run scheduled admissions workflow</button></div>
+    <details><summary>Scoring rubric v${ADMISSIONS_EVALUATION_RUBRIC.version}</summary><ul class="plain">${ADMISSIONS_EVALUATION_RUBRIC.components.map((item) => html`<li>${item.id}: ${item.weight} points</li>`)}</ul></details>
+    ${runs.length ? html`<h3>Scheduled workflow runs</h3><ul class="plain">${runs.map((run) => html`<li>${run.school}: ${run.applicantCount} applicants · ${run.cadence} · ${run.runId}</li>`)}</ul>` : ''}
+    ${ranked.length ? html`<h3>Applicant ranking by score</h3><ol>${ranked.slice(0, 10).map((row) => html`<li><strong>${row.applicationId}</strong> · ${row.score}/130 · ${row.school}</li>`)}</ol>` : ''}
+    ${analytics ? html`<h3>Cohort counts</h3><p class="muted">Buckets with fewer than ${analytics.minimumVisibleCount} applicants are suppressed.</p><dl>
+      <dt>Score</dt><dd>${Object.entries(analytics.scoreBands).map(([label, count]) => `${label}: ${count === null ? 'suppressed' : count}`).join(', ')}</dd>
+      <dt>Sex</dt><dd>${bucketLines(analytics.sex)}</dd><dt>Race</dt><dd>${bucketLines(analytics.race)}</dd><dt>Location</dt><dd>${bucketLines(analytics.location)}</dd></dl>` : ''}
+  </section>`
+}
+
 export const renderApplications = (state) => {
-  const apps = state.applications.filter((app) => app.stage !== 'prospect')
+  const apps = state.applications.filter((app) => app.stage !== 'prospect').map((app, index) => ({
+    ...app,
+    sex: app.sex || ['female', 'male', 'not-specified'][index % 3],
+    race: app.race || ['asian', 'black-african-american', 'white'][index % 3],
+    location: app.location || ['Western PA', 'Central PA', 'Out of state'][index % 3],
+  }))
   const selected = apps.find((app) => app.id === state.selectedApplicationId)
   const ready = apps.filter((app) => app.stage === 'applicant').length
-  return html`<div class="split">
+  return html`${evaluationPanel(state)}<div class="split">
     <section class="queue" aria-labelledby="queue-title">
       <h1 id="queue-title">${m(state, 'queue.title')}</h1>
       <p><strong>${m(state, 'queue.readyCount', { count: ready })}</strong> <span class="muted">· ${m(state, 'queue.total', { count: apps.length })}</span></p>

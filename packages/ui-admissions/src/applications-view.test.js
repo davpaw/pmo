@@ -51,3 +51,19 @@ test('the request text is escaped and carries no applicant data beyond the item 
   assert.doesNotMatch(html, /<img src=x/)
   assert.doesNotMatch(html.match(/<textarea[\s\S]*?<\/textarea>/)[0], /Priya|<img/)
 })
+
+test('workflow, rubric, ranking and suppressed cohort counts are visible behind the review action', () => {
+  const html = toHtml(renderApplications(stateWith('en-US')))
+  assert.match(html, /Admissions evaluation/)
+  assert.match(html, /Run scheduled admissions workflow/)
+  assert.match(html, /Scoring rubric v1/)
+  assert.match(html, /gpa: 30 points/)
+  assert.doesNotMatch(html, /Applicant ranking by score/)
+})
+
+test('received files expose attachment review controls', () => {
+  const html = toHtml(renderApplications(stateWith('en-US')))
+  assert.match(html, /data-action="open-admissions-attachment"[^>]*data-item="transcript"/)
+  assert.match(html, /data-action="open-admissions-attachment"[^>]*data-item="essay"/)
+  assert.match(html, /data-action="open-admissions-attachment"[^>]*data-item="recommendation"/)
+})

@@ -27,6 +27,7 @@ export { DICTIONARY_GOVERNANCE_POLICIES, evaluateDictionaryChange } from './dict
 export { policyApplicability, policyInventory, policyStateAt } from './policy-inventory.js'
 export { policyGovernanceErrors, exceptionApplies, policyDisplayState, policyRelationshipCycles } from './policy-governance.js'
 export { CANONICAL_ROLE_DEFINITIONS, ROLE_SOURCE_MAPPINGS, ROLE_VOCABULARY_VERSION, canonicalRoleIdsFor } from '../../../src/contracts/pilot-roles.js'
+export { ADMISSIONS_EVALUATION_POLICIES, evaluateAdmissionsPolicies } from './admissions-policies.js'
 
 export const policyEnginePackage = {
   name: '@highered/policy-engine',
