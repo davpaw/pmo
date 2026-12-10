@@ -215,3 +215,12 @@ test('the student money screen names the unit that is missing when two are read'
   assert.match(html, /Your aid summary has nothing to show/)
   assert.match(html, /No aid record is on file for you/)
 })
+
+// Step 8.27.20: every student route with a view and no resource list is named here, so none changes by accident.
+test('connected shell: routes with a view and no resource list are Preferences (drawn) and Registration (follow-up)', async () => {
+  const { studentModule } = await import('./index.js')
+  const withoutResources = studentModule.routes.map((route) => route.id).filter((id) => studentModule.views[id] && !studentModule.platform.routes[id]?.length)
+  assert.deepEqual(withoutResources, ['registration', 'preferences'])
+  assert.deepEqual(Object.keys(studentModule.platform.screens), ['preferences'])
+  // Registration keeps the not-connected line until a follow-up step connects its reads; it draws demo fixtures today.
+})

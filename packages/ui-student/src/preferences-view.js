@@ -2,18 +2,28 @@ import { html, imageFileToDataUrl, preferencesFeedback, preferencesPanel, prefer
 import { GLOBAL_THEME_STORAGE_KEY, PREFERENCES_STORAGE_KEY, applyPreferences, preferenceStorage, readPreferences, storePreferences } from '@highered/shared-personalization'
 import { pronounSummary } from './profile.js'
 import { acceptanceText } from './acceptance-copy.js'
+import { OFFER_UNIT, dataOf } from './connected-actions.js'
+import { acceptanceFromRead } from './connected-offer.js'
 
 /** The Preferences screen: the shared panel over the shared preference store. Pronouns are shown here and edited on the profile screen. */
-export const renderPreferences = state => html`<div class="stack"><section class="card">${preferencesPanel({
+// Connected to the platform server there is no local demo state: the offer read says whether reminders are on, and the screen's own
+// notes (saved, blocked) live in the host's view state.
+const connectedView = state => {
+  if (!state.remote) return state
+  const saved = state.viewState ?? {}
+  return { ...state, acceptance: acceptanceFromRead(dataOf(state, OFFER_UNIT)), acceptanceConnected: true, prefsStatus: saved.prefsStatus, prefsIssues: saved.prefsIssues, prefsStored: saved.prefsStored }
+}
+
+export const renderPreferences = shown => { const state = connectedView(shown); return html`<div class="stack"><section class="card">${preferencesPanel({
   preferences: state.preferences ?? readPreferences(),
   issues: state.prefsIssues ?? [],
   status: state.prefsStatus ?? '',
   stored: state.prefsStored !== false,
   pronouns: { summary: pronounSummary(state), route: 'profile' },
-})}</section>${renderReminderSettings(state)}</div>`
+})}</section>${renderReminderSettings(state)}</div>` }
 
 // Saving and resetting go through the store: the screen then re-renders from what was saved.
-const note = (store, status, issues = [], stored = true) => store.notePreferences?.({ status, issues, stored })
+const note = (store, status, issues = [], stored = true) => store.notePreferences ? store.notePreferences({ status, issues, stored }) : store.setViewState?.({ prefsStatus: status, prefsIssues: issues, prefsStored: stored })
 // Previewing and blocking only touch the page in place. A re-render would reset the form to the saved
 // values and throw away what the person is typing.
 const show = (store, form, status, issues) => {
@@ -54,6 +64,8 @@ const previewChange = async (store, form) => {
 }
 
 const renderReminderSettings = state => {
+  // Connected, the card waits for the offer read; drawing it earlier would say reminders are off when they are on.
+  if (state.remote && ['loading', undefined].includes(state.resources?.[OFFER_UNIT]?.status)) return ''
   const acc = state.acceptance
   const ui = state.acceptanceUi ?? {}
   const draft = ui.draft ?? { smsOn: acc?.sms?.active === true, smsNumber: acc?.sms?.number ?? '' }

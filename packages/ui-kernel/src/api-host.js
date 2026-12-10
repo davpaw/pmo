@@ -64,7 +64,7 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
   const permitted = (module) => Boolean(state.actor && module.platform?.roles?.some((role) => state.actor.roles.includes(role)))
   /** A host view opens only for an actor holding one of its audience roles; with no audience it never opens here. */
   const viewPermitted = (view) => Boolean(state.actor && (view.audience || []).some((role) => state.actor.roles.includes(role)))
-  const meta = { headerLayouts: Object.fromEntries(eligible.map(module => [module.role.id, module.headerLayout || 'compact'])), loginUrl: client.loginUrl, roles: eligible.map((module) => module.role), routes: Object.fromEntries(eligible.map((module) => [module.role.id, module.routes])), bindings: { click: {}, change: {}, submit: {}, pointerdown: {}, pointermove: {}, pointerup: {}, keyAttrs: [] }, platform: Object.fromEntries(eligible.map((module) => [module.role.id, module.platform || {}])), stateLabels: roleStateLabels(eligible), hostViews: hostViews.map(({ id, label, view, audience = [], stateLabel }) => ({ id, label, view, audience, stateLabel })), drawers: {}, mode: 'platform' }
+  const meta = { headerLayouts: Object.fromEntries(eligible.map(module => [module.role.id, module.headerLayout || 'compact'])), loginUrl: client.loginUrl, roles: eligible.map((module) => module.role), routes: Object.fromEntries(eligible.map((module) => [module.role.id, module.routes])), bindings: { click: {}, change: {}, submit: {}, pointerdown: {}, pointermove: {}, pointerup: {}, keyAttrs: [] }, platform: Object.fromEntries(eligible.map((module) => [module.role.id, module.platform || {}])), views: Object.fromEntries(eligible.map((module) => [module.role.id, module.views || {}])), stateLabels: roleStateLabels(eligible), hostViews: hostViews.map(({ id, label, view, audience = [], stateLabel }) => ({ id, label, view, audience, stateLabel })), drawers: {}, mode: 'platform' }
   const record = (response) => ({ ...classifyRead(response), ...(response.status >= 200 && response.status < 300 ? { data: response.body } : { code: response.body?.error?.code }) })
   const markStale = (uncertain = false) => emit({ connection: { ...state.connection, needsRefresh: true, uncertain: state.connection.uncertain || uncertain }, resources: Object.fromEntries(Object.entries(state.resources).map(([id, read]) => [id, { ...read, stale: true }])), detail: state.detail ? { ...state.detail, stale: true } : null })
   const blocked = () => !state.connection.online ? { ok: false, code: 'OFFLINE' } : state.connection.needsRefresh || state.connection.uncertain ? { ok: false, code: 'RECONCILIATION_REQUIRED' } : null
@@ -151,7 +151,8 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
       if (!permitted(current())) return deny()
       if (!state.connection.online || (state.connection.needsRefresh && !revalidating)) return { ok: false, code: 'OFFLINE' }
       const generation = ++epoch
-      const resources = current().platform.routes?.[state.route] || []
+      const platformRoutes = current().platform
+      const resources = platformRoutes.routes?.[state.route] || platformRoutes.screens?.[state.route]?.reads || []
       emit({ resources: Object.fromEntries(resources.map((resource) => [resource.id, { status: 'loading' }])) })
       await Promise.all(resources.map(async (resource) => {
         const path = current().platform.domain?.readPath?.(resource, state) || resource.path
@@ -305,6 +306,7 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
     const bindings = module.platform?.domain?.bindings || {}
     Object.assign(meta.bindings.click, bindings.click)
     Object.assign(meta.bindings.submit, bindings.submit)
+    Object.assign(meta.bindings.change, bindings.change)
     Object.assign(meta.bindings.pointerdown, bindings.pointerdown)
     Object.assign(meta.bindings.pointermove, bindings.pointermove)
     Object.assign(meta.bindings.pointerup, bindings.pointerup)

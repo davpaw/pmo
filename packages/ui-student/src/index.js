@@ -116,10 +116,21 @@ const apiRead = (id) => {
 
 const smsOf = (form) => ({ smsOn: form.elements.smsOn?.checked === true, smsNumber: form.elements.smsNumber?.value ?? '' })
 
+const connectedDomain = Object.freeze({
+  ...studentProfileDomain,
+  bindings: {
+    click: { ...studentProfileDomain.bindings.click, ...preferencesBindings.click },
+    submit: { ...studentProfileDomain.bindings.submit, ...preferencesBindings.submit },
+    change: { ...studentProfileDomain.bindings.change, ...preferencesBindings.change },
+  },
+})
+
 export const studentModule = defineModule({
   headerLayout: 'compact',
   platform: {
-    roles: ['student'], domain: studentProfileDomain,
+    roles: ['student'], domain: connectedDomain,
+    // Preferences draws its own view; it reads the offer only to know whether text reminders are on.
+    screens: { preferences: { reads: [apiRead('highered.enrollment.offer')] } },
     routes: {
       home: [requestResources.proposals, apiRead('highered.enrollment.offer'), { ...apiRead('highered.housing.housing-request'), label: 'Your housing request' }],
       schedule: [apiRead('highered.registration.schedule')],

@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHost } from './host.js'
 import { renderAppHtml } from './shell.js'
+import { html } from '@highered/shared-ui'
 
 const module = { id: 'test', role: { id: 'viewer', landing: 'home', label: 'Viewer' }, routes: [{ id: 'home', label: 'Records' }], state: () => { throw Error('Seed state must never be constructed') }, platform: { roles: ['reader'], routes: { home: [{ id: 'records', label: 'your records', path: '/v1/test' }] } } }
 const response = (body, status = 200) => ({ status, json: async () => body })
@@ -170,4 +171,25 @@ test('without the opt-in the host never reads or writes the profile', async () =
   const store = rig((path) => { seen.push(path); return path.endsWith('session') ? response({ actor: { id: 'person-a', roles: ['reader'] } }) : response({ data: { found: false } }) })
   await store.ready; store.setTheme('midnight'); await settle()
   assert.ok(!seen.includes('/v1/platform/profile'))
+})
+
+// Step 8.27.20: a route with no resource list draws the module's own view only when the module opts in.
+test('a route with no resource list draws the module view only when platform.screens names it', async () => {
+  const views = { home: () => 'HOME', own: () => html`<p id="own-screen">Own screen</p>`, other: () => html`<p id="other-screen">Other</p>` }
+  const screenModule = { id: 'screens', role: { id: 'viewer', landing: 'home', label: 'Viewer' }, routes: [{ id: 'home', label: 'Home' }, { id: 'own', label: 'Own' }, { id: 'other', label: 'Other' }], views,
+    platform: { roles: ['reader'], routes: { home: [{ id: 'records', label: 'Records', path: '/v1/records' }] }, screens: { own: { reads: [{ id: 'extra', label: 'Extra', path: '/v1/extra' }] } } } }
+  const reads = []
+  const store = createHost({ modules: [screenModule], platform: { url: 'https://college.example', fetchImpl: async (url) => { const path = new URL(url).pathname; reads.push(path); return response(path.endsWith('session') ? { actor: { id: 'person-a', roles: ['reader'] } } : { data: { found: false } }) } } })
+  await store.ready
+  store.navigate('own'); await new Promise((resolve) => setTimeout(resolve, 20))
+  const own = renderAppHtml(store.getState(), store.meta)
+  assert.match(own, /id="own-screen"/)
+  assert.doesNotMatch(own, /not yet connected/)
+  assert.ok(reads.includes('/v1/extra'), 'the screen reads load')
+  store.navigate('other'); await new Promise((resolve) => setTimeout(resolve, 20))
+  const other = renderAppHtml(store.getState(), store.meta)
+  assert.doesNotMatch(other, /id="other-screen"/)
+  assert.match(other, /not yet connected/)
+  store.navigate('home'); await new Promise((resolve) => setTimeout(resolve, 20))
+  assert.doesNotMatch(renderAppHtml(store.getState(), store.meta), /HOME|own-screen/)
 })

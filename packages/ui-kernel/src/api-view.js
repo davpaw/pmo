@@ -134,6 +134,9 @@ const renderReadInputs = (state) => {
     </form></section>`
 }
 
+/** A route with no resource list draws the module's own view only when the module names it in platform.screens ({ route: { reads } }, 8.27.20); the reads load for the view but are not listed. Every other such route keeps the not-connected line. */
+export const ownScreen = (config, route) => Boolean(config?.screens && Object.hasOwn(config.screens, route)) && !config.routes?.[route]?.length
+
 export const renderApiApp = (state, meta, tools = '') => {
   const config = meta.platform[state.role]
   const allowed = meta.roles.filter((role) => state.actor && meta.platform[role.id]?.roles?.some((id) => state.actor.roles.includes(id)))
@@ -178,7 +181,7 @@ export const renderApiApp = (state, meta, tools = '') => {
         `}
         ${state.detail ? resourceView({ id: 'detail', label: toHtml(t(state, 'details')) }, state.detail, state, config) : ''}
         ${(config.routes?.[state.route] || []).map((resource) => resourceView(resource, state.resources[resource.id], state, config))}
-        ${!(config.routes?.[state.route]?.length) ? html`<p role="status">${t(state, 'notConnected')}</p>` : ''}
+        ${!(config.routes?.[state.route]?.length) ? (ownScreen(config, state.route) ? meta.views?.[state.role]?.[state.route]?.(state, meta) : html`<p role="status">${t(state, 'notConnected')}</p>`) : ''}
       `}
       ${state.flash ? html`<p role="status">${state.flash.text}</p>` : ''}
       <footer class="proto-foot"><p>${t(state, 'connectedFooter')}</p></footer>
