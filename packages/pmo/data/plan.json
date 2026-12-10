@@ -6944,6 +6944,16 @@
               "tags": ["screen-review", "i18n", "ai-assist"],
               "acceptance": ["The steward sees, for each report, the metrics it uses and data freshness, from server fields.", "Agents is renamed consistently with the analyst screen and demo controls are labelled as such.", "The screen is identical in structure to the analyst view except for the added steward columns.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.24.9", "title": "Review and enrich the data-steward Metrics screen", "summary": "Screen review (observed 2026-12-10, data-steward > Metrics in the suite prototype). Shows: the heading Metrics, the sentence Only an analyst proposes a metric. You decide it in the inbox, with a reason, and you cannot decide one you proposed., and No metric has been proposed yet. That is all; it is the analyst Metrics screen without the form.\n\nPurpose: clear about the role split, but it is a placeholder: it explains where to go and offers no content.\nLabels: consistent with the analyst screen; with no list, Metrics suggests a catalogue that is not there.\nValue: very low. A steward needs the register of approved metrics and each one's definition, owner, date approved, which reports use it, and what it is allowed to read; this screen offers none.\nEnrichment: a register of metrics (proposed, approved, declined, retired) with definition and read-back, tables and fields used, last change, and reports that depend on it; a link to Decisions; a retire action as a governed proposal.\nAI (G-037): contextual answers (which approved metrics read the holds table, which are unused) and drafting of a retire or change proposal for confirmation by a person; no dedicated screen beyond the register. Consent and audit unchanged.\nLocale and preferences (G-036): labels, counts and dates from the data dictionary and locale, text ready for translation, no text assembled from fragments, large text and right-to-left safe.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-reports"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Read-only register; approvals stay in the inbox." },
+              "value": { "score": 3, "why": "Gives the steward a register to govern rather than a pointer to the inbox." },
+              "tags": ["screen-review", "ai-assist", "i18n"],
+              "acceptance": ["The register lists every metric with status, definition, owner and the reports that use it, from server fields.", "The empty state links to Decisions and says what appears here.", "A question about a metric is answered from the register; a retire or change is proposed and needs confirmation.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
             }
           ]
         },
