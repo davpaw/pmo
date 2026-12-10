@@ -3122,6 +3122,49 @@
               "onboarding": "none",
               "completedAt": "2026-12-10",
               "evidence": ["AGENTS.md"]
+            },
+            {
+              "id": "6.1.74", "title": "Restore a green main: ui header default, policy simulation, then the remaining groups", "summary": "Evaluation 2026-12-10: main's quality run has failed since 12-08 (153 of the last 200 runs), and about 156 merges landed while it was red. Known causes: (a) 8.52.8 (#887) made the compact header the default for every role (headerLayout || 'compact' in ui-kernel api-host.js) while packages/ui-student header.test.js, header-browser.test.js and the footer and shell-settings e2e tests still say only the student opts in; decide the intended behaviour and make code and tests agree. (b) platform-server policy-simulation.test.js 'a permitted finite exception shadows only in its window' returns deny where recommend_only is expected, with the test unchanged since #535, so find the source change that broke it. (c) the domain and root groups failed from 12-09 01:31 and are not yet diagnosed. Fix by group, each with the commit that introduced it named in the pull request.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "ui-student", "platform-server"],
+              "scope": { "crossModuleReason": "The header default lives in ui-kernel and is asserted by ui-student tests; the policy simulation failure is in platform-server." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "A wrong fix could hide a real regression; choose code or test by the intended behaviour, not by which is easier to edit. If the domain or root failures need a package outside these modules, amend the scope on a plan branch first." },
+              "value": { "score": 5, "why": "Every merge since 12-08 has been made without a trustworthy test signal, and each new change adds to the damage." },
+              "tags": ["quality", "ci", "evaluation"],
+              "questions": [{ "id": "header-default", "ask": "Should every role get the compact header, or only the student?", "why": "8.52.8 changed the default and the student tests say the opposite; one of them is wrong.", "blocking": false, "default": "Keep the compact header for the student only, as 8.27.2 specified, and restore the per-role opt-in." }],
+              "acceptance": ["The latest quality run on main passes on Node 24 and the Node 24.0.0 PMO minimum check, including the ui, platform-server, domain, root and e2e groups.", "Each fixed failure names the commit that introduced it, and the fix changes the code or the test for a stated reason.", "The header default decision is recorded in the ui-kernel or ui-student tests so the two packages cannot disagree again.", "No test is skipped, deleted or loosened to turn the run green without a recorded reason."],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.75", "title": "Block new work and merges while main's quality run is red", "summary": "Evaluation 2026-12-10: pmo start hands out steps, and pull requests merge, while main's latest quality run has failed for days, because pmo-guard checks scope and plan integrity but never test results, and the owner merges with --admin. Make pmo start and pmo finish read the latest completed quality run on the configured main branch with the existing gh session and refuse when it failed, unless the step is the one that repairs it (its brief names the failing groups). Make pmo check --for-pr report the red state. The merge rule stays the owner's decision but is no longer silent: the finish report says the required check is failing. PMO is an attached copy of the upstream source, so build the generic part in the upstream repo and record a contribution receipt (G-033).",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "If the gh session or network is down the check must report unknown, not red or green, and a repair step must still be startable or the rule deadlocks." },
+              "value": { "score": 5, "why": "A red main stops compounding: nobody starts or finishes unrelated work on a broken base without seeing it." },
+              "tags": ["pmo", "ci", "guardrail", "evaluation"],
+              "acceptance": ["pmo start and pmo finish exit with a clear message naming the failed run when the latest completed quality run on main failed.", "A step flagged as repairing main can still start and finish while main is red.", "An unreachable gh session reports the state as unknown, with a message, and does not block.", "CI tests use an offline fixture of the run result and need no GitHub credentials."],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.76", "title": "Give every step its own worktree so concurrent agents cannot share a checkout", "summary": "Evaluation 2026-12-10: with several agents running, one checkout held another agent's uncommitted edits (ui-kernel and ui-student files), and an agent that switched branches to investigate carried those edits along and changed what the other agent saw. pmo start --worktree is optional today. Make a separate worktree the default for pmo start, add a check that the current directory is the worktree that owns the step, and make pmo check and pmo finish report uncommitted changes outside the step's scope in the current tree as belonging to another owner, never to be committed or reverted by this agent. Keep an explicit --in-place opt-out for a single-agent setup, recorded in the brief. Build the generic part in the upstream PMO source (G-033).",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Worktrees need their own node_modules; the start output must say how to install and run dev servers there." },
+              "value": { "score": 4, "why": "Agents stop overwriting, mixing or committing each other's work, and uncommitted edits always have one owner." },
+              "tags": ["pmo", "concurrency", "guardrail", "evaluation"],
+              "acceptance": ["pmo start creates and enters a dedicated worktree by default and prints the directory, with --in-place as the recorded opt-out.", "Running pmo check in a tree that holds uncommitted changes outside the step's scope lists them as another owner's and does not fail the step for them.", "pmo worktrees --check lists each worktree with its step, branch and dirty state.", "Tests cover a second step starting while the first has uncommitted edits."],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.77", "title": "Run the tests of dependent packages in pmo check and add a cross-package test ownership guardrail", "summary": "Evaluation 2026-12-10: 8.52.8 changed a ui-kernel default that ui-student tests asserted otherwise, and the step still passed pmo-guard because the brief only lists its own package's tests. Add a guardrail that a change breaking tests in another package must update those tests in the same pull request or name an owner step. Make pmo check --for-pr and the brief list the tests of every package that depends on a changed module (the used-by list the brief already prints) and run them, so a cross-package break fails before review. Add the guardrail to packages/pmo/data/guardrails.json with its enforcement named.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "scope": { "extra": ["packages/pmo/data/guardrails.json"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Running dependents' tests lengthens checks; limit it to modules that depend on a changed module and allow a documented fast path for plan-only branches." },
+              "value": { "score": 4, "why": "A shared-package change cannot silently break another package's tests, which is how header and footer tests went red." },
+              "tags": ["pmo", "guardrail", "ci", "evaluation"],
+              "acceptance": ["The brief and pmo check --for-pr list the test commands of every package that depends on a changed module.", "pmo check --for-pr fails when a dependent package's tests fail, naming the package and test.", "A new guardrail records cross-package test ownership with its source and how it is enforced, and pmo:validate accepts it.", "Plan-only branches skip the dependent tests."],
+              "onboarding": "none"
             }
           ]
         },
