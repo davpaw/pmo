@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHost, renderAppHtml, verifyLedger } from '@highered/ui-kernel'
-import { STUDENT_READS, studentModule } from './index.js'
+import { STUDENT_READS, governmentAidCardModel, studentModule } from './index.js'
 
 const clock = () => new Date('2026-10-18T14:00:00Z')
 const standalone = () => createHost({ modules: [studentModule], clock })
@@ -188,6 +188,20 @@ test('on the student screens, an ended session or step-up keeps the person where
       assert.equal(store.getState().session, null)
     }
   }
+})
+
+test('the Money screen shows posted and next government aid deposits from disbursement data', () => {
+  const store = standalone()
+  store.navigate('money')
+  assert.match(page(store), /Government aid/)
+  assert.match(page(store), /Posted to your account/)
+  assert.match(page(store), /\$3,100/)
+
+  const model = governmentAidCardModel({ reads: { [STUDENT_READS.aidDisbursement]: { status: 'loaded', data: { found: true, awards: [
+    { id: 'A1', name: 'Federal Pell Grant', type: 'Grant', amountCents: 310000, state: 'disbursed', expectedOn: '2026-09-12' },
+    { id: 'A2', name: 'Federal Loan', type: 'Loan', amountCents: 420000, state: 'ready', expectedOn: '2026-12-18' },
+  ] } } } })
+  assert.deepEqual(model, { status: 'scheduled', postedCents: 310000, nextDepositCents: 420000, nextDepositOn: '2026-12-18' })
 })
 
 test('the student money screen names the unit that is missing when two are read', () => {

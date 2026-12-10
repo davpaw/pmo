@@ -7,6 +7,7 @@ import {
 const clock = () => new Date('2026-10-18T14:00:00Z')
 const UNIT = 'highered.academics.degree-progress'
 const OTHER = 'highered.finances.account-balance'
+const RETAINED = 'highered.student-aid.disbursement'
 
 const ok = (data) => ({ status: 200, body: { workUnitId: UNIT, data } })
 const fail = (status, code, message = 'x') => ({ status, body: { error: { code, message } } })
@@ -18,6 +19,7 @@ const screen = defineModule({
   reads: {
     [UNIT]: { label: 'your degree progress', notLoaded: 'Progress is waiting for the college’s records.', noResult: 'No record is on file for you.' },
     [OTHER]: { label: 'your balance' },
+    [RETAINED]: { label: 'your disbursements', retainData: true },
   },
   views: {
     main: readGate(UNIT, () => '<h1>Seeded progress</h1><textarea id="reason"></textarea>'),
@@ -185,4 +187,12 @@ test('a module must label every unit it reads', () => {
   assert.throws(() => defineModule({
     id: 'x', role: roleOf('advisor', 'a'), routes: [{ id: 'a', label: 'A', icon: '' }], views: { a: () => '' }, reads: { [UNIT]: {} },
   }), /gives it no label/)
+})
+
+test('only a read unit that declares retainData keeps its loaded payload', () => {
+  const store = host()
+  store.receiveRead(UNIT, ok({ found: true, ssn: '123-45-6789' }))
+  assert.equal(Object.hasOwn(store.getState().reads[UNIT], 'data'), false)
+  store.receiveRead(RETAINED, ok({ found: true, awards: [{ id: 'A1', amountCents: 310000 }] }))
+  assert.deepEqual(store.getState().reads[RETAINED].data, { found: true, awards: [{ id: 'A1', amountCents: 310000 }] })
 })

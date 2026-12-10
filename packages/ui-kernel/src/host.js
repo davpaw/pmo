@@ -70,6 +70,7 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
   const themeId = initialPreferences.theme
 
   let seq = 0
+  let meta
   let state
   let asks = []
   const listeners = new Set()
@@ -88,6 +89,7 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
   const ctx = {
     clock, nowIso, newId, set, flash, fail, refuse, errors, ledgerSeed, services, isReadUnit,
     get: () => state,
+    readMeta: (unitId) => meta?.reads?.[state.role]?.[unitId] || null,
     role: () => state.role,
     routes: () => moduleFor().routes,
     can: (capability) => (moduleFor().grants || []).includes(capability),
@@ -133,7 +135,7 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
     keyAttrs: [...new Set(parts.flatMap((part) => part.bindings.keyAttrs || []))],
   }
 
-  const meta = Object.freeze({
+  meta = Object.freeze({
     headerLayouts: Object.freeze(Object.fromEntries(roleModules.map(module => [module.role.id, module.headerLayout || 'compact']))),
     roles: Object.freeze(roleModules.map((module) => module.role)),
     stateLabels: roleStateLabels(roleModules),

@@ -3,7 +3,7 @@ import { requestResources } from '@highered/ui-requests'
 import { html } from '@highered/shared-ui'
 import { defineModule, readGate, roleOf } from '@highered/ui-kernel'
 import { consentChip, fieldChips, minimizationFor, requestsPart, scopeLabel } from '@highered/ui-requests'
-import { STUDENT, scheduleGroupFor } from './data.js'
+import { STUDENT, STUDENT_AID_DISBURSEMENT_READ, scheduleGroupFor } from './data.js'
 import { nextMoveFor, studentAssistant } from './logic.js'
 import { renderHome, renderRegistrationRoute, renderRequests, renderSchedule, renderTrust } from './views.js'
 import { addDays, shownDay } from './schedule-model.js'
@@ -19,7 +19,7 @@ import { validatePersonProfile } from '../../../src/contracts/person-profile.js'
 
 export * from './data.js'
 export { REQUIRED_SCOPES, answerFor, interpret, nextMoveFor } from './logic.js'
-export { billBalance, progressTotals } from './views-money.js'
+export { billBalance, governmentAidCardModel, progressTotals } from './views-money.js'
 export { DESIGN_WIDGET_IDS } from './widget-vocabulary.js'
 
 export const STUDENT_ROUTES = Object.freeze([
@@ -76,6 +76,7 @@ export const STUDENT_READS = Object.freeze({
   progress: 'highered.academics.degree-progress',
   balance: 'highered.finances.account-balance',
   aid: 'highered.student-aid.aid-summary',
+  aidDisbursement: STUDENT_AID_DISBURSEMENT_READ,
   requests: 'platform.proposals',
 })
 
@@ -100,6 +101,12 @@ const STUDENT_READ_UNITS = Object.freeze({
     label: 'your requests',
     noResult: 'You have no requests. Anything that needs a person to approve will appear here.',
   },
+  [STUDENT_AID_DISBURSEMENT_READ]: {
+    label: 'your government aid disbursements',
+    notLoaded: 'The college has not published aid disbursement data, so scheduled or posted deposits are not available.',
+    noResult: 'No government aid disbursement is on file for you.',
+    retainData: true,
+  },
 })
 
 const apiRead = (id) => {
@@ -118,7 +125,7 @@ export const studentModule = defineModule({
       schedule: [apiRead('highered.registration.schedule')],
       requests: [requestResources.proposals],
       progress: [apiRead(STUDENT_READS.progress)],
-      money: [apiRead(STUDENT_READS.balance), apiRead(STUDENT_READS.aid)],
+      money: [apiRead(STUDENT_READS.balance), apiRead(STUDENT_READS.aid), apiRead(STUDENT_READS.aidDisbursement)],
       'academic-support': [apiRead('highered.support.case-status')],
       trust: [requestResources.consent, requestResources.access],
       profile: [profileResource, profileAccessResource],

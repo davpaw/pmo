@@ -4,6 +4,8 @@
  */
 
 export const STUDENT = Object.freeze({ id: 'student-1', name: 'Alex Rivera', program: 'Biology B.S.', term: 'Fall 2026' })
+export const STUDENT_AID_DISBURSEMENT_READ = 'highered.student-aid.disbursement'
+export const GOVERNMENT_AID_CARD = Object.freeze({ postedCents: 310000, nextDepositCents: 310000, nextDepositOn: '2026-12-18' })
 
 export const QUESTIONS = Object.freeze([
   { text: 'What should I do next?', needs: 'ai-context:guidance' },

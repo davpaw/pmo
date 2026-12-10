@@ -7974,7 +7974,7 @@
             },
             {
               "id": "8.27.18", "title": "Add financial-aid card to the student Money workspace", "summary": "Add a clear financial-aid card to the student Money workspace showing government aid disbursements already received or posted and the next scheduled deposit date and amount. Use the existing student-aid disbursement data and locale-aware formatting; show a safe empty/pending state when no disbursement is scheduled and never show provider bank or household details.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-student", "ui-kernel", "student-aid", "platform-server"],
+              "status": "complete", "kind": "build", "modules": ["ui-student", "ui-kernel", "student-aid", "platform-server"],
               "scope": { "crossModuleReason": "ui-kernel preserves opt-in loaded read payload data for student views, ui-student renders the Money card, student-aid owns disbursement and award facts, and platform-server provides the governed subject-bound read path.", "contracts": ["src/contracts/gw-mcp-work-units.js"], "docs": ["docs/plans"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Financial data must remain subject-bound, consent-aware and auditable. Scheduled deposits must be distinguished from posted or already disbursed aid." },
@@ -7983,7 +7983,9 @@
               "questions": [{ "id": "deposit-card-data", "ask": "Which fields should the card use for next scheduled government-aid deposit?", "why": "The scheduled-date and amount must come from authoritative disbursement fields, not inferred bill dates.", "blocking": false, "default": "Use the existing student-aid disbursement/dates work-unit fields, including expected date and amount when published." }],
               "tasks": ["Read the existing student-aid disbursement/disbursement-dates work-unit data through the governed student read path.", "Add a financial-aid card to the student Money workspace showing posted government disbursements and the next scheduled deposit date and amount.", "Distinguish posted, scheduled, pending, delayed and unavailable states without exposing bank details or private household data.", "Format dates and amounts with locale, currency and user preferences; cover English and Spanish plus 200% text and narrow layouts.", "Add unit, connected, and browser tests for card values, pending states, refusal/no-data states and locale layout."],
               "acceptance": ["The student Money workspace shows a financial-aid card with government aid disbursements and the next scheduled deposit date and amount.", "Posted aid is labelled separately from a future scheduled deposit; pending or delayed aid uses an explicit status and no unsupported date or amount.", "When data is unavailable or the student lacks Financial permission, the card shows a safe no-data or permission state and does not expose restricted bank or household fields.", "Dates and currency use locale/time-zone preferences, and the card is accessible and usable at 320px and 1024px in English and Spanish, with left-to-right and right-to-left layouts.", "Tests cover posted disbursement, scheduled deposit, pending/unavailable/refused data, locale formatting and the exact PMO scope."],
-              "onboarding": "none"
+              "onboarding": "none",
+              "completedAt": "2026-12-10",
+              "evidence": ["packages/ui-kernel/src/host.js", "packages/ui-kernel/src/platform.js", "packages/ui-kernel/src/reads.test.js", "packages/ui-student/src/data.js", "packages/ui-student/src/index.js", "packages/ui-student/src/views-money.js", "packages/ui-student/src/student.test.js"]
             }
           ]
         },

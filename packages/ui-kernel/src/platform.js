@@ -39,7 +39,14 @@ export const platformPart = definePart({
     receiveRead(unitId, response) {
       if (!ctx.isReadUnit(unitId)) return { ok: false, code: 'UNKNOWN_READ' }
       const state = ctx.get()
-      const read = { ...classifyRead(response), at: ctx.nowIso() }
+      const classified = classifyRead(response)
+      const readMeta = ctx.readMeta?.(unitId)
+      const read = { ...classified, at: ctx.nowIso() }
+      if (readMeta?.retainData && response?.status >= 200 && response.status < 300) {
+        const body = response.body
+        const data = body?.data && typeof body.data === 'object' ? body.data : body
+        if (data && typeof data === 'object') read.data = data
+      }
       const patch = { reads: { ...state.reads, [unitId]: read } }
       const kind = SESSION_STATUSES[read.status]
       // An ended session outranks a step-up: signing in again comes first.
