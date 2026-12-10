@@ -7,7 +7,11 @@ import { renderSessionBanner } from './reads.js'
 import { activeStateLabel, hostViewEntryText, renderStateLabel, roleEntryText } from './state-label.js'
 
 const roleOf = (state, meta) => meta.roles.find((role) => role.id === state.role) || meta.roles[0]
-const renderUatBadge = (state) => state.runtime?.uatMode ? html`<p class="runtime-badge" aria-live="off">UAT ${state.runtime.uatId || 'unknown'}</p>` : ''
+const renderUatBadge = (state) => {
+  if (!state.runtime?.uatMode) return ''
+  const uatId = state.runtime.uatId || 'unknown'
+  return html`<button type="button" class="runtime-badge" data-action="copy-runtime-id" data-text="${uatId}" title="${t(state, 'copyUatCode')}" aria-label="${t(state, 'copyUatCode')}">UAT ${uatId}</button>`
+}
 const allowsViewAs = (state, meta) => {
   const mode = String(meta.mode || '').trim().toLowerCase()
   if (['demo', 'design', 'debug', 'uat'].includes(mode)) return true

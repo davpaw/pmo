@@ -7,6 +7,7 @@ import { keepThemeMenuOpen, toHtml } from '@highered/shared-ui'
 import { html } from '@highered/shared-ui'
 import { createMobileController } from './mobile-runtime.js'
 import { createHost } from './host.js'
+import { copyToClipboard } from './clipboard.js'
 import { shellMessages } from './shell-copy.js'
 import { renderApp } from './shell.js'
 import { hasCompactHeader } from './compact-header.js'
@@ -147,6 +148,7 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
   const shellClicks = {
     navigate: (s, el) => s.navigate(el.dataset.route),
     'ask-preset': (s, el) => s.ask(el.dataset.text),
+    'copy-runtime-id': async (_s, el) => { await copyToClipboard(el.dataset.text) },
     'dismiss-answer': (s) => s.dismissAnswer(),
     'open-drawer': (s, el) => { drawerOpener = selectorFor(el); s.openDrawer(el.dataset.topic, el.dataset.ref || null) },
     'close-drawer': (s) => { focusAfter = drawerOpener; s.closeDrawer() },

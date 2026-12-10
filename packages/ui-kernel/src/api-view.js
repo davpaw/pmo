@@ -83,7 +83,11 @@ const resourceView = (resource, result, state, config) => {
   const custom = config.domain?.render?.(resource.id, result.data, state)
   return html`<section class="card" data-stale="${String(Boolean(result.stale))}"><h2>${resource.label}</h2>${result.stale ? html`<p role="status">${mobileMessage('stale', state.preferences?.language || state.locale)}</p>` : ''}${result.status === 'partial' ? renderReadNotice({ label: resource.label }, result, resource.id, state.preferences) : ''}${custom ?? renderApiRecord(result.data?.data ?? result.data, 0, state.preferences)}</section>`
 }
-const renderUatBadge = (state) => state.runtime?.uatMode ? html`<p class="runtime-badge" aria-live="off">UAT ${state.runtime.uatId || 'unknown'}</p>` : ''
+const renderUatBadge = (state) => {
+  if (!state.runtime?.uatMode) return ''
+  const uatId = state.runtime.uatId || 'unknown'
+  return html`<button type="button" class="runtime-badge" data-action="copy-runtime-id" data-text="${uatId}" title="${t(state, 'copyUatCode')}" aria-label="${t(state, 'copyUatCode')}">UAT ${uatId}</button>`
+}
 const allowsViewAs = (state, meta) => {
   const mode = String(meta.mode || '').trim().toLowerCase()
   if (['demo', 'design', 'debug', 'uat'].includes(mode)) return true

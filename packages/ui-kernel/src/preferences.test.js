@@ -50,6 +50,8 @@ test('runtime switches toggle debug and UAT mode, and UAT mode shows an unobtrus
   const html = renderAppHtml(state, host.meta)
   assert.match(html, /runtime-badge/)
   assert.match(html, /UAT /)
+  assert.match(html, /data-action="copy-runtime-id"/)
+  assert.match(html, new RegExp(`data-text="${firstId}"`))
 })
 
 test('language and number/date locale remain separate; shell dates honor the chosen zone', () => {
