@@ -7986,6 +7986,17 @@
               "onboarding": "none",
               "completedAt": "2026-12-10",
               "evidence": ["packages/ui-kernel/src/host.js", "packages/ui-kernel/src/platform.js", "packages/ui-kernel/src/reads.test.js", "packages/ui-student/src/data.js", "packages/ui-student/src/index.js", "packages/ui-student/src/views-money.js", "packages/ui-student/src/student.test.js"]
+            },
+            {
+              "id": "8.27.19", "title": "Move student phone and text reminder settings to profile preferences", "summary": "Remove phone and Text reminders controls from the Student Home acceptance/task section and add them to the Student Preferences screen. Preserve the existing SMS opt-in model, international phone validation, STOP wording, turn-on/turn-off actions and connected-offer limits; do not send or save reminders from Home.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student"], "dependsOn": ["8.27.12"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Move existing consent and phone controls between student views; preserve validation, opt-in state and STOP behavior." },
+              "value": { "score": 4, "why": "Keeps notification preferences together in the profile/settings area and removes a distracting reminder section from the Home workflow." },
+              "tags": ["student", "preferences", "sms", "a11y", "i18n"],
+              "tasks": ["Remove Text reminders and mobile-number controls from the Home offer/task section.", "Add phone and text-reminder settings to the Student Preferences screen.", "Reuse the existing SMS opt-in model, validation, status, turn-on, turn-off and STOP copy.", "Keep connected-offer behavior unchanged and do not claim a phone opt-in can be activated outside its governed flow.", "Update unit and browser tests for Home removal and Preferences placement."],
+              "acceptance": ["The Student Home offer/task section has no Text reminders phone or opt-in controls.", "The Student Preferences screen shows phone/mobile and text-reminder settings using the existing opt-in state.", "Invalid mobile numbers are refused by the existing validation and saving is never presented as sent or charged.", "Turn-on and turn-off states retain existing STOP and consent wording.", "Unit and browser tests pass in English and Spanish, at narrow and wide layouts."],
+              "onboarding": "none"
             }
           ]
         },
