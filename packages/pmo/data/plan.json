@@ -6872,6 +6872,16 @@
               "tags": ["screen-review", "ai-assist", "i18n"],
               "acceptance": ["Waiting for approval on Access and the inbox count come from the same server data and agree.", "Each item shows requester, person, role, separation result and due time.", "An AI summary is labelled as a suggestion and approving or declining requires the person's confirmation with a reason.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome, with dates and role names formatted from the locale."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.26.11", "title": "Review and enrich the access-admin Review schedule screen", "summary": "Screen review (observed 2026-12-10, access-admin > Review schedule in the suite prototype). Shows: six departments each with a due date (campus 2024-08-28, Dietrich School of Arts and Sciences 2024-08-02, ...) all tagged Overdue; Assignments that have ended 0; Ending within 30 days 0; Reviewed every 90 days, overdue after 14 more.; a form How often access is reviewed with Days between reviews and Grace days before overdue plus Save; and Ready for the role table (No decision has produced a role-table change yet.). Shared view with the department-admin schedule (ui-services renderReviewSchedule) plus the interval form.\n\nPurpose: clear: set the review cadence and watch it.\nLabels: Ready for the role table is jargon; Grace days before overdue and overdue after 14 more say the same thing differently; Between 30 and 365 days is the only hint of limits, shown after the fact. campus lower case.\nValue: medium. The cadence can be set, but with all six rows overdue the demo gives no healthy example, and there is no action to open the overdue review from here.\nEnrichment: Open the review per row (link to Access); days overdue; show the effect of a new interval on the due dates before saving.\nAI (G-037): contextual answers about which reviews are late and why; for cadence changes the assistant drafts the new value with the effect on dates and the person confirms the Save. Changes remain recorded.\nLocale and preferences (G-036): dates (for example due 2024-08-28), counts and role names come from the data dictionary and locale, not fixed ISO text or fragments; text is ready for translation, and the screen works with large text and right-to-left.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-services"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Settings already validated and audited; AI only drafts values." },
+              "value": { "score": 3, "why": "Administrators start overdue reviews directly and see the effect of a cadence change first." },
+              "tags": ["screen-review", "ai-assist", "i18n"],
+              "acceptance": ["Each overdue row shows days overdue and an action that opens that review on Access.", "Changing days or grace shows the resulting due dates before Save, with a recorded change after.", "Ready for the role table is explained or renamed.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome, with dates and role names formatted from the locale."],
+              "onboarding": "none"
             }
           ]
         },
