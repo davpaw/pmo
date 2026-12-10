@@ -133,6 +133,7 @@ export const policyAuthoringBindings={click:{
   const built=builderConditionFromForm(form)
   if(!built.ok){localError(form,built.error);return{ok:false,code:'INVALID_POLICY'}}
   const parsedConditions=built.condition?[built.condition]:json(form,'conditions')
+  const parsedMetadata=json(form,'metadata')
   const original=records(store).find(d=>d.id===form.dataset.id)?.policy||(store.getState().detail?.data?.rows||[]).find(p=>p.id===form.dataset.policyId&&p.version===Number(form.dataset.policyVersion))||{}
   const policy={...original,...Object.fromEntries(['id','title','objective','explanation','kind','effect','authority','effectiveFrom','consentScope','approverRole'].map(key=>[key,values[key]])),effectiveUntil:values.effectiveUntil||null,consentScope:values.consentScope||null,approverRole:values.approverRole||null,metadata:json(form,'metadata'),conditions:parsedConditions,appliesTo:json(form,'appliesTo')}
     const validationErrors=validatePolicy({

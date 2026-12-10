@@ -8055,6 +8055,16 @@
               "tags": ["tests"],
               "acceptance": ["connected-browser.test.js no longer enters an SMS number on Home and asserts the controls are absent there", "acceptance-browser.test.js compares a boolean, not a DOM node", "Both tests are run and their result is stated; any remaining student test failure on main is listed in the pull request", "No file outside ui-student test files changes"],
               "onboarding": "none"
+            },
+            {
+              "id": "8.27.23", "title": "Fix the four ui-student tests that fail on main", "summary": "Four ui-student tests fail on main (found 2026-12-10 while closing 8.27.22). (1) acceptance.test.js 'a bad number is shown on the field and nothing is confirmed; saving with a missing field names it' still expects the SMS number error on the Home offer (aria-describedby sms-number-error), but 8.27.19 moved the controls to Preferences. (2) 'the card follows the language and locale' expects the Spanish 'Los recordatorios por texto están activados' in the connected Home card, which no longer shows reminder status. (3) 'only the student opts into the compact header and its navigation/settings live in the menu' (student.test.js) fails on header markup. (4) header-browser.test.js 'student menu preserves drafts, focus and preferences and gates connected requests at 320px' fails in the browser. For (1) and (2) move the assertion to the Preferences screen, where the behaviour now lives, and keep the validation and STOP wording checks. For (3) and (4) find out first whether the test or the header is wrong: fix the test if the header is as designed, otherwise record the product defect as its own step. Do not weaken an assertion to make it pass.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student"], "dependsOn": ["8.27.22"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Mostly test changes. If (3) or (4) reveal a header defect the fix may reach ui-kernel; that is split into its own step rather than widened here." },
+              "value": { "score": 3, "why": "A red ui-student suite on main hides real regressions and blocks the required quality check." },
+              "tags": ["tests"],
+              "acceptance": ["The SMS number validation and STOP wording are asserted on the Preferences screen, in English and Spanish", "The connected Home card language test asserts what the card shows now", "Each of the two header tests passes, or a separate roadmap step records the header defect it found and the test names it", "npm test in ui-student passes, or each remaining failure is listed with its owning step", "No assertion is deleted without an equivalent one elsewhere"],
+              "onboarding": "none"
             }
           ]
         },
