@@ -3109,6 +3109,17 @@
               "onboarding": "none",
               "completedAt": "2026-12-09",
               "evidence": ["AGENTS.md", "docs/plans/step-6.1.72-agent-input-source-policy.json"]
+            },
+            {
+              "id": "6.1.73", "title": "Require a fresh dedicated branch before any new request", "summary": "Codify branch isolation in the PMO operating guide so every new request starts on a fresh dedicated branch and never reuses unrelated in-progress work. Planning uses plan/<slug>, implementation uses step/<id>-<slug> via pmo start, and release-only work uses release/<slug>.",
+              "status": "roadmap", "kind": "decision", "modules": ["pmo"],
+              "scope": { "extra": ["AGENTS.md"] },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Documentation/process-only change that tightens branch hygiene and reduces unrelated-change risk." },
+              "value": { "score": 4, "why": "Prevents unrelated development from contaminating active work by making branch-per-request mandatory and explicit." },
+              "tags": ["pmo", "governance", "branching"],
+              "acceptance": ["AGENTS.md states that every new request starts on a fresh dedicated branch and must not continue on an unrelated branch.", "AGENTS.md names the required branch classes: plan/<slug>, step/<id>-<slug> from pmo start, and release/<slug> for release-only work.", "PMO checks pass for the step branch implementing the guideline update."],
+              "onboarding": "none"
             }
           ]
         },
