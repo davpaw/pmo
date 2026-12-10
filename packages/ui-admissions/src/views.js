@@ -1,36 +1,53 @@
-import { html } from '@highered/shared-ui'
+import { html, raw, toHtml } from '@highered/shared-ui'
 import { OUTCOME, chip, renderTimeline } from '@highered/ui-kernel'
-import { FILE_ITEMS, PROGRAM, SEATS, TERM, reviewTrace, suggestDecision, stageChip, queueButton, noticesFor } from '@highered/ui-lifecycle'
+import { FILE_ITEMS, PROGRAM, SEATS, TERM, reviewTrace, suggestDecision, stageChipFor, noticesFor } from '@highered/ui-lifecycle'
+import { GRADE_SCALE, admissionsMessage as m, listOf, numberOf } from './admissions-copy.js'
 
 const QUEUE_GROUPS = Object.freeze([
-  ['Ready to decide', (app) => app.stage === 'applicant'],
-  ['Waitlist', (app) => app.stage === 'waitlisted'],
-  ['Waiting on the applicant', (app) => app.stage === 'more_info_needed'],
-  ['Decided', (app) => ['admitted', 'denied', 'enrolled', 'registered'].includes(app.stage)],
+  ['queue.group.ready', (app) => app.stage === 'applicant'],
+  ['queue.group.waitlist', (app) => app.stage === 'waitlisted'],
+  ['queue.group.waiting', (app) => app.stage === 'more_info_needed'],
+  ['queue.group.decided', (app) => ['admitted', 'denied', 'enrolled', 'registered'].includes(app.stage)],
 ])
+const itemLabel = (state, item) => { const text = toHtml(m(state, `item.${item.id}`)); return text.startsWith('item.') ? item.label : text }
+const plain = (state, id, values) => toHtml(m(state, id, values))
+const stageLabel = (state, app) => chip(app.offer.status === 'declined' ? plain(state, 'stage.offerDeclined') : plain(state, `stage.${app.stage}`), stageChipFor(app)[1])
+/** A queue row; the same markup as the lifecycle queue button, with the stage named in the person's language. */
+const queueRow = (state, app, detail) => html`<li><button type="button" class="queue-item" data-action="select-application" data-id="${app.id}" ${app.id === state.selectedApplicationId ? raw('aria-current="true"') : ''}>
+  <span><strong>${app.name}</strong><small>${detail}</small></span>${stageLabel(state, app)}</button></li>`
+const gradeText = (state, app) => plain(state, 'queue.gpa', { value: numberOf(state, app.gpa), scale: numberOf(state, GRADE_SCALE) })
+
 export const renderApplicationDetail = (state, app) => {
   const trace = reviewTrace(app, state.seatsLeft, state.admissionsCriteria)
   const suggestion = suggestDecision(app, state.seatsLeft, state.admissionsCriteria)
-  const SUGGEST = { admit: 'Admit', waitlist: 'Waitlist', 'request-info': 'Ask for more information', deny: 'Review for not admitting' }
   const open = ['applicant', 'waitlisted'].includes(app.stage)
+  const received = FILE_ITEMS.filter((item) => app.file[item.id])
+  const lacking = FILE_ITEMS.filter((item) => !app.file[item.id])
+  // The request is drafted from what is missing, for the officer to edit; it is sent only by the officer's own button press.
+  const draft = app.stage === 'applicant' && lacking.length ? plain(state, 'form.draft', { items: listOf(state, lacking.map((item) => itemLabel(state, item))) }) : ''
   return html`<article class="card" aria-labelledby="app-title">
-    <div class="row row--between"><h2 id="app-title">${app.name}</h2>${stageChip(app)}</div>
-    <p class="muted">${app.program}, ${app.term} · Grade average ${app.gpa.toFixed(1)}</p>
-    <h3>File</h3>
-    <ul class="plain">${FILE_ITEMS.map((item) => html`<li class="request-row"><span>${item.label}</span>${chip(app.file[item.id] ? 'Received' : 'Missing', app.file[item.id] ? 'ok' : 'warn')}</li>`)}
-      ${app.request && html`<li class="request-row"><span>Requested: ${app.request.label}</span>${chip(app.request.done ? 'Received' : 'Waiting', app.request.done ? 'ok' : 'warn')}</li>`}</ul>
-    <h3>Rules</h3>
+    <div class="row row--between"><h2 id="app-title">${app.name}</h2>${stageLabel(state, app)}</div>
+    <p class="muted">${app.program}, ${app.term} · ${gradeText(state, app)}</p>
+    <h3>${m(state, 'detail.file')}</h3>
+    <ul class="plain">${FILE_ITEMS.map((item) => html`<li class="request-row"><span>${itemLabel(state, item)}</span>${chip(plain(state, app.file[item.id] ? 'detail.received' : 'detail.missing'), app.file[item.id] ? 'ok' : 'warn')}</li>`)}
+      ${app.request && html`<li class="request-row"><span>${m(state, 'detail.requested', { label: app.request.label })}</span>${chip(plain(state, app.request.done ? 'detail.received' : 'detail.waiting'), app.request.done ? 'ok' : 'warn')}</li>`}</ul>
+    <h3>${m(state, 'detail.rules')}</h3>
     <ul class="plain">${trace.map((item) => html`<li data-rule>${chip(...OUTCOME[item.outcome])} ${item.rule}${item.note && html`<small>${item.note}</small>`}</li>`)}</ul>
-    ${open && html`<p class="notice" data-suggestion="${suggestion.decision}"><strong>Suggested: ${SUGGEST[suggestion.decision]}.</strong> ${suggestion.why} Only you can record the decision.</p>`}
-    ${app.decision && html`<div class="notice"><strong>${app.decision.by} decided:</strong> ${app.decision.reason}</div>`}
+    ${open && html`<div class="notice" data-suggestion="${suggestion.decision}"><p><strong>${m(state, 'suggest.title', { decision: plain(state, `suggest.${suggestion.decision}`) })}</strong> ${m(state, `suggest.why.${suggestion.decision}`)}</p>
+      <p>${m(state, 'suggest.criteria', { met: trace.filter((item) => item.outcome === 'pass').length, total: trace.length })}</p>
+      <p>${received.length ? m(state, 'suggest.evidence', { items: listOf(state, received.map((item) => itemLabel(state, item))) }) : m(state, 'suggest.evidenceNone')}</p>
+      <p>${lacking.length ? m(state, 'suggest.notSeen', { items: listOf(state, lacking.map((item) => itemLabel(state, item))) }) : m(state, 'suggest.notSeenNone')}</p>
+      <p>${m(state, 'suggest.only')}</p></div>`}
+    ${app.decision && html`<div class="notice"><strong>${m(state, 'detail.decided', { by: app.decision.by })}</strong> ${app.decision.reason}</div>`}
     ${open ? html`<form data-form="application-decision" data-id="${app.id}" class="decide">
-      <label for="app-reason-${app.id}">Reason (the applicant sees it)</label>
-      <textarea id="app-reason-${app.id}" name="reason" rows="3" maxlength="500" required></textarea>
+      <label for="app-reason-${app.id}">${m(state, 'form.reason')}</label>
+      ${draft && html`<p class="muted" id="app-draft-${app.id}">${m(state, 'form.draftNote')}</p>`}
+      <textarea id="app-reason-${app.id}" name="reason" rows="3" maxlength="500" required aria-describedby="${draft ? `app-draft-${app.id}` : ''}">${draft}</textarea>
       <div class="row">
-        ${app.stage === 'applicant' ? html`<button type="submit" class="btn btn--primary" name="decision" value="admit">Admit</button>
-          <button type="submit" class="btn" name="decision" value="waitlist">Waitlist</button>
-          <button type="submit" class="btn" name="decision" value="request-info">Ask for more information</button>` : html`<button type="submit" class="btn btn--primary" name="decision" value="admit">Offer a seat</button>`}
-        <button type="submit" class="btn btn--quiet" name="decision" value="deny">Do not admit</button>
+        ${app.stage === 'applicant' ? html`<button type="submit" class="btn btn--primary" name="decision" value="admit">${m(state, 'form.admit')}</button>
+          <button type="submit" class="btn" name="decision" value="waitlist">${m(state, 'form.waitlist')}</button>
+          <button type="submit" class="btn" name="decision" value="request-info">${m(state, 'form.request')}</button>` : html`<button type="submit" class="btn btn--primary" name="decision" value="admit">${m(state, 'form.offer')}</button>`}
+        <button type="submit" class="btn btn--quiet" name="decision" value="deny">${m(state, 'form.deny')}</button>
       </div>
     </form>` : ''}
     ${noticesFor(state, app)}
@@ -41,16 +58,17 @@ export const renderApplicationDetail = (state, app) => {
 export const renderApplications = (state) => {
   const apps = state.applications.filter((app) => app.stage !== 'prospect')
   const selected = apps.find((app) => app.id === state.selectedApplicationId)
+  const ready = apps.filter((app) => app.stage === 'applicant').length
   return html`<div class="split">
     <section class="queue" aria-labelledby="queue-title">
-      <h1 id="queue-title">Applications <span class="count">${apps.filter((app) => app.stage === 'applicant').length}</span></h1>
-      <p class="muted">${chip(`${state.seatsLeft} of ${SEATS} seats left`, state.seatsLeft > 0 ? 'ok' : 'warn')} ${PROGRAM}, ${TERM}</p>
+      <h1 id="queue-title">${m(state, 'queue.title')}</h1>
+      <p><strong>${m(state, 'queue.readyCount', { count: ready })}</strong> <span class="muted">· ${m(state, 'queue.total', { count: apps.length })}</span></p>
+      <p class="muted">${chip(plain(state, 'queue.seats', { left: state.seatsLeft, total: SEATS }), state.seatsLeft > 0 ? 'ok' : 'warn')} ${PROGRAM}, ${TERM}</p>
       ${QUEUE_GROUPS.map(([label, test]) => {
         const group = apps.filter(test)
-        return group.length > 0 && html`<h2 class="small">${label}</h2><ul class="plain">${group.map((app) => queueButton(state, app, 'select-application', `Grade average ${app.gpa.toFixed(1)}`))}</ul>`
+        return group.length > 0 && html`<h2 class="small">${m(state, label)}</h2><ul class="plain">${group.map((app) => queueRow(state, app, gradeText(state, app)))}</ul>`
       })}
     </section>
-    <section class="detail" aria-label="Application detail">${selected ? renderApplicationDetail(state, selected) : html`<div class="card"><p class="muted">Select an application. The assistant may suggest a decision, but only you record it.</p></div>`}</section>
+    <section class="detail" aria-label="${plain(state, 'queue.detail')}">${selected ? renderApplicationDetail(state, selected) : html`<div class="card"><p class="muted">${m(state, 'queue.select')}</p></div>`}</section>
   </div>`
 }
-
