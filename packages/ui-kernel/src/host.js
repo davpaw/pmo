@@ -1,3 +1,4 @@
+import { headerLayoutOf } from './part.js'
 import { createApiHost } from './api-host.js'
 import { checkHostViews } from './host-views.js'
 import { ROLE_DIRECTORY } from './roles.js'
@@ -136,7 +137,7 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
   }
 
   meta = Object.freeze({
-    headerLayouts: Object.freeze(Object.fromEntries(roleModules.map(module => [module.role.id, module.headerLayout || 'compact']))),
+    headerLayouts: Object.freeze(Object.fromEntries(roleModules.map(module => [module.role.id, headerLayoutOf(module)]))),
     roles: Object.freeze(roleModules.map((module) => module.role)),
     stateLabels: roleStateLabels(roleModules),
     routes: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, module.routes]))),

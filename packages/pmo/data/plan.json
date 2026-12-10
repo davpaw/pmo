@@ -5326,7 +5326,7 @@
             },
             {
               "id": "8.2.4", "title": "Give the connected host the same default header layout as the demo host", "summary": "Found while closing 8.27.23: ui-kernel/src/host.js defaults a module's headerLayout to 'compact' (8.52.8, #887, asserted in kernel.test.js), but ui-kernel/src/api-host.js line 67 defaults it to 'regular', a value part.js does not accept (it allows 'standard' and 'compact'). In a connected session a module that names no layout therefore gets a different header from the same module in the demo, and compact-header.js treats it as not compact. Make both hosts take one default from one place, use only values part.js accepts, and add a test that the connected and demo hosts give a module with no layout the same header. Check that every module that names no layout still renders its navigation and settings in the connected shell.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["8.27.23"],
+              "status": "complete", "completedAt": "2026-12-10", "evidence": ["packages/ui-kernel/src/part.js", "packages/ui-kernel/src/host.js", "packages/ui-kernel/src/api-host.js", "packages/ui-kernel/src/api-host.test.js"], "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["8.27.23"],
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "ui-kernel is shared by every role; connected sessions of modules that name no layout change header. Mitigation: the new test pins the default and the connected-shell tests for each role run." },
               "value": { "score": 3, "why": "A connected buyer demo shows a different header from the demo for most roles, and the invalid value hides a real inconsistency." },

@@ -1,3 +1,4 @@
+import { DEFAULT_HEADER_LAYOUT, HEADER_LAYOUTS, defineModule } from './part.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHost } from './host.js'
@@ -192,4 +193,17 @@ test('a route with no resource list draws the module view only when platform.scr
   assert.match(other, /not yet connected/)
   store.navigate('home'); await new Promise((resolve) => setTimeout(resolve, 20))
   assert.doesNotMatch(renderAppHtml(store.getState(), store.meta), /HOME|own-screen/)
+})
+
+// Step 8.2.4: both hosts give a module that names no header layout the same one, taken from one place.
+test('the connected and demo hosts give a module with no header layout the same layout', async () => {
+  const bare = defineModule({ id: 'bare', role: { id: 'viewer', landing: 'home', label: 'Viewer' }, routes: [{ id: 'home', label: 'Home' }], views: { home: () => '' }, platform: { roles: ['reader'], routes: {} } })
+  const demo = createHost({ modules: [bare] })
+  const connected = createHost({ modules: [bare], platform: { url: 'https://college.example', fetchImpl: async () => response({ actor: { id: 'p', roles: ['reader'] } }) } })
+  await connected.ready
+  assert.equal(connected.meta.headerLayouts.viewer, demo.meta.headerLayouts.viewer)
+  assert.equal(demo.meta.headerLayouts.viewer, DEFAULT_HEADER_LAYOUT)
+  assert.ok(HEADER_LAYOUTS.includes(connected.meta.headerLayouts.viewer))
+  const standard = defineModule({ ...bare, id: 'std', headerLayout: 'standard' })
+  assert.equal(createHost({ modules: [standard] }).meta.headerLayouts.viewer, 'standard')
 })

@@ -19,6 +19,11 @@
  *   reads       module-only: { unitId: { label, notLoaded?, noResult?, partial? } } the
  *               platform reads this module's screens show, and how to word each
  */
+/** The header layouts a module may name, and the one a module that names none gets, in the demo host and the connected host alike (8.52.8, 8.2.4). */
+export const HEADER_LAYOUTS = Object.freeze(['standard', 'compact'])
+export const DEFAULT_HEADER_LAYOUT = 'compact'
+export const headerLayoutOf = (module) => module?.headerLayout ?? DEFAULT_HEADER_LAYOUT
+
 export const definePart = (part) => {
   if (!part || typeof part.id !== 'string' || !part.id) throw new Error('A part needs an id')
   const frozen = { requires: [], errors: {}, bindings: {}, ...part }
@@ -38,7 +43,7 @@ export const definePart = (part) => {
 
 /** A role module. Same as a part, but it must name a role. */
 export const defineModule = (module) => {
-  if (module?.headerLayout !== undefined && !['standard', 'compact'].includes(module.headerLayout)) throw new Error('Unknown header layout')
+  if (module?.headerLayout !== undefined && !HEADER_LAYOUTS.includes(module.headerLayout)) throw new Error('Unknown header layout')
   if (!module?.role?.id) throw new Error('A module needs a role')
   return definePart(module)
 }
