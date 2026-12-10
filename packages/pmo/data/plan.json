@@ -7989,7 +7989,7 @@
             },
             {
               "id": "8.27.19", "title": "Move student phone and text reminder settings to profile preferences", "summary": "Remove phone and Text reminders controls from the Student Home acceptance/task section and add them to the Student Preferences screen. Preserve the existing SMS opt-in model, international phone validation, STOP wording, turn-on/turn-off actions and connected-offer limits; do not send or save reminders from Home.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-student"], "dependsOn": ["8.27.12"],
+              "status": "roadmap", "kind": "build", "modules": ["ui-student"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Move existing consent and phone controls between student views; preserve validation, opt-in state and STOP behavior." },
               "value": { "score": 4, "why": "Keeps notification preferences together in the profile/settings area and removes a distracting reminder section from the Home workflow." },
