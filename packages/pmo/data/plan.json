@@ -4765,7 +4765,7 @@
             },
             {
               "id": "7.10.43", "title": "Refresh the module atlas plan snapshot", "summary": "src/contracts/module-atlas.generated.json embeds a snapshot of the plan (step counts and the plan commit). Every plan merge makes it stale: node scripts/build-module-atlas.mjs --check reports it, while the unit test CI runs (test/module-atlas.test.js) checks only the registry part and still passes. Regenerate the contract so the snapshot matches the plan again, and record in the notes how often it is worth doing (a release or a demo build). Needs a step because a plan branch may not edit src/contracts.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-suite"],
+              "status": "complete", "completedAt": "2026-12-11", "evidence": ["src/contracts/module-atlas.generated.json"], "notes": "Regenerated so the plan snapshot matches plan.json. Every plan merge makes it stale again, so refresh it once per release or demo build, not per plan change: node scripts/build-module-atlas.mjs --check reports the drift, and the CI unit test checks only the registry part. Only the plan snapshot and the states derived from the plan changed.", "kind": "build", "modules": ["ui-suite"],
               "scope": { "contracts": ["src/contracts/module-atlas.generated.json"] },
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Generated file; diff only the plan snapshot and states derived from it." },

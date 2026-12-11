@@ -3902,12 +3902,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "15e5beb8edd38f2ef9e5c9ef05897208ee155158",
-    "committedAt": "2026-12-10T23:04:23-05:00",
-    "sha256": "1c20ac4cedf06efa3e72a75686b1e7ceed1484195319a9663d2623fa9a244abf",
+    "commit": "aa9493e0d4604cbfea3e61c991bca16396800b18",
+    "committedAt": "2026-12-11T06:19:13-05:00",
+    "sha256": "06b4155712b2ab5215f542500a65bed26c01eb678d72656ba3cd7ec60eff2250",
     "stepCounts": {
-      "complete": 640,
-      "roadmap": 203
+      "complete": 643,
+      "roadmap": 200
     },
     "modules": {
       "admissions": [
@@ -4982,8 +4982,8 @@
         {
           "id": "8.15.11",
           "title": "Review and enrich the catalog-manager Publication gate screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-11"
         },
         {
           "id": "8.15.12",
@@ -6886,8 +6886,8 @@
         {
           "id": "8.14.19",
           "title": "Review and enrich the dining-manager Dining screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-11"
         },
         {
           "id": "8.14.20",
@@ -7158,8 +7158,8 @@
         {
           "id": "8.14.19",
           "title": "Review and enrich the dining-manager Dining screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-11"
         },
         {
           "id": "8.14.20",
@@ -7400,8 +7400,8 @@
         {
           "id": "8.14.19",
           "title": "Review and enrich the dining-manager Dining screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-11"
         },
         {
           "id": "8.14.20",
@@ -7630,8 +7630,8 @@
         {
           "id": "8.14.19",
           "title": "Review and enrich the dining-manager Dining screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-11"
         },
         {
           "id": "8.14.20",
@@ -7884,8 +7884,8 @@
         {
           "id": "8.14.19",
           "title": "Review and enrich the dining-manager Dining screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-11"
         },
         {
           "id": "8.14.20",
@@ -9473,8 +9473,8 @@
         {
           "id": "8.14.19",
           "title": "Review and enrich the dining-manager Dining screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-11"
         },
         {
           "id": "8.14.20",
@@ -9595,8 +9595,8 @@
         {
           "id": "8.15.11",
           "title": "Review and enrich the catalog-manager Publication gate screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-11"
         },
         {
           "id": "8.15.12",
