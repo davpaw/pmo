@@ -5876,6 +5876,49 @@
               "tags": ["screen-review", "ai-assist", "approval-inbox", "i18n"],
               "acceptance": ["Each row shows its kind, effect and due time with an unambiguous label.", "The queue can be sorted by due time and filtered by kind.", "An AI summary of the selected request is labelled and the advisor must choose and give a reason.", "Opening a plan is logged and the screen says the student can see it.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.10.8", "title": "Show a student id on each advisor decision row", "summary": "Follow-up to 8.10.7. Two students can share a name, and a decision row shows only the name because the request record carries no student id. Add the student id to the request record in ui-requests and show it on the advisor rows and detail, without exposing more than the advisor's role may see.",
+              "status": "roadmap", "modules": ["ui-requests", "ui-advisor"],
+              "scope": { "crossModuleReason": "The request record lives in ui-requests; ui-advisor shows it. ui-student and ui-registrar also read the record and must be re-tested." },
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Adds an identifier to a record shared by several roles; it must follow the same consent and minimization rules as the student's name." },
+              "value": { "score": 3, "why": "Advisors can tell two students with the same name apart." },
+              "tags": ["screen-review", "followup"],
+              "acceptance": ["Each request in the record has a student id, and the advisor rows and detail show it.", "The id is withheld wherever the student's name is withheld, including from the assistant (ALWAYS_WITHHELD).", "ui-requests, ui-advisor, ui-student, ui-registrar and ui-suite tests pass."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.10.9", "title": "Export the request detail from ui-requests and translate its section titles and policy drawer", "summary": "Follow-up to 8.10.7. ui-advisor carries a copy of the ui-requests request detail because ui-requests does not export it, and the detail's section titles (Plan, Why, Policy, History), the impact labels and the policy drawer stay English. Export one detail view with an extension slot, put its text in English and Spanish catalogs, and remove the copy from ui-advisor (G-002, G-036).",
+              "status": "roadmap", "modules": ["ui-requests", "ui-advisor"],
+              "scope": { "crossModuleReason": "The detail view and the drawer live in ui-requests; ui-advisor uses them and drops its copy. ui-registrar and ui-student use ui-requests and must be re-tested." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Shared by every approving role; a change to the detail affects advisor and registrar decisions." },
+              "value": { "score": 3, "why": "One tested detail view in the reader's language instead of two that can drift." },
+              "tags": ["i18n", "refactor", "followup"],
+              "acceptance": ["ui-requests exports the request detail, and ui-advisor no longer holds a copy of it.", "Section titles, impact labels, the history and the policy drawer come from catalogs in English and Spanish, with locale-formatted dates and amounts.", "The decision form, its field names and the access and consent checks are unchanged, with tests for each.", "ui-registrar, ui-student and ui-suite tests pass."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.10.10", "title": "Let the assistant draft the request summary through governed work units", "summary": "Follow-up to 8.10.7 (G-037). The summary and suggested reply on the advisor Decisions screen are built from the request record, not by a model. Produce them with the assistant through an authorized request work unit: a summary of the request, the rule involved, the likely effect on aid and graduation, and a suggested reply, each labelled as a suggestion. The advisor chooses approve or decline and gives the reason.",
+              "status": "roadmap", "modules": ["ui-advisor"],
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Student records go to a model; consent, minimization and audit apply, and a suggestion must never decide or send anything." },
+              "value": { "score": 4, "why": "Advisors start from a clear, sourced summary and reply draft." },
+              "tags": ["ai-assist", "followup"],
+              "questions": [{ "id": "q1", "ask": "Which model path may receive request records?", "why": "Records are sensitive and G-023 limits what the browser may hold.", "blocking": false, "default": "Use the platform server's existing AIRouter path only; no browser model calls." }],
+              "acceptance": ["The summary is produced only through an authorized work unit, and only the fields the student's consent allows are sent.", "The text is labelled as a suggestion, is never pre-filled into the reason, and nothing is approved, declined or sent until the advisor chooses.", "Each use of the assistant is written to the audit ledger.", "If the assistant is unavailable the screen still shows the record-based summary."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.10.11", "title": "Check the advisor Decisions screen in real Chrome at 200% text and right to left", "summary": "Follow-up to 8.10.7. The screen's acceptance asks for a real Chrome check in English and Spanish, left to right and right to left, at 200% text, and it has not been done. Run it, fix layout problems inside ui-advisor, and record the result.",
+              "status": "roadmap", "modules": ["ui-advisor"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Layout fixes only." },
+              "value": { "score": 3, "why": "Confirms the queue and detail work for large text and right-to-left readers." },
+              "tags": ["screen-review", "i18n", "accessibility", "followup"],
+              "acceptance": ["The screen was opened in real Chrome in English and Spanish, left to right and right to left, at 200% text, with no clipped text, overlap or lost controls, including the sort and filter controls and the decision form.", "Each defect found is fixed or recorded as a scoped follow-up.", "The evidence names the browser version and the views checked."],
+              "onboarding": "none"
             }
           ]
         },
