@@ -4,6 +4,7 @@ import { renderAidQueue } from './views.js'
 import { renderAidAppeals } from './appeals-view.js'
 import { aidApi, aidResources } from './api.js'
 import { appealsPart } from './appeals-actions.js'
+import { aidQueuePart } from './aid-queue-part.js'
 
 export const AID_ROUTE = Object.freeze({ id: 'aid', label: 'Aid packages', icon: '$' })
 export const AID_APPEALS_ROUTE = Object.freeze({ id: 'aid-appeals', label: 'Appeals', icon: '!' })
@@ -19,7 +20,7 @@ export const aidModule = defineModule({
     routes: { aid: [aidResources.inbox], 'aid-appeals': [aidResources.inbox, aidResources.proposals] },
     domain: aidApi,
   },
-  requires: [lifecyclePart],
+  requires: [lifecyclePart, aidQueuePart],
   role: roleOf('aid', 'aid'),
   routes: [AID_ROUTE, AID_APPEALS_ROUTE],
   views: { aid: renderAidQueue, 'aid-appeals': renderAidAppeals },

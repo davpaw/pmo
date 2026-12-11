@@ -2,6 +2,7 @@ import { createLifecycleApi } from '@highered/ui-lifecycle'
 import { button, decisionCard, html, lookupInput } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 import { appealsMessage } from './appeals-copy.js'
+import { queueMessage } from './aid-queue-copy.js'
 
 const lifecycle = createLifecycleApi({ actions: ['releaseAid'] })
 const AID_UNITS = new Set(['highered.student-aid.package-release', 'highered.student-aid.package-response', 'highered.student-aid.aid-appeal', 'highered.aid-eligibility.exception-review'])
@@ -59,11 +60,11 @@ export const aidApi = Object.freeze({
       const waiting = (body.queue || []).filter(relevant)
       const recent = (body.recent || []).filter(relevant)
       const decision = actor && lastDecision.get(actor)
-      return html`${state.route === 'aid' ? html`<p>Review a person’s applicant status and aid award separately. The server requires a record reference and an access reason.</p>
+      return html`${state.route === 'aid' ? html`<p>${queueMessage(state, 'queue.needMeaning')}</p><p>Review a person’s applicant status and aid award separately. The server requires a record reference and an access reason.</p>
         <form data-form="aid-lookup"><label>Record type<select name="kind"><option value="application">Applicant status</option><option value="award">Aid award summary</option><option value="eligibility">Continuing-student eligibility</option></select></label><label>Person record reference${lookupInput({ id: 'aid-subject', name: 'subject', required: true, maxlength: 100, options: LOOKUP_SUBJECT_SUGGESTIONS, aiPrompt: 'Suggest a valid person record reference for this aid lookup.' })}</label><label>Reason for access${lookupInput({ id: 'aid-access-reason', name: 'accessReason', required: true, minlength: 3, maxlength: 500, options: ACCESS_REASON_SUGGESTIONS, aiPrompt: 'Suggest an appropriate access reason for this aid lookup.' })}</label>${button({ label: 'Read authorized record', type: 'submit' })}</form>
         <p role="status">Package release and hold require the current authorized award record, independent approval and server execution.</p>
         ${actor?.roles?.includes('financial_aid_reviewer') ? html`<form data-form="aid-rule-simulation"><h3>Propose an eligibility rule simulation</h3><label>Review goal<textarea name="summary" required minlength="3" maxlength="500"></textarea></label>${button({ label: 'Submit proposal', type: 'submit' })}</form>` : ''}` : ''}
-        <h3>${state.route === 'aid-appeals' ? appealsMessage(state, 'appeals.title') : 'Aid decisions awaiting review'}</h3>
+        <h3>${state.route === 'aid-appeals' ? appealsMessage(state, 'appeals.title') : queueMessage(state, 'queue.connectedTitle')}</h3>
         ${waiting.length ? waiting.map(item => card(item, true)) : html`<p>No aid decisions are waiting in your server inbox.</p>`}
         ${recent.length ? html`<h3>Recent aid decisions</h3>${recent.map(item => card(item, false))}` : ''}
         ${decision ? html`<p role="status">Server request ${decision.id} is ${decision.status}. Approval and execution are separate server states.</p>` : ''}`
