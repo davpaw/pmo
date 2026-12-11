@@ -1,4 +1,5 @@
 export { POST_LIMIT, SMALL_COUNT, createReviewWorkspace } from './workspace.js'
+export { REVIEW_UNIT_IDS, createReviewHandlers } from './handlers.js'
 
 export const reviewWorkspacePackage = {
   name: '@highered/review-workspace',

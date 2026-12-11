@@ -582,6 +582,33 @@
       }
     },
     {
+      "id": "fixture-review-panel",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "admissions-reader",
+          "admissions-director"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "review-workspace"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "approve",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
       "id": "fixture-catalog-manager",
       "effect": "allow",
       "principals": {

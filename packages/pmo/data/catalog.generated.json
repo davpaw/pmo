@@ -7,8 +7,8 @@
     "modules": 76,
     "byKind": {
       "app": 5,
-      "domain": 24,
-      "platform": 2,
+      "domain": 25,
+      "platform": 1,
       "shared": 16,
       "tooling": 2,
       "ui-domain": 3,
@@ -17,12 +17,12 @@
       "ui-role": 21,
       "ui-suite": 1
     },
-    "capabilities": 165,
-    "read": 68,
-    "propose": 97,
-    "agents": 13,
+    "capabilities": 169,
+    "read": 69,
+    "propose": 100,
+    "agents": 14,
     "agentsDefined": 13,
-    "designs": 24
+    "designs": 25
   },
   "modules": [
     {
@@ -1503,7 +1503,7 @@
       "name": "@highered/review-workspace",
       "title": "Review workspace",
       "summary": "Dockets and review cases for committee work: panels and rubrics, blind scoring, recusal, quorum, discussion and decisions, every step in a ledger.",
-      "kind": "platform",
+      "kind": "domain",
       "scope": "domain",
       "version": "0.0.0",
       "maturity": "prototype",
@@ -1518,8 +1518,21 @@
       ],
       "policies": [],
       "excluded": null,
-      "gateway": null,
-      "design": null,
+      "gateway": {
+        "domainId": "review-workspace",
+        "workspaceId": "review-workspace",
+        "apiNamespace": "review"
+      },
+      "design": {
+        "family": "institution",
+        "depth": "outlined",
+        "wave": 2,
+        "headline": "Which cases does my committee still need to score, discuss or decide?",
+        "primaryPersona": "admissions-director",
+        "agent": null,
+        "gaps": [],
+        "gapRecords": []
+      },
       "pilot": null
     },
     {
@@ -3432,7 +3445,10 @@
         "Reads and acts only through the review workspace domain; visibility, eligibility and quorum are the domain's, never decided in a view.",
         "English and Spanish catalogs carry the same keys; dates and numbers use the shared formatters (G-036)."
       ],
-      "excluded": null,
+      "excluded": {
+        "classification": "utility",
+        "reason": "Shared review workspace screens (docket list, case view, score sheet, discussion, decision form); the review-workspace domain owns the rules and the work units."
+      },
       "gateway": null,
       "design": null,
       "pilot": null
@@ -5344,6 +5360,58 @@
       "agentDefined": true
     },
     {
+      "id": "highered.review.case",
+      "module": "review-workspace",
+      "phase": "unclassified",
+      "label": "Read a review case as my panel role allows",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/review/case",
+      "proposalPath": null,
+      "agent": "review-agent",
+      "agentDefined": false
+    },
+    {
+      "id": "highered.review.decision",
+      "module": "review-workspace",
+      "phase": "unclassified",
+      "label": "Propose the decision on a review case",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/review/decision",
+      "proposalPath": "/v1/review/decision/proposals",
+      "agent": "review-agent",
+      "agentDefined": false
+    },
+    {
+      "id": "highered.review.discussion-post",
+      "module": "review-workspace",
+      "phase": "unclassified",
+      "label": "Post a message in a review discussion",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/review/discussion-post",
+      "proposalPath": "/v1/review/discussion-post/proposals",
+      "agent": "review-agent",
+      "agentDefined": false
+    },
+    {
+      "id": "highered.review.score-sheet",
+      "module": "review-workspace",
+      "phase": "unclassified",
+      "label": "Submit my score sheet for a review case",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/review/score-sheet",
+      "proposalPath": "/v1/review/score-sheet/proposals",
+      "agent": "review-agent",
+      "agentDefined": false
+    },
+    {
       "id": "highered.safety.disclosure-decision",
       "module": "safety",
       "phase": "post-beta",
@@ -5974,6 +6042,23 @@
         "scheduling-agent"
       ],
       "defined": true
+    },
+    {
+      "id": "review-agent",
+      "label": "Committee review",
+      "ownsDomains": [
+        "review-workspace"
+      ],
+      "ownsPackages": [
+        "review-workspace"
+      ],
+      "coordinator": false,
+      "canExecute": false,
+      "handoffs": [
+        "admissions-agent",
+        "advising-agent"
+      ],
+      "defined": false
     },
     {
       "id": "scheduling-agent",

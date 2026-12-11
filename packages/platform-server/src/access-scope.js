@@ -19,6 +19,8 @@ export const PROTECTED_WORKSPACES = Object.freeze({
   'aid-eligibility': Object.freeze(['financial_aid_reviewer', 'aid-director']),
   dorms: Object.freeze(['housing-coordinator']),
   safety: Object.freeze(['safety-responder', 'safety-lead']),
+  // Evaluations of applicants and proposals: only the roles that sit on a review panel reach them, never an administrator.
+  'review-workspace': Object.freeze(['admissions-reader', 'admissions-director']),
 })
 
 /** Cross-student roles that work from an assignment: no assignment, no access. */

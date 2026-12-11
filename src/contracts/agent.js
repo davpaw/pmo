@@ -45,6 +45,7 @@ export const AGENT_REGISTRY = Object.freeze([
   AGENT('student-health-agent', 'Student health', ['student-health']),
   AGENT('operations-agent', 'Operations and people', ['operations', 'people', 'reports']),
   AGENT('compliance-agent', 'Compliance', ['compliance']),
+  AGENT('review-agent', 'Committee review', ['review-workspace'], { handoffs: ['admissions-agent', 'advising-agent'] }),
 ])
 
 export const getAgent = (agentId) => AGENT_REGISTRY.find((agent) => agent.id === agentId) || null

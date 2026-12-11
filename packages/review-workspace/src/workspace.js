@@ -42,7 +42,7 @@ export const createReviewWorkspace = ({ now = () => new Date().toISOString(), ne
   const find = (caseId) => cases.get(caseId) ?? null
   const chairOf = (case_) => panelOf(docketOf(case_), case_).members.find((member) => member.role === 'chair')?.personId
 
-  return Object.freeze({
+  const api = Object.freeze({
     /** Opens a docket: a title, a scope, a rubric, a panel with its quorum and the outcomes a decision may take. */
     openDocket({ id = nextId('docket'), title, scope = {}, rubric, panel, outcomes, actorId }) {
       if (!text(actorId)) return no('ACTOR_REQUIRED')
@@ -167,7 +167,8 @@ export const createReviewWorkspace = ({ now = () => new Date().toISOString(), ne
       if (problems.length > 0) return no(problems[0].code, { problems, needed: requiredVotes(docket, case_), outcomeFromVotes: outcomeOf(docket, case_, case_.votes) })
       const refused = commit({ ...case_, stage: 'decision', decision })
       if (refused) return refused
-      log('review.decided', caseId, actorId, `${outcome}: ${decision.reason}`)
+      // The reason is evaluation text and stays in the case; the ledger names only the outcome.
+      log('review.decided', caseId, actorId, outcome)
       return { ok: true, outcome }
     },
 
@@ -198,7 +199,44 @@ export const createReviewWorkspace = ({ now = () => new Date().toISOString(), ne
       return { ok: true, total: masked(mine.length), byStage: Object.fromEntries(CASE_STAGES.map((stage) => [stage, masked(mine.filter((item) => item.stage === stage).length)])) }
     },
 
+    /**
+     * One case as one person may read it, for the platform: stage, panel, artifact labels (never content), the person's own
+     * sheet, the other sheets only after the reveal (each read is logged), the discussion, the vote counts and the decision.
+     * Someone off the panel is refused and the refusal is logged. A recused reviewer or the preparer sees the stage and the
+     * panel and nothing of the evaluation. No evaluation text is ever written to the ledger.
+     */
+    readCase(caseId, viewerId) {
+      const case_ = find(caseId)
+      if (!case_) return no('NOT_FOUND')
+      const docket = docketOf(case_)
+      const panel = panelOf(docket, case_)
+      const member = panel.members.find((item) => item.personId === viewerId)
+      if (!member) { log('review.case-refused', caseId, viewerId, 'Not on the panel'); return no('NOT_ALLOWED') }
+      const eligible = isEligibleReviewer(docket, case_, viewerId)
+      const revealed = CASE_STAGES.indexOf(case_.stage) >= CASE_STAGES.indexOf('reveal')
+      const mine = case_.sheets.find((sheet) => sheet.reviewerId === viewerId) ?? null
+      const read = eligible && revealed ? api.readScoreSheets(caseId, viewerId) : { ok: true, sheets: mine ? [mine] : [], hidden: eligible ? case_.sheets.length - (mine ? 1 : 0) : 0 }
+      const counts = Object.fromEntries(docket.outcomes.map((outcome) => [outcome, 0]))
+      for (const vote of case_.votes) if (vote.vote in counts) counts[vote.vote] += 1
+      log('review.case-read', caseId, viewerId, case_.stage)
+      return {
+        ok: true,
+        case: copy({
+          id: case_.id, docketId: case_.docketId, stage: case_.stage, subject: { type: case_.subject?.type ?? '' }, role: member.role, eligible,
+          panel: panel.members.map((item) => ({ personId: item.personId, role: item.role, recused: case_.recusals.some((recusal) => recusal.personId === item.personId) })),
+          artifacts: case_.artifacts.map((artifact) => ({ id: artifact.id, label: artifact.label, canOpen: eligible && artifact.visibleTo.includes(member.role) })),
+          myScoreSheet: eligible ? mine : null,
+          scoreSheets: eligible ? read.sheets.filter((sheet) => sheet.reviewerId !== viewerId) : [],
+          hiddenScoreSheets: eligible ? read.hidden ?? 0 : 0,
+          discussion: eligible ? case_.posts : [],
+          votes: { counts, mine: eligible ? case_.votes.find((vote) => vote.voterId === viewerId)?.vote ?? null : null },
+          decision: eligible || revealed ? case_.decision : null,
+        }),
+      }
+    },
+
     entries: () => ledger.map(copy),
     validatePanel,
   })
+  return api
 }

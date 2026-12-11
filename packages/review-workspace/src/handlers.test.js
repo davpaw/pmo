@@ -1,0 +1,111 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { exampleDocket } from '../../../src/contracts/review-workspace.js'
+import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
+import { REVIEW_UNIT_IDS, createReviewHandlers, createReviewWorkspace } from './index.js'
+
+// Step 4.8.4: the platform handlers for the review work units act only as the signed-in actor and never log evaluation text.
+const SECRET = 'SECRET-EVALUATION-TEXT'
+const make = () => {
+  const recorded = []
+  const workspace = createReviewWorkspace({ now: () => '2026-12-11T10:00:00.000Z', record: (entry) => recorded.push(entry) })
+  const { id: _id, ...body } = exampleDocket()
+  const { docketId } = workspace.openDocket({ ...body, actorId: 'p-staff' })
+  const { caseId } = workspace.addCase({ docketId, subject: { type: 'applicant', ref: 's-1', preparedBy: 'p-prep' }, actorId: 'p-staff', artifacts: [{ label: 'Essay', visibleTo: ['chair', 'member'], content: SECRET }] })
+  const { readHandlers, actionHandlers } = createReviewHandlers(workspace)
+  const as = (id) => ({ actor: { id, roles: ['admissions-reader'] } })
+  const read = (id, query) => readHandlers[REVIEW_UNIT_IDS.case]({ ...as(id), query })
+  const act = (unit, id, payload) => actionHandlers[unit]({ ...as(id), payload })
+  const to = (...stages) => { for (const stage of stages) assert.equal(workspace.advance(caseId, stage, { actorId: 'p-chair', chairOverride: true }).ok, true, stage) }
+  return { workspace, caseId, recorded, read, act, to }
+}
+
+test('every review work unit in the registry has a handler, and no handler is for another unit', () => {
+  const { actionHandlers, readHandlers } = createReviewHandlers(createReviewWorkspace())
+  const registry = GW_MCP_WORK_UNIT_REGISTRY.filter((unit) => unit.moduleId === 'review-workspace')
+  assert.deepEqual(registry.map((unit) => unit.id).sort(), Object.values(REVIEW_UNIT_IDS).sort())
+  for (const unit of registry) assert.equal(typeof (unit.effect === 'read' ? readHandlers : actionHandlers)[unit.id], 'function', unit.id)
+  assert.deepEqual(Object.keys({ ...readHandlers, ...actionHandlers }).sort(), registry.map((unit) => unit.id).sort())
+})
+
+test('a score sheet is readable through the platform only by its author before the reveal', () => {
+  const { caseId, read, act, to } = make()
+  to('assignment', 'scoring')
+  assert.equal(act(REVIEW_UNIT_IDS.scoreSheet, 'p-one', { caseId, scores: { preparation: 4, fit: 3 }, comment: SECRET }).ok, true)
+  assert.equal(act(REVIEW_UNIT_IDS.scoreSheet, 'p-two', { caseId, scores: { preparation: 2, fit: 5 } }).ok, true)
+  const author = read('p-one', { caseId })
+  assert.equal(author.found, true)
+  assert.equal(author.myScoreSheet.scores.preparation, 4)
+  assert.deepEqual(author.scoreSheets, [], 'another reviewer sees no sheet of theirs')
+  assert.equal(author.hiddenScoreSheets, 1)
+  const chair = read('p-chair', { caseId })
+  assert.equal(chair.myScoreSheet, null)
+  assert.deepEqual(chair.scoreSheets, [])
+  assert.doesNotMatch(JSON.stringify(chair), new RegExp(SECRET))
+  to('reveal')
+  const after = read('p-two', { caseId })
+  assert.equal(after.scoreSheets.length, 1)
+  assert.equal(after.scoreSheets[0].reviewerId, 'p-one')
+})
+
+test('a call acts only as the signed-in actor: a name in the request is ignored', () => {
+  const { caseId, workspace, act, to } = make()
+  to('assignment', 'scoring')
+  assert.equal(act(REVIEW_UNIT_IDS.scoreSheet, 'p-one', { caseId, reviewerId: 'p-two', scores: { preparation: 5, fit: 5 } }).ok, true)
+  assert.deepEqual(workspace.getCase(caseId).sheets.map((sheet) => sheet.reviewerId), ['p-one'])
+  assert.equal(act(REVIEW_UNIT_IDS.scoreSheet, 'p-stranger', { caseId, scores: { preparation: 1, fit: 1 } }).code, 'NOT_ELIGIBLE')
+  assert.equal(act(REVIEW_UNIT_IDS.scoreSheet, 'p-prep', { caseId, scores: { preparation: 1, fit: 1 } }).code, 'NOT_ELIGIBLE', 'the preparer cannot score')
+  assert.equal(act(REVIEW_UNIT_IDS.scoreSheet, null, { caseId, scores: {} }).code, 'ACTOR_REQUIRED')
+  assert.equal(act(REVIEW_UNIT_IDS.scoreSheet, 'p-one', { scores: {} }).code, 'CASE_REQUIRED')
+})
+
+test('someone off the panel is refused and the refusal is audited; a recused reviewer sees no evaluation', () => {
+  const { caseId, workspace, recorded, read, act, to } = make()
+  to('assignment', 'scoring')
+  act(REVIEW_UNIT_IDS.scoreSheet, 'p-one', { caseId, scores: { preparation: 4, fit: 3 }, comment: SECRET })
+  assert.deepEqual(read('p-stranger', { caseId }), { ok: false, code: 'NOT_ALLOWED' })
+  assert.deepEqual(read('p-one', {}), { found: false, message: 'Name the review case to read.' })
+  assert.deepEqual(read('p-one', { caseId: 'nope' }), { found: false, message: 'No such review case.' })
+  assert.ok(recorded.some((entry) => entry.action === 'review.case-refused' && entry.actorId === 'p-stranger' && entry.subject === caseId))
+  assert.ok(workspace.recuse(caseId, { personId: 'p-two', reason: SECRET, actorId: 'p-two' }).ok)
+  const recused = read('p-two', { caseId })
+  assert.equal(recused.eligible, false)
+  assert.deepEqual([recused.myScoreSheet, recused.scoreSheets, recused.discussion], [null, [], []])
+  assert.equal(read('p-adv', { caseId }).role, 'advisory', 'an advisory member may read the case')
+})
+
+test('discussion, votes and the decision go through the workspace rules, with a reason required', () => {
+  const { caseId, workspace, read, act, to } = make()
+  to('assignment', 'scoring')
+  for (const id of ['p-chair', 'p-one', 'p-two']) act(REVIEW_UNIT_IDS.scoreSheet, id, { caseId, scores: { preparation: 3, fit: 3 } })
+  to('reveal')
+  assert.equal(act(REVIEW_UNIT_IDS.discussionPost, 'p-one', { caseId, text: 'early' }).code, 'NOT_DISCUSSING')
+  to('discussion')
+  assert.equal(act(REVIEW_UNIT_IDS.discussionPost, 'p-one', { caseId, text: SECRET }).ok, true)
+  assert.equal(act(REVIEW_UNIT_IDS.discussionPost, 'p-stranger', { caseId, text: 'x' }).code, 'NOT_ELIGIBLE')
+  assert.equal(act(REVIEW_UNIT_IDS.decision, 'p-chair', { caseId, outcome: 'approve', reason: 'ok reason' }).code, 'QUORUM_NOT_MET')
+  for (const id of ['p-chair', 'p-one', 'p-two']) assert.equal(workspace.castVote(caseId, { voterId: id, vote: 'approve' }).ok, true)
+  assert.equal(act(REVIEW_UNIT_IDS.decision, 'p-one', { caseId, outcome: 'approve', reason: 'ok reason' }).code, 'CHAIR_ONLY')
+  assert.equal(act(REVIEW_UNIT_IDS.decision, 'p-chair', { caseId, outcome: 'approve', reason: '' }).code, 'DECISION_REASON_REQUIRED')
+  assert.equal(act(REVIEW_UNIT_IDS.decision, 'p-chair', { caseId, outcome: 'approve', reason: 'Strong file' }).ok, true)
+  const done = read('p-one', { caseId })
+  assert.equal(done.decision.outcome, 'approve')
+  assert.deepEqual(done.votes.counts, { approve: 3, decline: 0, waitlist: 0 })
+})
+
+test('every call is audited with actor, case and outcome, and no evaluation text reaches the ledger', () => {
+  const { caseId, workspace, recorded, read, act, to } = make()
+  to('assignment', 'scoring')
+  for (const id of ['p-chair', 'p-one', 'p-two']) act(REVIEW_UNIT_IDS.scoreSheet, id, { caseId, scores: { preparation: 3, fit: 3 }, comment: SECRET })
+  to('reveal', 'discussion')
+  act(REVIEW_UNIT_IDS.discussionPost, 'p-one', { caseId, text: SECRET })
+  for (const id of ['p-chair', 'p-one', 'p-two']) workspace.castVote(caseId, { voterId: id, vote: 'approve' })
+  act(REVIEW_UNIT_IDS.decision, 'p-chair', { caseId, outcome: 'approve', reason: SECRET })
+  read('p-one', { caseId })
+  workspace.recuse(caseId, { personId: 'p-two', reason: SECRET, actorId: 'p-two' })
+  assert.doesNotMatch(JSON.stringify(recorded), new RegExp(SECRET), 'no score comment, message or reason is in the ledger')
+  const decided = recorded.find((entry) => entry.action === 'review.decided')
+  assert.deepEqual([decided.actorId, decided.subject, decided.summary], ['p-chair', caseId, 'approve'])
+  for (const entry of recorded) assert.ok(entry.actorId && entry.subject && entry.action, JSON.stringify(entry))
+  assert.ok(recorded.some((entry) => entry.action === 'review.case-read' && entry.actorId === 'p-one'))
+})

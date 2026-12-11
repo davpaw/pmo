@@ -45,7 +45,7 @@ export const DESIGN_FAMILIES = Object.freeze([
   { id: 'money', label: 'Money', modules: ['finances', 'student-aid', 'aid-eligibility'] },
   { id: 'student-services', label: 'Student services', modules: ['support', 'student-health', 'student-id', 'people'] },
   { id: 'campus', label: 'Campus', modules: ['dorms', 'food-plans', 'parking', 'safety', 'campus-life'] },
-  { id: 'institution', label: 'Institution', modules: ['operations', 'compliance', 'reports'] },
+  { id: 'institution', label: 'Institution', modules: ['operations', 'compliance', 'reports', 'review-workspace'] },
 ])
 
 export const PRIVACY_TIERS = Object.freeze(['public', 'aggregate', 'person-level', 'status-only', 'restricted'])
@@ -1758,6 +1758,7 @@ const reports = freezeDeep({
 const OUTLINES = [
   outline('operations', { persona: 'operations-manager', headline: 'What is broken or at risk across campus operations?', pilot: 'ui-operations', tier: 'aggregate', gaps: [] }),
   outline('compliance', { persona: 'compliance-officer', headline: 'Which obligations are due, and who has not completed them?', tier: 'aggregate', wave: 2, gaps: [] }),
+  outline('review-workspace', { persona: 'admissions-director', headline: 'Which cases does my committee still need to score, discuss or decide?', tier: 'restricted', wave: 2, gaps: [] }),
 ]
 
 /** `gaps` stays the list of sentences the panel shows; `gapRecords` keeps what each one is. */

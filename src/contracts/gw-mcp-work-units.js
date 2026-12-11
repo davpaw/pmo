@@ -34,6 +34,7 @@ export const GW_MCP_DOMAIN_MODULES = Object.freeze([
   MODULE('campus-life', 'campus-life', 'campus-life', '@highered/campus-life'),
   MODULE('compliance', 'compliance', 'compliance', '@highered/compliance'),
   MODULE('reports', 'reports', 'reports', '@highered/reports'),
+  MODULE('review-workspace', 'review-workspace', 'review', '@highered/review-workspace'),
 ])
 
 /** Every workspace package must be classified as domain, composition, or utility. */
@@ -61,6 +62,7 @@ export const GW_MCP_EXCLUDED_PACKAGES = Object.freeze([
   { packageName: '@highered/ui-kernel', classification: 'utility', reason: 'Pilot shell, store composition, audit ledger and degraded mode shared by every pilot role module.' },
   { packageName: '@highered/ui-prototype', classification: 'utility', reason: 'Shared pilot rendering components.' },
   { packageName: '@highered/ui-lifecycle', classification: 'utility', reason: 'Shared lifecycle state model; domain modules own the transitions.' },
+  { packageName: '@highered/ui-review', classification: 'utility', reason: 'Shared review workspace screens (docket list, case view, score sheet, discussion, decision form); the review-workspace domain owns the rules and the work units.' },
   { packageName: '@highered/ui-requests', classification: 'utility', reason: 'Shared request model; domain modules own the work being requested.' },
   { packageName: '@highered/ui-policy', classification: 'utility', reason: 'Shared pilot policy rules; domain modules own the policies and the work.' },
   { packageName: '@highered/ui-governance', classification: 'utility', reason: 'Shared pilot governance mechanism; domain modules own the work.' },
@@ -294,6 +296,11 @@ const units = [
   work('reports', 'report-build', 'propose', 'Build a report request', ['Create a retention report', 'Add this field to my report']),
   work('reports', 'report-export', 'propose', 'Request a report export', ['Export this report', 'Send this report to my team']),
   work('reports', 'report-subscription', 'propose', 'Subscribe to a report change', ['Email me this report weekly', 'Alert me when occupancy changes']),
+
+  work('review-workspace', 'case', 'read', 'Read a review case as my panel role allows', ['Show this review case', 'What stage is this case in?']),
+  work('review-workspace', 'score-sheet', 'propose', 'Submit my score sheet for a review case', ['Submit my scores for this case', 'Replace my score sheet']),
+  work('review-workspace', 'discussion-post', 'propose', 'Post a message in a review discussion', ['Add a note to this discussion', 'Reply to the panel']),
+  work('review-workspace', 'decision', 'propose', 'Propose the decision on a review case', ['Record the committee decision', 'Decide this case with a reason']),
 ]
 
 /** These lifecycle operations are applied by their owning services after independent approval. */

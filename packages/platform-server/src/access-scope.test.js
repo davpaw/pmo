@@ -29,6 +29,7 @@ const EXPECTED_READERS = {
   'aid-eligibility': ['aid-1'],
   dorms: ['housing-1'],
   safety: ['safety-1'],
+  'review-workspace': ['director-1', 'reader-1'],
 }
 
 test('every protected workspace names its roles, and the table covers them all', () => {
