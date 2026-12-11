@@ -2447,7 +2447,10 @@
             },
             {
               "id": "4.8.13", "title": "Fix mid-word wrapping in nested cards at 360px and 200% text", "summary": "Follow-up to 4.8.10. In real Chrome at 360px and 200% text the kernel .card padding leaves about 180px of content width, so long words (for example Calificaciones) break mid-word in nested cards of the review screens and likely other role screens. Reduce card padding at large text or narrow widths with tokens, or let nested cards drop their padding, then re-run the review browser check and the student acceptance browser check.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["4.8.10"],
+              "status": "complete", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["4.8.10"],
+              "completedAt": "2026-12-11",
+              "evidence": ["packages/ui-kernel/src/style.css", "packages/ui-kernel/src/narrow-cards.test.js"],
+              "notes": "Below 52rem a card uses --space-3 padding and a nested card --space-2 with no shadow, and card text may break an over-long word instead of overflowing. Verified in real Chrome 158 with a temporary mid-word detector (not committed, since the review screens live in ui-review, outside this step's scope) added to the review browser check: it found Calificaciones and Recommendation split across lines at 360px and 200% text before the change and none after, in English and Spanish, both directions. The existing review browser check (17 ui-review tests) and the student acceptance browser check pass; the two ui-kernel browser tests (footer, preferences) fail identically with and without the change. A permanent mid-word check for the review screens would need a step in ui-review.",
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "The kernel stylesheet is shared by every role screen." },
               "value": { "score": 3, "why": "Large-text and phone users can read review and other screens without broken words." },
