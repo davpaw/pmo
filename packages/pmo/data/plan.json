@@ -4953,6 +4953,17 @@
               "tags": ["demo-readiness"],
               "acceptance": ["After npm run demo:suite and simulated sign-in, GET /v1/platform/access-policy shows one published policy and the student, advisor, registrar, admissions and administrator personas each have non-empty scopes", "Review an enrollment offer opens for the advisor persona and is refused for the student persona, as the published policy says", "The policy is published through the draft, second-reviewer and publish path, so the ledger records who did each, and it is labelled as demonstration data", "A start with a database, a real identity provider or outside local mode publishes no demonstration policy (test)", "The demo launcher test covers seeding, and the README demo section says the policy is seeded"],
               "onboarding": "none"
+            },
+            {
+              "id": "7.10.62", "title": "Read the seeded admissions decision's reviewer from the persona seed in ui-lifecycle", "summary": "Follow-up to 7.10.40. ui-lifecycle still writes the name Rosa Delgado in its seeded admissions decision, so the persona guard lists it as a known copy. Read the person from the persona seed (the admissions persona) instead, and remove the exception from the guard test so the guard covers ui-lifecycle fully.",
+              "status": "roadmap", "modules": ["ui-lifecycle", "ui-kernel"],
+              "scope": { "crossModuleReason": "The name is in ui-lifecycle; the guard test that lists it is in ui-kernel." },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Same name shown; ui-lifecycle seeds are read by several role screens and must be re-tested." },
+              "value": { "score": 2, "why": "No seed name lives outside the seed." },
+              "tags": ["followup"],
+              "acceptance": ["ui-lifecycle takes the seeded decision's reviewer from the persona seed and shows the same name as before.", "The persona guard has no known-copy exception and passes for ui-kernel and ui-lifecycle.", "ui-lifecycle, ui-kernel and ui-suite tests pass."],
+              "onboarding": "none"
             }
           ]
         }
@@ -6254,6 +6265,49 @@
               "tags": ["screen-review", "ai-assist", "i18n", "privacy"],
               "acceptance": ["Reason codes appear as translated labels and the owning office is named.", "The current threshold is shown read-only and no edit control appears for this role.", "Urgent items show a route to the next owner from server fields; any escalation needs confirmation.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.14.29", "title": "Deliver the dining balance reminder through the governed delivery work unit", "summary": "Follow-up to 8.14.19. The dining manager's reminder request is only recorded in the demonstration; nothing is delivered. In the connected view, send the request to the platform's governed delivery work unit so it reaches only students who agreed to balance messages, with the manager seeing counts and never names, and the delivery result shown.",
+              "status": "roadmap", "modules": ["ui-campus"],
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Sends messages about balances to students; consent, minimization and audit must hold and no individual may be named to the manager." },
+              "value": { "score": 3, "why": "Flagged accounts are actually reminded, within each student's consent." },
+              "tags": ["followup", "ai-assist"],
+              "questions": [{ "id": "q1", "ask": "Which delivery work unit and channel carry the reminder?", "why": "The step must use an authorized unit and may not invent one.", "blocking": false, "default": "Use the existing governed delivery work unit through logmap-channels; add a follow-up if none fits." }],
+              "acceptance": ["The connected view requests the reminder only through an authorized delivery work unit, after the manager confirms.", "Only students who agreed to balance messages receive it; the manager sees counts, never names, and the delivery result.", "Each request and its result are audited.", "The demonstration still only records the request and says nothing was sent."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.14.30", "title": "Show the dining pace trend over the term and by plan type", "summary": "Follow-up to 8.14.19. The dining screen shows one set of counts for now. Add the trend over the term and a split by plan type, as counts only with small groups masked, from the food-plans records. It needs the dining service to expose dated or per-plan counts.",
+              "status": "roadmap", "modules": ["ui-campus", "food-plans"],
+              "scope": { "crossModuleReason": "The pace counts come from food-plans; ui-campus shows them." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Smaller groups by plan type could identify students; the existing floor for groups under five must apply to every cell." },
+              "value": { "score": 3, "why": "Managers see whether pacing is getting better or worse, and which plans drive it." },
+              "tags": ["followup"],
+              "acceptance": ["The screen shows the counts at several points in the term and by plan type, from food-plans records only.", "Every group under five is masked the same way as today and no account or student is named.", "Dates, counts and percentages follow the user's locale, in English and Spanish.", "Unavailable history is stated, not drawn as zero."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.14.31", "title": "Let the assistant propose a dining pace tolerance and draft the reminder", "summary": "Follow-up to 8.14.19 (G-037). Let the assistant answer what drives accounts running low, propose a tolerance with its effect on the counts, and draft a reminder, all as labelled suggestions. The manager reviews, edits and confirms; individuals are never named; consent and audit are unchanged.",
+              "status": "roadmap", "modules": ["ui-campus"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Only aggregate counts reach a model; a suggestion must never save a setting or send a message." },
+              "value": { "score": 3, "why": "Managers start from a reasoned proposal instead of guessing a threshold." },
+              "tags": ["ai-assist", "followup"],
+              "questions": [{ "id": "q1", "ask": "Which model path may receive the aggregate counts?", "why": "G-023 keeps model keys on the server.", "blocking": false, "default": "Use the platform server's existing AIRouter path only; no browser model calls." }],
+              "acceptance": ["The assistant's tolerance proposal shows the resulting counts and is labelled a suggestion; nothing is saved until the manager saves.", "The reminder draft is editable and is requested only after the manager confirms.", "Only aggregate counts are sent to the assistant, and each use is audited.", "If the assistant is unavailable the screen works as it does now."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.14.32", "title": "Check the dining screen in real Chrome at 200% text and right to left", "summary": "Follow-up to 8.14.19. Its acceptance asks for a real Chrome check in English and Spanish, left to right and right to left, at 200% text, which has not been done. Run it, fix layout problems inside ui-campus, and record the result.",
+              "status": "roadmap", "modules": ["ui-campus"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Layout fixes only." },
+              "value": { "score": 3, "why": "Confirms the pace counts, the preview and the reminder form work for large text and right-to-left readers." },
+              "tags": ["screen-review", "i18n", "accessibility", "followup"],
+              "acceptance": ["The screen was opened in real Chrome in English and Spanish, left to right and right to left, at 200% text, with no clipped text, overlap or lost controls, including the preview and the reminder form.", "Each defect found is fixed or recorded as a scoped follow-up.", "The evidence names the browser version and the views checked."],
+              "onboarding": "none"
             }
           ]
         },
@@ -6360,6 +6414,47 @@
               "value": { "score": 3, "why": "The registrar sets the gate with evidence of what it blocks, instead of blind numbers." },
               "tags": ["screen-review", "ai-assist", "i18n"],
               "acceptance": ["The screen shows current values with who changed them and when, and defines a source conflict.", "A value above the ceiling shows an inline reason before Save.", "A what-would-have-happened answer cites catalog data and changes nothing until Save is confirmed.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.15.15", "title": "Read the publication gate numbers from the server and link to the removed courses", "summary": "Follow-up to 8.15.11. The gate screen takes each draft's conflict count and course drop from the demo catalog records. In the connected view read them from the server, and link a failing course-drop rule to the list of removed courses, which needs the catalog service to expose it.",
+              "status": "roadmap", "modules": ["ui-catalog", "catalog"],
+              "scope": { "crossModuleReason": "The removed-courses list comes from the catalog service; ui-catalog shows it." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Shows publication readiness from a server read; a stale or partial read must not look like a pass." },
+              "value": { "score": 3, "why": "The manager sees the real draft against the gate and can open exactly what to fix." },
+              "tags": ["followup"],
+              "acceptance": ["In the connected view each rule's numbers come from a server read, and a missing or partial read is stated rather than shown as a pass.", "A failing course-drop rule links to the list of courses removed from the published release.", "The demonstration keeps working from its records.", "The gate still cannot be changed by the catalog manager."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.15.16", "title": "Let the assistant answer whether a draft can be sent and draft the exception request", "summary": "Follow-up to 8.15.11 (G-037). As a contextual answer, not a new screen, let the assistant say whether the draft can go to the registrar and what is left, citing both tests with the current numbers, and draft the exception request with its evidence. The manager decides to send; the registrar decides the request.",
+              "status": "roadmap", "modules": ["ui-catalog"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Reads catalog counts only; a suggestion must never send a request or change the gate." },
+              "value": { "score": 3, "why": "Managers get a sourced answer and a ready evidence draft." },
+              "tags": ["ai-assist", "followup"],
+              "acceptance": ["The answer cites both gate tests with the current numbers and says what is left.", "The exception draft is editable and is sent only after the manager confirms.", "The assistant cannot change the gate or decide the request, and its use is audited."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.15.17", "title": "Align the Releases screen wording with the Publication gate and Source review", "summary": "Follow-up to 8.15.11. The Publication gate now says a draft goes to the registrar and calls the conflicts source conflicts. The Releases screen still uses its own wording and English-only text. Use the same verb and names there and move its text into English and Spanish catalogs (G-036).",
+              "status": "roadmap", "modules": ["ui-catalog"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Text and formatting only." },
+              "value": { "score": 2, "why": "One wording across the three catalog screens." },
+              "tags": ["i18n", "screen-review", "followup"],
+              "acceptance": ["Releases, Publication gate and Source review use the same verb for sending a draft and the same name for conflicts.", "All Releases text comes from catalogs in English and Spanish, with locale-formatted numbers.", "Existing release and gate tests still pass."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.15.18", "title": "Check the catalog Publication gate screen in real Chrome at 200% text and right to left", "summary": "Follow-up to 8.15.11. Its acceptance asks for a real Chrome check in English and Spanish, left to right and right to left, at 200% text, which has not been done. Run it, fix layout problems inside ui-catalog, and record the result.",
+              "status": "roadmap", "modules": ["ui-catalog"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Layout fixes only." },
+              "value": { "score": 3, "why": "Confirms the draft results, fix links and exception form work for large text and right-to-left readers." },
+              "tags": ["screen-review", "i18n", "accessibility", "followup"],
+              "acceptance": ["The screen was opened in real Chrome in English and Spanish, left to right and right to left, at 200% text, as the catalog manager and as the registrar, with no clipped text, overlap or lost controls.", "Each defect found is fixed or recorded as a scoped follow-up.", "The evidence names the browser version and the views checked."],
               "onboarding": "none"
             }
           ]
