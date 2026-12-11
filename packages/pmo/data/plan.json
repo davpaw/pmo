@@ -2405,7 +2405,10 @@
             },
             {
               "id": "4.8.11", "title": "Add ui-review to the render-safety WEB_SURFACES list", "summary": "Follow-up to 4.8.3 (G-010). Every web package is listed in WEB_SURFACES in packages/shared-ui/src/render-safety.test.js so the render-safety test scans its sources for unsafe innerHTML assignments. 4.8.3 created packages/ui-review but its scope did not include that test, so ui-review is not listed yet; it carries its own source test in the meantime. Add 'ui-review' to the list, run the render-safety test, and confirm it scans ui-review's sources. Also check whether any other package that renders HTML is missing from the list and, if so, list it in the PR rather than adding it silently.",
-              "status": "roadmap", "kind": "build", "modules": ["shared-ui"], "dependsOn": ["4.8.3"],
+              "status": "complete", "kind": "build", "modules": ["shared-ui"], "dependsOn": ["4.8.3"],
+              "completedAt": "2026-12-11",
+              "evidence": ["packages/shared-ui/src/render-safety.test.js"],
+              "notes": "ui-review is in WEB_SURFACES and its sources are scanned. A temporary innerHTML template-literal line added to ui-review/src/index.js made the render-safety test fail, and was removed. Other packages that assign innerHTML and are not listed: catalog (src/main.js, uses toHtml), setup-orchestrator (src/main.js, src/import-screen.js, use toHtml), suite-showcase (src/main.js and src/auto-demo.js assign template literals, a likely finding). module-launcher, platform-server and student-records build HTML strings without assigning innerHTML in source. Proposed follow-up: a plan step to list catalog, setup-orchestrator and suite-showcase, and to fix suite-showcase.",
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "A one-line list change in a test; the risk is only that the newly scanned package already has an offender, which the test would report." },
               "value": { "score": 3, "why": "Closes the G-010 acceptance item 4.8.3 could not meet within its scope, so the shared render-safety check covers the new UI package." },
