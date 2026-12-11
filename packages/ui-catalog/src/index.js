@@ -1,7 +1,7 @@
 import { definePart, defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
 import { DEFAULT_PUBLICATION_RULES, applyPublicationRulesChange } from '@highered/catalog'
-import { CATALOG_ERRORS, catalogData, publicationProposal, releaseStatus } from './data.js'
+import { CATALOG_ERRORS, catalogData, gateExceptionProposal, publicationProposal, releaseStatus } from './data.js'
 import { renderPublicationRules, renderReleases } from './views.js'
 import { renderSourceReview } from './source-review-view.js'
 import { catalogManagerPlatform, registrarCatalogPlatform } from './api.js'
@@ -20,7 +20,7 @@ export const catalogPart = definePart({
   requires: [requestsPart],
   errors: CATALOG_ERRORS,
 
-  state: () => ({ publicationRules: DEFAULT_PUBLICATION_RULES, requests: [], publicationRuleErrors: [] }),
+  state: () => ({ publicationRules: DEFAULT_PUBLICATION_RULES, requests: [], publicationRuleErrors: [], gateExceptions: [] }),
   onRoleChange: () => ({ publicationRuleErrors: [] }),
 
   actions: (ctx) => ({
@@ -42,6 +42,28 @@ export const catalogPart = definePart({
         ...ctx.flash('Sent to the registrar'),
       })
       return { ok: true, proposalId: proposal.id, gate }
+    },
+
+    /** The manager asks the registrar for an exception to a failing gate. It needs a failing draft, a request text and a confirmation; the manager still cannot change the gate. */
+    requestGateException(releaseId, note, confirmed) {
+      if (!ctx.can('release.request')) return ctx.denied()
+      const state = ctx.get()
+      const release = catalogData().release(releaseId)
+      if (!release || releaseStatus(state, release) !== 'draft') return { ok: false, code: 'NOT_FOUND' }
+      const gate = catalogData().publicationGate(releaseId, state.publicationRules)
+      if (gate.allowed) return { ok: false, code: 'NOT_NEEDED' }
+      if (state.gateExceptions.some((item) => item.releaseId === releaseId)) return ctx.refuse('RELEASE_REQUESTED')
+      if (confirmed !== true) return { ok: false, code: 'CONFIRMATION_REQUIRED' }
+      if (ctx.degraded()) return ctx.paused()
+      const text = ctx.reasonOf(note)
+      if (text.length < 3) return ctx.fail('ACCESS_REASON_REQUIRED', { flash: ctx.flash('A request text is required.', 'warn').flash })
+      const proposal = gateExceptionProposal({ id: ctx.newId('prop'), release, gate, note: text, now: ctx.nowIso() })
+      ctx.set({
+        gateExceptions: [{ releaseId, proposalId: proposal.id }, ...state.gateExceptions],
+        ...ctx.services.requests.propose(proposal),
+        ...ctx.flash('Exception request sent to the registrar'),
+      })
+      return { ok: true, proposalId: proposal.id }
     },
 
     /** Only the registrar moves the gate. It applies to new requests; one already sent keeps what it was checked against. */
@@ -67,6 +89,7 @@ export const catalogPart = definePart({
   bindings: {
     click: { 'request-publication': (store, el) => store.requestPublication(el.dataset.id) },
     submit: {
+      'gate-exception': (store, form) => { const data = new FormData(form); return store.requestGateException(form.dataset.id, String(data.get('note') ?? ''), data.get('confirm') === 'yes') },
       'publication-rules': (store, form) => {
         const read = (name) => { const raw = String(new FormData(form).get(name) ?? '').trim(); return raw === '' ? Number.NaN : Number(raw) }
         return store.setPublicationRules({ maxOpenConflicts: read('maxOpenConflicts'), maxCourseDropPct: read('maxCourseDropPct') })

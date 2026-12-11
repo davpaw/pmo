@@ -1,6 +1,5 @@
 import { html } from '@highered/shared-ui'
 import { chip, pausedNote } from '@highered/ui-kernel'
-import { PUBLICATION_CEILINGS } from '@highered/catalog'
 import { STATUS_CHIP, catalogData, releaseStatus } from './data.js'
 
 const BLOCKER_TEXT = (blocker) => {
@@ -43,28 +42,4 @@ export const renderReleases = (state) => {
   </section>`
 }
 
-export const renderPublicationRules = (state) => {
-  const rules = state.publicationRules
-  const registrar = state.role === 'registrar'
-  return html`<section aria-labelledby="gate-h">
-    <h2 id="gate-h">Publication gate</h2>
-    ${pausedNote(state)}
-    ${state.publicationRuleErrors.length > 0 && html`<div class="notice notice--warn" role="alert"><ul class="plain">${state.publicationRuleErrors.map((item) => html`<li>${item}</li>`)}</ul></div>`}
-    ${registrar ? html`<form class="card" data-form="publication-rules">
-        <h3>When a draft may come to you</h3>
-        <div class="fields">
-          <div class="field"><label for="rule-conflicts">Open source conflicts allowed</label>
-            <input id="rule-conflicts" name="maxOpenConflicts" type="number" min="0" max="${PUBLICATION_CEILINGS.maxOpenConflicts}" step="1" value="${rules.maxOpenConflicts}" /></div>
-          <div class="field"><label for="rule-drop">Courses the draft may lose, in percent</label>
-            <input id="rule-drop" name="maxCourseDropPct" type="number" min="0" max="${PUBLICATION_CEILINGS.maxCourseDropPct}" step="1" value="${rules.maxCourseDropPct}" /></div>
-        </div>
-        <p class="small muted">The most allowed is ${PUBLICATION_CEILINGS.maxOpenConflicts} conflicts and ${PUBLICATION_CEILINGS.maxCourseDropPct}%. It applies to new requests; one already sent keeps what it was checked against.</p>
-        <button type="submit" class="btn btn--primary">Save</button>
-      </form>`
-      : html`<div class="card">
-        <h3>When a draft may come to the registrar</h3>
-        <p>A draft may carry ${rules.maxOpenConflicts} open source conflicts and lose up to ${rules.maxCourseDropPct}% of its courses.</p>
-        <p class="small muted">Only the registrar changes this, so the catalog manager cannot loosen the check on their own work.</p>
-      </div>`}
-  </section>`
-}
+export { renderPublicationRules } from './gate-view.js'

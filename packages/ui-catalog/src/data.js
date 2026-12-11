@@ -52,3 +52,19 @@ export const publicationProposal = ({ id, release, gate, conflicts, now }) => ({
     { at: now, label: 'Policy: registrar approval required' },
   ],
 })
+
+/** A catalog manager's request for an exception to the gate. The registrar decides; approving it records agreement, and the registrar changes the gate on the Publication gate screen. */
+export const gateExceptionProposal = ({ id, release, gate, note, now }) => ({
+  id, kind: 'catalog-gate-exception', title: `Gate exception for catalog release ${release.id}`, subjectName: release.source, subjectIsYou: false,
+  requestedAt: now, due: '7d', status: 'pending', approverRole: 'registrar', scopes: [],
+  plan: [note, 'Approving records that you agree. Only you change the gate, on the Publication gate screen.'],
+  rationale: [`The gate allows ${gate.rules.maxOpenConflicts} open conflicts and a drop of ${gate.rules.maxCourseDropPct}% in courses; this draft has ${gate.openConflicts} open.`],
+  citations: [`Draft ${release.id}`, gate.publishedRelease ? `Published release ${gate.publishedRelease}` : 'No earlier published release'],
+  impact: { 'open conflicts': gate.openConflicts, 'conflicts the gate allows': gate.rules.maxOpenConflicts, 'course drop the gate allows': `${gate.rules.maxCourseDropPct}%` },
+  trace: [
+    { rule: 'The catalog manager cannot loosen the gate that checks the draft', outcome: 'pass' },
+    { rule: 'The person who asks for an exception cannot grant it', outcome: 'pass' },
+  ],
+  decision: null, closedReason: null,
+  timeline: [{ at: now, label: `${personOf('catalog-manager')} asked for a gate exception` }, { at: now, label: 'Policy: registrar decision required' }],
+})
