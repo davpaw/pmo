@@ -2444,6 +2444,27 @@
               "tags": ["review-workspace", "ui"],
               "acceptance": ["ui-review is in DOMAINS in packages/ui-suite/src/boundaries.test.js and the boundary tests pass.", "A role module importing another role package is still reported, shown by a temporary check that is not committed."],
               "onboarding": "none"
+            },
+            {
+              "id": "4.8.13", "title": "Fix mid-word wrapping in nested cards at 360px and 200% text", "summary": "Follow-up to 4.8.10. In real Chrome at 360px and 200% text the kernel .card padding leaves about 180px of content width, so long words (for example Calificaciones) break mid-word in nested cards of the review screens and likely other role screens. Reduce card padding at large text or narrow widths with tokens, or let nested cards drop their padding, then re-run the review browser check and the student acceptance browser check.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["4.8.10"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "The kernel stylesheet is shared by every role screen." },
+              "value": { "score": 3, "why": "Large-text and phone users can read review and other screens without broken words." },
+              "tags": ["ui", "accessibility"],
+              "acceptance": ["At 360px and 200% text no word in a nested card breaks mid-word in the review screens, in English and Spanish.", "The existing browser checks of other role screens still pass."],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.8.14", "title": "Decide and wire the assistant summary of review artifacts (G-006)", "summary": "Follow-up to 4.8.9. The contract classes artifact.content as restricted (G-006: restricted fields never reach a model context), so assistCase refuses a model summary unless the host passes allowRestricted. Decide, with the product owner, whether artifacts of a docket kind may reach the model through the platform server AIRouter path; if yes, reclassify them per kind in src/contracts/review-workspace.js with a consent and audit rule, add a work unit and handler that call the model on the server only, and mount the ask function. If no, keep summaries off and record that decision.",
+              "status": "roadmap", "kind": "build", "modules": ["review-workspace", "platform-server"], "dependsOn": ["4.8.9"],
+              "scope": { "crossModuleReason": "The artifact classification is in review-workspace; the server-only model call and work unit are in platform-server.", "contracts": ["src/contracts/review-workspace.js", "src/contracts/gw-mcp-work-units.js"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Sends sensitive evaluations to a model if allowed; needs an explicit decision and consent rule." },
+              "value": { "score": 3, "why": "Makes the assistant summary usable, or closes it deliberately." },
+              "tags": ["review-workspace", "ai"],
+              "acceptance": ["The decision to allow or refuse artifacts in a model context is recorded with its reason.", "If allowed, the contract classification, consent rule, work unit and server-only model call exist, with tests that a role never sends an artifact it cannot open.", "If refused, the summary stays off by default and the checks still work."],
+              "onboarding": "none"
             }
           ]
         }
