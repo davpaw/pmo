@@ -1,3 +1,4 @@
+import { renderCommitteeReview } from './committee-review.js'
 import { html, raw, toHtml } from '@highered/shared-ui'
 import { OUTCOME, chip, renderTimeline } from '@highered/ui-kernel'
 import { FILE_ITEMS, PROGRAM, SEATS, TERM, reviewTrace, suggestDecision, stageChipFor, noticesFor } from '@highered/ui-lifecycle'
@@ -103,7 +104,7 @@ export const renderApplications = (state) => {
   }))
   const selected = apps.find((app) => app.id === state.selectedApplicationId)
   const ready = apps.filter((app) => app.stage === 'applicant').length
-  return html`${evaluationPanel(state)}<div class="split">
+  return html`${evaluationPanel(state)}${renderCommitteeReview(state)}<div class="split">
     <section class="queue" aria-labelledby="queue-title">
       <h1 id="queue-title">${m(state, 'queue.title')}</h1>
       <p><strong>${m(state, 'queue.readyCount', { count: ready })}</strong> <span class="muted">· ${m(state, 'queue.total', { count: apps.length })}</span></p>

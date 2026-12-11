@@ -43,6 +43,7 @@
       "hasTests": true,
       "dev": null,
       "dependsOn": [
+        "review-workspace",
         "synthetic-data"
       ],
       "dependents": [
@@ -1514,6 +1515,8 @@
       "dev": null,
       "dependsOn": [],
       "dependents": [
+        "admissions",
+        "ui-admissions",
         "ui-review"
       ],
       "policies": [],
@@ -2528,9 +2531,11 @@
         "base": "/"
       },
       "dependsOn": [
+        "review-workspace",
         "shared-ui",
         "ui-kernel",
-        "ui-lifecycle"
+        "ui-lifecycle",
+        "ui-review"
       ],
       "dependents": [
         "ui-suite"
@@ -3440,7 +3445,9 @@
         "review-workspace",
         "shared-ui"
       ],
-      "dependents": [],
+      "dependents": [
+        "ui-admissions"
+      ],
       "policies": [
         "Reads and acts only through the review workspace domain; visibility, eligibility and quorum are the domain's, never decided in a view.",
         "English and Spanish catalogs carry the same keys; dates and numbers use the shared formatters (G-036)."

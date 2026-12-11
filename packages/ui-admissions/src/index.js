@@ -2,6 +2,7 @@ import { defineModule, renderApiRecord, roleOf, routeAssistant } from '@highered
 import { lifecyclePart, createLifecyclePart, createLifecycleApi, lifecycleResources } from '@highered/ui-lifecycle'
 import { html } from '@highered/shared-ui'
 import { renderApplications } from './views.js'
+export { renderCommitteeReview } from './committee-review.js'
 import { admissionsCohortAnalytics, runAdmissionsEvaluationWorkflow } from './evaluation.js'
 
 export const ADMISSIONS_ROUTE = Object.freeze({ id: 'applications', label: 'Applications', icon: '☰' })
