@@ -2352,7 +2352,7 @@
             },
             {
               "id": "4.8.6", "title": "Adopt the review workspace for admissions: the incoming-class docket", "summary": "Use the shared workspace for the admissions applicant review: a docket per incoming class cohort (scoped by term, school, campus and major) and a case per applicant, with the admissions panel, an applicant rubric, independent scoring, discussion and a decision that hands off to the existing admissions decision. Replaces the one-off review on the admissions screens without changing what an applicant is told.",
-              "status": "roadmap", "kind": "build", "modules": ["admissions", "ui-admissions"], "dependsOn": ["4.8.3", "4.8.4"],
+              "status": "roadmap", "kind": "build", "modules": ["admissions", "ui-admissions"], "dependsOn": ["4.8.3", "4.8.4", "4.8.12"],
               "scope": { "crossModuleReason": "Admissions owns the applicant record and decision; its screen embeds the shared workspace.", "extra": ["package-lock.json"] },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Applicant evaluations are sensitive and an error affects admission decisions." },
@@ -2363,7 +2363,7 @@
             },
             {
               "id": "4.8.7", "title": "Adopt the review workspace for curriculum changes and new class submissions", "summary": "Move the curriculum committee and dean review in programs, and new class submissions, onto the shared workspace: a docket per curriculum meeting, a case per change or submission, the committee as the panel, and the existing rule that sends a change affecting many students to the dean. An approved class submission starts its work in the catalog and scheduler workspaces through their own work units.",
-              "status": "roadmap", "kind": "build", "modules": ["programs", "ui-programs"], "dependsOn": ["4.8.3", "4.8.4"],
+              "status": "roadmap", "kind": "build", "modules": ["programs", "ui-programs"], "dependsOn": ["4.8.3", "4.8.4", "4.8.12"],
               "scope": { "crossModuleReason": "The review rules are in programs; its screen embeds the shared workspace.", "extra": ["package-lock.json"] },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Changes who reviews and how a curriculum decision is recorded." },
@@ -2374,7 +2374,7 @@
             },
             {
               "id": "4.8.8", "title": "Adopt the review workspace for policy decisions", "summary": "Move policy change review onto the shared workspace: a docket per review cycle, a case per proposed policy change, the policy reviewers as panel, the author unable to review their own change, and the decision handed to the existing policy approval.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-policy"], "dependsOn": ["4.8.3", "4.8.4"],
+              "status": "roadmap", "kind": "build", "modules": ["ui-policy"], "dependsOn": ["4.8.3", "4.8.4", "4.8.12"],
               "scope": { "extra": ["package-lock.json"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Policy decisions have legal and academic effect." },
@@ -2415,6 +2415,16 @@
               "value": { "score": 3, "why": "Closes the G-010 acceptance item 4.8.3 could not meet within its scope, so the shared render-safety check covers the new UI package." },
               "tags": ["render-safety", "g-010", "review-workspace"],
               "acceptance": ["'ui-review' is in WEB_SURFACES in packages/shared-ui/src/render-safety.test.js and the render-safety tests pass.", "The render-safety test fails if an innerHTML assignment with a template literal is added to a ui-review source file (shown by a temporary check, not committed).", "Any other web package found missing from the list is reported in the PR with a proposed follow-up step."],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.8.12", "title": "List ui-review as a domain in the ui-suite boundary test", "summary": "Follow-up to 4.8.3 (G-012). packages/ui-suite/src/boundaries.test.js lists the domain packages a role module may import (DOMAINS). ui-review is a shared domain UI that role screens embed, like ui-requests, but is not in that list, so any role module that imports it is reported as importing another role. Add ui-review to DOMAINS, and confirm the domain-imports test still passes for ui-review itself (it may import only the kernel and listed domains, which it does not import at all).",
+              "status": "roadmap", "kind": "build", "modules": ["ui-suite"], "dependsOn": ["4.8.3"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "A test list change; it must not loosen the rule for any role module." },
+              "value": { "score": 4, "why": "Unblocks the admissions, programs and policy adoption of the review workspace." },
+              "tags": ["review-workspace", "ui"],
+              "acceptance": ["ui-review is in DOMAINS in packages/ui-suite/src/boundaries.test.js and the boundary tests pass.", "A role module importing another role package is still reported, shown by a temporary check that is not committed."],
               "onboarding": "none"
             }
           ]
