@@ -5,6 +5,7 @@ import { scheduleMessage } from './schedule-copy.js'
 import { acceptanceText } from './acceptance-copy.js'
 import { PLAN_CATALOG, dueNotices, offerState, tasksView } from './acceptance-model.js'
 import { dueLines } from './due-view.js'
+import { FOCUS_STOPS, journeyModel } from './journey-model.js'
 const PLAN_NAMES = Object.fromEntries(PLAN_CATALOG.map((plan) => [plan.id, plan.name]))
 import { dayLines, formattersFor, plainDayText, todayKey, weekDays } from './schedule-model.js'
 import { plainOf } from './schedule-copy.js'
@@ -100,6 +101,23 @@ export const answerFor = (ctx, kind, utterance) => {
     return {
       answer: { kind: 'generic', utterance, title: 'A general starting point', lines: ['Check for registration holds.', 'Compare schedule options.', 'Review your balance and due dates.'], note: 'Not personalised: guidance permission is off.', scopesUsed: [], at },
       lastAI: { question: 'What should I do next?', ...minimizationFor([]) },
+    }
+  }
+  if (kind === 'next' && state.acceptance) {
+    // For a student with an offer the question is about the checklist: name the next step and say why, from the same journey as Home.
+    const now = Date.parse(at), journey = journeyModel(state.acceptance, now), say = (id, values) => acceptanceText(state, id, values)
+    if (journey && !journey.preview) {
+      const next = journey.stops.find((stop) => stop.next)
+      const due = next?.dueAt ? [say('assistant.journeyDue', { date: plainDate(state, next.dueAt) })] : []
+      const lines = next
+        ? [say('assistant.journeyNext', { step: say({ deposit: 'task.deposit', housing: 'task.housing', 'meal-plan': 'task.mealPlan', 'student-id': 'task.studentId', parking: 'task.parking', registration: 'task.registration', aid: 'task.aid' }[next.id], { deposit: plainOf(formattersFor(state).currency(state.acceptance.depositCents / 100)) }), why: say(`journey.why.${next.id}`) }), ...due, say('assistant.journeyProgress', { done: journey.done, total: journey.total })]
+        : [say('assistant.journeyDone')]
+      // The question only points at the step: focusing it opens its section, and the student confirms any action themselves.
+      if (next && FOCUS_STOPS.includes(next.id)) ctx.set({ acceptanceUi: { ...state.acceptanceUi, focus: next.id } })
+      return {
+        answer: { kind: 'info', utterance, title: say('assistant.journeyTitle'), lines: [...lines, say('assistant.journeyNote')], action: { label: say('assistant.open'), route: 'home' }, scopesUsed: scopes, at },
+        lastAI: { question: utterance, ...minimizationFor(scopes) },
+      }
     }
   }
   if (kind === 'program-change') {

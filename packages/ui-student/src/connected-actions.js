@@ -1,6 +1,7 @@
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { HOUSING_PURPOSE, MOBILE, WORDING_VERSION, checkHousing, checkSms, housingValues } from './acceptance-model.js'
 import { emptyUi } from './acceptance-view.js'
+import { FOCUS_STOPS } from './journey-model.js'
 
 /**
  * The acceptance actions on the connected Home. Each one proposes a request to the platform (the same gate every other
@@ -99,6 +100,7 @@ export const connectedBindings = {
     'offer-ask': (store, el) => connectedActions.offerAsk(store, { decision: el.dataset.decision, ...smsOf(el.closest('form')) }),
     'offer-confirm': (store) => connectedActions.offerConfirm(store),
     'offer-back': (store) => connectedActions.offerBack(store),
+    'journey-go': (store, el) => (FOCUS_STOPS.includes(el.dataset.stop) ? (setUi(store, { ...uiOf(store), focus: el.dataset.stop, confirm: null, errors: {} }), { ok: true }) : { ok: false, code: 'UNKNOWN_STOP' }),
     'housing-skip': (store) => connectedActions.skipHousing(store),
     'housing-edit': (store) => connectedActions.editHousing(store),
     'sms-off': (store) => connectedActions.smsOff(store),

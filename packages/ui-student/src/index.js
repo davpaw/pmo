@@ -11,6 +11,7 @@ import { renderMoney, renderProgress } from './views-money.js'
 import { acceptanceText } from './acceptance-copy.js'
 import { SAMPLE_PHOTO_REF, checkSms, choosePlan, housingValues, initialAcceptance, offerState, requestIdCard, respond, saveHousing, setSms, skipHousing } from './acceptance-model.js'
 import { emptyUi } from './acceptance-view.js'
+import { FOCUS_STOPS } from './journey-model.js'
 import { renderAcademicSupport } from './support-view.js'
 import { preferencesBindings, renderPreferences } from './preferences-view.js'
 import { applyProfileChanges, profileBindings, profileResource, profileAccessResource, renderProfile, studentProfileDomain } from './profile.js'
@@ -200,6 +201,13 @@ export const studentModule = defineModule({
       ctx.set({ acceptanceUi: { ...emptyUi(), draft, ...(checked.ok ? { confirm: decision } : { errors: checked.errors }) } })
       return checked.ok ? { ok: true } : { ok: false, code: checked.code }
     },
+    // A journey stop that is worked on Home: open its section. It only changes what is shown; no task is completed.
+    journeyGo(stop) {
+      const state = ctx.get()
+      if (state.role !== 'student' || !FOCUS_STOPS.includes(stop)) return { ok: false, code: 'UNKNOWN_STOP' }
+      ctx.set({ acceptanceUi: { ...state.acceptanceUi, focus: stop, confirm: null, errors: {} } })
+      return { ok: true }
+    },
     offerBack() { ctx.set({ acceptanceUi: { ...ctx.get().acceptanceUi, confirm: null, errors: {} } }); return { ok: true } },
     offerConfirm() {
       const state = ctx.get(), ui = state.acceptanceUi
@@ -267,6 +275,7 @@ export const studentModule = defineModule({
       'offer-ask': (store, el) => store.offerAsk({ decision: el.dataset.decision, ...smsOf(el.closest('form')) }),
       'offer-confirm': (store) => store.offerConfirm(),
       'offer-back': (store) => store.offerBack(),
+      'journey-go': (store, el) => store.journeyGo(el.dataset.stop),
       'housing-skip': (store) => store.skipHousing(),
       'housing-edit': (store) => store.editHousing(),
       'sms-off': (store) => store.setSmsOptIn({ on: false }),

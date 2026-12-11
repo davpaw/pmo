@@ -1,6 +1,7 @@
 import { createMessages } from '@highered/shared-ui'
 import { readPreferences } from '@highered/shared-personalization'
 import { plainOf } from './schedule-copy.js'
+import { JOURNEY_MESSAGES } from './journey-copy.js'
 
 /**
  * Whole messages for accepting an offer and giving housing preferences (G-036). Dates and amounts are formatted by the
@@ -192,15 +193,7 @@ export const ACCEPTANCE_MESSAGES = {
     'offer.school': 'Dietrich School of Arts and Sciences',
     'offer.attendance': 'Full-time admission',
     'offer.leadership': 'We look forward to welcoming you to the Dietrich School of Arts and Sciences.',
-    'offer.next': 'Your next steps',
     'offer.composedLabel': 'Personalized admissions offer',
-    'offer.next.deposit': 'Enrollment deposit',
-    'offer.next.housing': 'Dorm selection',
-    'offer.next.meal': 'Meal plan',
-    'offer.next.parking': 'Parking',
-    'offer.next.id': 'Student ID',
-    'offer.next.registration': 'Registration',
-    'offer.next.aid': 'Financial aid',
   },
   'es-US': {
     'offer.eyebrow': 'Su oferta',
@@ -387,17 +380,12 @@ export const ACCEPTANCE_MESSAGES = {
     'offer.school': 'Dietrich School of Arts and Sciences',
     'offer.attendance': 'Full-time admission',
     'offer.leadership': 'We look forward to welcoming you to the Dietrich School of Arts and Sciences.',
-    'offer.next': 'Your next steps',
     'offer.composedLabel': 'Oferta personalizada de admisión',
-    'offer.next.deposit': 'Depósito de matrícula',
-    'offer.next.housing': 'Selección de residencia',
-    'offer.next.meal': 'Plan de comidas',
-    'offer.next.parking': 'Estacionamiento',
-    'offer.next.id': 'Identificación estudiantil',
-    'offer.next.registration': 'Inscripción',
-    'offer.next.aid': 'Ayuda financiera',
   },
 }
+
+// The journey's words join the acceptance catalogs, so one fallback and one key-parity test cover both.
+for (const language of Object.keys(ACCEPTANCE_MESSAGES)) Object.assign(ACCEPTANCE_MESSAGES[language], JOURNEY_MESSAGES[language])
 
 const cache = new Map()
 const preferencesOf = (state) => state.preferences ?? readPreferences()

@@ -4,6 +4,7 @@ import { GUESTS, PLAN_CATALOG, RESIDENCES, SLEEP, daysUntil, offerState, tasksVi
 import { STUDENT } from './data.js'
 import { formattersFor } from './schedule-model.js'
 import { plainOf } from './schedule-copy.js'
+import { renderJourney } from './journey-view.js'
 
 /**
  * The acceptance journey on Home: the offer, a confirmation that says what accepting does, the housing-preferences form and
@@ -17,7 +18,7 @@ const t = (state) => (id, values) => acceptanceView(state, id, values)
 const nowMs = (state) => Date.parse(state.scheduleNow ?? new Date().toISOString())
 const dateText = (state, value) => plainOf(formattersFor(state).date(value, { dateStyle: 'long' }))
 const moneyText = (state, cents) => plainOf(formattersFor(state).currency(cents / 100))
-export const emptyUi = () => ({ confirm: null, editHousing: false, draft: {}, errors: {} })
+export const emptyUi = () => ({ confirm: null, editHousing: false, focus: null, draft: {}, errors: {} })
 const uiOf = (state) => state.acceptanceUi ?? emptyUi()
 
 const fieldError = (state, errors, name, id) => {
@@ -44,8 +45,7 @@ const openOffer = (state, acc, ui) => {
       <p><strong>${m('offer.congrats')}</strong></p>
       <p><strong>${m('offer.school')}</strong> · ${m('offer.attendance')}</p>
       <p>${m('offer.leadership')}</p>
-      <h3>${m('offer.next')}</h3>
-      <ul class="plain"><li>${m('offer.next.deposit')}</li><li>${m('offer.next.housing')}</li><li>${m('offer.next.meal')}</li><li>${m('offer.next.parking')}</li><li>${m('offer.next.id')}</li><li>${m('offer.next.registration')}</li><li>${m('offer.next.aid')}</li></ul>
+      <p class="muted">${m('journey.offerHint')}</p>
     </section>
     <p>${m('offer.open', { deadline: dateText(state, acc.deadline), deposit: moneyText(state, acc.depositCents) })}
       ${statusPill({ label: m('offer.daysLeft', { count: Math.max(0, daysUntil(acc.deadline, now)) }), tone: daysUntil(acc.deadline, now) <= 3 ? 'warn' : 'info' })}</p>
@@ -142,23 +142,22 @@ const mealSection = (state, acc) => {
   </section>`
 }
 
+const housingSection = (state, acc, ui) => {
+  const m = t(state), housing = acc.tasks.housing
+  return acc.housing.request && (housing?.status === 'completed' || state.acceptanceConnected) && !ui.editHousing ? savedRequest(state, acc)
+    : acc.housing.skipped && !ui.editHousing ? html`<p>${m('housing.skipped', { deadline: dateText(state, acc.deadline) })} ${button({ label: m('housing.resume'), data: { action: 'housing-edit' } })}</p>`
+      : housingForm(state, acc, ui)
+}
+
+/** The checklist as a journey, with each step's own section opened beneath it; the next step's section is open first. */
 const taskList = (state, acc, ui) => {
-  const m = t(state), tasks = tasksView(acc, nowMs(state))
-  const housing = acc.tasks.housing
+  const m = t(state)
   return html`<section class="stack" aria-labelledby="tasks-title">
     <h3 id="tasks-title">${m('tasks.title')}</h3>
-    <ul class="plain stack">${tasks.map((task) => html`<li data-task="${task.id}">
-      <div class="row row--between"><strong>${task.id === 'deposit' ? m('task.deposit', { deposit: moneyText(state, acc.depositCents) }) : m(TASK_LABEL[task.id])}</strong>
-        ${statusPill({ label: m(`task.status.${task.status}`), tone: TONE[task.status] })}</div>
-      <small class="muted">${m('task.due', { date: dateText(state, task.dueAt) })}</small>
-      ${task.id === 'deposit' ? html`<p class="muted">${m('task.depositNote')}</p>` : ''}
-      ${acc.finishable?.includes(task.id) ? html`<p class="muted">${m('connected.finishNote')} ${button({ label: m('connected.finish'), data: { action: 'task-finish', task: task.id } })}</p>` : ''}
-    </li>`)}</ul>
-    ${acc.housing.request && (housing?.status === 'completed' || state.acceptanceConnected) && !ui.editHousing ? savedRequest(state, acc)
-      : acc.housing.skipped && !ui.editHousing ? html`<p>${m('housing.skipped', { deadline: dateText(state, acc.deadline) })} ${button({ label: m('housing.resume'), data: { action: 'housing-edit' } })}</p>`
-      : housingForm(state, acc, ui)}
-    ${idSection(state, acc, ui)}
-    ${mealSection(state, acc)}
+    ${renderJourney(state, acc, ui, {
+      details: { housing: () => housingSection(state, acc, ui), 'student-id': () => idSection(state, acc, ui), 'meal-plan': () => mealSection(state, acc) },
+      finish: (stop) => (acc.finishable?.includes(stop.id) ? html`<p class="muted">${m('connected.finishNote')} ${button({ label: m('connected.finish'), data: { action: 'task-finish', task: stop.id } })}</p>` : ''),
+    })}
   </section>`
 }
 
@@ -167,7 +166,7 @@ export const renderAcceptance = (state) => {
   const acc = state.acceptance
   if (!acc) return html``
   const m = t(state), ui = uiOf(state), status = offerState(acc, nowMs(state))
-  const body = status === 'open' ? openOffer(state, acc, ui)
+  const body = status === 'open' ? html`${openOffer(state, acc, ui)}${renderJourney(state, acc, ui)}`
     : status === 'accepted' ? html`<p>${m('offer.acceptedIntro', { deadline: dateText(state, acc.deadline) })}</p>${taskList(state, acc, ui)}`
     : html`<p>${m(status === 'declined' ? 'offer.declined' : 'offer.expired', { deadline: dateText(state, acc.deadline) })}</p>`
   return html`<section class="card" aria-labelledby="offer-title" data-acceptance="${status}">

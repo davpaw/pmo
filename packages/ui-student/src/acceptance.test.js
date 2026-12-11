@@ -47,8 +47,9 @@ test('the open offer shows a composed personalized presentation and applicable n
   assert.match(out, /data-composed-offer/)
   assert.match(out, /Congratulations on your admission/)
   assert.match(out, /Dietrich School of Arts and Sciences/)
-  assert.match(out, /Enrollment deposit/)
-  assert.match(out, /Student ID/)
+  assert.match(out, /Pay your enrollment deposit/)
+  assert.match(out, /Get your student ID/)
+  assert.match(out, /data-journey="preview"/)
 })
 
 test('the SMS opt-in is optional, explicit, validated, and never blocks accepting', () => {

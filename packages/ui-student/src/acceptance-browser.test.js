@@ -55,7 +55,7 @@ const probe = async () => {
     click('[data-plan="block-160"] button')
     check(card().querySelector('[data-plan="block-160"] button').getAttribute('aria-pressed') === 'true', 'The chosen plan is not marked')
     check(/not a charge/.test(card().textContent), 'The meal plan choice does not say it is not a charge')
-    check([...card().querySelectorAll('[data-task] .ds-pill')].map(pill => pill.textContent).join() === 'Open,Done,Done,Done', 'Task states are wrong')
+    check([...card().querySelectorAll('li[data-task]')].map(item => item.dataset.state).join() === 'todo,done,done,done', 'Task states are wrong')
     fits('all done')
     const dues = () => document.querySelector('[data-due]')
     store.navigate('registration'); await frame()
