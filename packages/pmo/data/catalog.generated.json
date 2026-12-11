@@ -1519,6 +1519,7 @@
         "admissions",
         "programs",
         "ui-admissions",
+        "ui-policy",
         "ui-programs",
         "ui-review"
       ],
@@ -3147,9 +3148,11 @@
         "base": "/"
       },
       "dependsOn": [
+        "review-workspace",
         "shared-ui",
         "ui-governance",
-        "ui-kernel"
+        "ui-kernel",
+        "ui-review"
       ],
       "dependents": [
         "ui-suite"
@@ -3452,6 +3455,7 @@
       ],
       "dependents": [
         "ui-admissions",
+        "ui-policy",
         "ui-programs"
       ],
       "policies": [

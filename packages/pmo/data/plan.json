@@ -2380,7 +2380,10 @@
             },
             {
               "id": "4.8.8", "title": "Adopt the review workspace for policy decisions", "summary": "Move policy change review onto the shared workspace: a docket per review cycle, a case per proposed policy change, the policy reviewers as panel, the author unable to review their own change, and the decision handed to the existing policy approval.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-policy"], "dependsOn": ["4.8.3", "4.8.4", "4.8.12"],
+              "status": "complete", "kind": "build", "modules": ["ui-policy"], "dependsOn": ["4.8.3", "4.8.4", "4.8.12"],
+              "completedAt": "2026-12-11",
+              "evidence": ["packages/ui-policy/src/review-workspace.js", "packages/ui-policy/src/review-workspace.test.js", "packages/ui-policy/src/committee-review.js", "packages/ui-policy/src/index.js", "packages/ui-policy/package.json", "package-lock.json"],
+              "notes": "A review cycle is a docket and each proposed policy change (draft) a case, with the policy reviewers as panel. The author is left off the panel of their own case (a chair author hands the chair on; a lone author's draft is refused and listed). policyDecisionHandoff builds the request the existing policy approval already takes (POST /v1/platform/policies/drafts/:id/review with decision approve or reject and the written rationale) and nothing else, so nothing is published by this path. The policy-review route draws the shared docket list or case from state.committeeReview when the host supplies a workspace. Gaps: the host does not yet create the workspace or send the handoff request (outside scope); this step's scope is ui-policy only, so the adapter lives there rather than in policy-engine; workspace-browser.test.js fails on a clean checkout too (Chrome check timeout), unrelated to this step.",
               "scope": { "extra": ["package-lock.json"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Policy decisions have legal and academic effect." },

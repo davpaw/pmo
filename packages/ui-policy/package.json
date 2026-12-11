@@ -17,7 +17,9 @@
   "dependencies": {
     "@highered/ui-kernel": "file:../ui-kernel",
     "@highered/ui-governance": "file:../ui-governance",
-    "@highered/shared-ui": "file:../shared-ui"
+    "@highered/shared-ui": "file:../shared-ui",
+    "@highered/review-workspace": "file:../review-workspace",
+    "@highered/ui-review": "file:../ui-review"
   },
   "devDependencies": {
     "vite": "^8.2.2"

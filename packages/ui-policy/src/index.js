@@ -1,6 +1,9 @@
 import { defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { createPolicyWorkspace, policyWorkspaceRoutes, policyWorkspaceResource, renderPolicyWorkspaceUnavailable, governancePart, renderStudio, studioIntent } from '@highered/ui-governance'
 import { html } from '@highered/shared-ui'
+import { renderCommitteeReview } from './committee-review.js'
+export { renderCommitteeReview } from './committee-review.js'
+export { POLICY_OUTCOMES, openPolicyCycle, policyDecisionHandoff, policyReviewPath, policyRubric, reviewerPanel } from './review-workspace.js'
 const policyDomain = createPolicyWorkspace()
 /**
  * Policy author module: draft a policy change, replay it on past cases, and
@@ -16,7 +19,7 @@ export const policyModule = defineModule({
   requires: [governancePart],
   role: roleOf('policy', 'studio'),
   routes: policyWorkspaceRoutes,
-  views: Object.fromEntries(policyWorkspaceRoutes.map(route => [route.id, route.id === 'studio' ? (state,meta) => html`<p role="status">Synthetic standalone demonstration; no server policy is published.</p>${renderStudio(state,meta)}` : renderPolicyWorkspaceUnavailable])),
+  views: Object.fromEntries(policyWorkspaceRoutes.map(route => [route.id, route.id === 'studio' ? (state,meta) => html`<p role="status">Synthetic standalone demonstration; no server policy is published.</p>${renderStudio(state,meta)}` : route.id === 'policy-review' ? (state,meta) => html`${renderCommitteeReview(state)}${renderPolicyWorkspaceUnavailable(state,meta)}` : renderPolicyWorkspaceUnavailable])),
   grants: ['policy.author'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “Show policy drafts”',
