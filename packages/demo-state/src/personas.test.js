@@ -24,7 +24,7 @@ test('the provost is the executive role and a persona grants no permission by it
   assert.equal(provost.title, 'Provost')
   // data only: a persona carries no grant, scope or permission field
   for (const persona of PERSONAS) {
-    assert.deepEqual(Object.keys(persona).sort(), ['canonicalRoles', 'given', 'id', 'label', 'name', 'platformRoles', 'roles', 'short', 'title'])
+    assert.deepEqual(Object.keys(persona).sort(), ['canonicalRoles', 'given', 'id', 'label', 'name', 'pilotRoles', 'platformRoles', 'roles', 'short', 'title'])
   }
 })
 
@@ -80,4 +80,19 @@ test('no seed persona name is written outside the seed in demo-state or suite-sh
     }
   }
   assert.deepEqual(offenders, [], offenders.join('\n'))
+})
+
+test('every suite role the seed covers maps to its canonical roles and grants nothing', () => {
+  const suite = PERSONAS.filter((p) => p.pilotRoles.length)
+  assert.equal(suite.length, 30)
+  for (const persona of suite) {
+    assert.deepEqual(persona.pilotRoles, [persona.id])
+    assert.ok(persona.canonicalRoles.length >= 1, persona.id)
+    assert.ok(persona.title, persona.id)
+  }
+  // operations and access administration stay apart from institution-wide administration
+  assert.deepEqual([...getPersona('admin').canonicalRoles], ['operations-manager'])
+  assert.deepEqual([...getPersona('access-admin').canonicalRoles], ['access-admin'])
+  assert.ok(!getPersona('admin').canonicalRoles.includes('institution-admin'))
+  assert.throws(() => definePersona({ id: 'bad-pilot', name: 'Test Person', given: 'Test', short: 'Test', label: 'Bad', pilotRoles: ['nope'] }), /pilot role "nope"/)
 })

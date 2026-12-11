@@ -3902,12 +3902,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "2fe9d96b2040058745ea37d9b816364c3a035b52",
-    "committedAt": "2026-12-09T14:44:33-05:00",
-    "sha256": "376031ef0764b2fb2eb9183c289413228e5e7dd96e55eaea78e7e550f714c393",
+    "commit": "15e5beb8edd38f2ef9e5c9ef05897208ee155158",
+    "committedAt": "2026-12-10T23:04:23-05:00",
+    "sha256": "1c20ac4cedf06efa3e72a75686b1e7ceed1484195319a9663d2623fa9a244abf",
     "stepCounts": {
-      "complete": 616,
-      "roadmap": 94
+      "complete": 640,
+      "roadmap": 203
     },
     "modules": {
       "admissions": [
@@ -3956,8 +3956,8 @@
         {
           "id": "8.1.10",
           "title": "Verify admissions enrollment and programs Atlas journeys and exclusions",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-09"
         },
         {
           "id": "8.9.1",
@@ -4044,10 +4044,40 @@
           "completedAt": "2026-12-09"
         },
         {
+          "id": "8.9.16",
+          "title": "Return only what the caller may see from the application-status read",
+          "status": "complete",
+          "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.9.17",
+          "title": "Review and enrich the admissions Applications screen",
+          "status": "complete",
+          "completedAt": "2026-12-10"
+        },
+        {
+          "id": "8.12.4",
+          "title": "Send a recommender invitation from the applicant file",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.41.1",
           "title": "Decide the UI surface for admissions",
           "status": "complete",
           "completedAt": "2026-12-03"
+        },
+        {
+          "id": "8.41.2",
+          "title": "Admissions evaluation workflow, scoring rubric and AI cohort ranking",
+          "status": "complete",
+          "completedAt": "2026-12-10"
+        },
+        {
+          "id": "8.41.3",
+          "title": "Compose a unique personalized admissions offer presentation",
+          "status": "complete",
+          "completedAt": "2026-12-10"
         }
       ],
       "recruiting": [
@@ -4112,6 +4142,60 @@
           "completedAt": "2026-12-08"
         },
         {
+          "id": "8.22.3",
+          "title": "Review and enrich the enrollment-manager Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.22.4",
+          "title": "Review and enrich the enrollment-manager Targets screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.22.5",
+          "title": "Review and enrich the recruiter Campaigns screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.22.6",
+          "title": "Review and enrich the recruiter Cohorts screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.22.7",
+          "title": "Review and enrich the recruiter Pipeline screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.22.8",
+          "title": "Review and enrich the recruiter Targets screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.22.9",
+          "title": "Review and enrich the talent-lead Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.22.10",
+          "title": "Review and enrich the talent-lead Targets screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.22.11",
+          "title": "Connect the recruiter Cohorts screen in the connected shell",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.52.1",
           "title": "Decide the UI surface for recruiting",
           "status": "complete",
@@ -4122,6 +4206,42 @@
           "title": "Cohort builder service: AI-defined domain targets with map projection",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.52.3",
+          "title": "Governed multi-channel campaign assembly from approved sections and media",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.52.4",
+          "title": "Campaign approval routing, expiry controls, and separation of duties",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.52.5",
+          "title": "Channel dispatch adapters and preflight validation for email, SMS, and Instagram",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.52.6",
+          "title": "Reusable campaign package library with clone and governed edits",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.52.7",
+          "title": "Campaign governance reporting and send reconstruction",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.52.8",
+          "title": "Connected lookup UX, policy workspace revisions table, and UAT annotation intake guidance",
+          "status": "complete",
+          "completedAt": "2026-12-09"
         }
       ],
       "enrollment": [
@@ -4170,8 +4290,8 @@
         {
           "id": "8.1.10",
           "title": "Verify admissions enrollment and programs Atlas journeys and exclusions",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-09"
         },
         {
           "id": "8.9.1",
@@ -4258,6 +4378,24 @@
           "completedAt": "2026-12-09"
         },
         {
+          "id": "8.9.17",
+          "title": "Review and enrich the admissions Applications screen",
+          "status": "complete",
+          "completedAt": "2026-12-10"
+        },
+        {
+          "id": "8.41.2",
+          "title": "Admissions evaluation workflow, scoring rubric and AI cohort ranking",
+          "status": "complete",
+          "completedAt": "2026-12-10"
+        },
+        {
+          "id": "8.41.3",
+          "title": "Compose a unique personalized admissions offer presentation",
+          "status": "complete",
+          "completedAt": "2026-12-10"
+        },
+        {
           "id": "8.46.1",
           "title": "Decide the UI surface for enrollment",
           "status": "complete",
@@ -4316,8 +4454,8 @@
         {
           "id": "8.1.10",
           "title": "Verify admissions enrollment and programs Atlas journeys and exclusions",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-09"
         },
         {
           "id": "8.21.1",
@@ -4372,6 +4510,60 @@
           "title": "Deliver named-program contextual results for four authorized roles",
           "status": "complete",
           "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.21.10",
+          "title": "Review and enrich the curriculum-committee Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.21.11",
+          "title": "Review and enrich the curriculum-committee Review rules screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.21.12",
+          "title": "Review and enrich the curriculum-lead Impact screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.21.13",
+          "title": "Review and enrich the curriculum-lead Program reviews screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.21.14",
+          "title": "Review and enrich the curriculum-lead Revisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.21.15",
+          "title": "Review and enrich the curriculum-lead Review rules screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.21.16",
+          "title": "Review and enrich the dean Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.21.17",
+          "title": "Review and enrich the dean Review rules screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.41.3",
+          "title": "Compose a unique personalized admissions offer presentation",
+          "status": "complete",
+          "completedAt": "2026-12-10"
         },
         {
           "id": "8.51.1",
@@ -4438,8 +4630,8 @@
         {
           "id": "8.1.10",
           "title": "Verify admissions enrollment and programs Atlas journeys and exclusions",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-09"
         },
         {
           "id": "8.9.14",
@@ -4518,6 +4710,24 @@
           "title": "Resolve Atlas gap: records for proxy",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.23.12",
+          "title": "Review and enrich the registrar Corrections screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.23.13",
+          "title": "Review and enrich the registrar Enrollment screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.52.8",
+          "title": "Connected lookup UX, policy workspace revisions table, and UAT annotation intake guidance",
+          "status": "complete",
+          "completedAt": "2026-12-09"
         }
       ],
       "academics": [
@@ -4566,8 +4776,8 @@
         {
           "id": "8.1.10",
           "title": "Verify admissions enrollment and programs Atlas journeys and exclusions",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-09"
         },
         {
           "id": "8.9.15",
@@ -4610,6 +4820,12 @@
           "title": "Resolve Atlas gap: academics for proxy",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.10.7",
+          "title": "Review and enrich the advisor Decisions screen",
+          "status": "complete",
+          "completedAt": "2026-12-11"
         },
         {
           "id": "8.21.9",
@@ -4764,6 +4980,30 @@
           "completedAt": "2026-12-05"
         },
         {
+          "id": "8.15.11",
+          "title": "Review and enrich the catalog-manager Publication gate screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.15.12",
+          "title": "Review and enrich the catalog-manager Releases screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.15.13",
+          "title": "Review and enrich the catalog-manager Source review screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.15.14",
+          "title": "Review and enrich the registrar Publication gate screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.21.9",
           "title": "Deliver named-program contextual results for four authorized roles",
           "status": "complete",
@@ -4910,6 +5150,30 @@
           "completedAt": "2026-12-08"
         },
         {
+          "id": "8.25.7",
+          "title": "Review and enrich the registrar Scenario gate screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.25.8",
+          "title": "Review and enrich the scheduler Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.25.9",
+          "title": "Review and enrich the scheduler Scenario gate screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.25.10",
+          "title": "Review and enrich the scheduler Scenario screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.55.1",
           "title": "Decide the UI surface for schedule-optimizer",
           "status": "complete",
@@ -4974,8 +5238,8 @@
         {
           "id": "8.1.10",
           "title": "Verify admissions enrollment and programs Atlas journeys and exclusions",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-09"
         },
         {
           "id": "8.9.14",
@@ -5054,6 +5318,24 @@
           "title": "Resolve Atlas gap: records for proxy",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.23.12",
+          "title": "Review and enrich the registrar Corrections screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.23.13",
+          "title": "Review and enrich the registrar Enrollment screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.52.8",
+          "title": "Connected lookup UX, policy workspace revisions table, and UAT annotation intake guidance",
+          "status": "complete",
+          "completedAt": "2026-12-09"
         }
       ],
       "finances": [
@@ -5158,6 +5440,96 @@
           "title": "Resolve Atlas gap: aid-eligibility for proxy",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.18.12",
+          "title": "Review and enrich the aid-director Timeframe and renewal screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.13",
+          "title": "Review and enrich the aid-director Eligibility screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.14",
+          "title": "Review and enrich the aid-director Impact gate screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.15",
+          "title": "Review and enrich the aid-director Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.16",
+          "title": "Review and enrich the aid-reviewer Disbursement screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.17",
+          "title": "Review and enrich the aid-reviewer Exceptions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.18",
+          "title": "Review and enrich the aid-reviewer Aid by year screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.19",
+          "title": "Review and enrich the aid-reviewer Timeframe and renewal screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.20",
+          "title": "Review and enrich the aid-reviewer Eligibility screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.21",
+          "title": "Review and enrich the aid-reviewer Impact gate screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.22",
+          "title": "Review and enrich the student-accounts Accounts screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.23",
+          "title": "Review and enrich the student-accounts Plan check screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.24",
+          "title": "Review and enrich the student-accounts Plan terms screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.25",
+          "title": "Review and enrich the student-accounts Reconciliation screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.52.8",
+          "title": "Connected lookup UX, policy workspace revisions table, and UAT annotation intake guidance",
+          "status": "complete",
+          "completedAt": "2026-12-09"
         }
       ],
       "student-aid": [
@@ -5298,6 +5670,60 @@
           "title": "Resolve Atlas gap: student-aid for proxy",
           "status": "complete",
           "completedAt": "2026-12-05"
+        },
+        {
+          "id": "8.11.8",
+          "title": "Review and enrich the aid Appeals screen",
+          "status": "complete",
+          "completedAt": "2026-12-10"
+        },
+        {
+          "id": "8.11.9",
+          "title": "Review and enrich the aid Aid packages screen",
+          "status": "complete",
+          "completedAt": "2026-12-10"
+        },
+        {
+          "id": "8.11.10",
+          "title": "Record who released or held an aid package and give the offer deadline a real date",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.11.11",
+          "title": "Show a one-line package summary on aid rows from server fields",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.11.12",
+          "title": "Translate the aid package detail panel and package table",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.11.13",
+          "title": "Check the aid Appeals and Aid packages screens in real Chrome at 200% text and right to left",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.11.14",
+          "title": "Let the assistant draft the appeal case note through governed work units",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.27.18",
+          "title": "Add financial-aid card to the student Money workspace",
+          "status": "complete",
+          "completedAt": "2026-12-10"
+        },
+        {
+          "id": "8.52.8",
+          "title": "Connected lookup UX, policy workspace revisions table, and UAT annotation intake guidance",
+          "status": "complete",
+          "completedAt": "2026-12-09"
         },
         {
           "id": "8.57.1",
@@ -5464,10 +5890,100 @@
           "completedAt": "2026-12-08"
         },
         {
+          "id": "8.18.12",
+          "title": "Review and enrich the aid-director Timeframe and renewal screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.13",
+          "title": "Review and enrich the aid-director Eligibility screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.14",
+          "title": "Review and enrich the aid-director Impact gate screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.15",
+          "title": "Review and enrich the aid-director Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.16",
+          "title": "Review and enrich the aid-reviewer Disbursement screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.17",
+          "title": "Review and enrich the aid-reviewer Exceptions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.18",
+          "title": "Review and enrich the aid-reviewer Aid by year screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.19",
+          "title": "Review and enrich the aid-reviewer Timeframe and renewal screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.20",
+          "title": "Review and enrich the aid-reviewer Eligibility screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.21",
+          "title": "Review and enrich the aid-reviewer Impact gate screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.22",
+          "title": "Review and enrich the student-accounts Accounts screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.23",
+          "title": "Review and enrich the student-accounts Plan check screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.24",
+          "title": "Review and enrich the student-accounts Plan terms screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.25",
+          "title": "Review and enrich the student-accounts Reconciliation screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.42.1",
           "title": "Decide the UI surface for aid-eligibility",
           "status": "complete",
           "completedAt": "2026-12-03"
+        },
+        {
+          "id": "8.52.8",
+          "title": "Connected lookup UX, policy workspace revisions table, and UAT annotation intake guidance",
+          "status": "complete",
+          "completedAt": "2026-12-09"
         }
       ],
       "support": [
@@ -5560,6 +6076,84 @@
           "title": "Resolve Atlas gap: people for student",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.26.10",
+          "title": "Review and enrich the access-admin Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.11",
+          "title": "Review and enrich the access-admin Review schedule screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.12",
+          "title": "Review and enrich the access-admin Separation of duties screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.13",
+          "title": "Review and enrich the department-admin Access screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.14",
+          "title": "Review and enrich the department-admin Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.15",
+          "title": "Review and enrich the department-admin Review schedule screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.16",
+          "title": "Review and enrich the department-admin Separation of duties screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.17",
+          "title": "Review and enrich the id-office Credentials screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.18",
+          "title": "Review and enrich the id-office Card production screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.19",
+          "title": "Review and enrich the support-coach Caseload screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.20",
+          "title": "Review and enrich the support-coach Case routing screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.21",
+          "title": "Review and enrich the access-admin Access screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.52.8",
+          "title": "Connected lookup UX, policy workspace revisions table, and UAT annotation intake guidance",
+          "status": "complete",
+          "completedAt": "2026-12-09"
         }
       ],
       "student-health": [
@@ -5764,10 +6358,94 @@
           "completedAt": "2026-12-08"
         },
         {
+          "id": "8.26.10",
+          "title": "Review and enrich the access-admin Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.11",
+          "title": "Review and enrich the access-admin Review schedule screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.12",
+          "title": "Review and enrich the access-admin Separation of duties screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.13",
+          "title": "Review and enrich the department-admin Access screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.14",
+          "title": "Review and enrich the department-admin Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.15",
+          "title": "Review and enrich the department-admin Review schedule screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.16",
+          "title": "Review and enrich the department-admin Separation of duties screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.17",
+          "title": "Review and enrich the id-office Credentials screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.18",
+          "title": "Review and enrich the id-office Card production screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.19",
+          "title": "Review and enrich the support-coach Caseload screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.20",
+          "title": "Review and enrich the support-coach Case routing screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.21",
+          "title": "Review and enrich the access-admin Access screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.41.3",
+          "title": "Compose a unique personalized admissions offer presentation",
+          "status": "complete",
+          "completedAt": "2026-12-10"
+        },
+        {
           "id": "8.46.3",
           "title": "Let an accepted student request a first student ID and choose a meal plan",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.52.8",
+          "title": "Connected lookup UX, policy workspace revisions table, and UAT annotation intake guidance",
+          "status": "complete",
+          "completedAt": "2026-12-09"
         },
         {
           "id": "8.59.1",
@@ -5952,10 +6630,88 @@
           "completedAt": "2026-12-08"
         },
         {
+          "id": "8.26.10",
+          "title": "Review and enrich the access-admin Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.11",
+          "title": "Review and enrich the access-admin Review schedule screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.12",
+          "title": "Review and enrich the access-admin Separation of duties screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.13",
+          "title": "Review and enrich the department-admin Access screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.14",
+          "title": "Review and enrich the department-admin Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.15",
+          "title": "Review and enrich the department-admin Review schedule screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.16",
+          "title": "Review and enrich the department-admin Separation of duties screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.17",
+          "title": "Review and enrich the id-office Credentials screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.18",
+          "title": "Review and enrich the id-office Card production screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.19",
+          "title": "Review and enrich the support-coach Caseload screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.20",
+          "title": "Review and enrich the support-coach Case routing screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.21",
+          "title": "Review and enrich the access-admin Access screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.50.1",
           "title": "Decide the UI surface for people",
           "status": "complete",
           "completedAt": "2026-12-03"
+        },
+        {
+          "id": "8.52.8",
+          "title": "Connected lookup UX, policy workspace revisions table, and UAT annotation intake guidance",
+          "status": "complete",
+          "completedAt": "2026-12-09"
         }
       ],
       "dorms": [
@@ -6126,6 +6882,72 @@
           "title": "Resolve Atlas gap: campus-life for proxy",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.14.19",
+          "title": "Review and enrich the dining-manager Dining screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.20",
+          "title": "Review and enrich the events-moderator Announcements screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.21",
+          "title": "Review and enrich the events-moderator Events screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.22",
+          "title": "Review and enrich the events-moderator Reported posts screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.23",
+          "title": "Review and enrich the housing-coordinator Housing screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.24",
+          "title": "Review and enrich the parking-manager Parking screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.25",
+          "title": "Review and enrich the safety-responder Safety screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.26",
+          "title": "Review and enrich the student-affairs Announcements screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.27",
+          "title": "Review and enrich the student-affairs Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.28",
+          "title": "Review and enrich the student-affairs Reported posts screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.41.3",
+          "title": "Compose a unique personalized admissions offer presentation",
+          "status": "complete",
+          "completedAt": "2026-12-10"
         },
         {
           "id": "8.45.1",
@@ -6334,6 +7156,72 @@
           "completedAt": "2026-12-08"
         },
         {
+          "id": "8.14.19",
+          "title": "Review and enrich the dining-manager Dining screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.20",
+          "title": "Review and enrich the events-moderator Announcements screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.21",
+          "title": "Review and enrich the events-moderator Events screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.22",
+          "title": "Review and enrich the events-moderator Reported posts screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.23",
+          "title": "Review and enrich the housing-coordinator Housing screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.24",
+          "title": "Review and enrich the parking-manager Parking screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.25",
+          "title": "Review and enrich the safety-responder Safety screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.26",
+          "title": "Review and enrich the student-affairs Announcements screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.27",
+          "title": "Review and enrich the student-affairs Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.28",
+          "title": "Review and enrich the student-affairs Reported posts screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.41.3",
+          "title": "Compose a unique personalized admissions offer presentation",
+          "status": "complete",
+          "completedAt": "2026-12-10"
+        },
+        {
           "id": "8.46.3",
           "title": "Let an accepted student request a first student ID and choose a meal plan",
           "status": "complete",
@@ -6510,6 +7398,72 @@
           "completedAt": "2026-12-08"
         },
         {
+          "id": "8.14.19",
+          "title": "Review and enrich the dining-manager Dining screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.20",
+          "title": "Review and enrich the events-moderator Announcements screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.21",
+          "title": "Review and enrich the events-moderator Events screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.22",
+          "title": "Review and enrich the events-moderator Reported posts screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.23",
+          "title": "Review and enrich the housing-coordinator Housing screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.24",
+          "title": "Review and enrich the parking-manager Parking screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.25",
+          "title": "Review and enrich the safety-responder Safety screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.26",
+          "title": "Review and enrich the student-affairs Announcements screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.27",
+          "title": "Review and enrich the student-affairs Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.28",
+          "title": "Review and enrich the student-affairs Reported posts screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.41.3",
+          "title": "Compose a unique personalized admissions offer presentation",
+          "status": "complete",
+          "completedAt": "2026-12-10"
+        },
+        {
           "id": "8.49.1",
           "title": "Decide the UI surface for parking",
           "status": "complete",
@@ -6672,6 +7626,66 @@
           "title": "Resolve Atlas gap: campus-life for proxy",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.14.19",
+          "title": "Review and enrich the dining-manager Dining screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.20",
+          "title": "Review and enrich the events-moderator Announcements screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.21",
+          "title": "Review and enrich the events-moderator Events screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.22",
+          "title": "Review and enrich the events-moderator Reported posts screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.23",
+          "title": "Review and enrich the housing-coordinator Housing screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.24",
+          "title": "Review and enrich the parking-manager Parking screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.25",
+          "title": "Review and enrich the safety-responder Safety screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.26",
+          "title": "Review and enrich the student-affairs Announcements screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.27",
+          "title": "Review and enrich the student-affairs Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.28",
+          "title": "Review and enrich the student-affairs Reported posts screen",
+          "status": "roadmap",
+          "completedAt": null
         },
         {
           "id": "8.54.1",
@@ -6868,6 +7882,66 @@
           "completedAt": "2026-12-08"
         },
         {
+          "id": "8.14.19",
+          "title": "Review and enrich the dining-manager Dining screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.20",
+          "title": "Review and enrich the events-moderator Announcements screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.21",
+          "title": "Review and enrich the events-moderator Events screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.22",
+          "title": "Review and enrich the events-moderator Reported posts screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.23",
+          "title": "Review and enrich the housing-coordinator Housing screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.24",
+          "title": "Review and enrich the parking-manager Parking screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.25",
+          "title": "Review and enrich the safety-responder Safety screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.26",
+          "title": "Review and enrich the student-affairs Announcements screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.27",
+          "title": "Review and enrich the student-affairs Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.28",
+          "title": "Review and enrich the student-affairs Reported posts screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.31.1",
           "title": "UI review and backlog for campus-life",
           "status": "complete",
@@ -7014,10 +8088,64 @@
           "completedAt": "2026-12-08"
         },
         {
+          "id": "8.24.7",
+          "title": "Review and enrich the data-steward Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.24.8",
+          "title": "Review and enrich the data-steward Reports screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.24.9",
+          "title": "Review and enrich the data-steward Metrics screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.24.10",
+          "title": "Review and enrich the institutional-research Design screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.24.11",
+          "title": "Review and enrich the institutional-research Reports screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.24.12",
+          "title": "Review and enrich the institutional-research Metrics screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.41.2",
+          "title": "Admissions evaluation workflow, scoring rubric and AI cohort ranking",
+          "status": "complete",
+          "completedAt": "2026-12-10"
+        },
+        {
           "id": "8.52.2",
           "title": "Cohort builder service: AI-defined domain targets with map projection",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.52.7",
+          "title": "Campaign governance reporting and send reconstruction",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.52.8",
+          "title": "Connected lookup UX, policy workspace revisions table, and UAT annotation intake guidance",
+          "status": "complete",
+          "completedAt": "2026-12-09"
         },
         {
           "id": "8.53.1",
@@ -7098,6 +8226,12 @@
           "title": "Resolve Atlas gap: compliance for compliance-officer",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.19.6",
+          "title": "Review and enrich the admin Operations screen",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "compliance": [
@@ -7361,6 +8495,18 @@
           "title": "Decide the UI surface for admissions",
           "status": "complete",
           "completedAt": "2026-12-03"
+        },
+        {
+          "id": "8.41.2",
+          "title": "Admissions evaluation workflow, scoring rubric and AI cohort ranking",
+          "status": "complete",
+          "completedAt": "2026-12-10"
+        },
+        {
+          "id": "8.41.3",
+          "title": "Compose a unique personalized admissions offer presentation",
+          "status": "complete",
+          "completedAt": "2026-12-10"
         }
       ],
       "agent-runtime": [
@@ -7609,8 +8755,8 @@
         {
           "id": "8.33.2",
           "title": "PMO architecture viewer: replace literal colours with design tokens",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-09"
         }
       ],
       "policy-engine": [
@@ -7649,6 +8795,42 @@
           "title": "Cohort builder service: AI-defined domain targets with map projection",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.52.3",
+          "title": "Governed multi-channel campaign assembly from approved sections and media",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.52.4",
+          "title": "Campaign approval routing, expiry controls, and separation of duties",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.52.5",
+          "title": "Channel dispatch adapters and preflight validation for email, SMS, and Instagram",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.52.6",
+          "title": "Reusable campaign package library with clone and governed edits",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.52.7",
+          "title": "Campaign governance reporting and send reconstruction",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.52.8",
+          "title": "Connected lookup UX, policy workspace revisions table, and UAT annotation intake guidance",
+          "status": "complete",
+          "completedAt": "2026-12-09"
         }
       ],
       "reports": [
@@ -7989,6 +9171,18 @@
           "title": "Deliver contextual enrollment offers for advisors and admissions directors",
           "status": "complete",
           "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.9.16",
+          "title": "Return only what the caller may see from the application-status read",
+          "status": "complete",
+          "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.9.17",
+          "title": "Review and enrich the admissions Applications screen",
+          "status": "complete",
+          "completedAt": "2026-12-10"
         }
       ],
       "ui-advisor": [
@@ -8027,6 +9221,12 @@
           "title": "Resolve Atlas gap: academics for proxy",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.10.7",
+          "title": "Review and enrich the advisor Decisions screen",
+          "status": "complete",
+          "completedAt": "2026-12-11"
         }
       ],
       "ui-aid": [
@@ -8071,6 +9271,48 @@
           "title": "Resolve Atlas gap: student-aid for proxy",
           "status": "complete",
           "completedAt": "2026-12-05"
+        },
+        {
+          "id": "8.11.8",
+          "title": "Review and enrich the aid Appeals screen",
+          "status": "complete",
+          "completedAt": "2026-12-10"
+        },
+        {
+          "id": "8.11.9",
+          "title": "Review and enrich the aid Aid packages screen",
+          "status": "complete",
+          "completedAt": "2026-12-10"
+        },
+        {
+          "id": "8.11.10",
+          "title": "Record who released or held an aid package and give the offer deadline a real date",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.11.11",
+          "title": "Show a one-line package summary on aid rows from server fields",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.11.12",
+          "title": "Translate the aid package detail panel and package table",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.11.13",
+          "title": "Check the aid Appeals and Aid packages screens in real Chrome at 200% text and right to left",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.11.14",
+          "title": "Let the assistant draft the appeal case note through governed work units",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-applicant": [
@@ -8079,6 +9321,30 @@
           "title": "UI review and backlog for ui-applicant",
           "status": "complete",
           "completedAt": "2026-12-03"
+        },
+        {
+          "id": "8.12.2",
+          "title": "Review and enrich the applicant My application screen",
+          "status": "complete",
+          "completedAt": "2026-12-10"
+        },
+        {
+          "id": "8.12.3",
+          "title": "Review and enrich the applicant Notices screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.12.4",
+          "title": "Send a recommender invitation from the applicant file",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.12.5",
+          "title": "Translate and make locale-safe the lifecycle text on applicant screens",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-auditor": [
@@ -8087,6 +9353,12 @@
           "title": "UI review and backlog for ui-auditor",
           "status": "complete",
           "completedAt": "2026-12-03"
+        },
+        {
+          "id": "8.13.2",
+          "title": "Review and enrich the auditor Audit screen",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-campus": [
@@ -8197,6 +9469,66 @@
           "title": "Resolve Atlas gap: campus-life for proxy",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.14.19",
+          "title": "Review and enrich the dining-manager Dining screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.20",
+          "title": "Review and enrich the events-moderator Announcements screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.21",
+          "title": "Review and enrich the events-moderator Events screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.22",
+          "title": "Review and enrich the events-moderator Reported posts screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.23",
+          "title": "Review and enrich the housing-coordinator Housing screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.24",
+          "title": "Review and enrich the parking-manager Parking screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.25",
+          "title": "Review and enrich the safety-responder Safety screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.26",
+          "title": "Review and enrich the student-affairs Announcements screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.27",
+          "title": "Review and enrich the student-affairs Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.28",
+          "title": "Review and enrich the student-affairs Reported posts screen",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-catalog": [
@@ -8259,6 +9591,30 @@
           "title": "Resolve Atlas gap: catalog for proxy",
           "status": "complete",
           "completedAt": "2026-12-05"
+        },
+        {
+          "id": "8.15.11",
+          "title": "Review and enrich the catalog-manager Publication gate screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.15.12",
+          "title": "Review and enrich the catalog-manager Releases screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.15.13",
+          "title": "Review and enrich the catalog-manager Source review screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.15.14",
+          "title": "Review and enrich the registrar Publication gate screen",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-executive": [
@@ -8267,6 +9623,18 @@
           "title": "UI review and backlog for ui-executive",
           "status": "complete",
           "completedAt": "2026-12-03"
+        },
+        {
+          "id": "8.16.2",
+          "title": "Review and enrich the executive Forecast screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.16.3",
+          "title": "Review and enrich the executive Subscriptions screen",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-governance": [
@@ -8275,6 +9643,18 @@
           "title": "UI review and backlog for ui-governance",
           "status": "complete",
           "completedAt": "2026-12-03"
+        },
+        {
+          "id": "8.28.2",
+          "title": "Review and enrich the admin Policy studio screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.28.3",
+          "title": "Review and enrich the registrar Policy studio screen",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-health": [
@@ -8309,6 +9689,18 @@
           "title": "Apply language, locale and preferences in the pilot shell",
           "status": "complete",
           "completedAt": "2026-12-04"
+        },
+        {
+          "id": "8.2.3",
+          "title": "Copy UAT screen code when the UAT code badge is clicked",
+          "status": "complete",
+          "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.2.4",
+          "title": "Give the connected host the same default header layout as the demo host",
+          "status": "complete",
+          "completedAt": "2026-12-10"
         }
       ],
       "ui-lifecycle": [
@@ -8385,6 +9777,90 @@
           "title": "Resolve Atlas gap: aid-eligibility for proxy",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.18.12",
+          "title": "Review and enrich the aid-director Timeframe and renewal screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.13",
+          "title": "Review and enrich the aid-director Eligibility screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.14",
+          "title": "Review and enrich the aid-director Impact gate screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.15",
+          "title": "Review and enrich the aid-director Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.16",
+          "title": "Review and enrich the aid-reviewer Disbursement screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.17",
+          "title": "Review and enrich the aid-reviewer Exceptions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.18",
+          "title": "Review and enrich the aid-reviewer Aid by year screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.19",
+          "title": "Review and enrich the aid-reviewer Timeframe and renewal screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.20",
+          "title": "Review and enrich the aid-reviewer Eligibility screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.21",
+          "title": "Review and enrich the aid-reviewer Impact gate screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.22",
+          "title": "Review and enrich the student-accounts Accounts screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.23",
+          "title": "Review and enrich the student-accounts Plan check screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.24",
+          "title": "Review and enrich the student-accounts Plan terms screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.25",
+          "title": "Review and enrich the student-accounts Reconciliation screen",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-operations": [
@@ -8417,6 +9893,12 @@
           "title": "Resolve Atlas gap: compliance for compliance-officer",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.19.6",
+          "title": "Review and enrich the admin Operations screen",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-policy": [
@@ -8443,6 +9925,48 @@
           "title": "Add policy assurance monitoring, review reminders and acceptance evidence",
           "status": "complete",
           "completedAt": "2026-12-06"
+        },
+        {
+          "id": "8.20.5",
+          "title": "Review and enrich the policy Overview screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.20.6",
+          "title": "Review and enrich the policy My drafts screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.20.7",
+          "title": "Review and enrich the policy Findings screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.20.8",
+          "title": "Review and enrich the policy History screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.20.9",
+          "title": "Review and enrich the policy Policy library screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.20.10",
+          "title": "Review and enrich the policy Review queue screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.20.11",
+          "title": "Review and enrich the policy Simulation lab screen",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-programs": [
@@ -8499,6 +10023,54 @@
           "title": "Deliver named-program contextual results for four authorized roles",
           "status": "complete",
           "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.21.10",
+          "title": "Review and enrich the curriculum-committee Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.21.11",
+          "title": "Review and enrich the curriculum-committee Review rules screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.21.12",
+          "title": "Review and enrich the curriculum-lead Impact screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.21.13",
+          "title": "Review and enrich the curriculum-lead Program reviews screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.21.14",
+          "title": "Review and enrich the curriculum-lead Revisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.21.15",
+          "title": "Review and enrich the curriculum-lead Review rules screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.21.16",
+          "title": "Review and enrich the dean Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.21.17",
+          "title": "Review and enrich the dean Review rules screen",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-prototype": [
@@ -8521,6 +10093,60 @@
           "title": "Resolve Atlas gap: recruiting for access-admin",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.22.3",
+          "title": "Review and enrich the enrollment-manager Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.22.4",
+          "title": "Review and enrich the enrollment-manager Targets screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.22.5",
+          "title": "Review and enrich the recruiter Campaigns screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.22.6",
+          "title": "Review and enrich the recruiter Cohorts screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.22.7",
+          "title": "Review and enrich the recruiter Pipeline screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.22.8",
+          "title": "Review and enrich the recruiter Targets screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.22.9",
+          "title": "Review and enrich the talent-lead Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.22.10",
+          "title": "Review and enrich the talent-lead Targets screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.22.11",
+          "title": "Connect the recruiter Cohorts screen in the connected shell",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-registrar": [
@@ -8589,6 +10215,18 @@
           "title": "Resolve Atlas gap: records for proxy",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.23.12",
+          "title": "Review and enrich the registrar Corrections screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.23.13",
+          "title": "Review and enrich the registrar Enrollment screen",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-reports": [
@@ -8627,6 +10265,42 @@
           "title": "Resolve Atlas gap: reports for access-admin",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.24.7",
+          "title": "Review and enrich the data-steward Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.24.8",
+          "title": "Review and enrich the data-steward Reports screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.24.9",
+          "title": "Review and enrich the data-steward Metrics screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.24.10",
+          "title": "Review and enrich the institutional-research Design screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.24.11",
+          "title": "Review and enrich the institutional-research Reports screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.24.12",
+          "title": "Review and enrich the institutional-research Metrics screen",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-requests": [
@@ -8635,6 +10309,18 @@
           "title": "UI review and backlog for ui-requests",
           "status": "complete",
           "completedAt": "2026-12-03"
+        },
+        {
+          "id": "8.30.2",
+          "title": "Review and enrich the student Requests screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.30.3",
+          "title": "Review and enrich the registrar Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-scheduler": [
@@ -8673,6 +10359,30 @@
           "title": "Resolve Atlas gap: schedule-optimizer for proxy",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.25.7",
+          "title": "Review and enrich the registrar Scenario gate screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.25.8",
+          "title": "Review and enrich the scheduler Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.25.9",
+          "title": "Review and enrich the scheduler Scenario gate screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.25.10",
+          "title": "Review and enrich the scheduler Scenario screen",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-services": [
@@ -8729,6 +10439,78 @@
           "title": "Resolve Atlas gap: people for student",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.26.10",
+          "title": "Review and enrich the access-admin Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.11",
+          "title": "Review and enrich the access-admin Review schedule screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.12",
+          "title": "Review and enrich the access-admin Separation of duties screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.13",
+          "title": "Review and enrich the department-admin Access screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.14",
+          "title": "Review and enrich the department-admin Decisions screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.15",
+          "title": "Review and enrich the department-admin Review schedule screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.16",
+          "title": "Review and enrich the department-admin Separation of duties screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.17",
+          "title": "Review and enrich the id-office Credentials screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.18",
+          "title": "Review and enrich the id-office Card production screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.19",
+          "title": "Review and enrich the support-coach Caseload screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.20",
+          "title": "Review and enrich the support-coach Case routing screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.21",
+          "title": "Review and enrich the access-admin Access screen",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-student": [
@@ -8779,6 +10561,96 @@
           "title": "Receive STOP replies from logmap-channels and record the opt-out",
           "status": "complete",
           "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.27.9",
+          "title": "Review and enrich the student Support screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.27.10",
+          "title": "Review and enrich the student Home screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.27.11",
+          "title": "Review and enrich the student Money screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.27.12",
+          "title": "Review and enrich the student Preferences screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.27.13",
+          "title": "Review and enrich the student My profile screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.27.14",
+          "title": "Review and enrich the student Degree progress screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.27.15",
+          "title": "Review and enrich the student Registration and events screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.27.16",
+          "title": "Review and enrich the student Schedule screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.27.17",
+          "title": "Review and enrich the student Privacy screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.27.18",
+          "title": "Add financial-aid card to the student Money workspace",
+          "status": "complete",
+          "completedAt": "2026-12-10"
+        },
+        {
+          "id": "8.27.19",
+          "title": "Move student phone and text reminder settings to profile preferences",
+          "status": "complete",
+          "completedAt": "2026-12-10"
+        },
+        {
+          "id": "8.27.20",
+          "title": "The connected shell renders a module's own screens, starting with Student Preferences",
+          "status": "complete",
+          "completedAt": "2026-12-10"
+        },
+        {
+          "id": "8.27.21",
+          "title": "Connect the student Registration and events screen in the connected shell",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.27.22",
+          "title": "Align the student acceptance and connected Home browser tests with reminders moving to Preferences",
+          "status": "complete",
+          "completedAt": "2026-12-10"
+        },
+        {
+          "id": "8.27.23",
+          "title": "Fix the four ui-student tests that fail on main",
+          "status": "complete",
+          "completedAt": "2026-12-10"
         }
       ],
       "ui-suite": [
@@ -8839,8 +10711,8 @@
         {
           "id": "8.1.10",
           "title": "Verify admissions enrollment and programs Atlas journeys and exclusions",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-09"
         },
         {
           "id": "8.1.11",
@@ -8943,6 +10815,18 @@
           "title": "Stop the shared header and status pill overflowing at 320px and 200% text",
           "status": "complete",
           "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.1.28",
+          "title": "Run the connected Atlas journeys in a real browser against the live platform",
+          "status": "complete",
+          "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.1.29",
+          "title": "Show empty read answers in the person's language",
+          "status": "complete",
+          "completedAt": "2026-12-09"
         }
       ],
       "ui-workflow": [
@@ -9037,11 +10921,11 @@
       "records|admin": "no-screen-open-work",
       "records|proxy": "no-screen-open-work",
       "finances|student": "live-api",
-      "finances|aid": "gap",
-      "finances|aid-reviewer": "gap",
+      "finances|aid": "no-screen-open-work",
+      "finances|aid-reviewer": "no-screen-open-work",
       "finances|student-accounts": "live-api",
-      "finances|admin": "gap",
-      "finances|proxy": "gap",
+      "finances|admin": "no-screen-open-work",
+      "finances|proxy": "no-screen-open-work",
       "student-aid|student": "no-screen-open-work",
       "student-aid|aid": "live-api",
       "student-aid|aid-reviewer": "live-api",
@@ -9058,11 +10942,11 @@
       "support|student": "live-api",
       "support|applicant": "demo-only",
       "support|prospect": "demo-only",
-      "support|advisor": "gap",
+      "support|advisor": "no-screen-open-work",
       "support|educator": "demo-only",
       "support|support-coach": "live-api",
-      "support|staff": "gap",
-      "support|admin": "gap",
+      "support|staff": "no-screen-open-work",
+      "support|admin": "no-screen-open-work",
       "student-health|student": "demo-only",
       "student-health|health-staff": "gap",
       "student-id|student": "demo-only",
@@ -9078,8 +10962,8 @@
       "dorms|student": "demo-only",
       "dorms|applicant": "demo-only",
       "dorms|housing-coordinator": "live-api",
-      "dorms|admin": "gap",
-      "dorms|proxy": "gap",
+      "dorms|admin": "no-screen-open-work",
+      "dorms|proxy": "no-screen-open-work",
       "food-plans|student": "demo-only",
       "food-plans|applicant": "demo-only",
       "food-plans|dining-manager": "live-api",
@@ -9088,19 +10972,19 @@
       "parking|student": "demo-only",
       "parking|applicant": "demo-only",
       "parking|parking-manager": "live-api",
-      "parking|student-affairs": "gap",
-      "parking|admin": "gap",
-      "parking|proxy": "gap",
-      "safety|student": "gap",
+      "parking|student-affairs": "no-screen-open-work",
+      "parking|admin": "no-screen-open-work",
+      "parking|proxy": "no-screen-open-work",
+      "safety|student": "no-screen-open-work",
       "safety|safety-responder": "live-api",
       "safety|staff": "demo-only",
       "safety|admin": "demo-only",
-      "campus-life|student": "gap",
+      "campus-life|student": "no-screen-open-work",
       "campus-life|events-moderator": "live-api",
       "campus-life|student-affairs": "live-api",
-      "campus-life|staff": "gap",
-      "campus-life|admin": "gap",
-      "campus-life|proxy": "gap",
+      "campus-life|staff": "no-screen-open-work",
+      "campus-life|admin": "no-screen-open-work",
+      "campus-life|proxy": "no-screen-open-work",
       "reports|educator": "demo-only",
       "reports|registrar": "no-screen-open-work",
       "reports|dean": "no-screen-open-work",
@@ -9301,8 +11185,8 @@
       "demo-only": 34,
       "contextual-journey": 8,
       "excluded": 7,
-      "no-screen-open-work": 40,
-      "gap": 18
+      "no-screen-open-work": 57,
+      "gap": 1
     }
   }
 }
