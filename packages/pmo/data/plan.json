@@ -5785,6 +5785,60 @@
               "tags": ["screen-review", "ai-assist", "i18n"],
               "acceptance": ["Each row shows the reason it is waiting and the due date from the server's fields only, with no invented values.", "The meaning of Need is stated on the screen in plain words and uses the same term in the demo and the connected view.", "A drafted package lists its assumptions and nothing is released until the officer confirms.", "Dates and currency amounts follow the user's locale.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.11.10", "title": "Record who released or held an aid package and give the offer deadline a real date", "summary": "Follow-up to 8.11.9. A Decided row on the aid Packages screen shows only the student's outcome because the aid record keeps no officer name, and the offer deadline is the text Nov 15, so it cannot follow the user's locale. Record the officer and time of a release or hold in the lifecycle record and store the offer deadline as an ISO date, then show both on the rows (G-036).",
+              "status": "roadmap", "modules": ["ui-lifecycle", "ui-aid"],
+              "scope": { "crossModuleReason": "The aid record and the offer deadline live in ui-lifecycle; ui-aid shows them." },
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Changes a record shared by every role module; ui-student reads the offer deadline and must be re-tested." },
+              "value": { "score": 3, "why": "Officers see who decided and dates read correctly in every locale." },
+              "tags": ["screen-review", "i18n", "followup"],
+              "acceptance": ["A released or held package records the officer and time, and a Decided row shows who decided from that record only.", "The offer deadline is an ISO date and every screen that shows it formats it for the user's locale.", "ui-student and ui-suite tests still pass."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.11.11", "title": "Show a one-line package summary on aid rows from server fields", "summary": "Follow-up to 8.11.9. A row on the aid Packages screen should show a one-line summary of the proposed package (grants, loans, work-study, remaining gap). The figures must come from the server only, so the connected rows need the server to supply them; the demo uses its fixture.",
+              "status": "roadmap", "modules": ["ui-aid"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Shows award amounts; amounts must not be computed or invented in the browser in the connected view." },
+              "value": { "score": 3, "why": "Officers compare packages without opening each student." },
+              "tags": ["screen-review", "followup"],
+              "questions": [{ "id": "q1", "ask": "Which server field carries the package summary for a row?", "why": "The step must not invent figures.", "blocking": false, "default": "Use the aid award summary read already listed in ui-aid; add a follow-up if it lacks the fields." }],
+              "acceptance": ["Each connected row shows grants, loans, work-study and remaining gap only from the server's fields, and a row without them says so.", "Amounts follow the user's locale and currency.", "The summary is read only; releasing a package still needs the officer's confirmation."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.11.12", "title": "Translate the aid package detail panel and package table", "summary": "Follow-up to 8.11.9. The queue and the new assumptions list read in English and Spanish, but the detail panel (cost of attendance, grade average, package heading, release notes) and the package table from ui-lifecycle are still English literals. Move them into message catalogs with locale-formatted amounts (G-036).",
+              "status": "roadmap", "modules": ["ui-aid", "ui-lifecycle"],
+              "scope": { "crossModuleReason": "renderPackage is in ui-lifecycle and is used by the aid detail panel." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Text and formatting only; other roles show the same package table and must be re-tested." },
+              "value": { "score": 3, "why": "The whole aid screen reads in the officer's language." },
+              "tags": ["i18n", "followup"],
+              "acceptance": ["Every label in the aid detail panel and package table comes from a catalog in English and Spanish, with no assembled sentences.", "Amounts follow the user's locale.", "ui-suite tests still pass."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.11.13", "title": "Check the aid Appeals and Aid packages screens in real Chrome at 200% text and right to left", "summary": "Follow-up to 8.11.8 and 8.11.9. Both screens list a real Chrome check in English and Spanish, left to right and right to left, at 200% text as acceptance, and it has not been done. Run it, fix layout problems inside ui-aid, and record the result.",
+              "status": "roadmap", "modules": ["ui-aid"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Layout fixes only." },
+              "value": { "score": 3, "why": "Confirms the screens work for large text and right-to-left readers." },
+              "tags": ["screen-review", "i18n", "accessibility", "followup"],
+              "acceptance": ["Both screens were opened in real Chrome in English and Spanish, left to right and right to left, at 200% text, with no clipped text, overlap or lost controls.", "Each defect found is fixed or recorded as a scoped follow-up.", "The evidence names the browser version and the views checked."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.11.14", "title": "Let the assistant draft the appeal case note through governed work units", "summary": "Follow-up to 8.11.8 (G-037). The appeal case note in the demo is static sample content. Produce it with the assistant through the authorized aid-appeal work unit: a neutral summary with each claim linked to its evidence, missing documents, the rule that may apply and a draft reason. The reviewer reads, changes and confirms; the assistant never decides, and its output is unavailable to the preparer of the original package.",
+              "status": "roadmap", "modules": ["ui-aid"],
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Sensitive financial and personal evidence goes to a model; consent, minimization, independence and audit boundaries apply." },
+              "value": { "score": 4, "why": "Reviewers start from a linked, neutral case note instead of reading every document." },
+              "tags": ["ai-assist", "followup"],
+              "questions": [{ "id": "q1", "ask": "Which model path may receive appeal evidence?", "why": "Evidence is sensitive and G-023 and the model-minimization steps limit what leaves the server.", "blocking": false, "default": "Use the platform server's existing AIRouter path only; no browser model calls." }],
+              "acceptance": ["The note is produced only through the authorized aid-appeal work unit, and evidence the reviewer's role may not see is not sent.", "Every claim links to an evidence item, and a claim without evidence is not shown.", "Nothing is recorded or sent until the reviewer confirms, and the preparer of the original package cannot use the note as reviewer.", "Each use of the assistant is audited."],
+              "onboarding": "none"
             }
           ]
         },
