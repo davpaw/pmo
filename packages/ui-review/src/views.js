@@ -159,7 +159,7 @@ export const renderCaseView = (model, preferences = {}, ui = {}) => {
   return html`<article class="stack" data-review-case="${model.id}" aria-labelledby="review-case-title">
     ${eyebrow({ text: plainOf(t.say('case.title')) })}
     <h2 id="review-case-title">${model.docketTitle}</h2>
-    <p class="muted">${t.say('case.subject', { type: model.subject.type })}</p>
+    <p class="muted">${t.say('case.subject', { type: t.word(`subjectType.${model.subject.type}`, model.subject.type) })}</p>
     <p>${t.say('stage.current', { stage: t.plain(`stage.${model.stage}`) })}</p>
     ${stageLine(model, t)}
     ${viewerNotice(model, t)}
