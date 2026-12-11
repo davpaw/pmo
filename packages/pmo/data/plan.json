@@ -2275,6 +2275,123 @@
               "archived": { "file": "archive/4.json", "sha256": "07287d6a1da25f31f989b86acd1254f28ccbb10cba947cfe48f56fa448d7be2c" }
             }
           ]
+        },
+        {
+          "id": "4.8",
+          "title": "Review workspace",
+          "summary": "One shared workspace for work that needs a committee: admissions applications, curriculum and class submissions, policy decisions and more. The unit of work is a review case (one subject going through independent scoring, discussion and a decision); cases are grouped in a docket (for example the incoming-class cohort); a panel and a versioned rubric apply to a docket and can be overridden per case. Term, school, campus and major are scope attributes that route work and decide who may see it; nothing nests except a docket holding cases. Other workspaces adopt it instead of building their own committee screens.",
+          "steps": [
+            {
+              "id": "4.8.1", "title": "Contract for the review workspace: cases, dockets, panels, rubrics, scores and decisions", "summary": "Contracts first (G-001). Define in src/contracts/review-workspace.js the vocabulary and rules every adopting workspace shares: subject, review case, docket, panel (members, chair, quorum), rubric (versioned criteria, weights, scale), artifact (with role visibility), score sheet, discussion post and decision (outcome, tally, required reason); the case stages (intake, assignment, independent scoring, reveal, discussion, decision, notice); the scope attributes term, school, campus and major; and the rules: scores are hidden until reveal, the preparer of a subject cannot review it, a reviewer with a conflict recuses, and a decision needs a quorum. Add a validator script and tests.",
+              "status": "roadmap", "kind": "build", "modules": ["proposals"],
+              "scope": { "contracts": ["src/contracts/review-workspace.js", "src/contracts/review-workspace.test.js"], "extra": ["scripts/validate-review-workspace.mjs"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Every adopting workspace will depend on this vocabulary; a wrong rule here is repeated everywhere." },
+              "value": { "score": 5, "why": "One reviewed model for committees instead of one per workspace." },
+              "tags": ["review-workspace", "contract"],
+              "questions": [{ "id": "q1", "ask": "Which scope levels does a docket carry?", "why": "They route work and set who may see it.", "blocking": false, "default": "Term, school, campus and major, each optional." }, { "id": "q2", "ask": "What is the default quorum?", "why": "A decision needs enough panel votes.", "blocking": false, "default": "A majority of the panel members who have not recused." }],
+              "acceptance": ["The contract defines the entities, stages, scope attributes and rules named in the summary, with tests for each rule.", "A validator script rejects a case with scores shown before reveal, a preparer on the panel for their own subject, a decision without quorum or without a reason, and an unknown scope attribute.", "The contract states that a project is not used: a docket is the only container of cases.", "No module imports it yet; adopting steps do."],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.8.2", "title": "Build the review workspace domain package: cases, dockets, panels, rubrics and scoring", "summary": "Create packages/review-workspace, the domain service that applies the contract: open a docket and its cases, assign a panel and rubric (with a per-case override), collect score sheets that stay hidden until reveal, enforce recusal, the preparer-cannot-review rule and quorum, take discussion posts, record the decision with its reason and tally, and write every step to the ledger. Counts for analytics are masked below five.",
+              "status": "roadmap", "kind": "build", "modules": ["proposals"], "dependsOn": ["4.8.1"],
+              "scope": { "extra": ["packages/review-workspace/**"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Holds sensitive evaluations; hidden scores, recusal and independence must be enforced here, not in the screens." },
+              "value": { "score": 5, "why": "The rules live once, tested, instead of in each screen." },
+              "tags": ["review-workspace", "domain"],
+              "questions": [{ "id": "q1", "ask": "Are scores blind by default?", "why": "Seeing others' scores first biases reviewers.", "blocking": false, "default": "Yes: a reviewer sees others' scores only after submitting their own, and the chair may reveal all." }],
+              "acceptance": ["A case moves through the contract's stages only in order, and each step is in the ledger.", "A score sheet is unreadable by other reviewers until reveal, and a reviewer cannot edit it after reveal.", "A recused reviewer, or the preparer of the subject, cannot score or vote, and the quorum excludes them.", "A decision without quorum or a reason is refused, and a panel override on one case does not change the docket's panel.", "Tests cover every rule and the package is listed in the catalog."],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.8.3", "title": "Build the shared review workspace UI package", "summary": "Create packages/ui-review, a shared UI that role screens embed (as ui-requests is embedded): a docket list with progress, a case view with artifacts (opens audited, visibility by role), the reviewer's score sheet, the discussion thread, the panel and quorum status, and the decision form with its required reason. Text is in English and Spanish catalogs with locale formatting, and the screens work at large text and right to left (G-036). It is added to WEB_SURFACES (G-010).",
+              "status": "roadmap", "kind": "build", "modules": ["ui-requests"], "dependsOn": ["4.8.2"],
+              "scope": { "extra": ["packages/ui-review/**"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Shows evaluations and evidence; what a role may see must come from the domain, not be decided in the view." },
+              "value": { "score": 5, "why": "Every committee screen is built once." },
+              "tags": ["review-workspace", "ui", "i18n"],
+              "acceptance": ["A docket, a case, a score sheet, the discussion and the decision form render from the domain package, with escaped content and design tokens only.", "Artifact opens are audited and hidden artifacts show no content.", "The decision form needs a reason and is hidden for a reviewer who is recused or prepared the subject.", "English and Spanish catalogs have the same keys; dates and numbers follow the locale."],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.8.4", "title": "Review workspace work units, authorization matrix and audit", "summary": "Register the platform work units for the workspace in src/contracts/gw-mcp-work-units.js (read a case, submit a score sheet, post a discussion message, propose a decision) and add them to the authorization matrix in platform-server for every role, including refusals, with audit. Decisions that change another workspace's records go through that workspace's own work unit.",
+              "status": "roadmap", "kind": "build", "modules": ["review-workspace", "platform-server"], "dependsOn": ["4.8.2"],
+              "scope": { "crossModuleReason": "The rules are in review-workspace; the work units, approvals and the authorization matrix are in platform-server.", "contracts": ["src/contracts/gw-mcp-work-units.js", "src/contracts/gw-mcp-work-units.test.js"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "New governed work units over sensitive evaluations; the matrix must refuse every role that should not reach them." },
+              "value": { "score": 5, "why": "Reviews run through governed, audited work units." },
+              "tags": ["review-workspace", "platform"],
+              "acceptance": ["Each work unit is in the contract and the authorization matrix with a result for every role and the refusals.", "A score sheet is readable through the platform only by its author before reveal.", "Every call is audited with actor, case and outcome, and no evaluation text is written to logs.", "The platform tests and the contract tests pass."],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.8.5", "title": "Roll dockets up by term, school, campus and major with scope-based access", "summary": "Add the top-down view: term, school, campus, major, then the docket and its cases, built from each docket's scope attributes. A person sees only the levels their role and assignment allow (a dean sees their school), and roll-ups show counts only with groups under five masked. The panel is assigned at a docket and inherited down, with a per-case override.",
+              "status": "roadmap", "kind": "build", "modules": ["review-workspace", "ui-review"], "dependsOn": ["4.8.3"],
+              "scope": { "crossModuleReason": "The scope rules are in review-workspace; the roll-up screen is in ui-review." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Roll-ups can reveal small groups; the floor must apply to every cell." },
+              "value": { "score": 4, "why": "Leaders see where review work stands at every level." },
+              "tags": ["review-workspace", "ui"],
+              "acceptance": ["The view drills from term to school, campus, major, docket and case, from the scope attributes only.", "A role sees only the scopes it is assigned, and a hidden scope is absent, not empty.", "Counts under five are masked in every cell and no applicant is named in a roll-up.", "The view is in English and Spanish at large text and right to left."],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.8.6", "title": "Adopt the review workspace for admissions: the incoming-class docket", "summary": "Use the shared workspace for the admissions applicant review: a docket per incoming class cohort (scoped by term, school, campus and major) and a case per applicant, with the admissions panel, an applicant rubric, independent scoring, discussion and a decision that hands off to the existing admissions decision. Replaces the one-off review on the admissions screens without changing what an applicant is told.",
+              "status": "roadmap", "kind": "build", "modules": ["admissions", "ui-admissions"], "dependsOn": ["4.8.3", "4.8.4"],
+              "scope": { "crossModuleReason": "Admissions owns the applicant record and decision; its screen embeds the shared workspace." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Applicant evaluations are sensitive and an error affects admission decisions." },
+              "value": { "score": 5, "why": "Admissions committees score and decide in one governed workspace." },
+              "tags": ["review-workspace", "adoption"],
+              "acceptance": ["Each incoming-class cohort is a docket and each applicant a case, with the rubric and panel set at the docket.", "Scores are blind until reveal, the preparer of an applicant's file cannot score it, and a decision needs a quorum and a reason.", "The decision reaches the existing admissions decision work unit and the applicant's notice is unchanged.", "Existing admissions tests still pass."],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.8.7", "title": "Adopt the review workspace for curriculum changes and new class submissions", "summary": "Move the curriculum committee and dean review in programs, and new class submissions, onto the shared workspace: a docket per curriculum meeting, a case per change or submission, the committee as the panel, and the existing rule that sends a change affecting many students to the dean. An approved class submission starts its work in the catalog and scheduler workspaces through their own work units.",
+              "status": "roadmap", "kind": "build", "modules": ["programs", "ui-programs"], "dependsOn": ["4.8.3", "4.8.4"],
+              "scope": { "crossModuleReason": "The review rules are in programs; its screen embeds the shared workspace." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Changes who reviews and how a curriculum decision is recorded." },
+              "value": { "score": 4, "why": "Curriculum review shares scoring, discussion and quorum with the other committees." },
+              "tags": ["review-workspace", "adoption"],
+              "acceptance": ["A curriculum meeting is a docket and each change or class submission is a case, with the committee as panel.", "A change that newly requires a course for many students still goes to the dean, using the dean's setting.", "An approved submission does not change the catalog directly; it is handed to the catalog work unit.", "Existing programs tests still pass."],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.8.8", "title": "Adopt the review workspace for policy decisions", "summary": "Move policy change review onto the shared workspace: a docket per review cycle, a case per proposed policy change, the policy reviewers as panel, the author unable to review their own change, and the decision handed to the existing policy approval.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-policy"], "dependsOn": ["4.8.3", "4.8.4"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Policy decisions have legal and academic effect." },
+              "value": { "score": 4, "why": "Policy review shares the same scoring, discussion and quorum." },
+              "tags": ["review-workspace", "adoption"],
+              "acceptance": ["A review cycle is a docket and each proposed change a case; the author cannot review their own change.", "The decision reaches the existing policy approval and nothing is published before it.", "Existing policy tests still pass."],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.8.9", "title": "Let the assistant summarize a review case and flag gaps, without scoring or deciding", "summary": "G-037 for the workspace. As a contextual answer inside a case, the assistant gives a neutral summary with each claim linked to an artifact, flags missing documents and shows where reviewers' scores differ for the chair, through authorized work units and only the data the reviewer's role may see. It never suggests a score or a decision, and it is unavailable to the preparer of the subject.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-review"], "dependsOn": ["4.8.3", "4.8.4"],
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Evaluation data goes to a model; minimization, role visibility and audit apply, and bias must not be introduced by suggesting scores." },
+              "value": { "score": 4, "why": "Reviewers read faster and miss fewer gaps, and the chair sees disagreement." },
+              "tags": ["review-workspace", "ai-assist"],
+              "questions": [{ "id": "q1", "ask": "Which model path may receive case artifacts?", "why": "Artifacts are sensitive and G-023 keeps model keys on the server.", "blocking": false, "default": "Use the platform server's existing AIRouter path only; no browser model calls." }],
+              "acceptance": ["The summary is labelled, every claim links to an artifact, and an artifact the role may not see is not sent.", "The assistant gives no score or decision suggestion and nothing is recorded or sent without the person's action.", "Score disagreement is shown to the chair only after reveal.", "Each use is audited, and the case works without the assistant."],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.8.10", "title": "Check the review workspace in real Chrome at 200% text, right to left and in Spanish", "summary": "Run a real Chrome check of the shared workspace as it appears in the admissions, curriculum and policy screens: English and Spanish, left to right and right to left, at 200% text, as reviewer, chair and a role with no access. Fix layout problems inside ui-review and record the result.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-review"], "dependsOn": ["4.8.6"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Layout fixes only." },
+              "value": { "score": 3, "why": "Confirms committees can work at large text and in right-to-left languages." },
+              "tags": ["review-workspace", "i18n", "accessibility"],
+              "acceptance": ["The docket, case, score sheet, discussion and decision form were opened in real Chrome in English and Spanish, left to right and right to left, at 200% text, with no clipped text, overlap or lost controls.", "Each defect found is fixed or recorded as a scoped follow-up.", "The evidence names the browser version and the views checked."],
+              "onboarding": "none"
+            }
+          ]
         }
       ]
     },
