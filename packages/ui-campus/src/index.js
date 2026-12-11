@@ -11,6 +11,7 @@ import {
 } from './data.js'
 import { renderAnnouncements, renderDining, renderEvents, renderHousing, renderModeration, renderParking, renderSafety } from './views.js'
 import { campusApi, campusResources } from './api.js'
+import { diningExtrasPart } from './dining-part.js'
 
 export * from './data.js'
 export { renderAnnouncements, renderDining, renderEvents, renderHousing, renderModeration, renderParking, renderSafety } from './views.js'
@@ -192,7 +193,7 @@ export const housingCoordinatorModule = defineModule({
 export const diningManagerModule = defineModule({
   id: 'dining-manager',
   platform: { roles: ['dining-manager'], routes: campusResources['dining-manager'], domain: campusApi },
-  requires: [diningPart],
+  requires: [diningPart, diningExtrasPart],
   role: roleOf('dining-manager', 'dining'),
   routes: [CAMPUS_ROUTES.dining],
   views: { dining: renderDining },

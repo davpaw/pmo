@@ -1,10 +1,11 @@
-import { html, statusPill } from '@highered/shared-ui'
+import { createFormatters, html, statusPill } from '@highered/shared-ui'
 import { pausedNote } from '@highered/ui-kernel'
 import { HOUSING_RULE_LIMITS, ROOMMATE_RULE_LIMITS } from '@highered/dorms'
 import { DINING_RULE_LIMITS } from '@highered/food-plans'
 import { FINE_RULE_LIMITS, PARKING_RULE_LIMITS } from '@highered/parking'
 import { DISCLOSURE_RULE_LIMITS, SAFETY_RULE_LIMITS } from '@highered/safety'
 import { ANNOUNCEMENT_AUDIENCES, ANNOUNCEMENT_LIMITS, MODERATION_RULE_LIMITS } from '@highered/campus-life'
+import { diningMessage, plainOf } from './dining-copy.js'
 import {
   AUDIENCE_LABEL, STATUS_CHIP, announcementStatus, campusLifeData, crewSummary, diningData, disclosureSummary, fineSummary, gateSample,
   housingData, moderationData, parkingData, roommateSummary, safetyData,
@@ -88,24 +89,48 @@ export const renderHousing = (state) => {
 }
 
 export const renderDining = (state) => {
+  const m = (id, values) => diningMessage(state, id, values)
+  const format = createFormatters(state.preferences)
+  const n = (value) => (typeof value === 'number' ? plainOf(format.number(value)) : String(value))
+  const pct = (value) => plainOf(format.number(value / 100, { style: 'percent', maximumFractionDigits: 0 }))
   const rule = state.diningRule
+  const limit = DINING_RULE_LIMITS.paceTolerancePct
   const pace = diningData().pace(rule)
+  const preview = state.diningPreview != null && state.diningPreview !== rule.paceTolerancePct ? diningData().pace({ paceTolerancePct: state.diningPreview }) : null
+  const owner = state.role === 'dining-manager'
   return html`<section aria-labelledby="dining-h">
-    <h2 id="dining-h">Dining</h2>
+    <h2 id="dining-h">${m('title')}</h2>
     ${pausedNote(state)}
     ${errorsOf(state.diningRuleErrors)}
     <div class="card">
-      <h3>Plan pace</h3>
+      <h3>${m('pace.title')}</h3>
       <dl class="impact">
-        <div><dt>Accounts</dt><dd>${pace.accounts}</dd></div>
-        <div><dt>Share of the term gone</dt><dd>${pace.termProgressPct}%</dd></div>
-        <div><dt>Running low (ahead of pace by more than ${pace.paceTolerancePct}%)</dt><dd>${pace.runningLow}</dd></div>
-        <div><dt>Barely used (behind pace by more than ${pace.paceTolerancePct}%)</dt><dd>${pace.underused}</dd></div>
-        <div><dt>On pace</dt><dd>${pace.onPace}</dd></div>
+        <div><dt>${m('pace.accounts')}</dt><dd>${n(pace.accounts)}</dd></div>
+        <div><dt>${m('pace.term')}</dt><dd>${pct(pace.termProgressPct)}</dd></div>
+        <div><dt>${m('pace.low', { tolerance: pct(pace.paceTolerancePct) })}</dt><dd>${n(pace.runningLow)}</dd></div>
+        <div><dt>${m('pace.under', { tolerance: pct(pace.paceTolerancePct) })}</dt><dd>${n(pace.underused)}</dd></div>
+        <div><dt>${m('pace.on')}</dt><dd>${n(pace.onPace)}</dd></div>
       </dl>
-      <p class="small muted">Counts only. Groups under five are shown as a floor, and no account or student is named. A student’s own balance opens in the platform.</p>
+      <p class="small muted">${m('pace.note')}</p>
     </div>
-    ${ruleForm({ form: 'dining-rule', id: 'dining-tolerance', title: 'Pace tolerance', field: 'paceTolerancePct', limit: DINING_RULE_LIMITS.paceTolerancePct, value: rule.paceTolerancePct, unit: 'Percent from the term’s pace', note: 'An account further than this from the share of the term gone is flagged.', owner: state.role === 'dining-manager' })}
+    ${owner ? html`<form class="card" data-form="dining-rule">
+      <h3>${m('rule.title')}</h3>
+      <div class="fields"><div class="field"><label for="dining-tolerance">${m('rule.label')}</label>
+        <input id="dining-tolerance" name="paceTolerancePct" type="number" min="${limit.min}" max="${limit.max}" step="1" value="${state.diningPreview ?? rule.paceTolerancePct}" data-change="dining-preview" /></div></div>
+      <p class="small muted">${m('rule.help', { min: n(limit.min), max: n(limit.max) })}</p>
+      ${preview ? html`<div class="notice" role="status"><strong>${m('preview.title', { tolerance: pct(state.diningPreview) })}</strong><p>${m('preview.counts', { low: n(preview.runningLow), under: n(preview.underused), on: n(preview.onPace) })}</p></div>` : ''}
+      <button type="submit" class="btn btn--primary">${m('rule.save')}</button>
+    </form>
+    <form class="card" data-form="dining-reminder">
+      <h3>${m('reminder.title')}</h3>
+      <p>${m('reminder.draft')}</p>
+      <div class="field"><label for="dining-audience">${m('reminder.audience')}</label>
+        <select id="dining-audience" name="audience"><option value="running-low">${m('reminder.low')}</option><option value="underused">${m('reminder.under')}</option></select></div>
+      <p class="small muted">${m('reminder.consent')}</p>
+      <label><input type="checkbox" name="confirm" value="yes" required /> ${m('reminder.confirm')}</label>
+      ${state.diningReminder ? html`<p role="status">${m('reminder.done', { audience: plainOf(m(`reminder.${state.diningReminder.audience === 'running-low' ? 'low' : 'under'}`)) })}</p>` : ''}
+      <button type="submit" class="btn btn--primary">${m('reminder.request')}</button>
+    </form>` : html`<div class="card"><p class="small muted">${m('rule.owner')}</p></div>`}
   </section>`
 }
 
