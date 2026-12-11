@@ -2399,6 +2399,16 @@
               "tags": ["review-workspace", "i18n", "accessibility"],
               "acceptance": ["The docket, case, score sheet, discussion and decision form were opened in real Chrome in English and Spanish, left to right and right to left, at 200% text, with no clipped text, overlap or lost controls.", "Each defect found is fixed or recorded as a scoped follow-up.", "The evidence names the browser version and the views checked."],
               "onboarding": "none"
+            },
+            {
+              "id": "4.8.11", "title": "Add ui-review to the render-safety WEB_SURFACES list", "summary": "Follow-up to 4.8.3 (G-010). Every web package is listed in WEB_SURFACES in packages/shared-ui/src/render-safety.test.js so the render-safety test scans its sources for unsafe innerHTML assignments. 4.8.3 created packages/ui-review but its scope did not include that test, so ui-review is not listed yet; it carries its own source test in the meantime. Add 'ui-review' to the list, run the render-safety test, and confirm it scans ui-review's sources. Also check whether any other package that renders HTML is missing from the list and, if so, list it in the PR rather than adding it silently.",
+              "status": "roadmap", "kind": "build", "modules": ["shared-ui"], "dependsOn": ["4.8.3"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "A one-line list change in a test; the risk is only that the newly scanned package already has an offender, which the test would report." },
+              "value": { "score": 3, "why": "Closes the G-010 acceptance item 4.8.3 could not meet within its scope, so the shared render-safety check covers the new UI package." },
+              "tags": ["render-safety", "g-010", "review-workspace"],
+              "acceptance": ["'ui-review' is in WEB_SURFACES in packages/shared-ui/src/render-safety.test.js and the render-safety tests pass.", "The render-safety test fails if an innerHTML assignment with a template literal is added to a ui-review source file (shown by a temporary check, not committed).", "Any other web package found missing from the list is reported in the PR with a proposed follow-up step."],
+              "onboarding": "none"
             }
           ]
         }
