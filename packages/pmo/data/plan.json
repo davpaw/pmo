@@ -1809,6 +1809,18 @@
                 "Archive and retention rules apply"
               ],
               "onboarding": "data"
+            },
+            {
+              "id": "4.3.4", "title": "Add a governed work unit for the dining balance reminder with per-student consent", "summary": "Found while starting 8.14.29. The platform has no work unit that sends a per-student dining balance reminder: the nearest, highered.campus-life.campus-message, publishes an announcement to an audience and does not check each student's consent to balance messages. Add one governed work unit for a dining balance reminder: the dining manager's approved request is delivered through logmap-channels (text, opt-in with STOP honoured; email simulated unless SMTP is set), only to students who agreed to balance messages, with the caller seeing counts and never names, and the result and audit recorded. Add it to the authorization matrix.",
+              "status": "roadmap", "kind": "build", "modules": ["food-plans", "platform-server"],
+              "scope": { "crossModuleReason": "The reminder content and audience rules belong to food-plans; delivery, approval and the authorization matrix are in platform-server." },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Sends messages about balances to students; consent, minimization, approval and audit must hold and no individual may be named to the manager. Credentials stay in .env.local and are never stored (G-023, G-031)." },
+              "value": { "score": 3, "why": "Unblocks reminding flagged dining accounts within each student's consent." },
+              "tags": ["followup", "delivery"],
+              "questions": [{ "id": "q1", "ask": "May the reminder name the balance amount?", "why": "Existing messages carry no amounts by email or text.", "blocking": false, "default": "No amounts; the message says to check the balance in the account." }],
+              "acceptance": ["A dining balance reminder is a governed work unit: it needs the manager's request and a server approval before anything is sent.", "Only students who agreed to balance messages are sent one; the caller gets counts and a result, never names, and each send and skip is audited.", "Delivery uses logmap-channels with the existing proxied credentials; no credential value is stored and email stays simulated unless SMTP is configured.", "The authorization matrix covers the unit for every role, including refusals."],
+              "onboarding": "none"
             }
           ]
         },
@@ -6268,7 +6280,7 @@
             },
             {
               "id": "8.14.29", "title": "Deliver the dining balance reminder through the governed delivery work unit", "summary": "Follow-up to 8.14.19. The dining manager's reminder request is only recorded in the demonstration; nothing is delivered. In the connected view, send the request to the platform's governed delivery work unit so it reaches only students who agreed to balance messages, with the manager seeing counts and never names, and the delivery result shown.",
-              "status": "roadmap", "modules": ["ui-campus"],
+              "status": "roadmap", "modules": ["ui-campus"], "dependsOn": ["4.3.4"],
               "effort": { "size": "M" },
               "risk": { "level": "high", "notes": "Sends messages about balances to students; consent, minimization and audit must hold and no individual may be named to the manager." },
               "value": { "score": 3, "why": "Flagged accounts are actually reminded, within each student's consent." },
