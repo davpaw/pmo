@@ -298,6 +298,7 @@ const units = [
   work('reports', 'report-subscription', 'propose', 'Subscribe to a report change', ['Email me this report weekly', 'Alert me when occupancy changes']),
 
   work('review-workspace', 'case', 'read', 'Read a review case as my panel role allows', ['Show this review case', 'What stage is this case in?']),
+  work('review-workspace', 'case-summary', 'read', 'Summarize a review case from the documents my role may open', ['Summarize this review case', 'What do the documents in this case say?']),
   work('review-workspace', 'score-sheet', 'propose', 'Submit my score sheet for a review case', ['Submit my scores for this case', 'Replace my score sheet']),
   work('review-workspace', 'discussion-post', 'propose', 'Post a message in a review discussion', ['Add a note to this discussion', 'Reply to the panel']),
   work('review-workspace', 'decision', 'propose', 'Propose the decision on a review case', ['Record the committee decision', 'Decide this case with a reason']),

@@ -17,8 +17,8 @@
       "ui-role": 21,
       "ui-suite": 1
     },
-    "capabilities": 169,
-    "read": 69,
+    "capabilities": 170,
+    "read": 70,
     "propose": 100,
     "agents": 14,
     "agentsDefined": 13,
@@ -5385,6 +5385,19 @@
       "registryStatus": "mounted",
       "method": "GET",
       "path": "/v1/review/case",
+      "proposalPath": null,
+      "agent": "review-agent",
+      "agentDefined": false
+    },
+    {
+      "id": "highered.review.case-summary",
+      "module": "review-workspace",
+      "phase": "unclassified",
+      "label": "Summarize a review case from the documents my role may open",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/review/case-summary",
       "proposalPath": null,
       "agent": "review-agent",
       "agentDefined": false

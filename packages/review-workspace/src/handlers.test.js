@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { exampleDocket } from '../../../src/contracts/review-workspace.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
-import { REVIEW_UNIT_IDS, createReviewHandlers, createReviewWorkspace } from './index.js'
+import { REVIEW_UNIT_IDS, createCaseSummary, createReviewHandlers, createReviewWorkspace } from './index.js'
 
 // Step 4.8.4: the platform handlers for the review work units act only as the signed-in actor and never log evaluation text.
 const SECRET = 'SECRET-EVALUATION-TEXT'
@@ -21,7 +21,8 @@ const make = () => {
 }
 
 test('every review work unit in the registry has a handler, and no handler is for another unit', () => {
-  const { actionHandlers, readHandlers } = createReviewHandlers(createReviewWorkspace())
+  const workspace = createReviewWorkspace()
+  const { actionHandlers, readHandlers } = createReviewHandlers(workspace, { summary: createCaseSummary(workspace, { complete: async () => ({ claims: [] }) }) })
   const registry = GW_MCP_WORK_UNIT_REGISTRY.filter((unit) => unit.moduleId === 'review-workspace')
   assert.deepEqual(registry.map((unit) => unit.id).sort(), Object.values(REVIEW_UNIT_IDS).sort())
   for (const unit of registry) assert.equal(typeof (unit.effect === 'read' ? readHandlers : actionHandlers)[unit.id], 'function', unit.id)

@@ -13,13 +13,14 @@ export const REVIEW_UNIT_IDS = Object.freeze({
   scoreSheet: 'highered.review.score-sheet',
   discussionPost: 'highered.review.discussion-post',
   decision: 'highered.review.decision',
+  caseSummary: 'highered.review.case-summary',
 })
 
 const actorOf = (call) => (typeof call?.actor?.id === 'string' && call.actor.id.trim() ? call.actor.id : null)
 const caseIdOf = (value) => (typeof value?.caseId === 'string' ? value.caseId : null)
 const refuse = (code) => ({ ok: false, code })
 
-export const createReviewHandlers = (workspace) => {
+export const createReviewHandlers = (workspace, { summary = null } = {}) => {
   const readHandlers = Object.freeze({
     [REVIEW_UNIT_IDS.case]: (call) => {
       const actorId = actorOf(call), caseId = caseIdOf(call?.query)
@@ -29,6 +30,14 @@ export const createReviewHandlers = (workspace) => {
       if (result.ok) return { found: true, ...result.case }
       return result.code === 'NOT_FOUND' ? { found: false, message: 'No such review case.' } : refuse(result.code)
     },
+    // The model summary exists only where the platform server gave a summary service; otherwise the unit stays unserved.
+    ...(summary ? { [REVIEW_UNIT_IDS.caseSummary]: async (call) => {
+      const actorId = actorOf(call), caseId = caseIdOf(call?.query)
+      if (!actorId) return refuse('ACTOR_REQUIRED')
+      if (!caseId) return { found: false, message: 'Name the review case to summarize.' }
+      const result = await summary.summarize({ caseId, viewerId: actorId })
+      return result.ok ? { found: true, ...result } : result.code === 'NOT_FOUND' ? { found: false, message: 'No such review case.' } : result
+    } } : {}),
   })
   const actionHandlers = Object.freeze({
     [REVIEW_UNIT_IDS.scoreSheet]: (call) => {

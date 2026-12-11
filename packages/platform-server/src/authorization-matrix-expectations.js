@@ -151,6 +151,7 @@ export const UNIT_EXPECTATIONS = Object.freeze({
   'highered.student-health.secure-message': [202, 403, 403, 202, 403],
   'highered.student-health.accommodation-note': [202, 403, 403, 202, 403],
   'highered.review.case': [200, 403, 403, 200, 403],
+  'highered.review.case-summary': [200, 403, 403, 200, 403],
   'highered.review.score-sheet': [202, 403, 403, 202, 403],
   'highered.review.discussion-post': [202, 403, 403, 202, 403],
   'highered.review.decision': [202, 403, 403, 202, 403],

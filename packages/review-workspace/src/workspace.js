@@ -1,5 +1,5 @@
 import {
-  CASE_STAGES, canAdvance, canViewScoreSheet, eligibleVoters, isEligibleReviewer, outcomeOf, panelOf, requiredVotes, validateCase, validateDecision,
+  CASE_STAGES, artifactsMayReachModel, canAdvance, canViewScoreSheet, eligibleVoters, isEligibleReviewer, outcomeOf, panelOf, requiredVotes, validateCase, validateDecision,
   validateDocket, validatePanel,
 } from '../../../src/contracts/review-workspace.js'
 
@@ -44,14 +44,15 @@ export const createReviewWorkspace = ({ now = () => new Date().toISOString(), ne
 
   const api = Object.freeze({
     /** Opens a docket: a title, a scope, a rubric, a panel with its quorum and the outcomes a decision may take. */
-    openDocket({ id = nextId('docket'), title, scope = {}, rubric, panel, outcomes, actorId }) {
+    openDocket({ id = nextId('docket'), title, scope = {}, rubric, panel, outcomes, assistant, actorId }) {
       if (!text(actorId)) return no('ACTOR_REQUIRED')
       if (dockets.has(id)) return no('DOCKET_EXISTS')
-      const docket = { id, title, scope, rubric, panel, outcomes }
+      const docket = { id, title, scope, rubric, panel, outcomes, ...(assistant === undefined ? {} : { assistant }) }
       const problems = validateDocket(docket)
       if (problems.length > 0) return no('CONTRACT_VIOLATION', { problems })
       dockets.set(id, copy(docket))
       log('review.docket-opened', id, actorId, title)
+      if (artifactsMayReachModel(docket)) log('review.assistant-artifacts-allowed', id, actorId, `approved by ${docket.assistant.approvedBy}`)
       return { ok: true, docketId: id }
     },
 

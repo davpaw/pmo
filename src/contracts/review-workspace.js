@@ -98,9 +98,27 @@ export const validatePanel = (panel) => {
   return problems
 }
 
+/**
+ * G-006 and the assistant (4.8.14). Artifact content stays a restricted field: by default it never reaches a model context. A docket
+ * may opt in, and only through the platform server, by carrying `assistant: { artifactsToModel: true, reason, approvedBy }` where the
+ * reason says why this review may use a model and approvedBy names the person who allowed it. The opt-in is per docket, recorded in
+ * the ledger when the docket opens, and never inferred. Nothing else in a case (scores, comments, discussion, decisions, who prepared
+ * it) is ever sent: only the artifacts a viewer's own role may open.
+ */
+export const artifactsMayReachModel = (docket) => docket?.assistant?.artifactsToModel === true && text(docket.assistant.reason) && docket.assistant.reason.trim().length >= 10 && text(docket.assistant.approvedBy)
+export const validateAssistantUse = (assistant) => {
+  if (assistant === undefined) return []
+  if (!assistant || typeof assistant !== 'object' || Array.isArray(assistant) || typeof assistant.artifactsToModel !== 'boolean') return [error('ASSISTANT_INVALID', 'The assistant setting is { artifactsToModel, reason, approvedBy }.')]
+  if (assistant.artifactsToModel && !(text(assistant.reason) && assistant.reason.trim().length >= 10 && text(assistant.approvedBy))) return [error('ASSISTANT_REASON_REQUIRED', 'Allowing artifacts in a model context needs a reason of at least ten characters and the person who approved it.')]
+  return []
+}
+
+/** A summary claim that reads as a score or a decision suggestion is not shown. A guard on the answer; the request also forbids it. */
+export const REVIEW_ADVICE_PATTERN = /\b(recommend|i suggest|should (be )?(admit|admitted|approve|approved|accept|accepted|decline|declined|deny|denied|reject|rejected|waitlist)|(rate|score|grade)[sd]?\b[^.]{0,30}\b\d|\b\d+\s*(\/|out of)\s*\d+\b|(strong|weak) (candidate|admit)|(admit|approve|decline|deny|reject)\b[^.]{0,20}\b(this|the) (applicant|candidate|change|proposal))/i
+
 export const validateDocket = (docket) => {
   if (!docket || !text(docket.id) || !text(docket.title)) return [error('DOCKET_INVALID', 'A docket needs an id and a title.')]
-  const problems = [...validateScope(docket.scope), ...validateRubric(docket.rubric), ...validatePanel(docket.panel)]
+  const problems = [...validateScope(docket.scope), ...validateRubric(docket.rubric), ...validatePanel(docket.panel), ...validateAssistantUse(docket.assistant)]
   if (!Array.isArray(docket.outcomes) || docket.outcomes.length < 2 || docket.outcomes.some((outcome) => !text(outcome)) || new Set(docket.outcomes).size !== docket.outcomes.length) problems.push(error('OUTCOMES_INVALID', 'A docket lists at least two distinct outcomes.'))
   return problems
 }
