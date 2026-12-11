@@ -12,6 +12,7 @@
     "test": "node --test src/*.test.js"
   },
   "dependencies": {
+    "@highered/review-workspace": "file:../review-workspace",
     "@highered/synthetic-data": "file:../synthetic-data"
   },
   "license": "UNLICENSED",

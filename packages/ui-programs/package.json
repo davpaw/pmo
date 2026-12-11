@@ -18,7 +18,9 @@
     "@highered/ui-kernel": "file:../ui-kernel",
     "@highered/ui-requests": "file:../ui-requests",
     "@highered/programs": "file:../programs",
-    "@highered/shared-ui": "file:../shared-ui"
+    "@highered/shared-ui": "file:../shared-ui",
+    "@highered/review-workspace": "file:../review-workspace",
+    "@highered/ui-review": "file:../ui-review"
   },
   "devDependencies": {
     "@highered/ui-operations": "file:../ui-operations",

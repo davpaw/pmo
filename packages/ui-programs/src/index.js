@@ -8,6 +8,7 @@ import { renderImpact, renderRevisions, renderRules } from './views.js'
 import { renderProgramReviews } from './review-view.js'
 
 export * from './data.js'
+export { renderCommitteeReview } from './committee-review.js'
 
 /**
  * Programs domain: curriculum revisions, what each would newly require of how

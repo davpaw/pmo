@@ -2,6 +2,7 @@ import { createServiceFacade, defaultDataset, planFor } from '@highered/syntheti
 import { DEFAULT_REVIEW_RULES, impactReport } from './review.js'
 
 export * from './review.js'
+export * from './review-workspace.js'
 
 export const WORKSPACE_ID = 'programs'
 const FAILED_OR_WITHDRAWN = new Set(['F', 'W'])

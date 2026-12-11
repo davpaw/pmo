@@ -1309,6 +1309,7 @@
       "hasTests": true,
       "dev": null,
       "dependsOn": [
+        "review-workspace",
         "synthetic-data"
       ],
       "dependents": [
@@ -1516,7 +1517,9 @@
       "dependsOn": [],
       "dependents": [
         "admissions",
+        "programs",
         "ui-admissions",
+        "ui-programs",
         "ui-review"
       ],
       "policies": [],
@@ -3185,9 +3188,11 @@
       },
       "dependsOn": [
         "programs",
+        "review-workspace",
         "shared-ui",
         "ui-kernel",
-        "ui-requests"
+        "ui-requests",
+        "ui-review"
       ],
       "dependents": [
         "ui-suite"
@@ -3446,7 +3451,8 @@
         "shared-ui"
       ],
       "dependents": [
-        "ui-admissions"
+        "ui-admissions",
+        "ui-programs"
       ],
       "policies": [
         "Reads and acts only through the review workspace domain; visibility, eligibility and quorum are the domain's, never decided in a view.",

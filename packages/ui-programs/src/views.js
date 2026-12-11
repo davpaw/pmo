@@ -1,3 +1,4 @@
+import { renderCommitteeReview } from './committee-review.js'
 import { html } from '@highered/shared-ui'
 import { chip, pausedNote } from '@highered/ui-kernel'
 import { REVIEW_ROLES } from '@highered/programs'
@@ -13,7 +14,7 @@ const revisionTabs = (state) => html`<nav class="row" aria-label="Revision">
 
 export const renderRevisions = (state) => {
   const rows = programsData().revisions()
-  return html`<section aria-labelledby="revisions-h">
+  return html`${renderCommitteeReview(state)}<section aria-labelledby="revisions-h">
     <h2 id="revisions-h">Revisions</h2>
     <div class="card">
       <ul class="plain">
