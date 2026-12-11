@@ -4,11 +4,11 @@
     "workUnitRegistry": "2026-10-21.work-units.v2"
   },
   "counts": {
-    "modules": 74,
+    "modules": 75,
     "byKind": {
       "app": 5,
       "domain": 24,
-      "platform": 1,
+      "platform": 2,
       "shared": 16,
       "tooling": 2,
       "ui-domain": 3,
@@ -1497,6 +1497,28 @@
         },
         "version": "0.0.0"
       }
+    },
+    {
+      "id": "review-workspace",
+      "name": "@highered/review-workspace",
+      "title": "Review workspace",
+      "summary": "Dockets and review cases for committee work: panels and rubrics, blind scoring, recusal, quorum, discussion and decisions, every step in a ledger.",
+      "kind": "platform",
+      "scope": "domain",
+      "version": "0.0.0",
+      "maturity": "prototype",
+      "tags": [],
+      "phase": "unclassified",
+      "path": "packages/review-workspace",
+      "hasTests": true,
+      "dev": null,
+      "dependsOn": [],
+      "dependents": [],
+      "policies": [],
+      "excluded": null,
+      "gateway": null,
+      "design": null,
+      "pilot": null
     },
     {
       "id": "root-app",

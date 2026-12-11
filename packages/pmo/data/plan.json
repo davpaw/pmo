@@ -2295,7 +2295,10 @@
             },
             {
               "id": "4.8.2", "title": "Build the review workspace domain package: cases, dockets, panels, rubrics and scoring", "summary": "Create packages/review-workspace, the domain service that applies the contract: open a docket and its cases, assign a panel and rubric (with a per-case override), collect score sheets that stay hidden until reveal, enforce recusal, the preparer-cannot-review rule and quorum, take discussion posts, record the decision with its reason and tally, and write every step to the ledger. Counts for analytics are masked below five.",
-              "status": "roadmap", "kind": "build", "modules": ["proposals"], "dependsOn": ["4.8.1", "6.1.79"],
+              "status": "complete", "kind": "build", "modules": ["proposals"], "dependsOn": ["4.8.1", "6.1.79"],
+              "completedAt": "2026-12-11",
+              "evidence": ["packages/review-workspace/package.json", "packages/review-workspace/src/workspace.js", "packages/review-workspace/src/index.js", "packages/review-workspace/src/workspace.test.js", "package-lock.json"],
+              "notes": "Every change is validated against the 4.8.1 contract and refused with CONTRACT_VIOLATION on failure; every change and every artifact open or refusal is ledgered; counts under 5 are masked. decide records the decision and moves the case to the decision stage atomically because the contract requires a decision from that stage on; advance refuses the decision stage with USE_DECIDE. The lock entry is the workspace link only, allowed by 6.1.79.",
               "scope": { "extra": ["packages/review-workspace/**"] },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Holds sensitive evaluations; hidden scores, recusal and independence must be enforced here, not in the screens." },

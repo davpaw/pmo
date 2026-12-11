@@ -1,0 +1,16 @@
+{
+  "name": "@highered/review-workspace",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Review workspace domain: dockets and review cases, panels and rubrics, blind scoring, recusal, quorum, discussion and decisions, with every step in a ledger. The rules are the shared contract in src/contracts/review-workspace.js.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "test": "node --test src/*.test.js"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": false
+}
