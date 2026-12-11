@@ -112,11 +112,12 @@ export const scopeFor = (branch, step, project, modules = {}) => {
  * @param {string[]} files repo-relative posix paths
  * @returns {{ file: string, rule: 'out-of-scope'|'frozen', reason: string }[]}
  */
-export const checkChangedFiles = (files, branch, step, project, modules = {}) => {
+export const checkChangedFiles = (files, branch, step, project, modules = {}, { workspaceLockOnly = false } = {}) => {
   const { allow } = scopeFor(branch, step, project, modules)
   const extra = step?.scope?.extra ?? []
   const violations = []
   for (const file of files) {
+    if (workspaceLockOnly && branch.kind === 'step' && file === 'package-lock.json') continue
     const frozen = (project.frozenPaths ?? []).find((entry) => globToRegExp(entry.glob).test(file))
     if (frozen) {
       const lifted =
@@ -275,7 +276,46 @@ export const checkReadyForPr = (step, context) => {
 export const isStepId = (value) => STEP_ID.test(String(value))
 
 /** Semantic manifest rules supplement path scopes. */
-export const checkManifestChanges = (changes, branch) => {
+/**
+ * True when a lockfile change only links brand-new workspace packages that the step itself creates:
+ * every package.json behind a new `packages/<id>` entry is added in the same change, the step's
+ * scope.extra declares it, and no other lock entry or top-level field moves. Anything else keeps the
+ * dependency-edit rule.
+ *
+ * @param {{ file: string, before: string|null, after: string|null }[]} changes package manifests and the lock
+ * @param {string[]} extra the step's scope.extra globs
+ */
+export const isNewWorkspaceLinkOnly = (changes, extra = []) => {
+  const lock = changes.find((c) => c.file === 'package-lock.json')
+  if (!lock || !lock.after) return false
+  try {
+    const before = lock.before ? JSON.parse(lock.before) : null
+    const after = JSON.parse(lock.after)
+    if (!before?.packages || !after.packages) return false
+    const { packages: beforePackages, ...beforeRest } = before
+    const { packages: afterPackages, ...afterRest } = after
+    if (stable(beforeRest) !== stable(afterRest)) return false
+    for (const key of Object.keys(beforePackages)) if (!(key in afterPackages) || stable(beforePackages[key]) !== stable(afterPackages[key])) return false
+    const created = new Set(changes.filter((c) => /^packages\/[^/]+\/package\.json$/.test(c.file) && !c.before && c.after).map((c) => c.file.split('/')[1]))
+    const added = Object.keys(afterPackages).filter((key) => !(key in beforePackages))
+    if (!added.length) return false
+    const linked = new Set()
+    for (const key of added) {
+      const workspace = /^packages\/([^/]+)$/.exec(key)
+      if (workspace) {
+        if (!created.has(workspace[1]) || !matchesAny(`packages/${workspace[1]}/package.json`, extra)) return false
+        linked.add(workspace[1])
+        continue
+      }
+      const link = /^node_modules\/(@[^/]+\/[^/]+|[^/@][^/]*)$/.exec(key)
+      const entry = afterPackages[key]
+      if (!link || stable(entry) !== stable({ resolved: entry.resolved, link: true }) || !/^packages\/[^/]+$/.test(entry.resolved ?? '') || !created.has(entry.resolved.split('/')[1])) return false
+    }
+    return added.every((key) => !key.startsWith('node_modules/') || linked.has(afterPackages[key].resolved.split('/')[1]))
+  } catch { return false }
+}
+
+export const checkManifestChanges = (changes, branch, extra = []) => {
   const problems = []
   const manifests = changes.filter((c) => /(^|\/)package\.json$/.test(c.file))
   const parse = (value) => value ? JSON.parse(value) : {}
@@ -295,7 +335,7 @@ export const checkManifestChanges = (changes, branch) => {
         if (stable(withoutVersions(before)) !== stable(withoutVersions(after))) problems.push(`${change.file}: release branches may change versions only.`)
       }
     }
-    if (branch.kind === 'step' && changes.some((c) => c.file === 'package-lock.json') && !manifests.some((c) => stable(deps(parse(c.before))) !== stable(deps(parse(c.after))))) problems.push('package-lock.json requires an accompanying package.json dependency change.')
+    if (branch.kind === 'step' && changes.some((c) => c.file === 'package-lock.json') && !isNewWorkspaceLinkOnly(changes, extra) && !manifests.some((c) => stable(deps(parse(c.before))) !== stable(deps(parse(c.after))))) problems.push('package-lock.json requires an accompanying package.json dependency change.')
   } catch { problems.push('Changed package manifests must be valid JSON.') }
   return problems
 }

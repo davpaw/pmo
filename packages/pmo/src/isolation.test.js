@@ -148,3 +148,43 @@ test('release checks never mistake a version lifecycle script for package metada
   assert.ok(checkManifestChanges([{ file: 'packages/a/package.json', before: '{"version":"1","scripts":{"version":"safe"}}', after: '{"version":"2","scripts":{"version":"changed"}}' }], { kind: 'release' }).length)
   assert.ok(checkPlanIntegrity(planOf([{ ...s1, status: 'roadmap' }]), planOf([{ ...s1, status: 'roadmap', completedAt: '2026-10-27' }]), { kind: 'plan' }).length)
 })
+
+
+test('a step may add only the lock entries that link a workspace package it creates', async () => {
+  const { checkManifestChanges, isNewWorkspaceLinkOnly, checkChangedFiles } = await import('./isolation.js')
+  const lock = (packages, extra = {}) => JSON.stringify({ name: 'host', lockfileVersion: 3, packages: { '': { name: 'host', workspaces: ['packages/*'] }, ...packages }, ...extra })
+  const base = { 'packages/old': { name: '@host/old', version: '0.0.0' }, 'node_modules/@host/old': { resolved: 'packages/old', link: true } }
+  const link = { 'packages/new': { name: '@host/new', version: '0.0.0' }, 'node_modules/@host/new': { resolved: 'packages/new', link: true } }
+  const manifest = { file: 'packages/new/package.json', before: null, after: '{"name":"@host/new","version":"0.0.0"}' }
+  const extra = ['packages/new/**']
+  const change = (after, before = lock(base)) => ({ file: 'package-lock.json', before, after })
+  const branch = { kind: 'step', stepId: '1.1.1' }
+
+  assert.equal(isNewWorkspaceLinkOnly([manifest, change(lock({ ...base, ...link }))], extra), true)
+  assert.deepEqual(checkManifestChanges([manifest, change(lock({ ...base, ...link }))], branch, extra), [])
+  // the step must declare the package it creates
+  assert.equal(isNewWorkspaceLinkOnly([manifest, change(lock({ ...base, ...link }))], []), false)
+  // the package.json must be added in the same change
+  assert.equal(isNewWorkspaceLinkOnly([change(lock({ ...base, ...link }))], extra), false)
+  assert.equal(isNewWorkspaceLinkOnly([{ ...manifest, before: '{}' }, change(lock({ ...base, ...link }))], extra), false)
+  // an existing entry may not change, move version or be removed
+  assert.equal(isNewWorkspaceLinkOnly([manifest, change(lock({ ...base, ...link, 'packages/old': { name: '@host/old', version: '9.9.9' } }))], extra), false)
+  assert.equal(isNewWorkspaceLinkOnly([manifest, change(lock(link))], extra), false)
+  // no third-party package or extra field comes along
+  assert.equal(isNewWorkspaceLinkOnly([manifest, change(lock({ ...base, ...link, 'node_modules/left-pad': { version: '1.0.0', resolved: 'https://registry.example/left-pad.tgz' } }))], extra), false)
+  // the new package's own entry may carry metadata; third-party links are what is refused above
+  assert.equal(isNewWorkspaceLinkOnly([manifest, change(lock({ ...base, ...link, 'packages/new': { name: '@host/new', version: '0.0.0', dependencies: { x: '1' } } }))], extra), true)
+  assert.equal(isNewWorkspaceLinkOnly([manifest, change(lock({ ...base, ...link }, { lockfileVersion: 2 }))], extra), false)
+  // the link must point at the new package and be a plain link
+  assert.equal(isNewWorkspaceLinkOnly([manifest, change(lock({ ...base, 'packages/new': link['packages/new'], 'node_modules/@host/new': { resolved: 'packages/old', link: true } }))], extra), false)
+  assert.equal(isNewWorkspaceLinkOnly([manifest, change(lock({ ...base, ...link, 'node_modules/@host/new': { resolved: 'packages/new', link: true, dev: true } }))], extra), false)
+  // an unrelated lock edit keeps the dependency-edit rule
+  assert.ok(checkManifestChanges([manifest, change(lock({ ...base, ...link, 'packages/old': { name: '@host/old', version: '9.9.9' } }))], branch, extra).length)
+  assert.ok(checkManifestChanges([{ file: 'package-lock.json', before: '{}', after: '{}' }], branch, extra).length)
+  // the frozen rule steps aside only for that case, on step branches
+  const project = { frozenPaths: [{ glob: 'package-lock.json', reason: 'frozen', unlessExtra: true }] }
+  const step = { scope: { extra } }
+  assert.deepEqual(checkChangedFiles(['package-lock.json'], branch, step, project, {}, { workspaceLockOnly: true }), [])
+  assert.equal(checkChangedFiles(['package-lock.json'], branch, step, project, {}).length, 1)
+  assert.equal(checkChangedFiles(['package-lock.json'], { kind: 'plan' }, step, project, {}, { workspaceLockOnly: true }).length, 1)
+})

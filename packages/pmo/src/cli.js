@@ -11,7 +11,7 @@ import { readPrState, syncPullRequests, canSyncPrs } from './node/pull-requests.
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, basename, resolve } from 'node:path'
 import { buildBrief, renderBriefMarkdown } from './briefing.js'
-import { checkChangedFiles, checkCommitMessage, checkImports, checkPlanIntegrity, checkManifestChanges, checkReadyForPr, classifyBranch, scopeFor } from './isolation.js'
+import { checkChangedFiles, checkCommitMessage, checkImports, checkPlanIntegrity, checkManifestChanges, isNewWorkspaceLinkOnly, checkReadyForPr, classifyBranch, scopeFor } from './isolation.js'
 import { branchNameFor, indexPlan, nextSteps, rankOpenSteps, readiness, rollup } from './plan.js'
 import { isOpen, validateGuardrails, validateJira, validatePlan } from './schema.js'
 import { pendingPackageNotes } from './pending-packages.js'
@@ -147,8 +147,10 @@ export const evaluate = ({ root, data, branchName, base, staged = false, forPr =
   const modules = Object.fromEntries(data.catalog.modules.map((m) => [m.id, m]))
   notes.push(`${scopeFor(branch, step, project, modules).note}; ${files.length} changed file(s)`)
 
-  for (const v of checkChangedFiles(files, branch, step, project, modules)) add(v.rule, `${v.file}: ${v.reason}`)
   const currentText = (file) => staged ? showAt(root, '', file) : existsSync(join(root, file)) ? readFileSync(join(root, file), 'utf8') : null
+  const manifestChanges = files.filter((f) => /(^|\/)package(?:-lock)?\.json$/.test(f)).map((file) => ({ file, before: showAt(root, staged ? 'HEAD' : since, file), after: currentText(file) }))
+  const workspaceLockOnly = isNewWorkspaceLinkOnly(manifestChanges, step?.scope?.extra ?? [])
+  for (const v of checkChangedFiles(files, branch, step, project, modules, { workspaceLockOnly })) add(v.rule, `${v.file}: ${v.reason}`)
   const importChanges = added.filter((a) => a.file.endsWith('/package.json'))
   for (const file of files.filter((f) => /\.(js|mjs|cjs|jsx|ts|tsx)$/.test(f))) {
     const previous = new Set(importSpecifiers(showAt(root, staged ? 'HEAD' : since, file) ?? ''))
@@ -157,7 +159,7 @@ export const evaluate = ({ root, data, branchName, base, staged = false, forPr =
     }
   }
   for (const v of checkImports(importChanges, modules, project)) add(v.rule, `${v.file}: ${v.reason}\n    ${v.line}`)
-  for (const message of checkManifestChanges(files.filter((f) => /(^|\/)package(?:-lock)?\.json$/.test(f)).map((file) => ({ file, before: showAt(root, staged ? 'HEAD' : since, file), after: currentText(file) })), branch)) add('manifest', message)
+  for (const message of checkManifestChanges(manifestChanges, branch, step?.scope?.extra ?? [])) add('manifest', message)
   if (branch.kind === 'release') {
     for (const message of releaseManifestProblems(files.filter(f => /(^|\/)package(?:-lock)?\.json$/.test(f)).map(file => ({ file, before: showAt(root, staged ? 'HEAD' : since, file), after: currentText(file) })))) add('manifest', message)
   }

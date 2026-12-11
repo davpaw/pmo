@@ -7,6 +7,24 @@
   "revision": "8c2e388da5a8cb956de74894adca501585ad741c",
   "contributions": [
     {
+      "kind": "host-specific",
+      "reason": "The step-branch lockfile and dependency-edit rule (checkManifestChanges from 6.1.20 and the frozen package-lock.json entry) exists only in this host; davpaw/pmo has no such rule, so the new-workspace-package exception has nothing generic to contribute.",
+      "files": [
+        {
+          "path": "src/isolation.js",
+          "sha256": "31d32be3417bca40d9135cf588d7c74534b927e446c3bd070b820f73442f0455"
+        },
+        {
+          "path": "src/cli.js",
+          "sha256": "5c3f91f05c93c5df94c0e29d81e839c13927ba64ac7cc8c9708c016225b29c3e"
+        },
+        {
+          "path": "src/isolation.test.js",
+          "sha256": "48cf5297a7f50b20006c799ac17a4d7b51932c9bcb57e20d597daa8020aa4bbf"
+        }
+      ]
+    },
+    {
       "kind": "generic",
       "upstream": {
         "repository": "davpaw/pmo",
