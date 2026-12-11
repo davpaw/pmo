@@ -2419,7 +2419,10 @@
             },
             {
               "id": "4.8.12", "title": "List ui-review as a domain in the ui-suite boundary test", "summary": "Follow-up to 4.8.3 (G-012). packages/ui-suite/src/boundaries.test.js lists the domain packages a role module may import (DOMAINS). ui-review is a shared domain UI that role screens embed, like ui-requests, but is not in that list, so any role module that imports it is reported as importing another role. Add ui-review to DOMAINS, and confirm the domain-imports test still passes for ui-review itself (it may import only the kernel and listed domains, which it does not import at all).",
-              "status": "roadmap", "kind": "build", "modules": ["ui-suite"], "dependsOn": ["4.8.3"],
+              "status": "complete", "kind": "build", "modules": ["ui-suite"], "dependsOn": ["4.8.3"],
+              "completedAt": "2026-12-11",
+              "evidence": ["packages/ui-suite/src/boundaries.test.js"],
+              "notes": "ui-review is in DOMAINS; the boundary tests pass (6). A temporary role-to-role import (ui-student importing ui-advisor) made the role test fail and was removed before committing.",
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "A test list change; it must not loosen the rule for any role module." },
               "value": { "score": 4, "why": "Unblocks the admissions, programs and policy adoption of the review workspace." },

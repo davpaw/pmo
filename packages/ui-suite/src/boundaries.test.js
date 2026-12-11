@@ -6,7 +6,7 @@ import { join } from 'node:path'
 
 const PACKAGES = fileURLToPath(new URL('../../', import.meta.url))
 const KERNEL = 'ui-kernel'
-const DOMAINS = ['ui-requests', 'ui-governance', 'ui-lifecycle', 'ui-catalog', 'ui-scheduler']
+const DOMAINS = ['ui-requests', 'ui-governance', 'ui-lifecycle', 'ui-catalog', 'ui-scheduler', 'ui-review']
 const ROLES = ['student', 'advisor', 'policy', 'registrar', 'auditor', 'operations', 'executive', 'applicant', 'admissions', 'aid', 'recruiting', 'programs', 'catalog', 'scheduler', 'money', 'services', 'campus', 'reports']
   .map((role) => `ui-${role}`)
 
