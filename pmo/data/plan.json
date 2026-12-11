@@ -889,6 +889,16 @@
               "tags": ["pull-requests", "host-report"],
               "acceptance": ["A fixture of exactly 1000 and of 1001 pull requests syncs completely offline, with no GitHub credentials.", "A page that fails, returns no older pull requests, or lacks dates reports the state as unresolved and clears no blocker.", "Existing pull-request tests pass unchanged."],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.24", "title": "Let a step that creates a workspace package add its own lockfile entry", "summary": "A step branch may change the lockfile only together with a package manifest dependency edit and an explicit scope entry. A step whose scope.extra creates a new workspace package (packages/<id>/**) must add a lock entry for it or npm ci fails, yet a dependency-free package has no dependency edit to pair it with. Allow exactly that case: when the step adds packages/<id>/package.json, declares it in scope.extra, and the lock diff only adds the packages/<id> workspace entry and its node_modules link, the manifest and frozen rules accept it. Any other lock change keeps the existing rule.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Loosens a guard that protects the lockfile. The exception stays narrow: only a new workspace link for a package the step itself creates, verified from the lock diff, never version or dependency changes." },
+              "value": { "score": 4, "why": "Every host that adds workspace packages hits this; without it a step must add a fake dependency or break npm ci." },
+              "tags": ["guard", "lockfile", "workspaces"],
+              "acceptance": ["A step that adds packages/<id>/package.json with no dependencies and a lock diff containing only the packages/<id> workspace entries passes pmo check --for-pr.", "A lock diff that changes any other entry, any version, or any dependency without a manifest dependency edit is still refused, with tests for each case.", "The frozen-lockfile rule steps aside for that case on step branches only."],
+              "onboarding": "none"
             }
           ]
         }
