@@ -4,7 +4,7 @@
     "workUnitRegistry": "2026-10-21.work-units.v2"
   },
   "counts": {
-    "modules": 75,
+    "modules": 76,
     "byKind": {
       "app": 5,
       "domain": 24,
@@ -14,7 +14,7 @@
       "ui-domain": 3,
       "ui-kernel": 1,
       "ui-prototype": 1,
-      "ui-role": 20,
+      "ui-role": 21,
       "ui-suite": 1
     },
     "capabilities": 165,
@@ -1513,7 +1513,9 @@
       "hasTests": true,
       "dev": null,
       "dependsOn": [],
-      "dependents": [],
+      "dependents": [
+        "ui-review"
+      ],
       "policies": [],
       "excluded": null,
       "gateway": null,
@@ -1831,6 +1833,7 @@
         "ui-registrar",
         "ui-reports",
         "ui-requests",
+        "ui-review",
         "ui-scheduler",
         "ui-services",
         "ui-student",
@@ -3398,6 +3401,38 @@
         "classification": "utility",
         "reason": "Shared request model; domain modules own the work being requested."
       },
+      "gateway": null,
+      "design": null,
+      "pilot": null
+    },
+    {
+      "id": "ui-review",
+      "name": "@highered/ui-review",
+      "title": "Review workspace UI",
+      "summary": "Shared screens for committee review: dockets, cases, audited artifacts, score sheets, discussion, votes and the decision form.",
+      "kind": "ui-role",
+      "scope": "ui-domain",
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "phase": "post-beta",
+      "path": "packages/ui-review",
+      "hasTests": true,
+      "dev": null,
+      "dependsOn": [
+        "review-workspace",
+        "shared-ui"
+      ],
+      "dependents": [],
+      "policies": [
+        "Reads and acts only through the review workspace domain; visibility, eligibility and quorum are the domain's, never decided in a view.",
+        "English and Spanish catalogs carry the same keys; dates and numbers use the shared formatters (G-036)."
+      ],
+      "excluded": null,
       "gateway": null,
       "design": null,
       "pilot": null

@@ -1,0 +1,16 @@
+export { REVIEW_MESSAGES, messagesFor, plainOf } from './copy.js'
+export { artifactModel, caseModel, docketListModel, errorKey, scoresFromForm } from './model.js'
+export { renderCaseView, renderDocketList, renderReviewError } from './views.js'
+
+export const uiReviewPackage = {
+  name: '@highered/ui-review',
+  scope: 'ui-domain',
+  title: 'Review workspace UI',
+  summary: 'Shared screens for committee review: dockets, cases, audited artifacts, score sheets, discussion, votes and the decision form.',
+  policies: [
+    'Reads and acts only through the review workspace domain; visibility, eligibility and quorum are the domain\'s, never decided in a view.',
+    'English and Spanish catalogs carry the same keys; dates and numbers use the shared formatters (G-036).',
+  ],
+}
+
+export default uiReviewPackage

@@ -1,0 +1,20 @@
+{
+  "name": "@highered/ui-review",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared review workspace UI: a docket list with progress, a case view with audited artifacts, the reviewer's score sheet, the discussion, panel and quorum status, and the decision form. Role screens embed it. Reads and acts only through @highered/review-workspace.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/review-workspace": "file:../review-workspace",
+    "@highered/shared-ui": "file:../shared-ui"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": false
+}

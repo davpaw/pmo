@@ -2310,7 +2310,10 @@
             },
             {
               "id": "4.8.3", "title": "Build the shared review workspace UI package", "summary": "Create packages/ui-review, a shared UI that role screens embed (as ui-requests is embedded): a docket list with progress, a case view with artifacts (opens audited, visibility by role), the reviewer's score sheet, the discussion thread, the panel and quorum status, and the decision form with its required reason. Text is in English and Spanish catalogs with locale formatting, and the screens work at large text and right to left (G-036). It is added to WEB_SURFACES (G-010).",
-              "status": "roadmap", "kind": "build", "modules": ["ui-requests"], "dependsOn": ["4.8.2", "6.1.79"],
+              "status": "complete", "kind": "build", "modules": ["ui-requests"], "dependsOn": ["4.8.2", "6.1.79"],
+              "completedAt": "2026-12-11",
+              "evidence": ["packages/ui-review/package.json", "packages/ui-review/src/index.js", "packages/ui-review/src/model.js", "packages/ui-review/src/views.js", "packages/ui-review/src/copy.js", "packages/ui-review/src/ui-review.test.js", "package-lock.json"],
+              "notes": "Pure model plus html`` views over the review workspace: docket list with progress, case view (stage line, panel and quorum, artifacts, score sheet, discussion, votes, decision form). Visibility, eligibility and quorum are asked of the domain and contract, never decided in a view; artifact content appears only after workspace.openArtifact (which logs the open or refusal); score sheets of others are read only after the reveal. Counts under 5 arrive masked and are shown as a translatable floor. en-US and es-US catalogs hold the same keys and placeholders. Gap: WEB_SURFACES lives in packages/shared-ui/src/render-safety.test.js, outside this step's scope, so ui-review is not in that list yet; ui-review carries its own source test for innerHTML, colours and physical left/right. A follow-up plan step should add it to WEB_SURFACES.",
               "scope": { "extra": ["packages/ui-review/**"] },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Shows evaluations and evidence; what a role may see must come from the domain, not be decided in the view." },
