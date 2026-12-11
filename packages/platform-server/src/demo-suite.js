@@ -49,6 +49,7 @@ export const demoServerEnvironment = ({ ports = DEMO_PORTS, dataDir }) => ({
   PLATFORM_PORT: String(ports.api),
   PLATFORM_DATA_DIR: dataDir,
   PLATFORM_DEMONSTRATION_DATA: 'true',
+  PLATFORM_DEMO_PUBLISH_ACCESS_POLICY: 'true',
   PLATFORM_OIDC_STUB: 'true',
   PLATFORM_OIDC_REDIRECT_URI: `${origins(ports).suite}/v1/platform/auth/callback`,
   PLATFORM_ORIGINS: origins(ports).suite,

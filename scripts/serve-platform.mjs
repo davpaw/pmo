@@ -95,6 +95,7 @@ import {
   ltiToolKeySettingsFromEnvironment, parseLtiRegistrationsFile,
   createReportHost, createReportActionHandlers, ReportHostError,
 } from '../packages/platform-server/src/index.js'
+import { installFixtureAccess } from '../packages/platform-server/src/access-policy.test-support.mjs'
 import { NOTIFY_CONSENT_SCOPES } from '../packages/platform-server/src/notifications.js'
 import * as reportsModule from '../packages/reports/src/index.js'
 import { PROGRAM_CHANGE_POLICIES } from '../packages/agent-runtime/src/index.js'
@@ -687,6 +688,7 @@ api = createPlatformApi({
   console.error(error.message)
   process.exit(1)
 }
+if (demonstration.on && process.env.PLATFORM_DEMO_PUBLISH_ACCESS_POLICY === 'true') installFixtureAccess(api)
 // Recover missing audit entries only. Never replay a mutation, approval, read answer or outbox acknowledgement.
 for (const [name, owner] of Object.entries(decisionOwners)) for (const id of owner.pending()) api.recordOwnerDecision(name, id)
 // A spoken request is sent as base64 in the body, so the body limit has to cover the audio the gateway accepts.
