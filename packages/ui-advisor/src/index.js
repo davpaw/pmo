@@ -1,6 +1,8 @@
 import { apiRequests, requestResources } from '@highered/ui-requests'
 import { defineModule, readGate, roleOf, routeAssistant } from '@highered/ui-kernel'
-import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
+import { decisionInboxRoute, decisionQueueIntent, requestsPart } from '@highered/ui-requests'
+import { advisorQueuePart } from './advisor-queue-part.js'
+import { renderAdvisorDecisions } from './advisor-decisions-view.js'
 
 /** The platform read the advisor's screen shows. */
 export const ADVISOR_READS = Object.freeze({ queue: 'platform.proposals' })
@@ -12,10 +14,10 @@ export const ADVISOR_READS = Object.freeze({ queue: 'platform.proposals' })
 export const advisorModule = defineModule({
   platform: { roles: ['advisor'], domain: apiRequests, routes: { inbox: [requestResources.inbox] } },
   id: 'advisor',
-  requires: [requestsPart],
+  requires: [requestsPart, advisorQueuePart],
   role: roleOf('advisor', 'inbox'),
   routes: [decisionInboxRoute],
-  views: { inbox: readGate(ADVISOR_READS.queue, renderDecisionInbox) },
+  views: { inbox: readGate(ADVISOR_READS.queue, renderAdvisorDecisions) },
   reads: {
     [ADVISOR_READS.queue]: {
       label: 'the decision inbox',
