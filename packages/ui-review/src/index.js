@@ -1,6 +1,7 @@
 export { REVIEW_MESSAGES, messagesFor, plainOf } from './copy.js'
 export { artifactModel, caseModel, docketListModel, errorKey, scoresFromForm } from './model.js'
 export { renderCaseView, renderDocketList, renderReviewError } from './views.js'
+export { renderRollup, rollupModel } from './rollup.js'
 
 export const uiReviewPackage = {
   name: '@highered/ui-review',

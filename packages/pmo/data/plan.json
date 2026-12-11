@@ -2335,7 +2335,10 @@
             },
             {
               "id": "4.8.5", "title": "Roll dockets up by term, school, campus and major with scope-based access", "summary": "Add the top-down view: term, school, campus, major, then the docket and its cases, built from each docket's scope attributes. A person sees only the levels their role and assignment allow (a dean sees their school), and roll-ups show counts only with groups under five masked. The panel is assigned at a docket and inherited down, with a per-case override.",
-              "status": "roadmap", "kind": "build", "modules": ["review-workspace", "ui-review"], "dependsOn": ["4.8.3"],
+              "status": "complete", "kind": "build", "modules": ["review-workspace", "ui-review"], "dependsOn": ["4.8.3"],
+              "completedAt": "2026-12-11",
+              "evidence": ["packages/review-workspace/src/rollup.js", "packages/review-workspace/src/rollup.test.js", "packages/review-workspace/src/index.js", "packages/ui-review/src/rollup.js", "packages/ui-review/src/copy.js", "packages/ui-review/src/index.js", "packages/ui-review/src/ui-review.test.js"],
+              "notes": "Roll-up over scope attributes only (term, school, campus, major, then docket and case). A person holds a list of scope authorities; dockets outside them are absent, and asking for a hidden scope answers exactly like a missing one. Every count is a cell: under 5 is masked, and a single masked cell also withholds its smallest visible sibling so a total cannot recover it. No subject, score or name is read; the case list is shown only to panel members, as ids and stages. ui-review adds rollupModel and renderRollup with en-US and es-US keys. Gap: the per-case panel override and inheritance are the domain's panelOf (4.8.2); this step does not add a new assignment path.",
               "scope": { "crossModuleReason": "The scope rules are in review-workspace; the roll-up screen is in ui-review." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Roll-ups can reveal small groups; the floor must apply to every cell." },

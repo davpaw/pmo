@@ -13,3 +13,5 @@ export const reviewWorkspacePackage = {
 }
 
 export default reviewWorkspacePackage
+
+export { ROLLUP_LIMIT, buildRollup, maskCells, rollupFrom } from './rollup.js'

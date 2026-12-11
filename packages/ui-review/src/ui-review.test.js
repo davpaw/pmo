@@ -186,3 +186,29 @@ test('the sources use the safe template, no innerHTML, no colours and no physica
     assert.doesNotMatch(source.replace(/\/\*[\s\S]*?\*\//g, ''), /#[0-9a-fA-F]{3,8}\b|rgba?\(|margin-left|margin-right|padding-left|padding-right|text-align:\s*(left|right)/, file)
   }
 })
+
+test('the roll-up screen drills by scope, masks small counts and reads the same in Spanish', async () => {
+  const { buildRollup, createReviewWorkspace: _unused } = await import('@highered/review-workspace')
+  const { renderRollup, rollupModel } = await import('./index.js')
+  const dockets = [
+    { id: 'a', title: 'Biology', scope: { term: '2027-fall', school: 'arts' } },
+    { id: 'b', title: 'Chemistry', scope: { term: '2027-fall', school: 'sci' } },
+  ]
+  const cases = [...Array.from({ length: 9 }, (_, i) => ({ id: `ca${i}`, docketId: 'a', stage: 'intake' })), ...Array.from({ length: 2 }, (_, i) => ({ id: `cb${i}`, docketId: 'b', stage: 'intake' }))]
+  const result = (path, extra = {}) => buildRollup({ dockets, cases, authorities: [{ term: '2027-fall' }], path, ...extra })
+  const schools = html(renderRollup(rollupModel(result(['2027-fall'])), EN))
+  assert.match(schools, /data-rollup-level="school"/)
+  assert.match(schools, /Fewer than 5 cases/)
+  assert.match(schools, /Not shown, to protect small groups/, 'the neighbour of a masked cell is withheld')
+  assert.doesNotMatch(schools, /\b9 cases\b|\b2 cases\b/)
+  assert.match(schools, /data-action="review-rollup-go"/)
+  assert.match(schools, /All terms/)
+  assert.match(html(renderRollup(rollupModel(result(['2027-fall'])), ES)), /Menos de 5 casos/)
+  const hidden = html(renderRollup(rollupModel(buildRollup({ dockets, cases, authorities: [{ term: '2027-fall', school: 'arts' }], path: ['2027-fall', 'sci'] })), EN))
+  const missing = html(renderRollup(rollupModel(buildRollup({ dockets, cases, authorities: [{ term: '2027-fall', school: 'arts' }], path: ['2027-fall', 'zzz'] })), EN))
+  assert.equal(hidden, missing)
+  assert.match(hidden, /nothing to show/)
+  const caseLevel = html(renderRollup(rollupModel(buildRollup({ dockets, cases, authorities: [{ term: '2027-fall' }], path: ['2027-fall', 'arts'], docketId: 'a', viewerId: 'nobody' })), EN))
+  assert.match(caseLevel, /not on a panel/)
+  assert.doesNotMatch(caseLevel, /ca0/)
+})
