@@ -2295,7 +2295,7 @@
             },
             {
               "id": "4.8.2", "title": "Build the review workspace domain package: cases, dockets, panels, rubrics and scoring", "summary": "Create packages/review-workspace, the domain service that applies the contract: open a docket and its cases, assign a panel and rubric (with a per-case override), collect score sheets that stay hidden until reveal, enforce recusal, the preparer-cannot-review rule and quorum, take discussion posts, record the decision with its reason and tally, and write every step to the ledger. Counts for analytics are masked below five.",
-              "status": "roadmap", "kind": "build", "modules": ["proposals"], "dependsOn": ["4.8.1"],
+              "status": "roadmap", "kind": "build", "modules": ["proposals"], "dependsOn": ["4.8.1", "6.1.79"],
               "scope": { "extra": ["packages/review-workspace/**"] },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Holds sensitive evaluations; hidden scores, recusal and independence must be enforced here, not in the screens." },
@@ -2307,7 +2307,7 @@
             },
             {
               "id": "4.8.3", "title": "Build the shared review workspace UI package", "summary": "Create packages/ui-review, a shared UI that role screens embed (as ui-requests is embedded): a docket list with progress, a case view with artifacts (opens audited, visibility by role), the reviewer's score sheet, the discussion thread, the panel and quorum status, and the decision form with its required reason. Text is in English and Spanish catalogs with locale formatting, and the screens work at large text and right to left (G-036). It is added to WEB_SURFACES (G-010).",
-              "status": "roadmap", "kind": "build", "modules": ["ui-requests"], "dependsOn": ["4.8.2"],
+              "status": "roadmap", "kind": "build", "modules": ["ui-requests"], "dependsOn": ["4.8.2", "6.1.79"],
               "scope": { "extra": ["packages/ui-review/**"] },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Shows evaluations and evidence; what a role may see must come from the domain, not be decided in the view." },
@@ -3304,6 +3304,16 @@
               "tags": ["pmo", "ci", "evaluation"],
               "questions": [{ "id": "start-while-blocked", "ask": "How should this step start while PR sync is blocked?", "why": "pmo start refuses until sync is verified, and this step is what fixes sync.", "blocking": false, "default": "Fix it first in the upstream PMO repo, merge it there, then bring it into HigherEd with the contribution receipt, so no guard is bypassed here." }],
               "acceptance": ["pmo prs sync succeeds when the repository has more than 1000 pull requests, and its listing is complete or reported unresolved.", "A test with a fixture of exactly 1000 and of 1001 pull requests passes offline, with no GitHub credentials.", "A listing that fails part way still reports the state as unresolved and never clears an open blocker.", "pmo brief and pmo start no longer report 'waiting on PR sync' for an unblocked step on main.", "The upstream PMO pull request is merged and the contribution receipt is recorded in HigherEd."],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.79", "title": "Let a step that creates a workspace package add its own package-lock.json entry", "summary": "Today a step branch may change package-lock.json only together with a package.json dependency edit and an explicit scope entry. A step whose scope.extra creates a new workspace package (packages/<id>/**) must add a lock entry for it or npm ci fails in CI, yet a dependency-free domain package has no dependency edit to pair it with. Allow exactly that case: when the step adds packages/<id>/package.json and the lock diff only adds the packages/<id> workspace link and its node_modules link entry, the manifest and frozen rules accept it. Any other lock change keeps the existing rule. Generic rule: contribute it through the upstream pmo source (davpaw/pmo), then record the receipt here.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Loosens a guard that protects the lockfile. The exception must be narrow: only a new workspace link for a package the step itself creates, verified from the lock diff, never version or dependency changes." },
+              "value": { "score": 4, "why": "Unblocks every step that creates a new workspace package (4.8.2, 4.8.3 and later) and removes the pressure to add a fake dependency." },
+              "tags": ["guard", "lockfile", "workspaces"],
+              "acceptance": ["A step that adds packages/<id>/package.json with no dependencies and a lock diff containing only the packages/<id> workspace entries passes pmo check --for-pr.", "A lock diff that changes any other entry, any version or any dependency without a package.json dependency edit is still refused, with tests for each case.", "npm ci --dry-run passes for a new workspace package committed under the new rule.", "The rule is contributed to davpaw/pmo and the receipt recorded in packages/pmo/data/upstream.json."],
               "onboarding": "none"
             }
           ]
