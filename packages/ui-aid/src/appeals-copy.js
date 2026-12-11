@@ -1,0 +1,133 @@
+import { createMessages, toHtml } from '@highered/shared-ui'
+
+/**
+ * Whole messages for the appeals screen (G-036). One noun, "appeal", names the screen in the navigation, the heading and
+ * the connected view. Dates and amounts are formatted by the caller with the shared Intl formatters and passed in; no
+ * sentence is assembled from fragments, and a missing translation falls back to English.
+ */
+export const APPEALS_MESSAGES = {
+  'en-US': {
+    'role.aid': 'Financial aid officer',
+    'role.aid-director': 'Aid director',
+    'role.aid-preparer': 'Aid office staff member',
+    'appeals.eyebrow': 'Appeals',
+    'appeals.title': 'Appeals awaiting review',
+    'appeals.intro': 'An appeal keeps the student’s statement with its evidence. A reviewer who did not prepare the original package decides it.',
+    'appeals.sample': 'Sample appeal for this demonstration. No real student is described.',
+    'appeals.empty': 'No appeals are on file.',
+    'appeals.connectedNone': 'No visible appeals are on file.',
+    'appeals.noAward': 'Nothing changes an award until the reviewer records a decision and a reason.',
+    'case.heading': 'Appeal for changed circumstances',
+    'case.student': 'Student',
+    'case.type': 'Type',
+    'case.reviewer': 'Reviewer',
+    'case.preparer': 'Original package prepared by',
+    'case.deadline': 'Respond by {date}',
+    'case.daysLeft': '{count, plural, =0 {Due today} one {# day left} other {# days left}}',
+    'case.overdue': 'The response date has passed',
+    'statement.heading': 'Student’s statement',
+    'award.heading': 'Award',
+    'award.original': 'Original grant',
+    'award.proposed': 'Grant the student asks for',
+    'award.note': 'Amounts are per year and reach the student only in their account.',
+    'evidence.heading': 'Evidence',
+    'evidence.visibleTo': 'Who may see it: {roles}',
+    'evidence.open': 'Open this document',
+    'evidence.opened': 'You opened this document. The opening is recorded.',
+    'evidence.restricted': 'Restricted. Your role may not open this document.',
+    'evidence.audit': 'Every opening of a document is recorded with who opened it and when.',
+    'note.heading': 'Case note (suggestion)',
+    'note.status': 'Written by the assistant. It is only a suggestion. It decides nothing and sends nothing.',
+    'note.claims': 'Claims, each with its evidence',
+    'note.supportedBy': 'Supported by {evidence}',
+    'note.missing': 'Missing documents',
+    'note.rule': 'Rule that may apply',
+    'note.draftReason': 'Draft reason, for you to change or ignore',
+    'precedent.heading': 'Similar past decisions',
+    'precedent.counts': '{total, plural, one {# similar appeal was decided in the last two years: {approved} approved, {declined} declined.} other {# similar appeals were decided in the last two years: {approved} approved, {declined} declined.}}',
+    'precedent.anonymous': 'Counts only. No student is named.',
+    'decision.heading': 'Your decision',
+    'decision.reason': 'Reason (kept in the record)',
+    'decision.approve': 'Approve the change',
+    'decision.decline': 'Decline the change',
+    'decision.notRecorded': 'Nothing is recorded until you choose.',
+    'decision.notIndependent': 'You prepared the original package, so you may not decide this appeal. Ask another reviewer.',
+    'decision.recorded': 'Decision recorded: {outcome}. Reason: {reason}',
+    'decision.approved': 'approved',
+    'decision.declined': 'declined',
+    'decision.demoOnly': 'In this demonstration the award itself is not changed.',
+    'notice.heading': 'Notice the student will receive',
+    'notice.approved': 'Your appeal was approved. Sign in to your account to see your updated aid. Amounts are not sent by email or text.',
+    'notice.declined': 'Your appeal was reviewed and not approved. Sign in to your account to read the reason and how to ask for another review.',
+    'notice.pending': 'The wording depends on the decision. It is sent only after the reviewer records one.',
+  },
+  'es-US': {
+    'role.aid': 'Oficial de ayuda financiera',
+    'role.aid-director': 'Director de ayuda financiera',
+    'role.aid-preparer': 'Personal de la oficina de ayuda',
+    'appeals.eyebrow': 'Apelaciones',
+    'appeals.title': 'Apelaciones pendientes de revisión',
+    'appeals.intro': 'Una apelación conserva la declaración del estudiante junto con sus pruebas. La decide un revisor que no preparó el paquete original.',
+    'appeals.sample': 'Apelación de ejemplo para esta demostración. No describe a ningún estudiante real.',
+    'appeals.empty': 'No hay apelaciones registradas.',
+    'appeals.connectedNone': 'No hay apelaciones visibles registradas.',
+    'appeals.noAward': 'Ninguna ayuda cambia hasta que el revisor registre una decisión y un motivo.',
+    'case.heading': 'Apelación por cambio de circunstancias',
+    'case.student': 'Estudiante',
+    'case.type': 'Tipo',
+    'case.reviewer': 'Revisor',
+    'case.preparer': 'Paquete original preparado por',
+    'case.deadline': 'Responder antes del {date}',
+    'case.daysLeft': '{count, plural, =0 {Vence hoy} one {Queda # día} other {Quedan # días}}',
+    'case.overdue': 'La fecha de respuesta ya pasó',
+    'statement.heading': 'Declaración del estudiante',
+    'award.heading': 'Ayuda',
+    'award.original': 'Beca original',
+    'award.proposed': 'Beca que solicita el estudiante',
+    'award.note': 'Los importes son anuales y llegan al estudiante solo en su cuenta.',
+    'evidence.heading': 'Pruebas',
+    'evidence.visibleTo': 'Quién puede verla: {roles}',
+    'evidence.open': 'Abrir este documento',
+    'evidence.opened': 'Abrió este documento. La apertura queda registrada.',
+    'evidence.restricted': 'Restringido. Su rol no puede abrir este documento.',
+    'evidence.audit': 'Cada apertura de un documento se registra con quién lo abrió y cuándo.',
+    'note.heading': 'Nota del caso (sugerencia)',
+    'note.status': 'Escrita por el asistente. Es solo una sugerencia. No decide nada ni envía nada.',
+    'note.claims': 'Afirmaciones, cada una con su prueba',
+    'note.supportedBy': 'Respaldada por {evidence}',
+    'note.missing': 'Documentos que faltan',
+    'note.rule': 'Regla que podría aplicar',
+    'note.draftReason': 'Motivo borrador, para que lo cambie o lo ignore',
+    'precedent.heading': 'Decisiones anteriores similares',
+    'precedent.counts': '{total, plural, one {Se decidió # apelación similar en los últimos dos años: {approved} aprobadas, {declined} rechazadas.} other {Se decidieron # apelaciones similares en los últimos dos años: {approved} aprobadas, {declined} rechazadas.}}',
+    'precedent.anonymous': 'Solo recuentos. No se nombra a ningún estudiante.',
+    'decision.heading': 'Su decisión',
+    'decision.reason': 'Motivo (queda en el registro)',
+    'decision.approve': 'Aprobar el cambio',
+    'decision.decline': 'Rechazar el cambio',
+    'decision.notRecorded': 'No se registra nada hasta que usted elija.',
+    'decision.notIndependent': 'Usted preparó el paquete original, por eso no puede decidir esta apelación. Pida a otro revisor.',
+    'decision.recorded': 'Decisión registrada: {outcome}. Motivo: {reason}',
+    'decision.approved': 'aprobada',
+    'decision.declined': 'rechazada',
+    'decision.demoOnly': 'En esta demostración la ayuda en sí no cambia.',
+    'notice.heading': 'Aviso que recibirá el estudiante',
+    'notice.approved': 'Su apelación fue aprobada. Inicie sesión en su cuenta para ver su ayuda actualizada. Los importes no se envían por correo ni por mensaje de texto.',
+    'notice.declined': 'Su apelación fue revisada y no fue aprobada. Inicie sesión en su cuenta para leer el motivo y cómo pedir otra revisión.',
+    'notice.pending': 'El texto depende de la decisión. Se envía solo después de que el revisor registre una.',
+  },
+}
+
+const cache = new Map()
+const messagesFor = (state) => {
+  const preferences = state?.preferences ?? {}, key = JSON.stringify([preferences.language, preferences.locale])
+  if (!cache.has(key)) { if (cache.size >= 16) cache.clear(); cache.set(key, createMessages(APPEALS_MESSAGES, preferences)) }
+  return cache.get(key)
+}
+
+/** A message as an escaped marker, for views. */
+export const appealsMessage = (state, id, values) => messagesFor(state).message(id, values)
+
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }
+/** Plain text of an escaped marker, so a formatted date or list can be a value inside a whole message (escaped once there). */
+export const plainOf = (marker) => toHtml(marker).replace(/&(amp|lt|gt|quot|#39);/g, (_match, name) => ENTITIES[name])
