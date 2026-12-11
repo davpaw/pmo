@@ -2353,7 +2353,7 @@
             {
               "id": "4.8.6", "title": "Adopt the review workspace for admissions: the incoming-class docket", "summary": "Use the shared workspace for the admissions applicant review: a docket per incoming class cohort (scoped by term, school, campus and major) and a case per applicant, with the admissions panel, an applicant rubric, independent scoring, discussion and a decision that hands off to the existing admissions decision. Replaces the one-off review on the admissions screens without changing what an applicant is told.",
               "status": "roadmap", "kind": "build", "modules": ["admissions", "ui-admissions"], "dependsOn": ["4.8.3", "4.8.4"],
-              "scope": { "crossModuleReason": "Admissions owns the applicant record and decision; its screen embeds the shared workspace." },
+              "scope": { "crossModuleReason": "Admissions owns the applicant record and decision; its screen embeds the shared workspace.", "extra": ["package-lock.json"] },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Applicant evaluations are sensitive and an error affects admission decisions." },
               "value": { "score": 5, "why": "Admissions committees score and decide in one governed workspace." },
@@ -2364,7 +2364,7 @@
             {
               "id": "4.8.7", "title": "Adopt the review workspace for curriculum changes and new class submissions", "summary": "Move the curriculum committee and dean review in programs, and new class submissions, onto the shared workspace: a docket per curriculum meeting, a case per change or submission, the committee as the panel, and the existing rule that sends a change affecting many students to the dean. An approved class submission starts its work in the catalog and scheduler workspaces through their own work units.",
               "status": "roadmap", "kind": "build", "modules": ["programs", "ui-programs"], "dependsOn": ["4.8.3", "4.8.4"],
-              "scope": { "crossModuleReason": "The review rules are in programs; its screen embeds the shared workspace." },
+              "scope": { "crossModuleReason": "The review rules are in programs; its screen embeds the shared workspace.", "extra": ["package-lock.json"] },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Changes who reviews and how a curriculum decision is recorded." },
               "value": { "score": 4, "why": "Curriculum review shares scoring, discussion and quorum with the other committees." },
@@ -2375,6 +2375,7 @@
             {
               "id": "4.8.8", "title": "Adopt the review workspace for policy decisions", "summary": "Move policy change review onto the shared workspace: a docket per review cycle, a case per proposed policy change, the policy reviewers as panel, the author unable to review their own change, and the decision handed to the existing policy approval.",
               "status": "roadmap", "kind": "build", "modules": ["ui-policy"], "dependsOn": ["4.8.3", "4.8.4"],
+              "scope": { "extra": ["package-lock.json"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Policy decisions have legal and academic effect." },
               "value": { "score": 4, "why": "Policy review shares the same scoring, discussion and quorum." },
