@@ -22,6 +22,7 @@ const registrarApi = createRegistrarApi()
  * clears a hold only with a reason, and only the holds this office owns.
  */
 export const registrarModule = defineModule({
+  headerLayout: 'rail',
   platform: {
     roles: ['registrar'],
     domain: registrarApi,

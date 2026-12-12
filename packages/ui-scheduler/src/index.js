@@ -112,6 +112,7 @@ const gateIntent = { id: 'scenario-gate', match: /gate|rule|limit|unassigned all
 
 /** Scheduler module: try assumptions, see what breaks, and ask the registrar to approve a scenario. */
 export const schedulerModule = defineModule({
+  headerLayout: 'rail',
   id: 'scheduler',
   platform: schedulerPlatform('scheduler'),
   requires: [schedulerPart],
@@ -137,6 +138,7 @@ export const schedulerModule = defineModule({
 
 /** Registrar module when the scheduler runs alone: approves a scenario, prepares the handoff and sets the gate. */
 export const registrarSchedulerModule = defineModule({
+  headerLayout: 'rail',
   id: 'registrar',
   platform: schedulerPlatform('registrar'),
   requires: [schedulerPart],

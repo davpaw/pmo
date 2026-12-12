@@ -9906,13 +9906,15 @@
             },
             {
               "id": "8.77.3", "title": "Port the demo's Registration surfaces to the role modules", "summary": "Demo module Registration proposes: Course search, Seat requests, Waitlist actions. Map (verify at start): Course search, Seat requests, Waitlist actions: student `registration` and `requests`; registrar `studio`; scheduler `scenario`. Each surface becomes a route or section on the rail layout (headerLayout rail), led by the ask box, or is recorded as a gap with a follow-up step. No new wording outside the message catalogue; tokens and shared-ui patterns only. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-student", "ui-registrar", "ui-scheduler"], "dependsOn": ["8.2.5", "8.1.31"],
+              "status": "complete", "kind": "build", "modules": ["ui-student", "ui-registrar", "ui-scheduler"], "dependsOn": ["8.2.5", "8.1.31"],
               "scope": { "crossModuleReason": "The demo module's surfaces are split across these role modules; each surface lives in the module whose role owns the work.", "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Changes visible screens of existing role modules; modules opt in to rail one at a time and keep their data and policy behavior." },
               "value": { "score": 4, "why": "Brings the surfaces the owner prefers in the interactive demo into the real role modules." },
               "tags": ["ui", "demo-adoption", "ai-first"],
               "acceptance": ["Each surface of the demo's Registration module (Course search, Seat requests, Waitlist actions) is present in a role module as a route or section, or recorded as a gap with a follow-up plan step", "The module opts into headerLayout rail; the ask box is the main entry (G-037) and states of loading, empty and error are shown", "Labels come from the message catalogue; layout holds at 320px, 200% text and right-to-left (G-036)", "Existing tests for the touched modules pass and new tests cover each added surface", "npm run pmo -- check passes"],
+              "evidence": ["packages/ui-scheduler/src/index.js", "packages/ui-scheduler/src/rail.test.js", "packages/ui-registrar/src/index.js", "packages/ui-registrar/src/rail.test.js", "docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"],
+              "completedAt": "2026-12-12",
               "onboarding": "none",
               "serial": "ui-student"
             },

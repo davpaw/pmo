@@ -46,3 +46,20 @@ Scholarship intake (applicant side), Deposit and intent, Attendance records, Wor
 ## Ordering
 
 All steps depend on 8.2.5 (rail layout) and 8.1.31 (module manifests), both complete, so they can start now. Student-facing steps may also use 8.27.27 (student rail) when it lands; 8.27.29 decides the per-role order for the rest.
+
+## Outcome of 8.77.3 (Registration)
+
+Audited 2026-12-12 against the loaded suite. Demo surfaces: Course search, Seat requests, Waitlist actions.
+
+| Demo surface | Present today | Status |
+| --- | --- | --- |
+| Course search | No student route searches the catalog. Student `registration` shows dates and generated schedule options. | UI gap. Work units exist: `highered.registration.course-search`, `highered.catalog.course-search`, `highered.catalog.course-detail`, `highered.academics.course-fit` (all read) |
+| Seat requests | Student `requests` lists the student's proposals; student `registration` has the Use button for a schedule option. | UI gap. Work units exist: `highered.registration.registration-change`, `override-request`, `hold-clearance` (propose) |
+| Waitlist actions | Nothing for a student; the seat-availability rule trace is read-only. | UI gap. Work unit exists: `highered.registration.waitlist` (propose) |
+| Scenario and registrar screens (staff side) | scheduler `scenario`, `inbox`, `scenario-gate`; registrar `studio`, `enrollment`. | Present; now on the rail layout |
+
+Decisions:
+
+- `ui-scheduler` (scheduler, registrar scenario roles) and `ui-registrar` opt into `headerLayout: 'rail'`.
+- `ui-student` does not opt in here: step 8.27.27 moves the student desktop view to the rail and owns that change and its header tests.
+- The registry (`src/contracts/gw-mcp-work-units.js`) already has the work units for all three surfaces, so these are screen gaps, not contract gaps. Skeleton UIs showing the workflow and coverage are proposed first (plan branch, epic 8.78); real screens follow once the owner has reviewed them.
