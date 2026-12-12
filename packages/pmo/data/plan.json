@@ -3512,6 +3512,7 @@
             {
               "id": "6.1.84", "title": "Show the latest verified merge on the PMO Overview", "summary": "Add a Last merge card to the PMO Overview tab that shows the latest pull request verified as merged on main, linked to GitHub, with a clear unknown fallback when PR tracking has no verified merge.",
               "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "dismissedPullRequests": [{ "number": 1088, "reason": "PR 1088 was closed without merge and its protection-level plan scope was superseded by the separately approved step 6.1.84 plan change." }],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Presentation-only change to the PMO Overview and its view tests; no plan or mutation behavior changes." },
               "value": { "score": 3, "why": "Makes recent main delivery visible directly from the PMO Overview." },
