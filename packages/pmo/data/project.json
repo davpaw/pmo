@@ -38,7 +38,7 @@
     { "glob": "package-lock.json", "reason": "Only changes together with a package.json dependency edit; declare it in scope.extra when a step adds a dependency.", "unlessExtra": true }
   ],
   "contractPaths": ["src/contracts/**"],
-  "isolationExempt": ["packages/pmo/src/node/**", "packages/pmo/scripts/**"],
+  "isolationExempt": ["packages/pmo/src/node/**", "packages/pmo/scripts/**", "packages/ui-suite/src/module-source.node.js"],
   "services": {
     "platform-server": { "command": "npm run platform:serve", "port": 8787, "env": ["HIGHERED_AI_PRIMARY_BASE_URL", "HIGHERED_AI_PRIMARY_API_KEY", "HIGHERED_AI_PRIMARY_MODEL"] },
     "demo-server": { "command": "npm run demo", "port": 4180, "env": [] },
