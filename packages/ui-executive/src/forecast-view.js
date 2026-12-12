@@ -60,7 +60,7 @@ export const renderForecast = (body, state, t) => {
   const trendLabel = series.length > 1 ? t.trendLabel.replace('{metric}', primary.label || primary.id).replace('{from}', number.format(series[0].cell.value)).replace('{to}', number.format(latest.cell.value)) : ''
   return html`<section class="forecast" data-forecast>
     ${model.title ? html`<h3>${model.title}</h3>` : ''}
-    ${asOf ? html`<p class="muted">${t.asOf} ${asOf}</p>` : ''}
+    ${asOf ? html`<p class="muted" data-forecast-basis>${latest ? html`${t.basis}: ${basisLabel(latest.cell.basis)} · ` : ''}${t.asOf} ${asOf}</p>` : ''}
     ${model.stale ? html`<p role="status">${statusPill({ label: t.stale, tone: 'warn' })}</p>` : ''}
     ${latest ? html`<div class="grid grid--3">
       <dl class="stat" data-forecast-headline><dt>${primary.label || primary.id}${latest.term ? html` · ${latest.term}` : ''}</dt><dd>${number.format(latest.cell.value)}</dd>

@@ -2,6 +2,8 @@
 import { APPROVER_FOR } from '@highered/ui-requests'
 
 export const FORECAST_BASE = Object.freeze({ admits: 3200, yieldPct: 31, seats: 1000, tuition: 14200, aidPct: 38, seatsPerSection: 60 })
+/** Where the figures on the screen come from. The local screen shows sample figures; the connected view takes the same fields from the server. */
+export const FORECAST_BASIS = Object.freeze({ modeled: Object.freeze({ basis: 'modeled', asOf: '2026-10-18' }), observed: Object.freeze({ basis: 'observed', asOf: '2026-10-18' }), sample: true })
 export const OUTREACH_LEVELS = Object.freeze(['None', 'Standard', 'Enhanced', 'Maximum'])
 export const SCENARIO_LIMITS = Object.freeze({ aidPct: { min: 30, max: 50 }, outreach: { min: 0, max: 3 }, sections: { min: 0, max: 6 } })
 export const DEFAULT_SCENARIO = Object.freeze({ aidPct: 38, outreach: 1, sections: 0 })
@@ -33,7 +35,10 @@ export const forecast = (input = DEFAULT_SCENARIO) => {
   if (unmet > 0) notes.push(`Demand is ${unmet} above the seats available. About ${Math.ceil(unmet / FORECAST_BASE.seatsPerSection)} more sections would close the gap.`)
   if (expected / seats < 0.9) notes.push(`Seats would be ${Math.round((expected / seats) * 100)}% full. Consider fewer sections or more outreach.`)
   return {
-    scenario, yieldPct: Math.round(yieldPct * 10) / 10, demand, seats, expected, low, high, unmet,
+    scenario, yieldPct: Math.round(yieldPct * 10) / 10, demand, seats, expected, low, high, unmet, sectionsNeeded: Math.ceil(unmet / FORECAST_BASE.seatsPerSection),
+    netPerStudent: Math.round(netPerStudent),
+    // How far the aid and outreach settings moved the yield from the base, in points; the model is linear, so the two add up.
+    aidPoints: Math.round(0.45 * (scenario.aidPct - FORECAST_BASE.aidPct) * 10) / 10, outreachPoints: Math.round(0.9 * (scenario.outreach - 1) * 10) / 10,
     utilizationPct: Math.round((expected / seats) * 100),
     netRevenueM: Math.round((expected * netPerStudent) / 1e5) / 10,
     notes,

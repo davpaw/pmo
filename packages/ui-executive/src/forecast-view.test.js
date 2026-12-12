@@ -70,3 +70,9 @@ test('terms are shown in calendar order whatever order the server lists them in,
   const odd = { data: { columns: body.data.columns, rows: ['Q3', 'Q1', 'Q2'].map((term, index) => ({ dims: { term }, values: { headcount: index }, basis: {} })) } }
   assert.deepEqual(forecastModel(odd).rows.map((row) => row.term), ['Q3', 'Q1', 'Q2'])
 })
+
+test('the figure group states its basis and as-of time from the server\'s fields (8.16.2)', () => {
+  const out = render(BODY)
+  assert.match(out, /data-forecast-basis[^>]*>Basis: Modeled · As of Oct 18, 2026/)
+  assert.match(toHtml(renderForecast({ data: { ...BODY.data, asOf: undefined } }, EN, WORDS)), /^(?:(?!data-forecast-basis)[\s\S])*$/, 'no as-of from the server means no invented line')
+})
