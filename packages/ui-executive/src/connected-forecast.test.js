@@ -9,7 +9,7 @@ const CURRENT = {"found":true,"basis":"modeled","asOf":"2026-10-18T14:00:00.000Z
 const CHANGED = {"found":true,"basis":"modeled","asOf":"2026-10-18T14:00:00.000Z","base":{"admits":3200,"yieldPct":31,"seats":1000,"tuition":14200,"aidPct":38,"seatsPerSection":60},"limits":{"aidPct":{"min":30,"max":50},"outreach":{"min":0,"max":3},"sections":{"min":0,"max":6}},"scenario":{"aidPct":44,"outreach":1,"sections":0},"clamped":[],"result":{"settings":{"aidPct":44,"outreach":1,"sections":0},"demand":1078,"seats":1000,"expected":1000,"unmet":78,"low":1000,"high":1000,"yieldPct":33.7,"utilizationPct":100,"netRevenueM":10.5,"sectionsNeeded":2,"aidPoints":2.7,"outreachPoints":0},"current":{"settings":{"aidPct":38,"outreach":1,"sections":0},"demand":992,"seats":1000,"expected":992,"unmet":0,"low":923,"high":1000,"yieldPct":31,"utilizationPct":99,"netRevenueM":10.9,"sectionsNeeded":0,"aidPoints":0,"outreachPoints":0}}
 const SAVED_RUN = {"settings":{"aidPct":44,"outreach":1,"sections":0},"demand":1078,"seats":1000,"expected":1000,"unmet":78,"low":1000,"high":1000,"yieldPct":33.7,"utilizationPct":100,"netRevenueM":10.5,"sectionsNeeded":2,"aidPoints":2.7,"outreachPoints":0}
 const response = (body, status = 200) => ({ status, json: async () => body })
-const rig = ({ saveStatus = 202, executeStatus = 200, scenarios = [] } = {}) => {
+const rig = ({ saveStatus = 202, executeStatus = 200, scenarios = [], sentence = null } = {}) => {
   const seen = []
   const store = createHost({ modules: [executiveModule], platform: { url: 'https://college.example', fetchImpl: async (url, options = {}) => {
     const address = new URL(url), method = options.method ?? 'GET'
@@ -17,6 +17,7 @@ const rig = ({ saveStatus = 202, executeStatus = 200, scenarios = [] } = {}) => 
     seen.push({ path: address.pathname, search: address.search, method, body: options.body ? JSON.parse(options.body) : null })
     if (method === 'POST' && address.pathname === '/v1/enrollment/forecast-scenario') return saveStatus === 202 ? response({ proposal: { id: 'prop-1', revision: 'r1', status: 'awaiting_approval' } }, 202) : response({ error: { code: 'SCENARIO_LIMIT' } }, saveStatus)
     if (method === 'POST' && address.pathname.endsWith('/execute')) return executeStatus === 200 ? response({ proposal: { id: 'prop-1', status: 'executed' } }) : response({ error: { code: 'STEP_UP_REQUIRED' } }, executeStatus)
+    if (address.pathname === '/v1/enrollment/forecast-sentence') return sentence ? sentence(address) : response({ error: { code: 'NOT_FOUND' } }, 404)
     if (address.pathname === '/v1/enrollment/forecast') return response({ data: address.searchParams.get('aidPct') === '44' ? CHANGED : CURRENT })
     if (address.pathname === '/v1/enrollment/saved-scenarios') return response({ data: { found: true, limit: 2, scenarios } })
     return response({ data: { found: true, columns: [], rows: [] } })
@@ -100,3 +101,42 @@ test('a refused or expired read shows words and no scenario', async () => {
   assert.doesNotMatch(page(store), /data-connected-scenario/)
 })
 
+const form = (sentence) => ({ elements: { namedItem: (name) => (name === 'sentence' ? { value: sentence } : null) } })
+const ask = (store, sentence) => store.meta.bindings.submit['scenario-sentence-live'](store, form(sentence))
+const MODEL = { found: true, basis: 'model-suggestion', settings: { aidPct: 44, outreach: 1, sections: 1 }, current: { aidPct: 38, outreach: 1, sections: 0 }, changes: ['aidPct', 'sections'], clamped: [] }
+
+test('a sentence is read by the model on the server and shown as a suggestion; nothing changes until it is applied', async () => {
+  const { store, seen } = rig({ sentence: () => response({ data: MODEL }) })
+  await store.ready; await settle()
+  await ask(store, 'raise aid to 44 and open one more section'); await settle()
+  const call = seen.find((item) => item.path === '/v1/enrollment/forecast-sentence')
+  const params = new URLSearchParams(call.search)
+  assert.deepEqual([params.get('aidPct'), params.get('outreach'), params.get('sections')], ['38', '1', '0'])
+  const out = flat(page(store))
+  assert.match(out, /Suggested: aid discount 44%/); assert.match(out, /Read by the model on the server\. Nothing has changed until you apply it\./)
+  assert.match(out, /Scenario: 38%\. Current: 38%\./, 'the sliders are unchanged')
+  assert.equal(seen.filter((item) => new URLSearchParams(item.search).get('aidPct') === '44' && item.path === '/v1/enrollment/forecast').length, 0)
+  await store.meta.bindings.click['scenario-apply-live'](store); await settle()
+  assert.match(flat(page(store)), /Scenario: 44%\. Current: 38%\./)
+  assert.doesNotMatch(flat(page(store)), /Suggested:/)
+})
+
+test('with no model the plain rules read the sentence and the page says so; an unrelated sentence says it names no control', async () => {
+  const { store } = rig({ sentence: () => response({ data: { found: false, code: 'ASSISTANT_OFFLINE', message: 'x' } }) })
+  await store.ready; await settle()
+  await ask(store, 'raise the aid discount to 44%'); await settle()
+  assert.match(flat(page(store)), /Suggested: aid discount 44%/); assert.match(flat(page(store)), /model is not available, so this was read by the plain rules/)
+  await ask(store, 'how is the weather'); await settle()
+  assert.match(flat(page(store)), /does not name the aid discount, outreach or extra sections/)
+  await store.meta.bindings.click['scenario-dismiss-live'](store); await settle()
+  assert.doesNotMatch(flat(page(store)), /does not name/)
+})
+
+test('an unserved unit (no model connection on the server) falls back the same way, and dismissing keeps the sliders', async () => {
+  const { store } = rig()
+  await store.ready; await settle()
+  await ask(store, 'open one more section'); await settle()
+  assert.match(flat(page(store)), /plain rules/)
+  await store.meta.bindings.click['scenario-dismiss-live'](store); await settle()
+  assert.match(flat(page(store)), /Scenario: 38%\. Current: 38%\./)
+})

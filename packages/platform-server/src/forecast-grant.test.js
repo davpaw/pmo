@@ -9,7 +9,7 @@ import { createHarness } from './test-harness.js'
  * Two layers decide: the role's workspace scopes (auth.js) and the published access policy, which names the three units.
  */
 const unit = (key) => GW_MCP_WORK_UNIT_REGISTRY.find((item) => item.id === `highered.enrollment.${key}`)
-const READS = ['forecast', 'saved-scenarios']
+const READS = ['forecast', 'saved-scenarios', 'forecast-sentence']
 const harness = () => createHarness({ apiOptions: { readHandlers: Object.fromEntries(GW_MCP_WORK_UNIT_REGISTRY.filter((item) => item.effect === 'read').map((item) => [item.id, () => ({ found: true })])) } })
 const read = (h, who, key) => h.call(who, 'GET', unit(key).api.path, { query: { subject: who, accessReason: 'Enrollment planning' } })
 const file = (h, who, key, payload) => h.call(who, 'POST', unit(key).api.path, { body: { subject: who, accessReason: 'Enrollment planning', goal: 'Save my scenario', payload } })
@@ -35,6 +35,7 @@ test('the executive reaches no other enrollment unit: offers, the yield scenario
 test('other roles that are not named by the policy are refused the forecast and the save', async () => {
   const h = harness()
   for (const who of ['author-1', 'dean-1', 'parking-1', 'curriculum-1']) {
+    assert.equal((await read(h, who, 'forecast-sentence')).status, 403, `${who} sentence`)
     assert.equal((await read(h, who, 'forecast')).status, 403, `${who} forecast`)
     assert.equal((await file(h, who, 'forecast-scenario', { label: 'x', settings: { aidPct: 38, outreach: 1, sections: 0 } })).status, 403, `${who} save`)
   }

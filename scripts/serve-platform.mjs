@@ -118,7 +118,7 @@ import { createSafetyReadHandlers, createSafetyService, recordDisclosureDecided 
 import { createCampusLifeActionHandlers, createCampusLifeReadHandlers, recordContentDecided } from '../packages/campus-life/src/index.js'
 import { createAdmissionsLifecycleOwner, createAdmissionsReadHandlers } from '../packages/admissions/src/index.js'
 import { createRecruitingReadHandlers } from '../packages/recruiting/src/index.js'
-import { createEnrollmentLifecycleOwner, createEnrollmentReadHandlers } from '../packages/enrollment/src/index.js'
+import { createEnrollmentLifecycleOwner, createEnrollmentReadHandlers, createForecastSentenceReader } from '../packages/enrollment/src/index.js'
 import { createProgramsReadHandlers } from '../packages/programs/src/index.js'
 import { REGISTRATION_PUBLISHED_ENTITIES, createRegistrationLifecycleOwner, createRegistrationActionRecords, createRegistrationActionHandlers, createRegistrationReadHandlersFromPublished, registrationTablesFromPublished, holdsFromPublished } from '../packages/student-registration/src/index.js'
 import { ACADEMICS_PUBLISHED_ENTITIES, createAcademicsActionRecords, createAcademicsActionHandlers, createAcademicsReadHandlersFromPublished } from '../packages/student-academics/src/index.js'
@@ -495,6 +495,19 @@ const readHandlers = {
   ...liveCompliance,
 }
 Object.assign(readHandlers, admissionsLifecycle.readHandlers, enrollmentLifecycle.readHandlers, housingOwner.readHandlers, reviewHandlers.readHandlers)
+// 8.16.5: the executive's scenario sentence is read by the model on the server (G-023); only the sentence and the three numbers reach it
+// (G-006), the answer is a suggestion kept to the limits, and with no model connection the unit answers ASSISTANT_OFFLINE (the screen falls back to its own reading).
+{
+  readHandlers['highered.enrollment.forecast-sentence'] = createForecastSentenceReader({
+    audit: (entry) => api?.audit?.append({ event: createEvent({ type: String(entry.action).replaceAll('-', '_'), actor: { kind: 'person', id: entry.actorId }, at: entry.at,
+      entityRefs: [{ type: 'enrollment_forecast', id: 'scenario' }], payload: { outcome: entry.outcome, code: entry.code ?? null, controls: entry.controls ?? [] } }) }),
+    complete: !modelConfig.connections?.length ? null : async ({ instructions, sentence, current }) => {
+      const done = await modelGateway.complete({ system: instructions, user: JSON.stringify({ sentence, current }), task: 'conversation', freeText: true })
+      if (!done.ok) throw Object.assign(new Error(done.code), { code: done.code === 'ASSISTANT_OFFLINE' ? done.code : 'MODEL_REFUSED' })
+      return JSON.parse(String(done.data?.text ?? '').trim().replace(/^```(?:json)?\s*|\s*```$/g, ''))
+    },
+  })
+}
 readHandlers['highered.enrollment.offer'] = offerWithEvidence
 const baseAidReads = { ...liveAid }
 for (const id of Object.keys(baseAidReads)) {

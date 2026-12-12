@@ -148,6 +148,7 @@ const units = [
   work('enrollment', 'yield-scenario', 'read', 'Compare enrollment yield scenarios', ['What happens to yield if we add aid?', 'How many seats are still open?']),
   work('enrollment', 'offer-strategy', 'propose', 'Propose an offer or aid-lift strategy', ['Add aid for admitted students without a deposit', 'Extend the offer deadline']),
   work('enrollment', 'forecast', 'read', 'Run the enrollment forecast for a scenario', ['What if the aid discount is 35%?', 'How full would the seats be with one more section?']),
+  work('enrollment', 'forecast-sentence', 'read', 'Read a scenario sentence as forecast settings for me to confirm', ['What if the aid discount is 35% and we open one more section?']),
   work('enrollment', 'saved-scenarios', 'read', 'List my saved forecast scenarios', ['Show my saved scenarios', 'Compare my two saved scenarios']),
   work('enrollment', 'forecast-scenario', 'propose', 'Save or remove one of my forecast scenarios', ['Save this scenario', 'Remove my saved scenario']),
 

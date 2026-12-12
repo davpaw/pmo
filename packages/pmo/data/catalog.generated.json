@@ -17,8 +17,8 @@
       "ui-role": 21,
       "ui-suite": 1
     },
-    "capabilities": 178,
-    "read": 75,
+    "capabilities": 179,
+    "read": 76,
     "propose": 103,
     "agents": 14,
     "agentsDefined": 13,
@@ -4294,6 +4294,19 @@
       "method": "POST",
       "path": "/v1/enrollment/forecast-scenario",
       "proposalPath": "/v1/enrollment/forecast-scenario/proposals",
+      "agent": "enrollment-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.enrollment.forecast-sentence",
+      "module": "enrollment",
+      "phase": "post-beta",
+      "label": "Read a scenario sentence as forecast settings for me to confirm",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/enrollment/forecast-sentence",
+      "proposalPath": null,
       "agent": "enrollment-agent",
       "agentDefined": true
     },

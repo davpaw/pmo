@@ -3,6 +3,7 @@ import { createServiceFacade, defaultDataset } from '@highered/synthetic-data'
 import { observedCohorts, planTerms } from './planning.js'
 import { forecastAnswer } from './forecast.js'
 export * from './forecast.js'
+export * from './forecast-sentence.js'
 
 export const WORKSPACE_ID = 'enrollment'
 

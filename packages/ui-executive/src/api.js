@@ -56,6 +56,7 @@ export const executiveApi = Object.freeze({
    ${result ? html`<section role="status"><h3>${t.result}</h3>${renderApiRecord(result.body?.proposal ? { id: result.body.proposal.id, status: result.body.proposal.status } : { code: result.body?.error?.code || result.code || 'NOT_CONFIRMED' }, 0, state.preferences)}</section>` : ''}`
  },
  bindings: { change: scenarioBindings.change, click: scenarioBindings.click, submit: {
+  ...scenarioBindings.submit,
   'executive-subscription': (store, form) => {
    const state = store.getState()
    if (!ready(state, executiveResources.requests.id) || !Array.isArray(bodyOf(state.resources[executiveResources.requests.id])?.proposals)) return { ok: false, code: 'NOT_READY' }

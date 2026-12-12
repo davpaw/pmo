@@ -938,6 +938,7 @@
         "workUnits": [
           "highered.enrollment.forecast",
           "highered.enrollment.saved-scenarios",
+          "highered.enrollment.forecast-sentence",
           "highered.enrollment.forecast-scenario"
         ]
       },

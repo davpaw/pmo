@@ -92,6 +92,7 @@ export const UNIT_EXPECTATIONS = Object.freeze({
   'highered.enrollment.yield-scenario': [200, 403, 403, 200, 200],
   'highered.enrollment.offer-strategy': [202, 403, 403, 202, 403],
   'highered.enrollment.forecast': [200, 403, 403, 200, 200],
+  'highered.enrollment.forecast-sentence': [200, 403, 403, 200, 200],
   'highered.enrollment.saved-scenarios': [200, 403, 403, 200, 200],
   'highered.enrollment.forecast-scenario': [202, 403, 403, 202, 403],
   'highered.registration.hold-clearance': [403, 403, 403, 403, 403],

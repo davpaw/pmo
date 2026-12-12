@@ -2,6 +2,7 @@ import { createFormatters, html, raw } from '@highered/shared-ui'
 import { bar } from '@highered/ui-kernel'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { messagesFor, plainOf } from './forecast-copy.js'
+import { scenarioFromSentence } from './scenario-model.js'
 
 /**
  * The connected Forecast scenario (8.16.4). The sliders run against the platform's own forecast read and the saved scenarios are
@@ -11,7 +12,7 @@ import { messagesFor, plainOf } from './forecast-copy.js'
  * stays a request the registrar decides.
  */
 const unit = (key) => GW_MCP_WORK_UNIT_REGISTRY.find((item) => item.id === `highered.enrollment.${key}`)
-export const SCENARIO_PATHS = Object.freeze({ forecast: unit('forecast').api.path, saved: unit('saved-scenarios').api.path, save: unit('forecast-scenario').api.path })
+export const SCENARIO_PATHS = Object.freeze({ forecast: unit('forecast').api.path, saved: unit('saved-scenarios').api.path, save: unit('forecast-scenario').api.path, sentence: unit('forecast-sentence').api.path })
 const resource = (id, label, path) => Object.freeze({ id, label, path })
 export const scenarioResources = Object.freeze({
   forecast: resource('executive-scenario', 'Enrollment forecast scenario', SCENARIO_PATHS.forecast),
@@ -33,7 +34,7 @@ export const scenarioReadPath = (item, state) => {
 }
 export const scenarioAllows = (path, method = 'GET') => {
   const base = String(path).split('?')[0]
-  if (method === 'GET') return base === SCENARIO_PATHS.forecast || base === SCENARIO_PATHS.saved
+  if (method === 'GET') return base === SCENARIO_PATHS.forecast || base === SCENARIO_PATHS.saved || base === SCENARIO_PATHS.sentence
   return method === 'POST' && base === SCENARIO_PATHS.save
 }
 
@@ -47,6 +48,18 @@ const textOf = (state) => {
 const sectionsText = (text, base, count) => text.plain('scenario.sectionsText', { count, seats: count * base.seatsPerSection })
 
 const notice = (text, key) => html`<p role="status" class="notice">${text.say(key)}</p>`
+
+/** The sentence box and its suggestion. The model reads on the server; the answer is only shown, and the executive applies it. */
+const sentenceBlock = (text, state, data) => {
+  const { say, plain, pct } = text, suggestion = view(state)?.suggestion
+  const words = (settings) => plain('ai.scenarioSettings', { aid: pct(settings.aidPct), outreach: plain(`level.${settings.outreach}`), sections: sectionsText(text, data.base, settings.sections) })
+  return html`<form class="card" data-form="scenario-sentence-live"><label for="cs-sentence">${say('sentence.label')}</label>
+    <div class="row"><input id="cs-sentence" name="sentence" type="text" maxlength="280" autocomplete="off" /><button class="btn">${say('sentence.ask')}</button></div>
+    ${suggestion === 'none' ? html`<p role="status" class="notice">${say('sentence.none')}</p>` : suggestion ? html`<div role="status" data-sentence-suggestion="${suggestion.source}">
+      <p>${say('sentence.suggested', { settings: words(suggestion.settings) })} ${say(suggestion.source === 'model' ? 'sentence.sourceModel' : 'sentence.sourceRules')}</p>
+      ${suggestion.clamped?.length ? html`<p class="notice notice--warn">${say('suggestion.clamped')}</p>` : ''}
+      <div class="row"><button type="button" class="btn" data-action="scenario-apply-live">${say('sentence.apply')}</button><button type="button" class="btn btn--quiet" data-action="scenario-dismiss-live">${say('sentence.dismiss')}</button></div></div>` : ''}</form>`
+}
 
 /** The scenario card: sliders from the server's limits, the server's run, and the current figures to compare against. */
 export const renderScenario = (body, state) => {
@@ -70,6 +83,7 @@ export const renderScenario = (body, state) => {
     </div>
     <div class="row"><button type="button" class="btn" data-action="scenario-reset-live" ${changed ? '' : raw('disabled')}>${say('scenario.reset')}</button>
       <button type="button" class="btn" data-action="scenario-save-live">${say('scenario.save')}</button></div>
+    ${sentenceBlock(text, state, data)}
     <p data-forecast-reading><strong>${say('reading.title')}</strong> ${reading}</p>
     <dl class="stats">
       <div class="stat"><dt>${say('stat.enrolled')}</dt><dd>${n(f.expected)}</dd><small>${say('stat.range', { low: n(f.low), high: n(f.high) })}</small>${changed ? html`<small data-current>${say('stat.current', { value: n(current.expected) })}</small>` : ''}</div>
@@ -141,6 +155,22 @@ export const scenarioBindings = Object.freeze({
       return store.load()
     },
   },
+  submit: {
+    'scenario-sentence-live': async (store, form) => {
+      const sentence = String(form.elements.namedItem('sentence')?.value ?? '').trim().slice(0, 280)
+      const state = store.getState(), forecast = bodyOf(state.resources?.[scenarioResources.forecast.id])
+      if (!sentence || !forecast?.found) return { ok: false, code: 'NOT_READY' }
+      const current = { ...forecast.scenario, ...view(state)?.settings }
+      const query = new URLSearchParams({ sentence, ...Object.fromEntries(FIELDS.map((field) => [field, String(current[field])])) })
+      await store.loadDetail(`${SCENARIO_PATHS.sentence}?${query}`)
+      const answer = unwrap(bodyOf(store.getState().detail))
+      if (answer?.found && answer.settings) { setView(store, { suggestion: { source: 'model', settings: answer.settings, clamped: answer.clamped ?? [] } }); return { ok: true } }
+      // No model (unserved, offline, refused or unreadable): the screen's own plain rules read it, with the source said.
+      const read = scenarioFromSentence(sentence, current)
+      setView(store, { suggestion: read ? { source: 'rules', settings: read.settings, clamped: read.clamped ?? [] } : 'none' })
+      return { ok: true }
+    },
+  },
   click: {
     'scenario-reset-live': async (store) => { setView(store, { settings: null, ui: {} }); return store.load() },
     'scenario-save-live': async (store) => {
@@ -150,6 +180,13 @@ export const scenarioBindings = Object.freeze({
       const label = plainOf(messagesFor(state.preferences).message('compare.saved', { n: (saved?.scenarios?.length ?? 0) + 1 }))
       return fileAndRun(store, { label, settings: forecast.scenario }, 'Save my forecast scenario')
     },
+    'scenario-apply-live': async (store) => {
+      const suggestion = view(store.getState())?.suggestion
+      if (!suggestion?.settings) return { ok: false, code: 'NOT_READY' }
+      setView(store, { settings: suggestion.settings, suggestion: null, ui: {} })
+      return store.load()
+    },
+    'scenario-dismiss-live': (store) => { setView(store, { suggestion: null }); return { ok: true } },
     'scenario-remove-live': (store, el) => fileAndRun(store, { remove: el.dataset.id }, 'Remove my saved forecast scenario'),
   },
 })
