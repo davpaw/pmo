@@ -7,6 +7,76 @@
   "revision": "ff75335764bb6d527468117b8bbcffcab3bc05e3",
   "contributions": [
     {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 71,
+        "commit": "2381fb0f48be0cefe95a6dfe675b18c3175f6f20"
+      },
+      "files": [
+        {
+          "path": "src/briefing.js",
+          "sha256": "d8a31fadf1a1b6dabb5f3048007f80ce15cc5324151aaafab2b6063cf83addab",
+          "upstreamPath": "pmo/src/briefing.js"
+        },
+        {
+          "path": "src/briefing.test.js",
+          "sha256": "c89fa6d353a1d96fef9e37cfceb72b55a002a49a6fe2087f917131040d303a82",
+          "upstreamPath": "pmo/src/briefing.test.js"
+        },
+        {
+          "path": "src/cli.js",
+          "sha256": "02f1d7c4a2e5219d2f0dc12ff17cbe8f95d30b3142c7b103a1b0aca75acc7334",
+          "upstreamPath": "pmo/src/cli.js"
+        },
+        {
+          "path": "src/node/cli.test.js",
+          "sha256": "5b24634fedbcd5f8bf6149b147fbaa72c9ebe7a34f48a771eeef4c2819c4b84e",
+          "upstreamPath": "pmo/src/node/cli.test.js"
+        },
+        {
+          "path": "src/node/plan-command.js",
+          "sha256": "bae60c526485df7a7a5639310e80da9257a33a32a491273be05ebec388bf5f2a",
+          "upstreamPath": "pmo/src/node/plan-command.js"
+        },
+        {
+          "path": "src/node/plan-command.test.js",
+          "sha256": "12922c1c434b4683ece454c24b0e6011661de1ab2e53d7b78a2df66bdbec2f63",
+          "upstreamPath": "pmo/src/node/plan-command.test.js"
+        },
+        {
+          "path": "src/plan-batching.js",
+          "sha256": "f9b2c21ed09ae7e8b7651ba557cb81cc1b01ede169708f1ec5152234059f2aee",
+          "upstreamPath": "pmo/src/plan-batching.js"
+        },
+        {
+          "path": "src/plan-batching.test.js",
+          "sha256": "2ec6199c2c5ba458ecc905c2b928b7299237257b675c65d51ef0cc0e7c8d73dc",
+          "upstreamPath": "pmo/src/plan-batching.test.js"
+        },
+        {
+          "path": "src/plan.js",
+          "sha256": "d2b098976a17d8968f5041ca24e2ccd68d461fe95b9cec939a27df9a84e2dea9",
+          "upstreamPath": "pmo/src/plan.js"
+        },
+        {
+          "path": "src/plan.test.js",
+          "sha256": "ce9bf7d75b68816e93258dd4f4ffc12904ed0e0a46bdca4b4fbacfdae53bf675",
+          "upstreamPath": "pmo/src/plan.test.js"
+        },
+        {
+          "path": "src/schema.js",
+          "sha256": "0d6ed3c06c37e25f9e13259d2f3f068430f25b6bfd2e00453ef13b9e3d641097",
+          "upstreamPath": "pmo/src/schema.js"
+        },
+        {
+          "path": "src/schema.test.js",
+          "sha256": "d41ad0f54029ae7ea9e0cba0e54684d166839008f5e52943a1e9e4fad64e4540",
+          "upstreamPath": "pmo/src/schema.test.js"
+        }
+      ]
+    },
+    {
       "kind": "host-specific",
       "reason": "The step-branch lockfile and dependency-edit rule (checkManifestChanges from 6.1.20 and the frozen package-lock.json entry) exists only in this host; davpaw/pmo has no such rule, so the new-workspace-package exception has nothing generic to contribute.",
       "files": [

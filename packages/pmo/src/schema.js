@@ -126,6 +126,9 @@ export const validatePlan = (plan, context = {}) => {
   return problems
 }
 
+/** A serial group names work that edits one shared file; steps in a group are never claimed at the same time. */
+export const SERIAL_GROUP = /^[a-z0-9][a-z0-9-]{0,48}$/
+
 const validateStep = (step, where, { add, moduleIds, pathExists }) => {
   if (!isObject(step)) return add(where, 'must be an object')
   if (isStub(step)) {
@@ -140,6 +143,7 @@ const validateStep = (step, where, { add, moduleIds, pathExists }) => {
   if (step.requiresPullRequests !== undefined && (!Array.isArray(step.requiresPullRequests) || step.requiresPullRequests.some((ref) => !validPrReference(ref)) || new Set(step.requiresPullRequests.map((ref) => `${ref.repository || ''}#${ref.number}`)).size !== step.requiresPullRequests.length)) add(where, 'requiresPullRequests must contain distinct positive PR numbers and optional owner/repository names')
   if (step.dependsOn !== undefined && !isStringList(step.dependsOn)) add(where, 'dependsOn must be a list of step ids')
   if (step.tags !== undefined && !isStringList(step.tags)) add(where, 'tags must be a list of strings')
+  if (step.serial !== undefined && !(typeof step.serial === 'string' && SERIAL_GROUP.test(step.serial))) add(where, 'serial must be a group name: lowercase letters, digits and hyphens, starting with a letter or digit')
   if (step.tasks !== undefined && !isStringList(step.tasks)) add(where, 'tasks must be a list of strings')
 
   if (step.modules !== undefined) {

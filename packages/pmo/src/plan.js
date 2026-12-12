@@ -15,7 +15,7 @@ import { EFFORT_POINTS, RISK_FACTOR, compareIds, isOpen } from './schema.js'
  */
 
 /** Build lookup tables over a plan. */
-export const indexPlan = (plan, { pullRequests = null, now = Date.now() } = {}) => {
+export const indexPlan = (plan, { pullRequests = null, now = Date.now(), claims = {} } = {}) => {
   const steps = new Map()
   const epics = new Map()
   const workstreams = new Map()
@@ -32,7 +32,7 @@ export const indexPlan = (plan, { pullRequests = null, now = Date.now() } = {}) 
   for (const { id, step } of steps.values()) {
     for (const dep of step.dependsOn ?? []) dependents.get(dep)?.push(id)
   }
-  return { plan, steps, epics, workstreams, dependents, pullRequests: normalizedPrState(pullRequests), prNow: now }
+  return { plan, steps, epics, workstreams, dependents, pullRequests: normalizedPrState(pullRequests), prNow: now, claims }
 }
 
 export const getStep = (index, id) => index.steps.get(id)?.step ?? null
@@ -63,6 +63,20 @@ export const readiness = (index, id) => {
     else if (target.step.status !== 'complete') blockers.push({ id: dep, title: target.step.title, status: target.step.status })
   }
   return { exists: true, ready: isOpen(entry.step) && blockers.length === 0 && unknown.length === 0, blockers, unknown }
+}
+
+/**
+ * Other steps in this step's serial group that a branch already claims. `index.claims` maps a step id to the
+ * branches that claim it (the CLI fills it for serial steps only). A step a branch already claims is running,
+ * so its own group never blocks it, and a group nobody holds blocks nothing.
+ */
+export const serialHolders = (index, id) => {
+  const group = index.steps.get(id)?.step.serial
+  if (!group || (index.claims?.[id] ?? []).length > 0) return []
+  return [...index.steps.values()]
+    .filter(({ id: other, step }) => other !== id && step.serial === group && isOpen(step) && (index.claims?.[other] ?? []).length > 0)
+    .map(({ id: other, step }) => ({ id: other, title: step.title, group, branches: index.claims[other] }))
+    .sort((a, b) => compareIds(a.id, b.id))
 }
 
 /** All steps that transitively wait on this one. */
@@ -96,7 +110,8 @@ export const rankOpenSteps = (index, filter = {}) => {
     if (filter.module && !(step.modules ?? []).includes(filter.module)) continue
     if (filter.workstream && entry.workstream.id !== filter.workstream) continue
     const ready = readiness(index, entry.id)
-    if (!filter.includeBlocked && !ready.ready) continue
+    const holders = serialHolders(index, entry.id)
+    if (!filter.includeBlocked && (!ready.ready || holders.length > 0)) continue
     rows.push({
       id: entry.id,
       phase: entry.phase,
@@ -112,6 +127,7 @@ export const rankOpenSteps = (index, filter = {}) => {
       score: decisionScore(step),
       blockedBy: ready.blockers,
       ready: ready.ready,
+      serial: step.serial ? { group: step.serial, holders } : null,
       unblocks: transitiveDependents(index, entry.id).length,
     })
   }

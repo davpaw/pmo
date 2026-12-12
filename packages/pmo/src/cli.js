@@ -1,7 +1,7 @@
 import { checkUpstream } from './node/upstream.js'
 import { finishWork, worktreeInventory, orphanedWork } from './node/work-state.js'
 import { importSpecifiers } from './import-specifiers.js'
-import { prStateFresh, prStatus } from './pull-requests.js'
+import { normalizedPrState, prStateFresh, prStatus } from './pull-requests.js'
 import { readPrState, syncPullRequests, canSyncPrs } from './node/pull-requests.js'
 /**
  * The PMO command line. `run` takes its inputs explicitly (root, output sinks)
@@ -24,6 +24,7 @@ import { gatherFacts } from './node/preflight.js'
 import { commandAgent } from './node/agent-setup.js'
 import { commandChanges } from './node/changes.js'
 import { commandPlan } from './node/plan-command.js'
+import { batchingNotes } from './plan-batching.js'
 import { commandRelease } from './node/release.js'
 import { releaseManifestProblems } from './release-policy.js'
 import { archiveFidelityProblems } from './archive-stub.js'
@@ -127,6 +128,7 @@ export const evaluate = ({ root, data, branchName, base, staged = false, forPr =
     for (const blocker of ready.blockers) add('prerequisites', `Step ${branch.stepId} waits on ${blocker.id} (${blocker.status}) on ${baseName}.`)
   }
   if (basePlan) for (const message of checkPlanIntegrity(basePlan, data.plan, branch)) add('plan-integrity', message)
+  if (basePlan && branch.kind === 'plan') notes.push(...batchingNotes({ basePlan, plan: data.plan, pullRequests: normalizedPrState(data.pullRequests) }))
   if (basePlan) for (const message of archiveFidelityProblems(baseAsWritten, data.rawPlan, (stub) => loadArchivedStep(join(root, dirname(PLAN_PATH)), stub))) add('archive', message)
 
   let files
@@ -184,12 +186,24 @@ export const evaluate = ({ root, data, branchName, base, staged = false, forPr =
 
 /* ------------------------------------------------------------------ commands */
 
+/** Branches that claim each open step in a serial group; only serial steps are looked up, so plans without serial pay nothing. */
+const serialClaims = (root, project, plan, base) => {
+  const claims = {}
+  for (const { id, step } of indexPlan(plan).steps.values()) {
+    if (!step.serial || !isOpen(step)) continue
+    const found = claimsFor(root, project.remote, id, { plan, ...(base ? { base } : {}) })
+    if (found.length) claims[id] = found
+  }
+  return claims
+}
+
 const commandBrief = async ({ root, data, args, out }) => {
   const id = args.positional[1]
   if (!id) return fail(out, 'Usage: pmo brief <step id> [--json] [--no-facts]')
   const problems = validatePlan(data.plan)
   if (problems.length) return fail(out, problems.join('\n'))
-  const index = indexPlan(data.pullRequests?.approvedPlan || data.plan, { pullRequests: data.pullRequests })
+  const briefPlan = data.pullRequests?.approvedPlan || data.plan
+  const index = indexPlan(briefPlan, { pullRequests: data.pullRequests, claims: serialClaims(root, data.project, briefPlan) })
   const entry = index.steps.get(id)
   if (!entry) return fail(out, `Unknown step "${id}". Try: pmo list`)
   let facts
@@ -226,7 +240,7 @@ const commandStart = async ({ root, data, args, out }) => {
   try { canonical = expandPlanFromRef(JSON.parse(showAt(root, base, PLAN_PATH)), { root, ref: base, directory: dirname(DATA) }) } catch { return fail(out, `No readable plan on canonical base ${base}.`) }
   const problems = validatePlan(canonical)
   if (problems.length) return fail(out, problems.join('\n'))
-  const index = indexPlan(canonical, { pullRequests: data.pullRequests })
+  const index = indexPlan(canonical, { pullRequests: data.pullRequests, claims: serialClaims(root, project, canonical, base) })
   const entry = index.steps.get(id)
   if (!entry) return fail(out, `Step ${id} is not on ${base}. Merge its plan change first.`)
   const owner = classifyBranch(currentBranch(root), project)
@@ -328,12 +342,13 @@ const commandList = ({ data, args, out }) => {
   return 0
 }
 
-const commandNext = ({ data, args, out }) => {
-  const index = indexPlan(data.pullRequests?.approvedPlan || data.plan, { pullRequests: data.pullRequests })
+const commandNext = ({ root, data, args, out }) => {
+  const nextPlan = data.pullRequests?.approvedPlan || data.plan
+  const index = indexPlan(nextPlan, { pullRequests: data.pullRequests, claims: serialClaims(root, data.project, nextPlan) })
   const limit = Number.parseInt(args.flags.limit ?? '5', 10)
   const rows = args.flags.all ? rankOpenSteps(index, { includeBlocked: true }).slice(0, limit) : nextSteps(index, limit)
   out.log(`${pad('id', 8)}${pad('score', 7)}${pad('eff', 4)}${pad('risk', 8)}${pad('val', 5)}${pad('unblocks', 9)}title`)
-  for (const row of rows) out.log(`${pad(row.id, 8)}${pad(row.score, 7)}${pad(row.effort?.size ?? '', 4)}${pad(row.risk?.level ?? '', 8)}${pad(row.value?.score ?? '', 5)}${pad(row.unblocks, 9)}${row.title}${row.ready ? '' : `  [blocked: ${row.blockedBy.map((b) => `${b.id}: ${b.status}`).join(', ')}]`}`)
+  for (const row of rows) out.log(`${pad(row.id, 8)}${pad(row.score, 7)}${pad(row.effort?.size ?? '', 4)}${pad(row.risk?.level ?? '', 8)}${pad(row.value?.score ?? '', 5)}${pad(row.unblocks, 9)}${row.title}${row.ready ? '' : `  [blocked: ${row.blockedBy.map((b) => `${b.id}: ${b.status}`).join(', ')}]`}${row.serial?.holders.length ? `  [serial ${row.serial.group}: held by ${row.serial.holders.map((h) => h.id).join(', ')}]` : ''}`)
   if (rows.length) out.log('\nStart one with: npm run pmo -- start <id>')
   return 0
 }

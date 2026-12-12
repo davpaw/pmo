@@ -271,3 +271,39 @@ test('cached prerequisite PRs appear in brief and next and prevent starting a st
   assert.match(s.text(), /Cannot start step 1.1.2: PR #99/)
   assert.equal(currentBranch(s.root), 'main')
 })
+
+test('a serial group holds its other steps while one is claimed: next hides, brief names the holder, start refuses', async (t) => {
+  const s = sandbox()
+  t.after(s.cleanup)
+  const plan = fixturePlan()
+  plan.workstreams[0].epics[0].steps = [plan.workstreams[0].epics[0].steps[0], step('1.1.2', { serial: 'shared-css' }), step('1.1.3', { serial: 'shared-css' }), step('1.1.4')]
+  s.write('packages/pmo/data/plan.json', JSON.stringify(plan, null, 2))
+  s.commit('serial plan')
+  const fresh = () => { s.lines.length = 0; s.errors.length = 0 }
+
+  assert.equal(await s.pmo('next'), 0)
+  assert.match(s.text(), /1\.1\.3/, 'nothing is claimed, so every step is offered')
+  fresh()
+
+  s.sh('branch', 'step/1.1.2-holder')
+  assert.equal(await s.pmo('next'), 0)
+  assert.doesNotMatch(s.text(), /1\.1\.3 /, 'the group-mate of a claimed step is not offered')
+  assert.match(s.text(), /1\.1\.4/, 'an ungrouped step still is')
+  fresh()
+
+  assert.equal(await s.pmo('next', '--all'), 0)
+  assert.match(s.text(), /1\.1\.3.*\[serial shared-css: held by 1\.1\.2\]/)
+  fresh()
+
+  assert.equal(await s.pmo('brief', '1.1.3', '--no-facts'), 0)
+  assert.match(s.text(), /## Serial group: shared-css[\s\S]*held by 1\.1\.2 Step 1\.1\.2 on step\/1\.1\.2-holder/)
+  fresh()
+
+  assert.equal(await s.pmo('start', '1.1.3'), 1)
+  assert.match(s.text(), /serial group shared-css is held by 1\.1\.2 \(step\/1\.1\.2-holder\)/)
+  assert.equal(s.sh('branch', '--list', 'step/1.1.3-*'), '', 'no branch was created')
+  fresh()
+
+  s.sh('branch', '-D', 'step/1.1.2-holder')
+  assert.equal(await s.pmo('start', '1.1.3'), 0, 'once the holder is gone the group is free')
+})

@@ -100,3 +100,11 @@ test('dates and nested environment fields are validated before briefing', () => 
   for (const env of [{ keys: 123 }, { required: ['TOKEN'], keys: [] }, { services: 'database' }, { ports: [99999] }]) assert.ok(validatePlan(planWith(openStep({ env }))).length)
   for (const date of ['not-a-date', '2026-02-30', '2026-2-3']) assert.ok(validatePlan(planWith(openStep({ completedAt: date }))).length)
 })
+
+test('serial is an optional lowercase group name', () => {
+  assert.deepEqual(validatePlan(planWith(openStep({ serial: 'kernel-css' })), { moduleIds: ['alpha'] }), [])
+  assert.deepEqual(validatePlan(planWith(openStep()), { moduleIds: ['alpha'] }), [])
+  for (const bad of ['', 'Kernel', 'a b', '-x', 7, ['x']]) {
+    assert.ok(validatePlan(planWith(openStep({ serial: bad })), { moduleIds: ['alpha'] }).some((p) => /serial must be a group name/.test(p)), `rejects ${JSON.stringify(bad)}`)
+  }
+})
