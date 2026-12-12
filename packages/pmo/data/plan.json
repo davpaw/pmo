@@ -9532,7 +9532,7 @@
           "steps": [
             {
               "id": "8.75.1", "title": "UI review and backlog for ui-review", "summary": "Review the delivered review workspace screens experience against its real platform journeys, AI-first G-037, render safety, shared tokens, G-036 dictionary/locale/preferences and keyboard accessibility. Record only verified follow-up gaps; reuse the shared patterns.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-review"],
+              "status": "complete", "completedAt": "2026-12-11", "evidence": ["packages/ui-review/docs/UI-REVIEW-2026-12-11.md"], "notes": "Source-and-test review of the shared review screens and the three hosts; no browser run (the 4.8.10 real-Chrome test already covers 200% text, Spanish and right to left). Five verified gaps, recorded in the review document and added as follow-ups in plan PR #1066: 8.75.2 (bind the case actions in the hosts, field errors, refusals, opened artifacts, focus), 8.75.3 (draw the roll-up and assistant, refused, expired and loading read states) and 8.75.4 (docket scope line from a catalog message, score errors tied to their fields). Rendering, tokens, escaping and the Spanish catalog need no step.", "kind": "decision", "modules": ["ui-review"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; follow-ups become their own steps." },
               "value": { "score": 2, "why": "Gives the package an owned UI backlog and makes it visible in the module atlas." },
