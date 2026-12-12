@@ -17,8 +17,8 @@
       "ui-role": 21,
       "ui-suite": 1
     },
-    "capabilities": 174,
-    "read": 72,
+    "capabilities": 175,
+    "read": 73,
     "propose": 102,
     "agents": 14,
     "agentsDefined": 13,
@@ -5386,6 +5386,19 @@
       "method": "POST",
       "path": "/v1/review/advance",
       "proposalPath": "/v1/review/advance/proposals",
+      "agent": "review-agent",
+      "agentDefined": false
+    },
+    {
+      "id": "highered.review.artifact",
+      "module": "review-workspace",
+      "phase": "unclassified",
+      "label": "Open one document of a review case my role may read",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/review/artifact",
+      "proposalPath": null,
       "agent": "review-agent",
       "agentDefined": false
     },

@@ -16,6 +16,7 @@ export const REVIEW_UNIT_IDS = Object.freeze({
   decision: 'highered.review.decision',
   caseSummary: 'highered.review.case-summary',
   dockets: 'highered.review.dockets',
+  artifact: 'highered.review.artifact',
   rollup: 'highered.review.rollup',
   vote: 'highered.review.vote',
   advance: 'highered.review.advance',
@@ -54,6 +55,15 @@ export const createReviewHandlers = (workspace, { summary = null, authorities = 
       const result = workspace.readCase(caseId, actorId)
       if (result.ok) return { found: true, ...result.case }
       return result.code === 'NOT_FOUND' ? { found: false, message: 'No such review case.' } : refuse(result.code)
+    },
+    // One document, opened through the workspace for the signed-in actor: logged, and refused unless they are eligible and their role may open it.
+    [REVIEW_UNIT_IDS.artifact]: (call) => {
+      const actorId = actorOf(call), caseId = caseIdOf(call?.query)
+      if (!actorId) return refuse('ACTOR_REQUIRED')
+      if (!caseId || typeof call.query.artifactId !== 'string' || !call.query.artifactId) return { found: false, message: 'Name the case and the artifact to open.' }
+      const result = workspace.openArtifact(caseId, call.query.artifactId, actorId)
+      if (result.ok) return { found: true, artifact: result.artifact }
+      return result.code === 'NOT_FOUND' ? { found: false, message: 'No such artifact.' } : refuse(result.code)
     },
     [REVIEW_UNIT_IDS.dockets]: (call) => {
       const actorId = actorOf(call)

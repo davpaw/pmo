@@ -167,3 +167,35 @@ test('the docket list and the roll-up show only what the person sits on, mask sm
   assert.equal(wide[REVIEW_UNIT_IDS.rollup](as('p-stranger', {})).found, true, 'a college can grant a wider scope')
   assert.equal(wide[REVIEW_UNIT_IDS.rollup](as('p-one', {})).code, 'NO_SCOPE')
 })
+
+// Step 4.8.18: the case read carries the docket detail, and one artifact opens through the workspace for the signed-in actor.
+test('the case read carries the docket title, scope, rubric, outcomes and quorum for a panel member, and still refuses a stranger', () => {
+  const { caseId, read } = make()
+  const seen = read('p-one', { caseId })
+  assert.equal(seen.docket.title, exampleDocket().title)
+  assert.deepEqual(seen.docket.rubric.criteria.map((criterion) => criterion.id), exampleDocket().rubric.criteria.map((criterion) => criterion.id))
+  assert.deepEqual(seen.docket.rubric.criteria[0].scale, { min: 1, max: 5 })
+  assert.deepEqual(seen.docket.outcomes, exampleDocket().outcomes)
+  assert.equal(typeof seen.docket.quorum.required, 'number'); assert.ok(seen.docket.quorum.eligible >= seen.docket.quorum.required)
+  assert.equal(seen.docket.artifactsToModel, false); assert.equal(seen.preparer, false)
+  assert.equal(read('p-stranger', { caseId }).code, 'NOT_ALLOWED')
+})
+
+test('an artifact opens only for an eligible viewer whose role may open it, each open is logged and the ledger never holds the content', () => {
+  const { workspace, recorded } = make()
+  const { readHandlers } = createReviewHandlers(workspace)
+  const made = workspace.addCase({ docketId: workspace.listDockets()[0].id, subject: { type: 'applicant', ref: 's-2', preparedBy: 'p-prep' }, actorId: 'p-staff',
+    artifacts: [{ label: 'Essay', visibleTo: ['chair', 'member'], content: 'Essay body SECRET-ESSAY' }, { label: 'Letters', visibleTo: ['chair'], content: 'Letters body' }] })
+  const caseId = made.caseId
+  const open = (id, artifactId) => readHandlers[REVIEW_UNIT_IDS.artifact]({ actor: { id }, query: { caseId, artifactId } })
+  const [essay, letters] = workspace.getCase(caseId).artifacts
+  const ok = open('p-one', essay.id)
+  assert.equal(ok.found, true); assert.ok(typeof ok.artifact.content === 'string' && ok.artifact.content.length > 0)
+  assert.equal(open('p-one', letters.id).code, 'NOT_ALLOWED', 'a role not on the visibility list is refused')
+  assert.equal(open('p-stranger', essay.id).code, 'NOT_ALLOWED')
+  assert.equal(open('p-one', 'no-such').found, false)
+  assert.equal(readHandlers[REVIEW_UNIT_IDS.artifact]({ query: { caseId, artifactId: essay.id } }).code, 'ACTOR_REQUIRED')
+  assert.equal(readHandlers[REVIEW_UNIT_IDS.artifact]({ actor: { id: 'p-one' }, query: {} }).found, false)
+  assert.ok(recorded.some((entry) => entry.action === 'review.artifact-opened' && entry.actorId === 'p-one'))
+  assert.equal(JSON.stringify(recorded).includes(ok.artifact.content), false)
+})

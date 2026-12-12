@@ -227,6 +227,15 @@ export const createReviewWorkspace = ({ now = () => new Date().toISOString(), ne
           id: case_.id, docketId: case_.docketId, stage: case_.stage, subject: { type: case_.subject?.type ?? '' }, role: member.role, eligible,
           panel: panel.members.map((item) => ({ personId: item.personId, role: item.role, recused: case_.recusals.some((recusal) => recusal.personId === item.personId) })),
           artifacts: case_.artifacts.map((artifact) => ({ id: artifact.id, label: artifact.label, canOpen: eligible && artifact.visibleTo.includes(member.role) })),
+          // What a screen needs to draw the forms: the docket's title and scope, the rubric, the outcomes and the quorum. The reader is on the panel.
+          preparer: case_.subject?.preparedBy === viewerId,
+          docket: {
+            id: docket.id, title: docket.title, scope: docket.scope ?? {},
+            rubric: { id: docket.rubric.id, version: docket.rubric.version, criteria: docket.rubric.criteria.map((criterion) => ({ id: criterion.id, label: criterion.label, weight: criterion.weight, scale: { min: criterion.scale.min, max: criterion.scale.max } })) },
+            outcomes: [...docket.outcomes],
+            quorum: { required: requiredVotes(docket, case_), eligible: eligibleVoters(docket, case_).length },
+            artifactsToModel: artifactsMayReachModel(docket),
+          },
           myScoreSheet: eligible ? mine : null,
           scoreSheets: eligible ? read.sheets.filter((sheet) => sheet.reviewerId !== viewerId) : [],
           hiddenScoreSheets: eligible ? read.hidden ?? 0 : 0,

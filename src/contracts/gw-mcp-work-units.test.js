@@ -54,10 +54,11 @@ test('Dorms captures resident work including RA, laundry, visitors, maintenance,
   }
 })
 
-test('the review workspace has four reads and five request work units, owned by its own module', () => {
+test('the review workspace has five reads and five request work units, owned by its own module', () => {
   const units = GW_MCP_WORK_UNIT_REGISTRY.filter((unit) => unit.moduleId === 'review-workspace')
   assert.deepEqual(units.map((unit) => [unit.id, unit.effect, unit.api.method, unit.api.path]), [
     ['highered.review.case', 'read', 'GET', '/v1/review/case'],
+    ['highered.review.artifact', 'read', 'GET', '/v1/review/artifact'],
     ['highered.review.dockets', 'read', 'GET', '/v1/review/dockets'],
     ['highered.review.rollup', 'read', 'GET', '/v1/review/rollup'],
     ['highered.review.case-summary', 'read', 'GET', '/v1/review/case-summary'],
