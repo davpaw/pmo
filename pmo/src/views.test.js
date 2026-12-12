@@ -110,3 +110,20 @@ test('the Decisions tab lists answers still needed, excludes the rest, and says 
   assert.match(empty, /Answers needed/)
   assert.match(empty, /No open step is waiting on an answer\./)
 })
+
+test('overview shows the latest verified merge and an unknown fallback', () => {
+  const state = { schemaVersion: 1, repository: 'owner/project', checkedAt: new Date().toISOString(), ok: true, pullRequests: [
+    { number: 21, title: 'Earlier merge', state: 'MERGED', mergeVerified: true, kind: 'delivery', url: 'https://github.com/owner/project/pull/21' },
+    { number: 24, title: 'Latest merge', state: 'MERGED', mergeVerified: true, kind: 'delivery', url: 'https://github.com/owner/project/pull/24' },
+    { number: 25, title: 'Unverified merge', state: 'MERGED', mergeVerified: false, kind: 'delivery', url: 'https://github.com/owner/project/pull/25' },
+  ] }
+  const merged = render('#/overview', { ...ctx, index: indexPlan(plan, { pullRequests: state }) })
+  assert.match(merged, /Last merge/)
+  assert.match(merged, /#24/)
+  assert.match(merged, /Latest merge/)
+  assert.match(merged, /Merged on main/)
+
+  const missing = render('#/overview')
+  assert.match(missing, /Last merge/)
+  assert.match(missing, /No verified merged pull request is available in current PR tracking\./)
+})
