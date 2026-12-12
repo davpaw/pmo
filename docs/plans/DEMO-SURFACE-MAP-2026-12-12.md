@@ -1,0 +1,48 @@
+# Demo surface map, 2026-12-12
+
+Decision record for the plan PR that adds epic 8.77. The interactive demo (`/demo`, source `src/portal-data-platform.js` `projectTree`) has 19 modules in two sections. The real modules are organised by role (`packages/ui-suite/manifests`, 18 packages, 33 role modules). This file maps each demo module's surfaces to the role modules that should hold them. Routes are read from the loaded suite; verify each mapping when its step starts.
+
+## Principles
+
+- One step per demo module (8.77.x). Each opts its role modules into `headerLayout: 'rail'` (step 8.2.5) and keeps the ask box as the main entry (G-037).
+- A surface with no route today is a **gap**: the step records it and adds a follow-up step; it does not invent data or policy.
+- Steps that touch `ui-student` share the `ui-student` serial group so two agents never edit it at once; the same for `ui-applicant` and `ui-campus` (6.1.80). A step that spans several packages is serialized by its primary package only; check `pmo brief` for overlaps.
+- Step 8.2.6 (shared button and pill) waits until the first port lands so its screenshot review covers real demo-shaped screens.
+- Student Health has no role module; its step is a decision.
+
+## Map
+
+| Demo module | Demo surfaces | Role modules and routes | Packages | Serial group |
+| --- | --- | --- | --- | --- |
+| Admissions | Recruitment funnel, Application status, Scholarship intake | Application status: applicant `journey` and `notices`, admissions `applications`. Recruitment funnel: recruiter `pipeline` (see Recruiting). Scholarship intake: aid `aid` (gap: no applicant-side intake route). | ui-applicant, ui-admissions | ui-applicant |
+| Enrollment | Offer acceptance, Deposit and intent, Matriculation readiness | Offer acceptance: applicant `journey`. Matriculation readiness: registrar `enrollment`. Deposit and intent: gap, no route in any role module. | ui-applicant, ui-registrar | ui-applicant |
+| Registration | Course search, Seat requests, Waitlist actions | Course search, Seat requests, Waitlist actions: student `registration` and `requests`; registrar `studio`; scheduler `scenario`. | ui-student, ui-registrar, ui-scheduler | ui-student |
+| Academics | Course catalog, Advising, Learning plan | Course catalog: catalog-manager `releases`; student `registration`. Advising: advisor `inbox`; student `academic-support`. Learning plan: student `progress`. | ui-student, ui-advisor, ui-catalog | ui-student |
+| Student Records | Transcript access, Attendance records, Grade review | Transcript access, Grade review: student `progress` and `profile`; registrar `record-corrections`. Attendance records: gap, no route. | ui-student, ui-registrar | ui-student |
+| Finances | Billing, Aid eligibility, Work-study compliance | Billing: student `money`; student-accounts `accounts`. Aid eligibility: aid-reviewer `eligibility`; aid `aid`. Work-study compliance: gap, no route. | ui-student, ui-money, ui-aid | ui-student |
+| Support | Success coaching, Disability access, Emergency support | Success coaching: support-coach `caseload`; student `academic-support`. Disability access and Emergency support: support-coach `routing`. | ui-student, ui-services | ui-student |
+| Dorm Management | Room selection, Housing assignment, Resident support | Room selection, Housing assignment: student `housing`; housing-coordinator `housing`. Resident support: housing-coordinator `housing` (gap: no separate case view). | ui-student, ui-campus | ui-student |
+| Cafeteria / Food Plans | Plan selection, Balance tracking, Dining accommodations | Plan selection, Balance tracking, Dining accommodations: dining-manager `dining`; student-accounts `plan-check` and `plan-terms`. Gap: no student-side dining route; add to student `housing` or a new route. | ui-student, ui-campus | ui-student |
+| Student ID | Credential issuance, Access entitlements, Replacement requests | Credential issuance, Replacement requests: id-office `credentials` and `production`. Access entitlements: access-admin `access`. Gap: no student-side route (candidate: student `profile`). | ui-student, ui-services | ui-student |
+| Parking | Permit selection, Lot access, Citation appeals | Permit selection, Lot access, Citation appeals: parking-manager `parking`. Gap: no student-side route. | ui-student, ui-campus | ui-student |
+| Student Health | Health intake, Appointments, Care follow-up | No role module has health surfaces. Agent `student-health` exists (step 1.5.3). Decision needed first: owner, privacy classification and where the student reaches it. | ui-student | ui-student |
+| Recruiting | Campaign periods, Prospect cohorts, Recruiter routing | Campaign periods: recruiter `campaigns`. Prospect cohorts: recruiter `cohorts`. Recruiter routing: recruiter `targets`; enrollment-manager `targets`; talent-lead `targets`. | ui-recruiting | - |
+| People & Roles | Org chart, Role assignments, Access review | Org chart: gap, no route. Role assignments: access-admin `access`; department-admin `access`. Access review: `reviews` and `separation` in both. | ui-services | - |
+| Programs | Curriculum design, Accreditation, Program health | Curriculum design: curriculum-lead `revisions`, `rules`. Program health: curriculum-lead `program-reviews`; dean `inbox`. Accreditation: gap, no route. | ui-programs | - |
+| Operations | Scheduling, Facilities, Budget operations | Scheduling: scheduler `scenario`, `inbox`; operations `studio`. Facilities and Budget operations: operations `ops` (check coverage). | ui-operations, ui-scheduler | - |
+| Campus Safety & Security | Incident queue, Dispatch board, Access control | Incident queue, Dispatch board: safety-responder `safety`. Access control: access-admin `access`. | ui-campus | ui-campus |
+| Compliance | Policy tracking, Risk reviews, Audit logs | Policy tracking: policy `policy-library`, `policy-findings`. Risk reviews: policy `policy-review`. Audit logs: auditor `audit`. The demo has only a generic page for this module. | ui-policy, ui-auditor | - |
+| Reports & Analytics | Enrollment analytics, Retention scorecards, Faculty workload | Enrollment analytics, Retention scorecards: institutional-research `metrics`; executive `forecast`. Faculty workload: gap, no route. The demo has only a generic page for this module. | ui-reports, ui-executive | - |
+
+## Section groups
+
+- **Student section (12):** Admissions, Enrollment, Registration, Academics, Student Records, Finances, Support, Dorm Management, Cafeteria / Food Plans, Student ID, Parking, Student Health.
+- **Institution section (7):** Recruiting, People & Roles, Programs, Operations, Campus Safety & Security, Compliance, Reports & Analytics. Compliance and Reports & Analytics have only a generic page in the demo.
+
+## Gaps recorded (no route today)
+
+Scholarship intake (applicant side), Deposit and intent, Attendance records, Work-study compliance, Resident support case view, student-side Dining, Student ID and Parking, Student Health (all), Org chart, Accreditation, Faculty workload.
+
+## Ordering
+
+All steps depend on 8.2.5 (rail layout) and 8.1.31 (module manifests), both complete, so they can start now. Student-facing steps may also use 8.27.27 (student rail) when it lands; 8.27.29 decides the per-role order for the rest.

@@ -9874,6 +9874,236 @@
               "onboarding": "none"
             }
           ]
+        },
+        {
+          "id": "8.77",
+          "title": "Port the interactive demo's module surfaces to the role modules",
+          "summary": "Each of the demo's 19 modules (src/portal-data-platform.js projectTree) is mapped to the role modules that should hold its surfaces, one step per demo module. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
+          "steps": [
+            {
+              "id": "8.77.1", "title": "Port the demo's Admissions surfaces to the role modules", "summary": "Demo module Admissions proposes: Recruitment funnel, Application status, Scholarship intake. Map (verify at start): Application status: applicant `journey` and `notices`, admissions `applications`. Recruitment funnel: recruiter `pipeline` (see Recruiting). Scholarship intake: aid `aid` (gap: no applicant-side intake route). Each surface becomes a route or section on the rail layout (headerLayout rail), led by the ask box, or is recorded as a gap with a follow-up step. No new wording outside the message catalogue; tokens and shared-ui patterns only. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-applicant", "ui-admissions"], "dependsOn": ["8.2.5", "8.1.31"],
+              "scope": { "crossModuleReason": "The demo module's surfaces are split across these role modules; each surface lives in the module whose role owns the work.", "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Changes visible screens of existing role modules; modules opt in to rail one at a time and keep their data and policy behavior." },
+              "value": { "score": 4, "why": "Brings the surfaces the owner prefers in the interactive demo into the real role modules." },
+              "tags": ["ui", "demo-adoption", "ai-first"],
+              "acceptance": ["Each surface of the demo's Admissions module (Recruitment funnel, Application status, Scholarship intake) is present in a role module as a route or section, or recorded as a gap with a follow-up plan step", "The module opts into headerLayout rail; the ask box is the main entry (G-037) and states of loading, empty and error are shown", "Labels come from the message catalogue; layout holds at 320px, 200% text and right-to-left (G-036)", "Existing tests for the touched modules pass and new tests cover each added surface", "npm run pmo -- check passes"],
+              "onboarding": "none",
+              "serial": "ui-applicant"
+            },
+            {
+              "id": "8.77.2", "title": "Port the demo's Enrollment surfaces to the role modules", "summary": "Demo module Enrollment proposes: Offer acceptance, Deposit and intent, Matriculation readiness. Map (verify at start): Offer acceptance: applicant `journey`. Matriculation readiness: registrar `enrollment`. Deposit and intent: gap, no route in any role module. Each surface becomes a route or section on the rail layout (headerLayout rail), led by the ask box, or is recorded as a gap with a follow-up step. No new wording outside the message catalogue; tokens and shared-ui patterns only. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-applicant", "ui-registrar"], "dependsOn": ["8.2.5", "8.1.31"],
+              "scope": { "crossModuleReason": "The demo module's surfaces are split across these role modules; each surface lives in the module whose role owns the work.", "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Changes visible screens of existing role modules; modules opt in to rail one at a time and keep their data and policy behavior." },
+              "value": { "score": 4, "why": "Brings the surfaces the owner prefers in the interactive demo into the real role modules." },
+              "tags": ["ui", "demo-adoption", "ai-first"],
+              "acceptance": ["Each surface of the demo's Enrollment module (Offer acceptance, Deposit and intent, Matriculation readiness) is present in a role module as a route or section, or recorded as a gap with a follow-up plan step", "The module opts into headerLayout rail; the ask box is the main entry (G-037) and states of loading, empty and error are shown", "Labels come from the message catalogue; layout holds at 320px, 200% text and right-to-left (G-036)", "Existing tests for the touched modules pass and new tests cover each added surface", "npm run pmo -- check passes"],
+              "onboarding": "none",
+              "serial": "ui-applicant"
+            },
+            {
+              "id": "8.77.3", "title": "Port the demo's Registration surfaces to the role modules", "summary": "Demo module Registration proposes: Course search, Seat requests, Waitlist actions. Map (verify at start): Course search, Seat requests, Waitlist actions: student `registration` and `requests`; registrar `studio`; scheduler `scenario`. Each surface becomes a route or section on the rail layout (headerLayout rail), led by the ask box, or is recorded as a gap with a follow-up step. No new wording outside the message catalogue; tokens and shared-ui patterns only. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student", "ui-registrar", "ui-scheduler"], "dependsOn": ["8.2.5", "8.1.31"],
+              "scope": { "crossModuleReason": "The demo module's surfaces are split across these role modules; each surface lives in the module whose role owns the work.", "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Changes visible screens of existing role modules; modules opt in to rail one at a time and keep their data and policy behavior." },
+              "value": { "score": 4, "why": "Brings the surfaces the owner prefers in the interactive demo into the real role modules." },
+              "tags": ["ui", "demo-adoption", "ai-first"],
+              "acceptance": ["Each surface of the demo's Registration module (Course search, Seat requests, Waitlist actions) is present in a role module as a route or section, or recorded as a gap with a follow-up plan step", "The module opts into headerLayout rail; the ask box is the main entry (G-037) and states of loading, empty and error are shown", "Labels come from the message catalogue; layout holds at 320px, 200% text and right-to-left (G-036)", "Existing tests for the touched modules pass and new tests cover each added surface", "npm run pmo -- check passes"],
+              "onboarding": "none",
+              "serial": "ui-student"
+            },
+            {
+              "id": "8.77.4", "title": "Port the demo's Academics surfaces to the role modules", "summary": "Demo module Academics proposes: Course catalog, Advising, Learning plan. Map (verify at start): Course catalog: catalog-manager `releases`; student `registration`. Advising: advisor `inbox`; student `academic-support`. Learning plan: student `progress`. Each surface becomes a route or section on the rail layout (headerLayout rail), led by the ask box, or is recorded as a gap with a follow-up step. No new wording outside the message catalogue; tokens and shared-ui patterns only. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student", "ui-advisor", "ui-catalog"], "dependsOn": ["8.2.5", "8.1.31"],
+              "scope": { "crossModuleReason": "The demo module's surfaces are split across these role modules; each surface lives in the module whose role owns the work.", "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Changes visible screens of existing role modules; modules opt in to rail one at a time and keep their data and policy behavior." },
+              "value": { "score": 4, "why": "Brings the surfaces the owner prefers in the interactive demo into the real role modules." },
+              "tags": ["ui", "demo-adoption", "ai-first"],
+              "acceptance": ["Each surface of the demo's Academics module (Course catalog, Advising, Learning plan) is present in a role module as a route or section, or recorded as a gap with a follow-up plan step", "The module opts into headerLayout rail; the ask box is the main entry (G-037) and states of loading, empty and error are shown", "Labels come from the message catalogue; layout holds at 320px, 200% text and right-to-left (G-036)", "Existing tests for the touched modules pass and new tests cover each added surface", "npm run pmo -- check passes"],
+              "onboarding": "none",
+              "serial": "ui-student"
+            },
+            {
+              "id": "8.77.5", "title": "Port the demo's Student Records surfaces to the role modules", "summary": "Demo module Student Records proposes: Transcript access, Attendance records, Grade review. Map (verify at start): Transcript access, Grade review: student `progress` and `profile`; registrar `record-corrections`. Attendance records: gap, no route. Each surface becomes a route or section on the rail layout (headerLayout rail), led by the ask box, or is recorded as a gap with a follow-up step. No new wording outside the message catalogue; tokens and shared-ui patterns only. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student", "ui-registrar"], "dependsOn": ["8.2.5", "8.1.31"],
+              "scope": { "crossModuleReason": "The demo module's surfaces are split across these role modules; each surface lives in the module whose role owns the work.", "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Changes visible screens of existing role modules; modules opt in to rail one at a time and keep their data and policy behavior." },
+              "value": { "score": 4, "why": "Brings the surfaces the owner prefers in the interactive demo into the real role modules." },
+              "tags": ["ui", "demo-adoption", "ai-first"],
+              "acceptance": ["Each surface of the demo's Student Records module (Transcript access, Attendance records, Grade review) is present in a role module as a route or section, or recorded as a gap with a follow-up plan step", "The module opts into headerLayout rail; the ask box is the main entry (G-037) and states of loading, empty and error are shown", "Labels come from the message catalogue; layout holds at 320px, 200% text and right-to-left (G-036)", "Existing tests for the touched modules pass and new tests cover each added surface", "npm run pmo -- check passes"],
+              "onboarding": "none",
+              "serial": "ui-student"
+            },
+            {
+              "id": "8.77.6", "title": "Port the demo's Finances surfaces to the role modules", "summary": "Demo module Finances proposes: Billing, Aid eligibility, Work-study compliance. Map (verify at start): Billing: student `money`; student-accounts `accounts`. Aid eligibility: aid-reviewer `eligibility`; aid `aid`. Work-study compliance: gap, no route. Each surface becomes a route or section on the rail layout (headerLayout rail), led by the ask box, or is recorded as a gap with a follow-up step. No new wording outside the message catalogue; tokens and shared-ui patterns only. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student", "ui-money", "ui-aid"], "dependsOn": ["8.2.5", "8.1.31"],
+              "scope": { "crossModuleReason": "The demo module's surfaces are split across these role modules; each surface lives in the module whose role owns the work.", "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Changes visible screens of existing role modules; modules opt in to rail one at a time and keep their data and policy behavior." },
+              "value": { "score": 4, "why": "Brings the surfaces the owner prefers in the interactive demo into the real role modules." },
+              "tags": ["ui", "demo-adoption", "ai-first"],
+              "acceptance": ["Each surface of the demo's Finances module (Billing, Aid eligibility, Work-study compliance) is present in a role module as a route or section, or recorded as a gap with a follow-up plan step", "The module opts into headerLayout rail; the ask box is the main entry (G-037) and states of loading, empty and error are shown", "Labels come from the message catalogue; layout holds at 320px, 200% text and right-to-left (G-036)", "Existing tests for the touched modules pass and new tests cover each added surface", "npm run pmo -- check passes"],
+              "onboarding": "none",
+              "serial": "ui-student"
+            },
+            {
+              "id": "8.77.7", "title": "Port the demo's Support surfaces to the role modules", "summary": "Demo module Support proposes: Success coaching, Disability access, Emergency support. Map (verify at start): Success coaching: support-coach `caseload`; student `academic-support`. Disability access and Emergency support: support-coach `routing`. Each surface becomes a route or section on the rail layout (headerLayout rail), led by the ask box, or is recorded as a gap with a follow-up step. No new wording outside the message catalogue; tokens and shared-ui patterns only. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student", "ui-services"], "dependsOn": ["8.2.5", "8.1.31"],
+              "scope": { "crossModuleReason": "The demo module's surfaces are split across these role modules; each surface lives in the module whose role owns the work.", "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Changes visible screens of existing role modules; modules opt in to rail one at a time and keep their data and policy behavior." },
+              "value": { "score": 4, "why": "Brings the surfaces the owner prefers in the interactive demo into the real role modules." },
+              "tags": ["ui", "demo-adoption", "ai-first"],
+              "acceptance": ["Each surface of the demo's Support module (Success coaching, Disability access, Emergency support) is present in a role module as a route or section, or recorded as a gap with a follow-up plan step", "The module opts into headerLayout rail; the ask box is the main entry (G-037) and states of loading, empty and error are shown", "Labels come from the message catalogue; layout holds at 320px, 200% text and right-to-left (G-036)", "Existing tests for the touched modules pass and new tests cover each added surface", "npm run pmo -- check passes"],
+              "onboarding": "none",
+              "serial": "ui-student"
+            },
+            {
+              "id": "8.77.8", "title": "Port the demo's Dorm Management surfaces to the role modules", "summary": "Demo module Dorm Management proposes: Room selection, Housing assignment, Resident support. Map (verify at start): Room selection, Housing assignment: student `housing`; housing-coordinator `housing`. Resident support: housing-coordinator `housing` (gap: no separate case view). Each surface becomes a route or section on the rail layout (headerLayout rail), led by the ask box, or is recorded as a gap with a follow-up step. No new wording outside the message catalogue; tokens and shared-ui patterns only. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student", "ui-campus"], "dependsOn": ["8.2.5", "8.1.31"],
+              "scope": { "crossModuleReason": "The demo module's surfaces are split across these role modules; each surface lives in the module whose role owns the work.", "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Changes visible screens of existing role modules; modules opt in to rail one at a time and keep their data and policy behavior." },
+              "value": { "score": 4, "why": "Brings the surfaces the owner prefers in the interactive demo into the real role modules." },
+              "tags": ["ui", "demo-adoption", "ai-first"],
+              "acceptance": ["Each surface of the demo's Dorm Management module (Room selection, Housing assignment, Resident support) is present in a role module as a route or section, or recorded as a gap with a follow-up plan step", "The module opts into headerLayout rail; the ask box is the main entry (G-037) and states of loading, empty and error are shown", "Labels come from the message catalogue; layout holds at 320px, 200% text and right-to-left (G-036)", "Existing tests for the touched modules pass and new tests cover each added surface", "npm run pmo -- check passes"],
+              "onboarding": "none",
+              "serial": "ui-student"
+            },
+            {
+              "id": "8.77.9", "title": "Port the demo's Cafeteria / Food Plans surfaces to the role modules", "summary": "Demo module Cafeteria / Food Plans proposes: Plan selection, Balance tracking, Dining accommodations. Map (verify at start): Plan selection, Balance tracking, Dining accommodations: dining-manager `dining`; student-accounts `plan-check` and `plan-terms`. Gap: no student-side dining route; add to student `housing` or a new route. Each surface becomes a route or section on the rail layout (headerLayout rail), led by the ask box, or is recorded as a gap with a follow-up step. No new wording outside the message catalogue; tokens and shared-ui patterns only. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student", "ui-campus"], "dependsOn": ["8.2.5", "8.1.31"],
+              "scope": { "crossModuleReason": "The demo module's surfaces are split across these role modules; each surface lives in the module whose role owns the work.", "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Changes visible screens of existing role modules; modules opt in to rail one at a time and keep their data and policy behavior." },
+              "value": { "score": 4, "why": "Brings the surfaces the owner prefers in the interactive demo into the real role modules." },
+              "tags": ["ui", "demo-adoption", "ai-first"],
+              "acceptance": ["Each surface of the demo's Cafeteria / Food Plans module (Plan selection, Balance tracking, Dining accommodations) is present in a role module as a route or section, or recorded as a gap with a follow-up plan step", "The module opts into headerLayout rail; the ask box is the main entry (G-037) and states of loading, empty and error are shown", "Labels come from the message catalogue; layout holds at 320px, 200% text and right-to-left (G-036)", "Existing tests for the touched modules pass and new tests cover each added surface", "npm run pmo -- check passes"],
+              "onboarding": "none",
+              "serial": "ui-student"
+            },
+            {
+              "id": "8.77.10", "title": "Port the demo's Student ID surfaces to the role modules", "summary": "Demo module Student ID proposes: Credential issuance, Access entitlements, Replacement requests. Map (verify at start): Credential issuance, Replacement requests: id-office `credentials` and `production`. Access entitlements: access-admin `access`. Gap: no student-side route (candidate: student `profile`). Each surface becomes a route or section on the rail layout (headerLayout rail), led by the ask box, or is recorded as a gap with a follow-up step. No new wording outside the message catalogue; tokens and shared-ui patterns only. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student", "ui-services"], "dependsOn": ["8.2.5", "8.1.31"],
+              "scope": { "crossModuleReason": "The demo module's surfaces are split across these role modules; each surface lives in the module whose role owns the work.", "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Changes visible screens of existing role modules; modules opt in to rail one at a time and keep their data and policy behavior." },
+              "value": { "score": 4, "why": "Brings the surfaces the owner prefers in the interactive demo into the real role modules." },
+              "tags": ["ui", "demo-adoption", "ai-first"],
+              "acceptance": ["Each surface of the demo's Student ID module (Credential issuance, Access entitlements, Replacement requests) is present in a role module as a route or section, or recorded as a gap with a follow-up plan step", "The module opts into headerLayout rail; the ask box is the main entry (G-037) and states of loading, empty and error are shown", "Labels come from the message catalogue; layout holds at 320px, 200% text and right-to-left (G-036)", "Existing tests for the touched modules pass and new tests cover each added surface", "npm run pmo -- check passes"],
+              "onboarding": "none",
+              "serial": "ui-student"
+            },
+            {
+              "id": "8.77.11", "title": "Port the demo's Parking surfaces to the role modules", "summary": "Demo module Parking proposes: Permit selection, Lot access, Citation appeals. Map (verify at start): Permit selection, Lot access, Citation appeals: parking-manager `parking`. Gap: no student-side route. Each surface becomes a route or section on the rail layout (headerLayout rail), led by the ask box, or is recorded as a gap with a follow-up step. No new wording outside the message catalogue; tokens and shared-ui patterns only. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student", "ui-campus"], "dependsOn": ["8.2.5", "8.1.31"],
+              "scope": { "crossModuleReason": "The demo module's surfaces are split across these role modules; each surface lives in the module whose role owns the work.", "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Changes visible screens of existing role modules; modules opt in to rail one at a time and keep their data and policy behavior." },
+              "value": { "score": 4, "why": "Brings the surfaces the owner prefers in the interactive demo into the real role modules." },
+              "tags": ["ui", "demo-adoption", "ai-first"],
+              "acceptance": ["Each surface of the demo's Parking module (Permit selection, Lot access, Citation appeals) is present in a role module as a route or section, or recorded as a gap with a follow-up plan step", "The module opts into headerLayout rail; the ask box is the main entry (G-037) and states of loading, empty and error are shown", "Labels come from the message catalogue; layout holds at 320px, 200% text and right-to-left (G-036)", "Existing tests for the touched modules pass and new tests cover each added surface", "npm run pmo -- check passes"],
+              "onboarding": "none",
+              "serial": "ui-student"
+            },
+            {
+              "id": "8.77.12", "title": "Port the demo's Student Health surfaces to the role modules", "summary": "Demo module Student Health proposes: Health intake, Appointments, Care follow-up. Map (verify at start): No role module has health surfaces. Agent `student-health` exists (step 1.5.3). Decision needed first: owner, privacy classification and where the student reaches it. Each surface becomes a route or section on the rail layout (headerLayout rail), led by the ask box, or is recorded as a gap with a follow-up step. No new wording outside the message catalogue; tokens and shared-ui patterns only. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-student"], "dependsOn": ["8.2.5", "8.1.31"],
+              "scope": { "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Changes visible screens of existing role modules; modules opt in to rail one at a time and keep their data and policy behavior." },
+              "value": { "score": 4, "why": "Brings the surfaces the owner prefers in the interactive demo into the real role modules." },
+              "tags": ["ui", "demo-adoption", "ai-first"],
+              "questions": [{ "id": "health-owner", "ask": "Which role module owns Student Health, and is health data in scope for the demo-to-product port?", "why": "No role module has health surfaces and the data is sensitive.", "blocking": false, "default": "Keep Student Health demo-only until the owner names a module and a privacy classification." }],
+              "acceptance": ["The owner decides which role module owns Student Health, its privacy classification and how a student reaches it, recorded in docs/plans/DEMO-SURFACE-MAP-2026-12-12.md", "Follow-up build steps are added for each surface the decision accepts", "npm run pmo -- check passes"],
+              "onboarding": "none",
+              "serial": "ui-student"
+            },
+            {
+              "id": "8.77.13", "title": "Port the demo's Recruiting surfaces to the role modules", "summary": "Demo module Recruiting proposes: Campaign periods, Prospect cohorts, Recruiter routing. Map (verify at start): Campaign periods: recruiter `campaigns`. Prospect cohorts: recruiter `cohorts`. Recruiter routing: recruiter `targets`; enrollment-manager `targets`; talent-lead `targets`. Each surface becomes a route or section on the rail layout (headerLayout rail), led by the ask box, or is recorded as a gap with a follow-up step. No new wording outside the message catalogue; tokens and shared-ui patterns only. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-recruiting"], "dependsOn": ["8.2.5", "8.1.31"],
+              "scope": { "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Changes visible screens of existing role modules; modules opt in to rail one at a time and keep their data and policy behavior." },
+              "value": { "score": 4, "why": "Brings the surfaces the owner prefers in the interactive demo into the real role modules." },
+              "tags": ["ui", "demo-adoption", "ai-first"],
+              "acceptance": ["Each surface of the demo's Recruiting module (Campaign periods, Prospect cohorts, Recruiter routing) is present in a role module as a route or section, or recorded as a gap with a follow-up plan step", "The module opts into headerLayout rail; the ask box is the main entry (G-037) and states of loading, empty and error are shown", "Labels come from the message catalogue; layout holds at 320px, 200% text and right-to-left (G-036)", "Existing tests for the touched modules pass and new tests cover each added surface", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.77.14", "title": "Port the demo's People & Roles surfaces to the role modules", "summary": "Demo module People & Roles proposes: Org chart, Role assignments, Access review. Map (verify at start): Org chart: gap, no route. Role assignments: access-admin `access`; department-admin `access`. Access review: `reviews` and `separation` in both. Each surface becomes a route or section on the rail layout (headerLayout rail), led by the ask box, or is recorded as a gap with a follow-up step. No new wording outside the message catalogue; tokens and shared-ui patterns only. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-services"], "dependsOn": ["8.2.5", "8.1.31"],
+              "scope": { "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Changes visible screens of existing role modules; modules opt in to rail one at a time and keep their data and policy behavior." },
+              "value": { "score": 4, "why": "Brings the surfaces the owner prefers in the interactive demo into the real role modules." },
+              "tags": ["ui", "demo-adoption", "ai-first"],
+              "acceptance": ["Each surface of the demo's People & Roles module (Org chart, Role assignments, Access review) is present in a role module as a route or section, or recorded as a gap with a follow-up plan step", "The module opts into headerLayout rail; the ask box is the main entry (G-037) and states of loading, empty and error are shown", "Labels come from the message catalogue; layout holds at 320px, 200% text and right-to-left (G-036)", "Existing tests for the touched modules pass and new tests cover each added surface", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.77.15", "title": "Port the demo's Programs surfaces to the role modules", "summary": "Demo module Programs proposes: Curriculum design, Accreditation, Program health. Map (verify at start): Curriculum design: curriculum-lead `revisions`, `rules`. Program health: curriculum-lead `program-reviews`; dean `inbox`. Accreditation: gap, no route. Each surface becomes a route or section on the rail layout (headerLayout rail), led by the ask box, or is recorded as a gap with a follow-up step. No new wording outside the message catalogue; tokens and shared-ui patterns only. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-programs"], "dependsOn": ["8.2.5", "8.1.31"],
+              "scope": { "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Changes visible screens of existing role modules; modules opt in to rail one at a time and keep their data and policy behavior." },
+              "value": { "score": 4, "why": "Brings the surfaces the owner prefers in the interactive demo into the real role modules." },
+              "tags": ["ui", "demo-adoption", "ai-first"],
+              "acceptance": ["Each surface of the demo's Programs module (Curriculum design, Accreditation, Program health) is present in a role module as a route or section, or recorded as a gap with a follow-up plan step", "The module opts into headerLayout rail; the ask box is the main entry (G-037) and states of loading, empty and error are shown", "Labels come from the message catalogue; layout holds at 320px, 200% text and right-to-left (G-036)", "Existing tests for the touched modules pass and new tests cover each added surface", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.77.16", "title": "Port the demo's Operations surfaces to the role modules", "summary": "Demo module Operations proposes: Scheduling, Facilities, Budget operations. Map (verify at start): Scheduling: scheduler `scenario`, `inbox`; operations `studio`. Facilities and Budget operations: operations `ops` (check coverage). Each surface becomes a route or section on the rail layout (headerLayout rail), led by the ask box, or is recorded as a gap with a follow-up step. No new wording outside the message catalogue; tokens and shared-ui patterns only. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-operations", "ui-scheduler"], "dependsOn": ["8.2.5", "8.1.31"],
+              "scope": { "crossModuleReason": "The demo module's surfaces are split across these role modules; each surface lives in the module whose role owns the work.", "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Changes visible screens of existing role modules; modules opt in to rail one at a time and keep their data and policy behavior." },
+              "value": { "score": 4, "why": "Brings the surfaces the owner prefers in the interactive demo into the real role modules." },
+              "tags": ["ui", "demo-adoption", "ai-first"],
+              "acceptance": ["Each surface of the demo's Operations module (Scheduling, Facilities, Budget operations) is present in a role module as a route or section, or recorded as a gap with a follow-up plan step", "The module opts into headerLayout rail; the ask box is the main entry (G-037) and states of loading, empty and error are shown", "Labels come from the message catalogue; layout holds at 320px, 200% text and right-to-left (G-036)", "Existing tests for the touched modules pass and new tests cover each added surface", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.77.17", "title": "Port the demo's Campus Safety & Security surfaces to the role modules", "summary": "Demo module Campus Safety & Security proposes: Incident queue, Dispatch board, Access control. Map (verify at start): Incident queue, Dispatch board: safety-responder `safety`. Access control: access-admin `access`. Each surface becomes a route or section on the rail layout (headerLayout rail), led by the ask box, or is recorded as a gap with a follow-up step. No new wording outside the message catalogue; tokens and shared-ui patterns only. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-campus"], "dependsOn": ["8.2.5", "8.1.31"],
+              "scope": { "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Changes visible screens of existing role modules; modules opt in to rail one at a time and keep their data and policy behavior." },
+              "value": { "score": 4, "why": "Brings the surfaces the owner prefers in the interactive demo into the real role modules." },
+              "tags": ["ui", "demo-adoption", "ai-first"],
+              "acceptance": ["Each surface of the demo's Campus Safety & Security module (Incident queue, Dispatch board, Access control) is present in a role module as a route or section, or recorded as a gap with a follow-up plan step", "The module opts into headerLayout rail; the ask box is the main entry (G-037) and states of loading, empty and error are shown", "Labels come from the message catalogue; layout holds at 320px, 200% text and right-to-left (G-036)", "Existing tests for the touched modules pass and new tests cover each added surface", "npm run pmo -- check passes"],
+              "onboarding": "none",
+              "serial": "ui-campus"
+            },
+            {
+              "id": "8.77.18", "title": "Port the demo's Compliance surfaces to the role modules", "summary": "Demo module Compliance proposes: Policy tracking, Risk reviews, Audit logs. Map (verify at start): Policy tracking: policy `policy-library`, `policy-findings`. Risk reviews: policy `policy-review`. Audit logs: auditor `audit`. The demo has only a generic page for this module. Each surface becomes a route or section on the rail layout (headerLayout rail), led by the ask box, or is recorded as a gap with a follow-up step. No new wording outside the message catalogue; tokens and shared-ui patterns only. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-policy", "ui-auditor"], "dependsOn": ["8.2.5", "8.1.31"],
+              "scope": { "crossModuleReason": "The demo module's surfaces are split across these role modules; each surface lives in the module whose role owns the work.", "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Changes visible screens of existing role modules; modules opt in to rail one at a time and keep their data and policy behavior." },
+              "value": { "score": 4, "why": "Brings the surfaces the owner prefers in the interactive demo into the real role modules." },
+              "tags": ["ui", "demo-adoption", "ai-first"],
+              "acceptance": ["Each surface of the demo's Compliance module (Policy tracking, Risk reviews, Audit logs) is present in a role module as a route or section, or recorded as a gap with a follow-up plan step", "The module opts into headerLayout rail; the ask box is the main entry (G-037) and states of loading, empty and error are shown", "Labels come from the message catalogue; layout holds at 320px, 200% text and right-to-left (G-036)", "Existing tests for the touched modules pass and new tests cover each added surface", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.77.19", "title": "Port the demo's Reports & Analytics surfaces to the role modules", "summary": "Demo module Reports & Analytics proposes: Enrollment analytics, Retention scorecards, Faculty workload. Map (verify at start): Enrollment analytics, Retention scorecards: institutional-research `metrics`; executive `forecast`. Faculty workload: gap, no route. The demo has only a generic page for this module. Each surface becomes a route or section on the rail layout (headerLayout rail), led by the ask box, or is recorded as a gap with a follow-up step. No new wording outside the message catalogue; tokens and shared-ui patterns only. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-reports", "ui-executive"], "dependsOn": ["8.2.5", "8.1.31"],
+              "scope": { "crossModuleReason": "The demo module's surfaces are split across these role modules; each surface lives in the module whose role owns the work.", "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Changes visible screens of existing role modules; modules opt in to rail one at a time and keep their data and policy behavior." },
+              "value": { "score": 4, "why": "Brings the surfaces the owner prefers in the interactive demo into the real role modules." },
+              "tags": ["ui", "demo-adoption", "ai-first"],
+              "acceptance": ["Each surface of the demo's Reports & Analytics module (Enrollment analytics, Retention scorecards, Faculty workload) is present in a role module as a route or section, or recorded as a gap with a follow-up plan step", "The module opts into headerLayout rail; the ask box is the main entry (G-037) and states of loading, empty and error are shown", "Labels come from the message catalogue; layout holds at 320px, 200% text and right-to-left (G-036)", "Existing tests for the touched modules pass and new tests cover each added surface", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            }
+          ]
         }
       ]
     }
