@@ -3508,6 +3508,17 @@
               "questions": [{ "id": "main-run", "ask": "Should the full quality run on main after each merge become a nightly run?", "why": "It repeats a run that just passed on the PR, but it is the only check of interactions between PRs merged close together.", "blocking": false, "default": "Nightly, plus on every release branch." }, { "id": "path-map", "ask": "Which paths map to which test groups?", "why": "A wrong map can skip tests a change affects.", "blocking": false, "default": "Map each package to its own group; kernel, shared-*, pmo and .github/** run all groups." }],
               "acceptance": ["A PR that changes only packages/pmo/data/** or docs/** runs guard and secret-scan and reports quality green without running the test matrix", "A PR that changes one ui-* package runs the ui group and the checks it needs, and a change to ui-kernel, shared-* or .github/** runs every group", "quality is always reported, and fails if any job that did run failed", "The main branch still runs the full suite at least nightly", "The path map is documented and covered by a test that fails when a package is in no group", "npm run pmo -- check passes"],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.84", "title": "Show the latest verified merge on the PMO Overview", "summary": "Add a Last merge card to the PMO Overview tab that shows the latest pull request verified as merged on main, linked to GitHub, with a clear unknown fallback when PR tracking has no verified merge.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Presentation-only change to the PMO Overview and its view tests; no plan or mutation behavior changes." },
+              "value": { "score": 3, "why": "Makes recent main delivery visible directly from the PMO Overview." },
+              "tags": ["pmo-ui", "delivery"],
+              "tasks": ["Add a Last merge card to the Overview card grid.", "Read only mergeVerified and main-resolved pull requests from PR tracking.", "Add a tests for a latest merge and missing-tracking fallback."],
+              "acceptance": ["Overview renders a Last merge card with the latest verified merged PR number and title.", "The card links to the PR and says it was merged on main.", "When no verified merge is available, the card says Unknown and explains that PR tracking has no verified merge."],
+              "onboarding": "none"
             }
           ]
         },
