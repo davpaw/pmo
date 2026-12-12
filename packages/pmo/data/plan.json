@@ -3466,6 +3466,48 @@
               "tags": ["guard", "lockfile", "workspaces"],
               "acceptance": ["A step that adds packages/<id>/package.json with no dependencies and a lock diff containing only the packages/<id> workspace entries passes pmo check --for-pr.", "A lock diff that changes any other entry, any version or any dependency without a package.json dependency edit is still refused, with tests for each case.", "npm ci --dry-run passes for a new workspace package committed under the new rule.", "The change is recorded in packages/pmo/data/upstream.json as a host-specific receipt with exact file hashes and a reason, matching the step's scope.upstreamExceptions."],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.80", "title": "Mark steps that edit shared files as serial so agents never run two at once", "summary": "Add a serial marker for steps whose scope includes a shared hot file (kernel stylesheet, host composition, module lists, generated catalog). pmo next and pmo start refuse to hand out or start a second step while a serial step in the same group is claimed. Also reduce PR volume: pmo brief and pmo plan tell agents to batch related plan changes into one plan PR, and pmo check warns when a plan PR adds a single step while another plan PR on the same theme is open.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Generic PMO behaviour: per G-033 it is built in the pmo source repo first, then received here with a contribution receipt." },
+              "value": { "score": 5, "why": "Removes the main cause of simultaneous multi-agent git conflicts." },
+              "tags": ["pmo", "git-hygiene"],
+              "acceptance": ["A step can carry a serial group; two steps in one group cannot both be claimed", "pmo next hides a ready step while another in its group is claimed", "pmo brief shows the group and who holds it", "pmo plan add prints a reminder to batch related steps into one plan PR, and pmo check warns (does not fail) when a second small plan PR is opened for the same epic while one is open", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.81", "title": "Regenerate catalog.generated.json in CI instead of in every step branch", "summary": "Stop step branches committing catalog.generated.json. CI regenerates and verifies it, and one serialized plan or release PR commits the refreshed file, so parallel branches no longer conflict on it.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Touches the guard and CI contract; the guard must still prove the catalog is fresh on main." },
+              "value": { "score": 4, "why": "The generated catalog is a frequent merge conflict between parallel branches." },
+              "tags": ["pmo", "git-hygiene"],
+              "acceptance": ["A step branch that changes package structure passes pmo-guard without committing the catalog", "CI fails when the catalog on main is stale", "Two parallel branches that add packages merge without a catalog conflict", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.82", "title": "Refuse to start or switch in a checkout with edits from another session, and prune stale worktrees", "summary": "pmo start and branch switches refuse in a checkout with uncommitted edits it does not own and point to pmo start --worktree. pmo worktrees --check lists detached, merged or abandoned worktrees and branches with the owner to resolve each; nothing is deleted or stashed automatically.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "No automatic deletion; every cleanup is an explicit owner decision, as G-033 requires." },
+              "value": { "score": 4, "why": "An agent switching branches under another agent carries its edits along and corrupts both." },
+              "tags": ["pmo", "git-hygiene"],
+              "acceptance": ["pmo start in a dirty checkout refuses and prints the worktree command", "pmo worktrees --check reports detached HEAD worktrees and merged branches", "No stash, bundle or delete runs without an explicit owner command", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.83", "title": "Run CI only for what a pull request changes", "summary": "Cut redundant test runs without weakening the required checks. Plan and docs-only PRs skip the test matrix, e2e and image build but keep guard and secret-scan; other PRs run only the test groups their paths map to, with the full run kept for kernel, shared-* and CI changes. The post-merge run on main becomes nightly or per release. A small always-running job keeps the required quality check green when tests are legitimately skipped.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "scope": { "extra": [".github/workflows/**", "scripts/test-groups.mjs"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Loosens when tests run. A wrong path map can miss a cross-package break, and a skipped required check would block merges if quality is not always reported. Needs owner approval of the path map and of dropping the per-push main run." },
+              "value": { "score": 4, "why": "About 12 jobs run on every PR, and plan changes are over 40% of merged commits; most of them cannot affect test results." },
+              "tags": ["ci", "git-hygiene"],
+              "questions": [{ "id": "main-run", "ask": "Should the full quality run on main after each merge become a nightly run?", "why": "It repeats a run that just passed on the PR, but it is the only check of interactions between PRs merged close together.", "blocking": false, "default": "Nightly, plus on every release branch." }, { "id": "path-map", "ask": "Which paths map to which test groups?", "why": "A wrong map can skip tests a change affects.", "blocking": false, "default": "Map each package to its own group; kernel, shared-*, pmo and .github/** run all groups." }],
+              "acceptance": ["A PR that changes only packages/pmo/data/** or docs/** runs guard and secret-scan and reports quality green without running the test matrix", "A PR that changes one ui-* package runs the ui group and the checks it needs, and a change to ui-kernel, shared-* or .github/** runs every group", "quality is always reported, and fails if any job that did run failed", "The main branch still runs the full suite at least nightly", "The path map is documented and covered by a test that fails when a package is in no group", "npm run pmo -- check passes"],
+              "onboarding": "none"
             }
           ]
         },
@@ -5593,6 +5635,26 @@
               "onboarding": "none",
               "evidence": ["packages/ui-kernel/src/reads.js", "packages/ui-kernel/src/empty-answers.test.js", "packages/ui-kernel/src/shell-copy.js", "packages/ui-kernel/src/api-view.js", "packages/ui-suite/src/journeys-live-browser.test.js"],
               "notes": "The shared read notice now shows a Spanish sentence for the platform's known English empty answers (application status, enrollment offer, housing request, program), chosen by work unit and used only when the platform's message is exactly the known sentence; other messages and unknown units pass through. Submissions carry the work unit so the result area uses it. The live-launcher Chrome test asserts the Spanish text and the absence of the English sentences on Spanish pages. Limits: the read labels (for example Review an enrollment offer) still come from the work unit in English; the catalog's different message (Name a program...) is not translated; one earlier live run timed out waiting for the page and passed on re-run (the run takes about 75 seconds)."
+            },
+            {
+              "id": "8.1.30", "title": "Discover role modules from a manifest in each ui package", "summary": "Each ui-* role package declares module.json (id, role, entry, enabled, optional replaces). ui-suite builds its module list from the manifests so adding a module is one new package and edits no central list. ui-kernel keeps importing no pilot package.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-suite"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Changes how the suite composes every module; must produce the same module list as today before any module changes." },
+              "value": { "score": 5, "why": "Makes adding a module to a role a single new package." },
+              "tags": ["ui", "modules"],
+              "acceptance": ["The discovered module list equals the current hand-written list in a test", "Adding a manifest-bearing package adds the module with no other file edited", "A manifest with an unknown role or missing entry fails with a clear message", "AI-first G-037: states why no new screen is added; G-036 does not apply (no user text)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.1.31", "title": "Replace or disable a role module through its manifest", "summary": "replaces and enabled in module.json let one module stand in for another for a role, or switch it off, with a contract test that fails when a module has no landing route, no view for a route or no reads label.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-suite"], "dependsOn": ["8.1.30"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Two modules for one role must resolve predictably; a conflict is an error, not a silent winner." },
+              "value": { "score": 5, "why": "Lets the owner swap a module for a role without touching others." },
+              "tags": ["ui", "modules"],
+              "acceptance": ["A module that replaces another is used and the replaced one is not loaded", "Two modules claiming one role without replaces fail with a clear message", "The contract test fails for a module missing a landing route, view or reads label", "AI-first G-037 recorded; G-036 not applicable", "npm run pmo -- check passes"],
+              "onboarding": "none"
             }
           ]
         },
@@ -5633,6 +5695,56 @@
               "value": { "score": 3, "why": "A connected buyer demo shows a different header from the demo for most roles, and the invalid value hides a real inconsistency." },
               "tags": ["ui", "demo-readiness"],
               "acceptance": ["The connected and demo hosts resolve a missing headerLayout to the same value, defined once", "Only values part.js accepts are used", "A test fails if the two hosts disagree for a module that names no layout", "Connected-shell tests pass for the student and at least two other roles"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.5", "title": "Add a rail header layout for desktop that follows the demo design", "summary": "headerLayout gains rail. At 768px and wider the kernel renders railLayout, demoBar and askBox from shared-ui; below 768px it keeps the current compact header until the mobile shell exists. Opt in per module; the default is unchanged.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["6.1.80"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Shell change shared by every module; opt-in keeps existing modules unchanged." },
+              "value": { "score": 5, "why": "Brings the demo layout the owner prefers to the real modules (audit K1, K3, K5, K6)." },
+              "tags": ["ui", "desktop"],
+              "acceptance": ["A module with headerLayout rail shows the 340px rail, demo bar and ask box at 768px and wider", "Modules without the option render exactly as before (existing kernel tests pass)", "Keyboard order, focus and labels are tested; G-036 locale, text size, motion and right-to-left covered", "AI-first G-037: ask box is the main entry", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.6", "title": "Use the shared button and status pill in the kernel", "summary": "Move the kernel .btn and .chip to the shared button and statusPill shapes (audit K2, K4): 10px radius, secondary by default, Approve and Decline outlines, five pill tones with words.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["8.2.5"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Visible change to every module; screenshots reviewed per module." },
+              "value": { "score": 3, "why": "Matches the demo buttons and chips." },
+              "tags": ["ui", "desktop"],
+              "acceptance": ["Kernel buttons and chips match the shared components", "No literal colours; token tests pass", "G-036 covered for text growth and right-to-left", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.7", "title": "Let a module declare mobile cards, with an automatic condensed fallback", "summary": "A module may add mobile: cards (at most 5), each with a summary, an open route and suggested questions. A module without it gets an automatic condensed card from its landing view. The kernel rejects more than 5 cards.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["8.37.6"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Fallback must not expose data a role is not granted." },
+              "value": { "score": 5, "why": "Replacing a module never breaks mobile." },
+              "tags": ["ui", "mobile", "ai-first"],
+              "acceptance": ["A module with mobile cards yields them; one without yields a fallback card", "More than 5 cards fails definePart with a clear message", "Fallback respects grants and reads (a test with a denied role)", "AI-first G-037 recorded; G-036 covered for labels", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.8", "title": "Render the mobile shell: header, hamburger, AI section and a short card stack", "summary": "Below 768px the kernel renders mobileShell: header, hamburger for navigation, the AI section first, then the module cards. Nothing else is shown on the home screen. Every card can be asked about.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["8.37.6", "8.2.7"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Replaces the compact header on mobile; keep the old one reachable until the student pilot passes." },
+              "value": { "score": 5, "why": "Delivers the AI-first, less-is-more mobile design." },
+              "tags": ["ui", "mobile", "ai-first"],
+              "acceptance": ["Home at 390px shows header, hamburger, AI section and at most 5 cards, tested", "Each card offers an ask action that opens the AI with the card context", "Works offline in degraded mode as the current mobile runtime does", "Touch targets of at least 44px, 200% text size and right-to-left covered (G-036)", "AI-first G-037: the chosen journey and its rationale are recorded", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.9", "title": "Make the rail layout the desktop default and retire the compact desktop header", "summary": "Flip the desktop default to rail once the student pilot passes; remove the compact header for 768px and wider. Mobile keeps the mobile shell.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["8.27.27", "8.2.6"],
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Changes every module on desktop at once; do it only after the student pilot is accepted." },
+              "value": { "score": 4, "why": "Completes the move to the preferred design." },
+              "tags": ["ui", "desktop"],
+              "acceptance": ["Every module renders with the rail layout at 768px and wider", "No module needs a header option to keep working", "Existing suite journeys pass", "npm run pmo -- check passes"],
               "onboarding": "none"
             }
           ]
@@ -8619,6 +8731,36 @@
               "tags": ["demo-readiness", "student", "housing"],
               "acceptance": ["node scripts/build-module-atlas.mjs --check passes", "npm --workspace @highered/ui-suite test passes, including the state-labels test, with #/student/housing classified", "Only the Housing screen entry, the states derived from it and the plan snapshot changed in the contract"],
               "onboarding": "none"
+            },
+            {
+              "id": "8.27.27", "title": "Move the student desktop view to the rail layout", "summary": "Student sets headerLayout rail and puts its desktop home in the demo structure: eyebrow, title, ask box, queue.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student"], "dependsOn": ["8.2.5", "8.1.31"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Student is the first migrated role and the pattern for the others." },
+              "value": { "score": 4, "why": "The student page is the design the owner chose." },
+              "tags": ["ui", "desktop"],
+              "acceptance": ["Student at 768px and wider matches the demo structure", "Student at mobile width is unchanged by this step", "G-036 and G-037 recorded", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.27.28", "title": "Give the student a mobile home built from AI plus condensed cards", "summary": "Student declares at most 5 mobile cards (for example next class, balance, one open decision) plus suggested questions, on the new mobile shell.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student"], "dependsOn": ["8.2.8", "8.1.31"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Replaces the compact student header on mobile." },
+              "value": { "score": 5, "why": "Student is the pilot role for the mobile design." },
+              "tags": ["ui", "mobile", "ai-first"],
+              "acceptance": ["Student mobile home shows the AI section and no more than 5 cards", "Each card is answerable through the AI", "The mobile validation doc is updated and its checks pass", "G-036 and G-037 recorded", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.27.29", "title": "Decide the per-role migration order after the student pilot", "summary": "Review the student desktop and mobile results and plan one step per remaining role with the order, grouped so steps do not touch shared files together.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-student"], "dependsOn": ["8.27.27", "8.27.28", "8.1.31"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Planning only; follow-ups are new steps." },
+              "value": { "score": 3, "why": "Turns the pilot into a repeatable role-by-role plan." },
+              "tags": ["ui", "planning"],
+              "acceptance": ["A step exists per remaining role with dependencies", "Serial groups are assigned for steps touching shared files", "npm run pmo -- check passes"],
+              "onboarding": "none"
             }
           ]
         },
@@ -8901,6 +9043,16 @@
               "value": { "score": 3, "why": "Proves the resolver on a real surface before every module moves." },
               "tags": ["atlas", "follow-up"],
               "acceptance": ["No label or value label in ui-student is a literal that a dictionary id or catalog could supply, and a test fails if one is added", "Every label, format and allowed value comes from the data dictionary or message catalogues, with no new hard-coded English (G-036)", "The student module renders in en-US and es-US from the catalogs", "npm test and npm run pmo -- check --for-pr pass"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.37.6", "title": "Add mobile shell and summary card patterns to shared-ui", "summary": "Add mobileShell (header, hamburger slot, AI section slot, card stack) and summaryCard (title, one-line value, open and ask actions) to shared-ui with tests and styles from tokens. Reuse askBox for the AI section. No wording of their own.",
+              "status": "roadmap", "kind": "build", "modules": ["shared-ui"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "New components only; nothing consumes them yet." },
+              "value": { "score": 4, "why": "Gives the mobile design a shared, tested base." },
+              "tags": ["ui", "mobile", "ai-first"],
+              "acceptance": ["mobileShell and summaryCard render from caller-supplied labels and escape slot strings", "Styles use tokens only; the existing hex and token tests pass", "Layout holds at 320px, 200% text size and right-to-left (G-036)", "AI-first G-037: the AI section is first, cards are summaries that can be asked about", "npm run pmo -- check passes"],
               "onboarding": "none"
             }
           ]
