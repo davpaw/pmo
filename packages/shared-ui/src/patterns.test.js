@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { raw, toHtml } from './html.js'
-import { askBox, button, decisionCard, demoBar, eyebrow, lookupInput, railLayout, statusPill } from './patterns.js'
+import { askBox, button, decisionCard, demoBar, eyebrow, lookupInput, mobileShell, railLayout, statusPill, summaryCard, MOBILE_CARD_LIMIT } from './patterns.js'
+import * as shared from './index.js'
 
 const out = value => toHtml(value)
 const css = readFileSync(new URL('./patterns.css', import.meta.url), 'utf8')
@@ -141,6 +142,91 @@ test('decisionCard: a section can carry trusted markup', () => {
 
 test('statusPill takes data attributes', () => {
   assert.equal(out(statusPill({ label: 'Done', tone: 'ok', data: { 'decision-status': 'executed' } })), '<span class="ds-pill ds-pill--ok" data-decision-status="executed">Done</span>')
+})
+
+const askProps = { label: 'Ask or tell me anything', submitLabel: 'Ask', suggestions: ['What is due this week?'] }
+const summary = (extra = {}) => summaryCard({ id: 'due', title: 'Next class', value: 'Biology 101, 9:00', detail: 'Room 204', status: { label: 'Today', tone: 'info' }, ask: { label: 'Ask about it', text: 'Tell me about my next class' }, open: { label: 'Open', data: { action: 'navigate', route: 'schedule' } }, ...extra })
+const shell = (extra = {}) => mobileShell({ title: 'Alex Rivera', menuLabel: 'Menu', menu: raw('<a href="#a">Home</a>'), ask: askProps, aiLabel: 'Assistant', cardsLabel: 'Summaries', cards: [summary()], ...extra })
+
+test('mobileShell puts the header, then the menu, then the AI section, then the cards, in that order', () => {
+  const page = out(shell())
+  const at = text => page.indexOf(text)
+  assert.ok(at('ds-mobile__header') < at('ds-mobile__menu"') && at('ds-mobile__menu"') < at('ds-mobile__ai') && at('ds-mobile__ai') < at('ds-mobile__cards'), 'AI section before cards')
+  assert.match(page, /<h1 class="ds-mobile__title">Alex Rivera<\/h1>/)
+  assert.match(page, /<form class="ds-ask" data-form="ask">/, 'the AI section is the shared askBox')
+  assert.match(page, /<main class="ds-mobile__main" id="main" tabindex="-1">/)
+  assert.match(out(shell({ mainId: 'content' })), /id="content"/)
+})
+
+test('mobileShell: the hamburger names the menu it controls and the menu is hidden until opened', () => {
+  const closed = out(shell())
+  assert.match(closed, /<button type="button" class="ds-button ds-mobile__menu-toggle" data-action="toggle-menu" aria-expanded="false" aria-controls="mobile-menu" aria-label="Menu">/)
+  assert.match(closed, /<nav class="ds-mobile__menu" id="mobile-menu" aria-label="Menu" hidden>/)
+  const open = out(shell({ menuOpen: true, menuId: 'nav', menuAction: 'open-nav' }))
+  assert.match(open, /aria-expanded="true" aria-controls="nav"/)
+  assert.match(open, /data-action="open-nav"/)
+  assert.doesNotMatch(open, /<nav[^>]* hidden>/)
+})
+
+test('mobileShell: the answer area is a polite live region that is always present', () => {
+  assert.match(out(shell()), /<div class="ds-mobile__answer" aria-live="polite"><\/div>/)
+  assert.match(out(shell({ answer: raw('<p>You have one class.</p>') })), /aria-live="polite"><p>You have one class\.<\/p>/)
+})
+
+test('mobileShell shows at most five cards and refuses a sixth, and needs the AI section', () => {
+  assert.equal(MOBILE_CARD_LIMIT, 5)
+  const many = n => Array.from({ length: n }, (_, i) => summary({ id: `c${i}` }))
+  assert.equal((out(shell({ cards: many(5) })).match(/class="ds-summary"/g) || []).length, 5)
+  assert.throws(() => shell({ cards: many(6) }), /at most 5 cards, got 6/)
+  assert.doesNotMatch(out(shell({ cards: [] })), /ds-mobile__cards/)
+  assert.throws(() => mobileShell({ title: 't', menuLabel: 'm', aiLabel: 'a' }), /needs ask/)
+})
+
+test('mobileShell: nothing that is not code is shown as markup', () => {
+  const page = out(shell({ title: '<img src=x onerror=1>', menuLabel: '"><script>', aiLabel: '<b>', cardsLabel: '<i>', headerExtra: '<u>x</u>', answer: '<svg>' }))
+  assert.doesNotMatch(page, /<img|<script|<b>|<i>|<u>|<svg/)
+})
+
+test('summaryCard: title, one-line value, detail, status, then ask and open', () => {
+  const card = out(summary())
+  assert.match(card, /<article class="ds-summary" aria-labelledby="due-title">/)
+  assert.match(card, /<h3 class="ds-summary__title" id="due-title">Next class<\/h3>/)
+  assert.match(card, /<p class="ds-summary__value">Biology 101, 9:00<\/p>/)
+  assert.match(card, /<p class="ds-summary__detail">Room 204<\/p>/)
+  assert.match(card, /ds-pill--info">Today</)
+  assert.ok(card.indexOf('data-action="ask-preset"') < card.indexOf('data-route="schedule"'), 'asking comes before opening')
+  assert.match(card, /data-action="ask-preset" data-text="Tell me about my next class"[^>]*>Ask about it</)
+  assert.match(card, /data-action="navigate" data-route="schedule"[^>]*>Open</)
+})
+
+test('summaryCard: every card can be asked about, a card without a screen has no open action', () => {
+  assert.throws(() => summaryCard({ id: 'x', title: 't', value: 'v' }), /every card can be asked about/)
+  assert.throws(() => summaryCard({ id: 'x', title: 't', value: 'v', ask: { label: 'Ask' } }), /needs ask/)
+  const askOnly = out(summary({ open: null, detail: '', status: null }))
+  assert.equal((askOnly.match(/<button/g) || []).length, 1)
+  assert.doesNotMatch(askOnly, /ds-summary__detail|ds-pill/)
+  assert.match(out(summary({ headingLevel: 2 })), /<h2 class="ds-summary__title"/)
+  assert.match(out(summary({ headingLevel: 9 })), /<h3 /)
+})
+
+test('summaryCard: anything that is not code is shown as text', () => {
+  const card = out(summary({ title: '<img src=x onerror=1>', value: '<script>x</script>', detail: '<b>', ask: { label: '<u>', text: '"><svg>' }, status: { label: '<i>' }, open: { label: '<s>', data: { route: '"><x>' } } }))
+  assert.doesNotMatch(card, /<img|<script|<b>|<u>|<svg|<i>|<s>|<x>/)
+})
+
+test('the mobile patterns are exported from the package', () => {
+  assert.equal(shared.mobileShell, mobileShell)
+  assert.equal(shared.summaryCard, summaryCard)
+  assert.equal(shared.MOBILE_CARD_LIMIT, 5)
+})
+
+test('the mobile styles let text wrap and size by text, and keep the touch target', () => {
+  const block = css.slice(css.indexOf('/* Mobile shell'))
+  assert.match(block, /\.ds-mobile__menu\[hidden\] \{ display: none; \}/, 'the hidden attribute is not overridden by display')
+  assert.match(block, /\.ds-mobile__menu-toggle[^}]*inline-size: var\(--tap-min\)/)
+  assert.match(block, /\.ds-mobile__bars[^}]*inline-size: 1\.25em/, 'the hamburger scales with text size')
+  assert.doesNotMatch(block, /\b(?:width|height)\s*:\s*\d+px/, 'no fixed pixel boxes for text')
+  assert.ok((block.match(/overflow-wrap: anywhere/g) || []).length >= 3, 'long words wrap at 320px')
 })
 
 test('no component carries copy of its own', () => {

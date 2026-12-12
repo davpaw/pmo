@@ -69,3 +69,29 @@
 .ds-decision__reason:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .ds-decision__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 @media (max-width: 640px) { .ds-decision__actions > * { flex: 1 1 auto; } }
+
+/* Mobile shell (step 8.37.6): header with a hamburger, the AI section first, then a short stack of summary cards.
+   Sizes that carry text are in em/rem or tokens so 200% text size reflows instead of clipping; every row can wrap down to 320px. */
+.ds-mobile { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-block-size: 100vh; background: var(--bg); color: var(--text); }
+.ds-mobile__header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2-5); padding: var(--space-3) var(--space-4); border-block-end: 1px solid var(--border); background: var(--bg-elev); }
+.ds-mobile__title { flex: 1 1 8rem; min-inline-size: 0; margin: 0; font-size: var(--size-lg); font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
+.ds-mobile__header-extra { min-inline-size: 0; }
+.ds-mobile__menu-toggle { display: inline-flex; align-items: center; justify-content: center; inline-size: var(--tap-min); padding: 0; }
+.ds-mobile__bars { display: block; inline-size: 1.25em; block-size: 2px; background: currentColor; box-shadow: 0 -0.375em 0 currentColor, 0 0.375em 0 currentColor; }
+.ds-mobile__menu { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); border-block-end: 1px solid var(--border); background: var(--bg-elev); }
+.ds-mobile__menu[hidden] { display: none; }
+.ds-mobile__menu a, .ds-mobile__menu button { display: flex; align-items: center; min-block-size: var(--tap-min); overflow-wrap: anywhere; }
+.ds-mobile__main { display: grid; gap: var(--space-4); align-content: start; min-inline-size: 0; padding: var(--space-4); }
+.ds-mobile__main:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.ds-mobile__ai { display: grid; gap: var(--space-3); min-inline-size: 0; }
+.ds-mobile__answer:empty { display: none; }
+.ds-mobile__cards { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+
+/* Summary card: a title, one line of value, what a person can do with it. */
+.ds-summary { display: grid; gap: var(--space-2); min-inline-size: 0; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); }
+.ds-summary__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.ds-summary__title { margin: 0; font-size: var(--size-md); font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
+.ds-summary__value { margin: 0; font-size: var(--size-xl); font-weight: var(--weight-bold); overflow-wrap: anywhere; }
+.ds-summary__detail { margin: 0; color: var(--text-muted); font-size: var(--size-xs); overflow-wrap: anywhere; }
+.ds-summary__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ds-summary__actions .ds-button { flex: 1 1 auto; }

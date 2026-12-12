@@ -9068,12 +9068,14 @@
             },
             {
               "id": "8.37.6", "title": "Add mobile shell and summary card patterns to shared-ui", "summary": "Add mobileShell (header, hamburger slot, AI section slot, card stack) and summaryCard (title, one-line value, open and ask actions) to shared-ui with tests and styles from tokens. Reuse askBox for the AI section. No wording of their own.",
-              "status": "roadmap", "kind": "build", "modules": ["shared-ui"],
+              "status": "complete", "kind": "build", "modules": ["shared-ui"],
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "New components only; nothing consumes them yet." },
               "value": { "score": 4, "why": "Gives the mobile design a shared, tested base." },
               "tags": ["ui", "mobile", "ai-first"],
               "acceptance": ["mobileShell and summaryCard render from caller-supplied labels and escape slot strings", "Styles use tokens only; the existing hex and token tests pass", "Layout holds at 320px, 200% text size and right-to-left (G-036)", "AI-first G-037: the AI section is first, cards are summaries that can be asked about", "npm run pmo -- check passes"],
+              "evidence": ["packages/shared-ui/src/patterns.js", "packages/shared-ui/src/patterns.css", "packages/shared-ui/src/patterns.test.js", "packages/shared-ui/src/mobile-patterns-browser.test.js", "packages/shared-ui/src/index.js"],
+              "completedAt": "2026-12-12",
               "onboarding": "none"
             }
           ]

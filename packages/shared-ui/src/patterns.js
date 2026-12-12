@@ -114,3 +114,55 @@ export const decisionCard = ({ id, title, headingLevel = 4, ref = '', status = n
   ${withForm ? (form ? html`<form class="ds-decision__form" data-form="${form.kind}"${dataAttributes(form.data)}>${controls}</form>` : html`<div class="ds-decision__form">${controls}</div>`) : ''}
 </article>`
 }
+
+/** The most cards a mobile home may show. Less is more on a phone; everything else is reached by asking. */
+export const MOBILE_CARD_LIMIT = 5
+
+/**
+ * The mobile shell: a header with a hamburger, the AI section first, then a short stack of summary cards (step 8.37.6).
+ * It is for narrow screens; wide screens use railLayout. No wording of its own: every label is the caller's (G-036).
+ *
+ * `ask` are the askBox props for the AI section (reused, not redrawn); `answer` is trusted markup shown under it in a
+ * polite live region, where the caller puts the AI's reply. `menu` is trusted markup (the navigation) inside a `<nav>`
+ * that is hidden unless `menuOpen`; the hamburger reports through `data-action="menuAction"` and carries
+ * aria-expanded and aria-controls, and the caller toggles `menuOpen` and re-renders. `cards` are summaryCard results;
+ * more than MOBILE_CARD_LIMIT is refused, because the limit is the design.
+ */
+export const mobileShell = ({ title, menuLabel, menuId = 'mobile-menu', menuAction = 'toggle-menu', menu = '', menuOpen = false, headerExtra = '', ask, answer = '', aiLabel, cards = [], cardsLabel, mainId = 'main' }) => {
+  if (!ask) throw new TypeError('mobileShell needs ask: the AI section comes first')
+  if (cards.length > MOBILE_CARD_LIMIT) throw new RangeError(`mobileShell shows at most ${MOBILE_CARD_LIMIT} cards, got ${cards.length}`)
+  return html`<div class="ds-mobile">
+  <header class="ds-mobile__header">
+    <button type="button" class="ds-button ds-mobile__menu-toggle" data-action="${menuAction}" aria-expanded="${menuOpen ? 'true' : 'false'}" aria-controls="${menuId}" aria-label="${menuLabel}"><span class="ds-mobile__bars" aria-hidden="true"></span></button>
+    <h1 class="ds-mobile__title">${title}</h1>
+    ${headerExtra ? html`<div class="ds-mobile__header-extra">${headerExtra}</div>` : ''}
+  </header>
+  <nav class="ds-mobile__menu" id="${menuId}" aria-label="${menuLabel}" ${menuOpen ? '' : raw('hidden')}>${menu}</nav>
+  <main class="ds-mobile__main" id="${mainId}" tabindex="-1">
+    <section class="ds-mobile__ai" aria-label="${aiLabel}">${askBox(ask)}<div class="ds-mobile__answer" aria-live="polite">${answer}</div></section>
+    ${cards.length ? html`<section aria-label="${cardsLabel}"><ul class="ds-mobile__cards">${cards.map(card => html`<li>${card}</li>`)}</ul></section>` : ''}
+  </main>
+</div>`
+}
+
+/**
+ * One summary on the mobile home: a title, a one-line value, optional detail and a status, then what a person can do
+ * with it. Every card can be asked about, so `ask` is required: `{ label, text }` reports through the kernel's
+ * `ask-preset` action with `text` as the question. `open` is optional: `{ label, data }`, for a card that has a screen.
+ */
+export const summaryCard = ({ id, title, value, detail = '', status = null, headingLevel = 3, open = null, ask }) => {
+  if (!ask?.label || !ask?.text) throw new TypeError('summaryCard needs ask: { label, text }; every card can be asked about')
+  const level = HEADING_LEVELS.includes(headingLevel) ? headingLevel : 3
+  return html`<article class="ds-summary" aria-labelledby="${id}-title">
+  <header class="ds-summary__head">
+    ${raw(`<h${level} class="ds-summary__title" id="${escapeHtml(id)}-title">`)}${title}${raw(`</h${level}>`)}
+    ${status ? statusPill(status) : ''}
+  </header>
+  <p class="ds-summary__value">${value}</p>
+  ${detail ? html`<p class="ds-summary__detail">${detail}</p>` : ''}
+  <div class="ds-summary__actions">
+    ${button({ label: ask.label, data: { action: 'ask-preset', text: ask.text } })}
+    ${open ? button({ label: open.label, data: open.data ?? {} }) : ''}
+  </div>
+</article>`
+}
