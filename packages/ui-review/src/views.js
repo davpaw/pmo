@@ -63,10 +63,10 @@ const artifactsView = (model, t, opened) => html`<section class="card" aria-labe
   ${model.artifacts.length === 0 ? html`<p>${t.say('artifacts.none')}</p>` : html`<ul class="plain">${model.artifacts.map((artifact) => html`<li data-artifact="${artifact.id}">${artifact.canOpen
     ? button({ label: t.plain('artifacts.open', { label: artifact.label }), data: { action: 'review-open-artifact', case: model.id, artifact: artifact.id } })
     : html`<span class="muted">${t.say('artifacts.hidden', { label: artifact.label })}</span>`}
-    ${opened?.id === artifact.id ? (opened.refused ? html`<p role="alert">${t.say('artifacts.refused')}</p>` : html`<div class="card" data-artifact-content="${artifact.id}"><strong>${opened.label}</strong><p>${opened.content}</p></div>`) : ''}</li>`)}</ul>`}
+    ${opened?.id === artifact.id ? (opened.refused ? html`<p role="alert">${t.say('artifacts.refused')}</p>` : html`<div class="card" tabindex="-1" data-artifact-content="${artifact.id}"><strong>${opened.label}</strong><p>${opened.content}</p></div>`) : ''}</li>`)}</ul>`}
 </section>`
 
-const fieldError = (t, errors, id, values) => (errors?.[id] ? html`<p class="muted" id="score-error-${id}" role="alert">${statusPill({ label: plainOf(t.say(errors[id], values)), tone: 'danger' })}</p>` : '')
+const fieldError = (t, errors, id, values) => (errors?.[id] ? html`<p class="muted" id="score-error-${id}" role="alert" tabindex="-1">${statusPill({ label: plainOf(t.say(errors[id], values)), tone: 'danger' })}</p>` : '')
 
 const scoreView = (model, t, ui) => {
   const { score } = model
@@ -143,10 +143,24 @@ const advanceView = (model, t) => (model.advance.chair && model.advance.next ? h
   ${model.stage === 'scoring' ? button({ label: t.plain('advance.override'), data: { action: 'review-advance', case: model.id, to: model.advance.next, override: 'true' } }) : ''}
 </div>` : '')
 
+/** The cases of one docket, each with the stage it is in and a button that opens it, and a way back to the docket list. */
+export const renderDocketCases = (docket, rows, preferences = {}) => {
+  const { say, plain, word } = textOf(preferences)
+  return html`<section class="stack" data-review-docket="${docket.id}" aria-labelledby="review-docket-title">
+    <h2 id="review-docket-title">${docket.title}</h2>
+    <h3>${say('docket.cases')}</h3>
+    ${rows.length === 0 ? html`<p>${say('docket.noCases')}</p>` : html`<ul class="plain">${rows.map((row) => html`<li class="card" data-case="${row.id}">
+      <p>${say('docket.caseRow', { id: row.id, stage: word(`stage.${row.stage}`, row.stage) })}</p>
+      ${button({ label: plain('docket.openCase', { id: row.id }), kind: 'primary', data: { action: 'review-open-case', case: row.id } })}
+    </li>`)}</ul>`}
+    ${button({ label: plain('docket.back'), data: { action: 'review-back' } })}
+  </section>`
+}
+
 /** The refusal from a domain call, in words: its code goes through the catalog and never reaches the screen raw. */
 export const renderReviewError = (code, preferences = {}) => {
   const { say } = textOf(preferences)
-  return html`<p role="alert" data-review-error="${code}">${statusPill({ label: plainOf(say(errorKey(code))), tone: 'danger' })}</p>`
+  return html`<p role="alert" tabindex="-1" data-review-error="${code}">${statusPill({ label: plainOf(say(errorKey(code))), tone: 'danger' })}</p>`
 }
 
 /**
@@ -157,6 +171,7 @@ export const renderReviewError = (code, preferences = {}) => {
 export const renderCaseView = (model, preferences = {}, ui = {}) => {
   const t = textOf(preferences)
   return html`<article class="stack" data-review-case="${model.id}" aria-labelledby="review-case-title">
+    ${button({ label: t.plain('case.back'), data: { action: 'review-back' } })}
     ${eyebrow({ text: plainOf(t.say('case.title')) })}
     <h2 id="review-case-title">${model.docketTitle}</h2>
     <p class="muted">${t.say('case.subject', { type: t.word(`subjectType.${model.subject.type}`, model.subject.type) })}</p>

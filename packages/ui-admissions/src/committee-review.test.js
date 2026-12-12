@@ -53,3 +53,43 @@ test('the applications screen draws the committee section only when the host sup
   assert.doesNotMatch(out(renderApplications(base)), /data-committee-review/)
   assert.match(out(renderApplications({ ...base, committeeReview: { workspace, viewerId: 'r-one', docketIds: ['d-1'] } })), /data-committee-review/)
 })
+
+// Step 8.75.2: the shared review actions are bound in this host, through the workspace and the host's own viewer.
+test('in this host a person opens a docket and a case, scores, posts, votes, and the chair advances and decides', async () => {
+  const { createHost } = await import('@highered/ui-kernel')
+  const { exampleDocket } = await import('../../../src/contracts/review-workspace.js')
+  const { admissionsModule } = await import('./index.js')
+  let n = 0
+  const workspace = createReviewWorkspace({ now: () => '2026-12-11T10:00:00.000Z', newId: (kind) => `${kind}-${++n}` })
+  const docket = exampleDocket(); docket.id = 'd-1'
+  assert.ok(workspace.openDocket({ ...docket, actorId: 'p-chair' }).ok)
+  const made = workspace.addCase({ docketId: 'd-1', subject: { type: 'applicant', ref: 's-1', preparedBy: 'p-prep' }, actorId: 'p-chair', artifacts: [{ label: 'Essay', visibleTo: ['chair', 'member'], content: 'Essay text' }] })
+  for (const stage of ['assignment', 'scoring']) assert.ok(workspace.advance(made.caseId, stage, { actorId: 'p-chair', chairOverride: true }).ok)
+  const store = createHost({ modules: [admissionsModule] })
+  await store.ready
+  const { click, submit } = store.meta.bindings
+  const ui = { focusAfter() {} }
+  const form = (fields) => ({ dataset: { case: made.caseId }, elements: Object.entries(fields).map(([name, value]) => ({ name, value, type: 'text' })) })
+  const as = (viewerId) => { assert.equal(store.setCommitteeReview({ workspace, viewerId, docketIds: ['d-1'] }).ok, true) }
+  const scores = (value) => Object.fromEntries(docket.rubric.criteria.map((criterion) => [`score-${criterion.id}`, String(value)]))
+  as('p-one')
+  click['review-open-docket'](store, { dataset: { docket: 'd-1' } }, ui)
+  assert.match(toHtml(renderCommitteeReview(store.getState())), /data-review-docket="d-1"/)
+  click['review-open-case'](store, { dataset: { case: made.caseId } }, ui)
+  submit['review-score'](store, form({ ...scores(99), comment: 'kept' }), null, ui)
+  assert.match(toHtml(renderCommitteeReview(store.getState())), /kept/)
+  assert.equal(workspace.getCase(made.caseId).sheets.length, 0, 'a refused score records nothing')
+  submit['review-score'](store, form(scores(3)), null, ui)
+  as('p-two'); submit['review-score'](store, form(scores(3)), null, ui)
+  as('p-chair')
+  click['review-advance'](store, { dataset: { case: made.caseId, to: 'reveal', override: 'true' } }, ui)
+  click['review-advance'](store, { dataset: { case: made.caseId, to: 'discussion' } }, ui)
+  assert.equal(workspace.getCase(made.caseId).stage, 'discussion')
+  const outcome = docket.outcomes[0]
+  for (const voter of ['p-one', 'p-two', 'p-chair']) { as(voter); submit['review-post'](store, form({ text: `Post from ${voter}` }), null, ui); submit['review-vote'](store, form({ vote: outcome }), null, ui) }
+  assert.equal(workspace.getCase(made.caseId).votes.length, 3)
+  as('p-one'); submit['review-decision'](store, form({ outcome, reason: 'Not mine to decide' }), null, ui)
+  assert.match(toHtml(renderCommitteeReview(store.getState())), /data-review-error=/)
+  as('p-chair'); submit['review-decision'](store, form({ outcome, reason: 'Recorded reason' }), null, ui)
+  assert.equal(workspace.getCase(made.caseId).decision.outcome, outcome)
+})

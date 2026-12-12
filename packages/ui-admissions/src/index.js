@@ -1,3 +1,4 @@
+import { reviewPart } from '@highered/ui-review'
 import { defineModule, renderApiRecord, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { lifecyclePart, createLifecyclePart, createLifecycleApi, lifecycleResources } from '@highered/ui-lifecycle'
 import { html } from '@highered/shared-ui'
@@ -43,7 +44,7 @@ export const createAdmissionsModule = ({ criteria } = {}) => defineModule({
     routes: { applications: [lifecycleResources['admissions.queue'], lifecycleResources['enrollment.offer']] },
     domain: admissionsApi,
   },
-  requires: [criteria === undefined ? lifecyclePart : createLifecyclePart({ admissionsCriteria: criteria })],
+  requires: [criteria === undefined ? lifecyclePart : createLifecyclePart({ admissionsCriteria: criteria }), reviewPart],
   role: roleOf('admissions', 'applications'),
   routes: [ADMISSIONS_ROUTE],
   views: { applications: renderApplications },

@@ -1,3 +1,4 @@
+import { reviewPart } from '@highered/ui-review'
 import { defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { createPolicyWorkspace, policyWorkspaceRoutes, policyWorkspaceResource, renderPolicyWorkspaceUnavailable, governancePart, renderStudio, studioIntent } from '@highered/ui-governance'
 import { html } from '@highered/shared-ui'
@@ -16,7 +17,7 @@ export const policyModule = defineModule({
     routes: Object.fromEntries(policyWorkspaceRoutes.map(route => [route.id, [policyWorkspaceResource]])),
     domain: policyDomain,
   },
-  requires: [governancePart],
+  requires: [governancePart, reviewPart],
   role: roleOf('policy', 'studio'),
   routes: policyWorkspaceRoutes,
   views: Object.fromEntries(policyWorkspaceRoutes.map(route => [route.id, route.id === 'studio' ? (state,meta) => html`<p role="status">Synthetic standalone demonstration; no server policy is published.</p>${renderStudio(state,meta)}` : route.id === 'policy-review' ? (state,meta) => html`${renderCommitteeReview(state)}${renderPolicyWorkspaceUnavailable(state,meta)}` : renderPolicyWorkspaceUnavailable])),

@@ -1,3 +1,4 @@
+import { reviewPart } from '@highered/ui-review'
 import { programsPlatform } from './api.js'
 export { programsApi, programsPlatform, programsResources } from './api.js'
 import { definePart, defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
@@ -18,7 +19,7 @@ export { renderCommitteeReview } from './committee-review.js'
  */
 export const programsPart = definePart({
   id: 'programs',
-  requires: [requestsPart],
+  requires: [requestsPart, reviewPart],
   errors: PROGRAMS_ERRORS,
 
   state: () => ({
