@@ -1,3 +1,4 @@
+import { rollupFrom } from './rollup.js'
 /**
  * The platform-facing handlers for the four review work units. Each one acts only as the signed-in actor: the person who
  * reads, scores, posts or decides is `call.actor.id`, never a name carried in the request, so nobody can act for another
@@ -14,6 +15,10 @@ export const REVIEW_UNIT_IDS = Object.freeze({
   discussionPost: 'highered.review.discussion-post',
   decision: 'highered.review.decision',
   caseSummary: 'highered.review.case-summary',
+  dockets: 'highered.review.dockets',
+  rollup: 'highered.review.rollup',
+  vote: 'highered.review.vote',
+  advance: 'highered.review.advance',
 })
 
 const actorOf = (call) => (typeof call?.actor?.id === 'string' && call.actor.id.trim() ? call.actor.id : null)
@@ -29,7 +34,18 @@ const requesterOf = (call) => {
 const payloadOf = (call) => call?.payload ?? call?.step?.payload
 const refuse = (code) => ({ ok: false, code })
 
-export const createReviewHandlers = (workspace, { summary = null } = {}) => {
+const sittingOn = (docket, personId) => (docket.panel?.members ?? []).some((member) => member.personId === personId)
+
+/**
+ * `authorities` answers the scopes a person may roll up: by default the scope of every docket they sit on, so nothing is rolled up
+ * for a person that they are not already a panel member of. A college that grants wider scope supplies its own function.
+ */
+export const createReviewHandlers = (workspace, { summary = null, authorities = null } = {}) => {
+  const authoritiesOf = (actorId) => (typeof authorities === 'function' ? authorities(actorId) : workspace.listDockets().filter((docket) => sittingOn(docket, actorId)).map((docket) => docket.scope ?? {}))
+  const pathOf = (value) => {
+    if (value === undefined || value === '') return []
+    try { const path = typeof value === 'string' ? JSON.parse(value) : value; return Array.isArray(path) ? path : null } catch { return null }
+  }
   const readHandlers = Object.freeze({
     [REVIEW_UNIT_IDS.case]: (call) => {
       const actorId = actorOf(call), caseId = caseIdOf(call?.query)
@@ -38,6 +54,24 @@ export const createReviewHandlers = (workspace, { summary = null } = {}) => {
       const result = workspace.readCase(caseId, actorId)
       if (result.ok) return { found: true, ...result.case }
       return result.code === 'NOT_FOUND' ? { found: false, message: 'No such review case.' } : refuse(result.code)
+    },
+    [REVIEW_UNIT_IDS.dockets]: (call) => {
+      const actorId = actorOf(call)
+      if (!actorId) return refuse('ACTOR_REQUIRED')
+      const mine = workspace.listDockets().filter((docket) => sittingOn(docket, actorId))
+      return { found: true, dockets: mine.map((docket) => {
+        const progress = workspace.progress(docket.id)
+        return { id: docket.id, title: docket.title, scope: docket.scope ?? {}, total: progress.total, byStage: progress.byStage }
+      }) }
+    },
+    [REVIEW_UNIT_IDS.rollup]: (call) => {
+      const actorId = actorOf(call)
+      if (!actorId) return refuse('ACTOR_REQUIRED')
+      const path = pathOf(call?.query?.path)
+      if (!path) return refuse('PATH_INVALID')
+      const result = rollupFrom(workspace, { docketIds: workspace.listDockets().map((docket) => docket.id), authorities: authoritiesOf(actorId), path,
+        docketId: typeof call?.query?.docketId === 'string' && call.query.docketId ? call.query.docketId : null, viewerId: actorId })
+      return result.ok ? { found: true, ...result } : refuse(result.code)
     },
     // The model summary exists only where the platform server gave a summary service; otherwise the unit stays unserved.
     ...(summary ? { [REVIEW_UNIT_IDS.caseSummary]: async (call) => {
@@ -60,6 +94,18 @@ export const createReviewHandlers = (workspace, { summary = null } = {}) => {
       if (!actorId) return refuse('ACTOR_REQUIRED')
       if (!caseId) return refuse('CASE_REQUIRED')
       return workspace.post(caseId, { authorId: actorId, text: payloadOf(call).text })
+    },
+    [REVIEW_UNIT_IDS.vote]: (call) => {
+      const actorId = requesterOf(call), caseId = caseIdOf(payloadOf(call))
+      if (!actorId) return refuse('ACTOR_REQUIRED')
+      if (!caseId) return refuse('CASE_REQUIRED')
+      return workspace.castVote(caseId, { voterId: actorId, vote: payloadOf(call).vote })
+    },
+    [REVIEW_UNIT_IDS.advance]: (call) => {
+      const actorId = requesterOf(call), caseId = caseIdOf(payloadOf(call))
+      if (!actorId) return refuse('ACTOR_REQUIRED')
+      if (!caseId) return refuse('CASE_REQUIRED')
+      return workspace.advance(caseId, payloadOf(call).to, { actorId, chairOverride: payloadOf(call).override === true })
     },
     [REVIEW_UNIT_IDS.decision]: (call) => {
       const actorId = requesterOf(call), caseId = caseIdOf(payloadOf(call))

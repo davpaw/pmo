@@ -191,6 +191,7 @@ export const createReviewWorkspace = ({ now = () => new Date().toISOString(), ne
 
     getDocket: (id) => (dockets.has(id) ? copy(dockets.get(id)) : null),
     getCase: (id) => (find(id) ? copy(find(id)) : null),
+    listDockets: () => [...dockets.values()].map(copy),
     listCases: (docketId) => [...cases.values()].filter((item) => item.docketId === docketId).map(copy),
 
     /** Cases per stage for a docket, as counts only; any count under five is shown as a floor. */

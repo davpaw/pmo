@@ -17,9 +17,9 @@
       "ui-role": 21,
       "ui-suite": 1
     },
-    "capabilities": 170,
-    "read": 70,
-    "propose": 100,
+    "capabilities": 174,
+    "read": 72,
+    "propose": 102,
     "agents": 14,
     "agentsDefined": 13,
     "designs": 25
@@ -5377,6 +5377,19 @@
       "agentDefined": true
     },
     {
+      "id": "highered.review.advance",
+      "module": "review-workspace",
+      "phase": "unclassified",
+      "label": "Move a review case to its next stage as the chair",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/review/advance",
+      "proposalPath": "/v1/review/advance/proposals",
+      "agent": "review-agent",
+      "agentDefined": false
+    },
+    {
       "id": "highered.review.case",
       "module": "review-workspace",
       "phase": "unclassified",
@@ -5429,6 +5442,32 @@
       "agentDefined": false
     },
     {
+      "id": "highered.review.dockets",
+      "module": "review-workspace",
+      "phase": "unclassified",
+      "label": "List the review dockets I sit on, with case counts by stage",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/review/dockets",
+      "proposalPath": null,
+      "agent": "review-agent",
+      "agentDefined": false
+    },
+    {
+      "id": "highered.review.rollup",
+      "module": "review-workspace",
+      "phase": "unclassified",
+      "label": "Roll my review dockets up by term, school, campus and major",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/review/rollup",
+      "proposalPath": null,
+      "agent": "review-agent",
+      "agentDefined": false
+    },
+    {
       "id": "highered.review.score-sheet",
       "module": "review-workspace",
       "phase": "unclassified",
@@ -5438,6 +5477,19 @@
       "method": "POST",
       "path": "/v1/review/score-sheet",
       "proposalPath": "/v1/review/score-sheet/proposals",
+      "agent": "review-agent",
+      "agentDefined": false
+    },
+    {
+      "id": "highered.review.vote",
+      "module": "review-workspace",
+      "phase": "unclassified",
+      "label": "Cast my vote on a review case",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/review/vote",
+      "proposalPath": "/v1/review/vote/proposals",
       "agent": "review-agent",
       "agentDefined": false
     },

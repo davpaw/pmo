@@ -127,3 +127,43 @@ test('run through the platform executor, an action is the requester\'s, read fro
   assert.equal(JSON.stringify(recorded).includes(SECRET), false)
 })
 const actionHandlers = (workspace) => createReviewHandlers(workspace).actionHandlers
+
+// Step 4.8.16: vote, advance, dockets and roll-up.
+const asRequest = (unit, workspace, requestedBy, approver, payload, options) => createReviewHandlers(workspace, options).actionHandlers[unit]({
+  proposal: { facts: { requestedBy: { id: requestedBy } } }, step: { workUnitId: unit, payload }, actor: { id: approver }, grant: {},
+})
+
+test('a vote is the requester\'s and the chair alone advances a case, with the workspace\'s own refusal codes', () => {
+  const { caseId, read, to, workspace } = make()
+  to('assignment', 'scoring')
+  assert.equal(asRequest(REVIEW_UNIT_IDS.advance, workspace, 'p-one', 'p-chair', { caseId, to: 'reveal', override: true }).code, 'CHAIR_ONLY')
+  assert.equal(asRequest(REVIEW_UNIT_IDS.advance, workspace, 'p-chair', 'p-one', { caseId, to: 'reveal', override: true }).ok, true)
+  assert.equal(asRequest(REVIEW_UNIT_IDS.advance, workspace, 'p-chair', 'p-one', { caseId, to: 'discussion' }).ok, true)
+  assert.equal(asRequest(REVIEW_UNIT_IDS.vote, workspace, 'p-one', 'p-chair', { caseId, vote: 'approve' }).ok, true)
+  assert.equal(read('p-one', { caseId }).votes.mine, 'approve')
+  assert.equal(read('p-chair', { caseId }).votes.mine ?? null, null, 'the approver did not vote')
+  assert.equal(asRequest(REVIEW_UNIT_IDS.vote, workspace, 'p-one', 'p-chair', { vote: 'approve' }).code, 'CASE_REQUIRED')
+  assert.equal(asRequest(REVIEW_UNIT_IDS.vote, workspace, null, 'p-chair', { caseId, vote: 'approve' }).code, 'ACTOR_REQUIRED', 'no requester, no vote')
+})
+
+test('the docket list and the roll-up show only what the person sits on, mask small counts and treat a scope they lack as absent', () => {
+  const { workspace, caseId } = make()
+  const { readHandlers } = createReviewHandlers(workspace)
+  const as = (id, query) => ({ actor: { id }, query })
+  const mine = readHandlers[REVIEW_UNIT_IDS.dockets](as('p-one', {}))
+  assert.equal(mine.found, true); assert.equal(mine.dockets.length, 1)
+  assert.equal(JSON.stringify(mine).includes('s-1'), false, 'no subject appears')
+  assert.deepEqual(readHandlers[REVIEW_UNIT_IDS.dockets](as('p-stranger', {})).dockets, [])
+  const top = readHandlers[REVIEW_UNIT_IDS.rollup](as('p-one', {}))
+  assert.equal(top.found, true); assert.equal(top.level, 'term')
+  assert.equal(JSON.stringify(top).includes('s-1') || JSON.stringify(top).includes(caseId), false, 'the roll-up above the cases names none')
+  assert.equal(readHandlers[REVIEW_UNIT_IDS.rollup](as('p-stranger', {})).code, 'NO_SCOPE')
+  const hidden = readHandlers[REVIEW_UNIT_IDS.rollup](as('p-one', { path: JSON.stringify(['2099-fall']) }))
+  const absent = readHandlers[REVIEW_UNIT_IDS.rollup](as('p-one', { path: JSON.stringify(['no-such-term']) }))
+  assert.deepEqual(hidden, absent, 'a scope the person lacks looks like one that does not exist')
+  assert.equal(readHandlers[REVIEW_UNIT_IDS.rollup](as('p-one', { path: 'not json' })).code, 'PATH_INVALID')
+  assert.equal(readHandlers[REVIEW_UNIT_IDS.rollup]({ query: {} }).code, 'ACTOR_REQUIRED')
+  const wide = createReviewHandlers(workspace, { authorities: (id) => (id === 'p-stranger' ? [{ term: '2027-fall' }] : []) }).readHandlers
+  assert.equal(wide[REVIEW_UNIT_IDS.rollup](as('p-stranger', {})).found, true, 'a college can grant a wider scope')
+  assert.equal(wide[REVIEW_UNIT_IDS.rollup](as('p-one', {})).code, 'NO_SCOPE')
+})
