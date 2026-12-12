@@ -10106,6 +10106,82 @@
               "onboarding": "none"
             }
           ]
+        },
+        {
+          "id": "8.78",
+          "title": "Show the gaps as proposed skeleton UIs in the demo",
+          "summary": "Skeleton UIs for the surfaces the demo proposes that have no screen yet, showing the workflow needed and registry coverage before any real screen is built. Source: docs/plans/DEMO-GAP-SKELETONS-2026-12-12.md.",
+          "steps": [
+            {
+              "id": "8.78.1", "title": "Build the Work Floor: click through every role's and workspace's units of work", "summary": "A new demo page (#floor) where the owner picks a role badge, walks the 25 workspace districts and runs any of the 179 registered units of work as a staged Ask, Route, Policy, Approve, Execute, Audit run. Proposals use the real demo proposal service; reads use fixtures. Coverage meters, a surprise-me run and per-card review notes shape the prototype. Design in docs/plans/DEMO-GAP-SKELETONS-2026-12-12.md.",
+              "status": "roadmap", "kind": "build", "modules": ["root-app"], "dependsOn": [],
+              "scope": { "docs": ["docs/plans/DEMO-GAP-SKELETONS-2026-12-12.md"] },
+              "effort": { "size": "XL" },
+              "risk": { "level": "low", "notes": "One new fixture-only demo page that reads the registry and the demo proposal service; no role module, contract or data changes." },
+              "value": { "score": 4, "why": "Lets the owner see the workflow and registry coverage for each gap before any real screen is built." },
+              "tags": ["ui", "demo-adoption", "ai-first"],
+              "acceptance": ["Every role module appears as a badge and every one of the registry's workspaces as a tile with its unit count and API status, read from the registry", "Every registered unit of work can be opened and run: reads answer from fixtures; proposals go through the demo proposal service with a real policy check, an approve or decline, and an audit entry, shown stage by stage", "A surprise-me button runs a random unit for the chosen role; a coverage meter per role and workspace counts units run and still planned", "Each card and run has a review note box; notes persist for the session and copy out as a list", "The page works by keyboard and screen reader, holds at 320px and 200% text and in right-to-left, honours reduced motion and uses tokens only; wording comes from one table (G-036); the ask box leads (G-037)", "A test fails if the page lists a unit that is not in the registry or misses one that is; existing root app tests pass; npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.78.2", "title": "Add skeletons for Scholarship intake, Deposit and intent, Attendance records and Work-study compliance", "summary": "Add four student-section skeletons to the demo using the framework from 8.78.6. Work-study compliance has no registered work unit, so its coverage panel shows Missing rows and the units it needs.",
+              "status": "roadmap", "kind": "build", "modules": ["root-app"], "dependsOn": ["8.78.6"],
+              "scope": { "docs": ["docs/plans/DEMO-GAP-SKELETONS-2026-12-12.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Adds labelled, fixture-only proposal screens to the demo app; no role module, contract or data changes." },
+              "value": { "score": 4, "why": "Lets the owner see the workflow and registry coverage for each gap before any real screen is built." },
+              "tags": ["ui", "demo-adoption", "ai-first"],
+              "acceptance": ["Each skeleton is labelled Proposed, not built and fixture data; it has the ask box, a workflow panel, a coverage panel derived from the work-unit registry, a simulated run and a needs-next panel", "Coverage status is computed from the registry; a test fails if a listed work unit does not exist", "Where a registered unit proposes a change, the simulated run prepares a real demo proposal with policy check and audit entry", "Layout holds at 320px and 200% text and in right-to-left; no hex colours; labels read from one table (G-036)", "Existing root app tests pass; npm run pmo -- check passes"],
+              "onboarding": "none",
+              "serial": "demo-skeletons"
+            },
+            {
+              "id": "8.78.3", "title": "Add skeletons for Resident support, student Dining, Student ID, Parking and Student Health", "summary": "Add five campus-life skeletons to the demo using the framework from 8.78.6. Student Health shows the privacy decision it waits on (8.77.12) and uses fixture data only.",
+              "status": "roadmap", "kind": "build", "modules": ["root-app"], "dependsOn": ["8.78.6"],
+              "scope": { "docs": ["docs/plans/DEMO-GAP-SKELETONS-2026-12-12.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Adds labelled, fixture-only proposal screens to the demo app; no role module, contract or data changes." },
+              "value": { "score": 4, "why": "Lets the owner see the workflow and registry coverage for each gap before any real screen is built." },
+              "tags": ["ui", "demo-adoption", "ai-first"],
+              "acceptance": ["Each skeleton is labelled Proposed, not built and fixture data; it has the ask box, a workflow panel, a coverage panel derived from the work-unit registry, a simulated run and a needs-next panel", "Coverage status is computed from the registry; a test fails if a listed work unit does not exist", "Where a registered unit proposes a change, the simulated run prepares a real demo proposal with policy check and audit entry", "Layout holds at 320px and 200% text and in right-to-left; no hex colours; labels read from one table (G-036)", "Existing root app tests pass; npm run pmo -- check passes"],
+              "onboarding": "none",
+              "serial": "demo-skeletons"
+            },
+            {
+              "id": "8.78.4", "title": "Add skeletons for Org chart, Accreditation and Faculty workload", "summary": "Add three institution skeletons to the demo using the framework from 8.78.6. Accreditation and Faculty workload show the units and metric definitions they need.",
+              "status": "roadmap", "kind": "build", "modules": ["root-app"], "dependsOn": ["8.78.6"],
+              "scope": { "docs": ["docs/plans/DEMO-GAP-SKELETONS-2026-12-12.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Adds labelled, fixture-only proposal screens to the demo app; no role module, contract or data changes." },
+              "value": { "score": 4, "why": "Lets the owner see the workflow and registry coverage for each gap before any real screen is built." },
+              "tags": ["ui", "demo-adoption", "ai-first"],
+              "acceptance": ["Each skeleton is labelled Proposed, not built and fixture data; it has the ask box, a workflow panel, a coverage panel derived from the work-unit registry, a simulated run and a needs-next panel", "Coverage status is computed from the registry; a test fails if a listed work unit does not exist", "Where a registered unit proposes a change, the simulated run prepares a real demo proposal with policy check and audit entry", "Layout holds at 320px and 200% text and in right-to-left; no hex colours; labels read from one table (G-036)", "Existing root app tests pass; npm run pmo -- check passes"],
+              "onboarding": "none",
+              "serial": "demo-skeletons"
+            },
+            {
+              "id": "8.78.5", "title": "Review the skeletons and decide which become real screens", "summary": "The owner reviews each skeleton, marks it build, defer or drop, and the plan gains build steps (on a plan branch) for the accepted ones, ordered with 8.27.29. Student Health stays with decision 8.77.12.",
+              "status": "roadmap", "kind": "decision", "modules": ["root-app"], "dependsOn": ["8.78.2", "8.78.3", "8.78.4"],
+              "scope": { "docs": ["docs/plans/DEMO-GAP-SKELETONS-2026-12-12.md"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Adds labelled, fixture-only proposal screens to the demo app; no role module, contract or data changes." },
+              "value": { "score": 4, "why": "Lets the owner see the workflow and registry coverage for each gap before any real screen is built." },
+              "tags": ["ui", "demo-adoption", "ai-first"],
+              "acceptance": ["The owner's build, defer or drop decision for each skeleton is recorded in docs/plans/DEMO-GAP-SKELETONS-2026-12-12.md", "Build steps for accepted skeletons are added to the plan with dependencies", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.78.6", "title": "Add the proposed-surface skeleton framework to the demo with the Registration skeletons", "summary": "Add a skeleton renderer to the root demo app that shows a proposed surface the way the demo shows work: workflow needed, registry-derived coverage, a simulated run and what it needs next. Ship it with the three Registration skeletons: Course search, Seat requests, Waitlist actions. Design in docs/plans/DEMO-GAP-SKELETONS-2026-12-12.md.",
+              "status": "roadmap", "kind": "build", "modules": ["root-app"], "dependsOn": ["8.78.1"],
+              "scope": { "docs": ["docs/plans/DEMO-GAP-SKELETONS-2026-12-12.md"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "low", "notes": "Adds labelled, fixture-only proposal screens to the demo app; no role module, contract or data changes." },
+              "value": { "score": 4, "why": "Lets the owner see the workflow and registry coverage for each gap before any real screen is built." },
+              "tags": ["ui", "demo-adoption", "ai-first"],
+              "acceptance": ["Each skeleton is labelled Proposed, not built and fixture data; it has the ask box, a workflow panel, a coverage panel derived from the work-unit registry, a simulated run and a needs-next panel", "Coverage status is computed from the registry; a test fails if a listed work unit does not exist", "Where a registered unit proposes a change, the simulated run prepares a real demo proposal with policy check and audit entry", "Layout holds at 320px and 200% text and in right-to-left; no hex colours; labels read from one table (G-036)", "Existing root app tests pass; npm run pmo -- check passes"],
+              "onboarding": "none"
+            }
+          ]
         }
       ]
     }
