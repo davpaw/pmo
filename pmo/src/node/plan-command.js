@@ -4,6 +4,7 @@
  * the file.
  */
 
+import { BATCHING_TIP } from '../plan-batching.js'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { classifyBranch } from '../isolation.js'
@@ -78,6 +79,7 @@ const writeChange = async ({ root, data, out, planPath, args, verb }, change) =>
   }
   writeFileSync(file, result.text)
   out.log(result.wrote)
+  if (verb === 'add') out.log(BATCHING_TIP)
   out.log('next: npm run pmo:validate, then npm run pmo:build if modules changed, then commit as "plan: ..."')
   return 0
 }

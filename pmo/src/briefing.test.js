@@ -134,3 +134,22 @@ test('a brief lists the recorded gaps of the modules the step touches, with the 
   assert.match(text, /7k\+ lines/, 'string gaps are shown too')
   assert.doesNotMatch(text, /Not shown/)
 })
+
+test('a brief names the serial group and the branch that holds it, and blocks the start', () => {
+  const serialPlan = { workstreams: [{ id: '9', title: 'Fixture workstream', epics: [{ id: '9.1', title: 'Fixture epic', steps: [
+    fixtureStep('9.1.1', { serial: 'kernel-css' }),
+    fixtureStep('9.1.2', { serial: 'kernel-css' }),
+    fixtureStep('9.1.3'),
+  ] }] }] }
+  const make = (claims) => (id) => buildBrief({ index: indexPlan(serialPlan, { claims }), id, catalog, project, guardrails })
+  const held = make({ '9.1.1': ['step/9.1.1-a'] })
+  const blocked = held('9.1.2')
+  assert.deepEqual(blocked.serial.holders.map((h) => h.id), ['9.1.1'])
+  assert.equal(blocked.canStart.ok, false)
+  assert.ok(blocked.canStart.reasons.some((r) => /serial group kernel-css is held by 9\.1\.1 \(step\/9\.1\.1-a\)/.test(r)))
+  assert.match(renderBriefMarkdown(blocked), /## Serial group: kernel-css[\s\S]*held by 9\.1\.1 Fixture 9\.1\.1 on step\/9\.1\.1-a/)
+  assert.equal(held('9.1.1').canStart.ok, true, 'the claimed step is not blocked by its own group')
+  assert.equal(held('9.1.3').serial, null)
+  assert.equal(held('9.1.3').preflight.some((c) => c.id === 'serial-group'), false)
+  assert.equal(make({})('9.1.2').canStart.ok, true, 'a group nobody holds blocks nothing')
+})

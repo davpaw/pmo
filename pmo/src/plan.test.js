@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { branchNameFor, decisionScore, indexPlan, nextSteps, rankOpenSteps, readiness, rollup, slugify, transitiveDependents } from './plan.js'
+import { branchNameFor, decisionScore, indexPlan, nextSteps, rankOpenSteps, readiness, rollup, serialHolders, slugify, transitiveDependents } from './plan.js'
 
 const open = (id, overrides = {}) => ({
   id, title: `Step ${id}`, summary: 's', status: 'incomplete', modules: ['alpha'],
@@ -56,4 +56,33 @@ test('rollup counts by status and sums remaining effort points', () => {
 test('branch names are step/<id>-<slug> and stay short', () => {
   assert.equal(slugify('Fix: the Thing (v2)!'), 'fix-the-thing-v2')
   assert.match(branchNameFor('2.3.1', { title: 'A '.repeat(60) }), /^step\/2\.3\.1-[a-z0-9-]{1,40}$/)
+})
+
+const serialPlan = {
+  workstreams: [{ id: '1', title: 'W', summary: 's', epics: [{ id: '1.1', title: 'E', summary: 's', steps: [
+    open('1.1.1', { serial: 'kernel-css' }),
+    open('1.1.2', { serial: 'kernel-css', value: { score: 5, why: 'w' } }),
+    open('1.1.3', { serial: 'other-file' }),
+    open('1.1.4'),
+  ] }] }],
+}
+
+test('a step in a serial group is hidden and marked while another step in the group is claimed', () => {
+  const held = indexPlan(serialPlan, { claims: { '1.1.1': ['step/1.1.1-a'] } })
+  assert.deepEqual(serialHolders(held, '1.1.2').map((h) => h.id), ['1.1.1'])
+  assert.deepEqual(serialHolders(held, '1.1.2')[0].branches, ['step/1.1.1-a'])
+  assert.deepEqual(rankOpenSteps(held).map((r) => r.id), ['1.1.1', '1.1.3', '1.1.4'], 'the group-mate of the claimed step leaves the ready list; the claimed step, other groups and ungrouped steps stay')
+  const all = rankOpenSteps(held, { includeBlocked: true })
+  assert.deepEqual(all.find((r) => r.id === '1.1.2').serial, { group: 'kernel-css', holders: serialHolders(held, '1.1.2') })
+  assert.equal(all.find((r) => r.id === '1.1.4').serial, null)
+})
+
+test('serial never blocks the claimed step itself, an unclaimed group, or a plan without serial', () => {
+  const held = indexPlan(serialPlan, { claims: { '1.1.1': ['step/1.1.1-a'] } })
+  assert.deepEqual(serialHolders(held, '1.1.1'), [], 'a step its own branch claims is already running')
+  assert.deepEqual(serialHolders(indexPlan(serialPlan), '1.1.2'), [], 'no claim, no holder')
+  assert.deepEqual(serialHolders(held, '1.1.3'), [], 'another group is unaffected')
+  assert.deepEqual(rankOpenSteps(indexPlan(plan)).map((r) => r.id), rankOpenSteps(index).map((r) => r.id))
+  const doneHolder = indexPlan({ workstreams: [{ id: '1', title: 'W', summary: 's', epics: [{ id: '1.1', title: 'E', summary: 's', steps: [done('1.1.1'), open('1.1.2', { serial: 'g' })] }] }] }, { claims: { '1.1.1': ['step/1.1.1-a'] } })
+  assert.deepEqual(serialHolders(doneHolder, '1.1.2'), [], 'a completed step cannot hold a group')
 })

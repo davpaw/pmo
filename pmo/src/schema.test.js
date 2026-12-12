@@ -79,3 +79,11 @@ test('ids are numeric, nested and unique', () => {
   assert.match(validatePlan(planWith(openStep(), openStep())).join('\n'), /duplicate id 1\.1\.1/)
   assert.deepEqual(['2.10.1', '2.2.1', '1.9.9'].sort(compareIds), ['1.9.9', '2.2.1', '2.10.1'])
 })
+
+test('serial is an optional lowercase group name', () => {
+  assert.deepEqual(validatePlan(planWith(openStep({ serial: 'kernel-css' })), { moduleIds: ['alpha'] }), [])
+  assert.deepEqual(validatePlan(planWith(openStep()), { moduleIds: ['alpha'] }), [])
+  for (const bad of ['', 'Kernel', 'a b', '-x', 7, ['x']]) {
+    assert.ok(validatePlan(planWith(openStep({ serial: bad })), { moduleIds: ['alpha'] }).some((p) => /serial must be a group name/.test(p)), `rejects ${JSON.stringify(bad)}`)
+  }
+})
