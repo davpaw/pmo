@@ -17,9 +17,9 @@
       "ui-role": 21,
       "ui-suite": 1
     },
-    "capabilities": 175,
-    "read": 73,
-    "propose": 102,
+    "capabilities": 178,
+    "read": 75,
+    "propose": 103,
     "agents": 14,
     "agentsDefined": 13,
     "designs": 25
@@ -4272,6 +4272,32 @@
       "agentDefined": true
     },
     {
+      "id": "highered.enrollment.forecast",
+      "module": "enrollment",
+      "phase": "post-beta",
+      "label": "Run the enrollment forecast for a scenario",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/enrollment/forecast",
+      "proposalPath": null,
+      "agent": "enrollment-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.enrollment.forecast-scenario",
+      "module": "enrollment",
+      "phase": "post-beta",
+      "label": "Save or remove one of my forecast scenarios",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/enrollment/forecast-scenario",
+      "proposalPath": "/v1/enrollment/forecast-scenario/proposals",
+      "agent": "enrollment-agent",
+      "agentDefined": true
+    },
+    {
       "id": "highered.enrollment.matriculation",
       "module": "enrollment",
       "phase": "post-beta",
@@ -4320,6 +4346,19 @@
       "method": "POST",
       "path": "/v1/enrollment/onboarding-task",
       "proposalPath": "/v1/enrollment/onboarding-task/proposals",
+      "agent": "enrollment-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.enrollment.saved-scenarios",
+      "module": "enrollment",
+      "phase": "post-beta",
+      "label": "List my saved forecast scenarios",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/enrollment/saved-scenarios",
+      "proposalPath": null,
       "agent": "enrollment-agent",
       "agentDefined": true
     },

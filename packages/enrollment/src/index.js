@@ -1,6 +1,8 @@
 import { createServiceFacade, defaultDataset } from '@highered/synthetic-data'
 
 import { observedCohorts, planTerms } from './planning.js'
+import { forecastAnswer } from './forecast.js'
+export * from './forecast.js'
 
 export const WORKSPACE_ID = 'enrollment'
 
@@ -30,6 +32,8 @@ export const createEnrollmentService = (dataset = defaultDataset()) => {
 }
 
 const ENROLLMENT_ROLES = ['enrollment-manager', 'admissions-director', 'institution-admin']
+/** The forecast is aggregate counts and modeled figures only; the executive may run it, and reads no other enrollment unit. */
+const FORECAST_ROLES = [...ENROLLMENT_ROLES, 'executive']
 const offerFor = (service, subject) => {
   const app = service.tables.applications.find((item) => item.prospectId === subject || item.id === subject)
   const offer = app ? service.tables.offers.find((item) => item.applicationId === app.id) : null
@@ -48,6 +52,7 @@ export const createEnrollmentReadHandlers = (service = createEnrollmentService()
     if (!offer) return { found: false, message: 'No offer is on file for this person.' }
     return { found: true, offerStatus: offer.status, nextStep: offer.status === 'open' ? `Accept your offer by ${offer.deadline}.` : offer.status === 'accepted' ? 'Your offer is accepted; complete your onboarding tasks.' : 'This offer was declined.' }
   },
+  'highered.enrollment.forecast': { roles: FORECAST_ROLES, run: ({ query = {} } = {}) => forecastAnswer(query, service.asOf) },
   'highered.enrollment.yield-scenario': { roles: ENROLLMENT_ROLES, run: ({ query = {} } = {}) => query.observed ? service.observedYield() : service.scenarios(query) },
 })
 

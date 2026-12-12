@@ -925,6 +925,33 @@
       }
     },
     {
+      "id": "fixture-executive-forecast",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "executive"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [],
+        "workUnits": [
+          "highered.enrollment.forecast",
+          "highered.enrollment.saved-scenarios",
+          "highered.enrollment.forecast-scenario"
+        ]
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose",
+        "execute"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
       "id": "fixture-executive",
       "effect": "allow",
       "principals": {

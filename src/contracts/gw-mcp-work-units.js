@@ -147,6 +147,9 @@ const units = [
   work('enrollment', 'onboarding-task', 'propose', 'Complete an onboarding task', ['Confirm my contact information', 'Request help with orientation']),
   work('enrollment', 'yield-scenario', 'read', 'Compare enrollment yield scenarios', ['What happens to yield if we add aid?', 'How many seats are still open?']),
   work('enrollment', 'offer-strategy', 'propose', 'Propose an offer or aid-lift strategy', ['Add aid for admitted students without a deposit', 'Extend the offer deadline']),
+  work('enrollment', 'forecast', 'read', 'Run the enrollment forecast for a scenario', ['What if the aid discount is 35%?', 'How full would the seats be with one more section?']),
+  work('enrollment', 'saved-scenarios', 'read', 'List my saved forecast scenarios', ['Show my saved scenarios', 'Compare my two saved scenarios']),
+  work('enrollment', 'forecast-scenario', 'propose', 'Save or remove one of my forecast scenarios', ['Save this scenario', 'Remove my saved scenario']),
 
   work('registration', 'schedule', 'read', 'View an eligible schedule', ['Show my schedule', 'What classes fit my work hours?']),
   work('registration', 'course-search', 'read', 'Find eligible class sections', ['Find an open calculus class', 'Which labs fit on Tuesday?']),
@@ -320,6 +323,7 @@ export const LIFECYCLE_DECISION_UNITS = Object.freeze([
   ['enrollment', 'deposit', 'enrollment-manager'],
   ['enrollment', 'onboarding-task', 'student', true],
   ['enrollment', 'offer-strategy', 'enrollment-manager'],
+  ['enrollment', 'forecast-scenario', 'executive', true],
   ['dorms', 'housing-preference', 'student', true],
   ['student-id', 'first-card', 'student', true],
   ['food-plans', 'plan-choice', 'student', true],

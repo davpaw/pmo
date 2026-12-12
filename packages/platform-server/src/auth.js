@@ -112,7 +112,8 @@ export const WORKSPACE_ACCESS_BY_ROLE = Object.freeze({
   'student-affairs': ['campus-life', 'parking'],
   'institutional-research': ['reports'],
   'data-steward': ['reports'],
-  executive: ['reports'],
+  // The executive runs the enrollment forecast and keeps two scenarios of their own (8.16.4). The access policy names the three units; nothing else in enrollment is granted.
+  executive: ['reports', 'enrollment'],
   'institution-admin': ['admissions', 'recruiting', 'enrollment', 'registration', 'academics', 'people', 'programs', 'records', 'finances', 'student-aid',
     'aid-eligibility', 'support', 'dorms', 'food-plans', 'student-id', 'parking', 'safety', 'operations', 'catalog', 'schedule-optimizer', 'campus-life',
     'compliance', 'reports'],

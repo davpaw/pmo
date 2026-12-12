@@ -1,6 +1,7 @@
 import { button, decisionCard, html } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 import { renderForecast } from './forecast-view.js'
+import { isScenarioResource, renderSaved, renderScenario, scenarioAllows, scenarioBindings, scenarioReadPath, scenarioResources } from './connected-forecast.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 
 // Inventory: reports.dashboard supplies authorized enrollment aggregates; the
@@ -36,9 +37,13 @@ const once = (store, path, body) => {
  return calls.get(key)
 }
 export const executiveApi = Object.freeze({
- allows(path, method) { return method === 'POST' && (path === subscription.api.path || /^\/v1\/platform\/proposals\/[A-Za-z0-9_-]+\/execute$/.test(path)) },
+ viewState: true,
+ allows(path, method) { return scenarioAllows(path, method) || (method === 'POST' && (path === subscription.api.path || /^\/v1\/platform\/proposals\/[A-Za-z0-9_-]+\/execute$/.test(path))) },
+ readPath(item, state) { return isScenarioResource(item.id) ? scenarioReadPath(item, state) : undefined },
  render(id, body, state) {
   const t = copy(state), result = outcomes.get(state.actor)
+  if (id === scenarioResources.forecast.id) return renderScenario(body, state)
+  if (id === scenarioResources.saved.id) return renderSaved(body, state)
   if (id === executiveResources.forecast.id) return html`${renderForecast(body, state, t)}<p role="status">${t.gaps}</p>`
   if (id !== executiveResources.requests.id) return undefined
   const items = (body.proposals || []).filter(relevant)
@@ -50,7 +55,7 @@ export const executiveApi = Object.freeze({
    })) : html`<p>${t.empty}</p>`}
    ${result ? html`<section role="status"><h3>${t.result}</h3>${renderApiRecord(result.body?.proposal ? { id: result.body.proposal.id, status: result.body.proposal.status } : { code: result.body?.error?.code || result.code || 'NOT_CONFIRMED' }, 0, state.preferences)}</section>` : ''}`
  },
- bindings: { submit: {
+ bindings: { change: scenarioBindings.change, click: scenarioBindings.click, submit: {
   'executive-subscription': (store, form) => {
    const state = store.getState()
    if (!ready(state, executiveResources.requests.id) || !Array.isArray(bodyOf(state.resources[executiveResources.requests.id])?.proposals)) return { ok: false, code: 'NOT_READY' }
@@ -65,4 +70,4 @@ export const executiveApi = Object.freeze({
   },
  } },
 })
-export const executivePlatform = Object.freeze({ roles: ['executive'], routes: { forecast: [executiveResources.forecast], 'report-subscriptions': [executiveResources.requests] }, domain: executiveApi })
+export const executivePlatform = Object.freeze({ roles: ['executive'], routes: { forecast: [executiveResources.forecast, scenarioResources.forecast, scenarioResources.saved], 'report-subscriptions': [executiveResources.requests] }, domain: executiveApi })
