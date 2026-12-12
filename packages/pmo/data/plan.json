@@ -8520,10 +8520,10 @@
               "notes": "Assumptions (brief defaults): residences and availability come from the dorms reads (available-rooms byBuilding, assignment); availability is a band (Available, Limited below 5 open, Waitlist at none) and the accessible reserve is never shown; the assignment view is read-only (own room, roommate count, RA, or not assigned yet). Gaps: the student-portal dorm-selection.js list is outside this step's scope and still has its own residences; distance and amenities are not in the dorms reads, so the cards compare kind and band only. The ui-suite state-labels test now needs the module atlas contract (src/contracts/module-atlas.generated.json) to classify the new #/student/housing screen; that file is outside this step's scope, so a follow-up plan step is needed. The connected-browser probe's es-US 200% text overflow on the parking stop already fails on main."
             },
             {
-              "id": "8.27.26", "title": "Classify the student Housing screen in the module atlas contract", "summary": "Step 8.27.25 adds the student route #/student/housing (the dorm selection screen). The ui-suite state-labels test 'every screen the suite renders is listed with a state label' fails until src/contracts/module-atlas.generated.json classifies that route. Regenerate the contract with node scripts/build-module-atlas.mjs so the Housing screen is listed under its module and role with the correct state label, and nothing else changes beyond the plan snapshot. Needs a step because the contract is outside 8.27.25's scope and a plan branch may not edit src/contracts.",
+              "id": "8.27.26", "title": "Classify the student Housing screen in the module atlas contract", "summary": "Step 8.27.25 adds the student route #/student/housing (the dorm selection screen). The ui-suite state-labels test 'every screen the suite renders is listed with a state label' fails until the module atlas classifies that route. Classify student/housing in src/contracts/module-atlas.js, add the atlas label for the review-workspace module (the 4.8 packages review-workspace and ui-review have none; their UI epics are added by this plan change), then regenerate src/contracts/module-atlas.generated.json with node scripts/build-module-atlas.mjs so the Housing screen is listed under its module and role with the correct state label. The generator refuses to run until all four mapping problems are fixed. Needs a step because the contracts are outside 8.27.25's scope and a plan branch may not edit src/contracts.",
               "status": "roadmap", "kind": "build", "modules": ["ui-suite"], "dependsOn": ["8.27.25"],
-              "scope": { "contracts": ["src/contracts/module-atlas.generated.json"] },
-              "effort": { "size": "XS" },
+              "scope": { "contracts": ["src/contracts/module-atlas.generated.json", "src/contracts/module-atlas.js"] },
+              "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Generated file; the diff should add the Housing screen and the states derived from it, plus the plan snapshot." },
               "value": { "score": 3, "why": "Restores a green ui-suite test after the dorm selection screen and keeps the atlas accurate for demos." },
               "tags": ["demo-readiness", "student", "housing"],
@@ -9521,6 +9521,40 @@
               "value": { "score": 3, "why": "The workflow designer works in the languages the other surfaces will." },
               "tags": ["ui-review", "follow-up"],
               "acceptance": ["An es-US catalog has the same keys and placeholders as en, enforced by a test", "Field and kind labels resolve through the label catalog for the user locale", "Dates and numbers use the locale of the person, as today", "npm test and npm run pmo -- check --for-pr pass"],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.75",
+          "title": "ui-review UI",
+          "summary": "UI development and review for the review workspace screens surface (packages/ui-review), added by epic 4.8. A missing screen alone never justifies new UI.",
+          "steps": [
+            {
+              "id": "8.75.1", "title": "UI review and backlog for ui-review", "summary": "Review the delivered review workspace screens experience against its real platform journeys, AI-first G-037, render safety, shared tokens, G-036 dictionary/locale/preferences and keyboard accessibility. Record only verified follow-up gaps; reuse the shared patterns.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-review"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; follow-ups become their own steps." },
+              "value": { "score": 2, "why": "Gives the package an owned UI backlog and makes it visible in the module atlas." },
+              "tags": ["ui", "ai-first"],
+              "acceptance": ["Record an evidence-backed review of the package's journeys, including empty, failure and expired-session states", "Apply AI-first G-037 and G-036, and add a follow-up step for each verified gap", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.76",
+          "title": "review-workspace UI",
+          "summary": "UI development and review for the review workspace data and rules surface (packages/review-workspace), added by epic 4.8. A missing screen alone never justifies new UI.",
+          "steps": [
+            {
+              "id": "8.76.1", "title": "UI review and backlog for review-workspace", "summary": "Review the delivered review workspace data and rules experience against its real platform journeys, AI-first G-037, render safety, shared tokens, G-036 dictionary/locale/preferences and keyboard accessibility. Record only verified follow-up gaps; reuse the shared patterns.",
+              "status": "roadmap", "kind": "decision", "modules": ["review-workspace"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; follow-ups become their own steps." },
+              "value": { "score": 2, "why": "Gives the package an owned UI backlog and makes it visible in the module atlas." },
+              "tags": ["ui", "ai-first"],
+              "acceptance": ["Record an evidence-backed review of the package's journeys, including empty, failure and expired-session states", "Apply AI-first G-037 and G-036, and add a follow-up step for each verified gap", "npm run pmo -- check passes"],
               "onboarding": "none"
             }
           ]
