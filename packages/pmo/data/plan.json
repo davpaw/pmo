@@ -5720,13 +5720,15 @@
             },
             {
               "id": "8.2.5", "title": "Add a rail header layout for desktop that follows the demo design", "summary": "headerLayout gains rail. At 768px and wider the kernel renders railLayout, demoBar and askBox from shared-ui; below 768px it keeps the current compact header until the mobile shell exists. Opt in per module; the default is unchanged.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["6.1.80"],
+              "status": "complete", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["6.1.80"],
               "dismissedPullRequests": [{ "number": 1022, "reason": "The owner withdrew PR 1022 (closed without merge); this step is already in the merged plan, so the closed PR no longer gates it." }],
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Shell change shared by every module; opt-in keeps existing modules unchanged." },
               "value": { "score": 5, "why": "Brings the demo layout the owner prefers to the real modules (audit K1, K3, K5, K6)." },
               "tags": ["ui", "desktop"],
               "acceptance": ["A module with headerLayout rail shows the 340px rail, demo bar and ask box at 768px and wider", "Modules without the option render exactly as before (existing kernel tests pass)", "Keyboard order, focus and labels are tested; G-036 locale, text size, motion and right-to-left covered", "AI-first G-037: ask box is the main entry", "npm run pmo -- check passes"],
+              "evidence": ["packages/ui-kernel/src/part.js", "packages/ui-kernel/src/shell.js", "packages/ui-kernel/src/compact-header.js", "packages/ui-kernel/src/style.css", "packages/ui-kernel/src/rail-header.test.js", "packages/ui-kernel/src/rail-header-browser.test.js"],
+              "completedAt": "2026-12-12",
               "onboarding": "none"
             },
             {

@@ -152,7 +152,7 @@ export const renderApiApp = (state, meta, tools = '') => {
   const views = ready ? (meta.hostViews || []).filter((view) => view.audience.some((id) => state.actor.roles.includes(id))) : []
   const hostView = state.hostView && views.find((view) => view.id === state.hostView)
   const drawer = hostView && state.drawer && meta.drawers?.[state.drawer.topic]?.(state, state.drawer, meta)
-  const compact = hasCompactHeader(state, meta)
+  const compact = hasCompactHeader(state, meta) || (!state.hostView && meta.headerLayouts?.[state.role] === 'rail')
   const requestBlocked = !ready ? t(state, state.actor ? 'read.denied.message' : 'signInContinue')
     : config.readOnly ? t(state, 'readOnly')
       : !state.connection.online ? mobileMessage('offline', state.preferences?.language || state.locale)

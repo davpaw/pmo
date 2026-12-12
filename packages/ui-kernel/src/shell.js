@@ -1,8 +1,8 @@
 import { renderApiApp } from './api-view.js'
-import { renderCompactHeader, hasCompactHeader } from './compact-header.js'
+import { renderCompactHeader, hasCompactHeader, hasRailHeader } from './compact-header.js'
 import { renderDisplayMenu, renderDisplayControls } from './preferences.js'
 import { shellMessage as t, shellError, shellFlash, sourceText } from './shell-copy.js'
-import { html, raw, toHtml } from '@highered/shared-ui'
+import { askBox, demoBar, html, raw, railLayout, toHtml } from '@highered/shared-ui'
 import { renderSessionBanner } from './reads.js'
 import { activeStateLabel, hostViewEntryText, renderStateLabel, roleEntryText } from './state-label.js'
 
@@ -19,7 +19,7 @@ const allowsViewAs = (state, meta) => {
 }
 const shouldShowViewAs = (state, meta) => (meta.roles.length > 1 || meta.hostViews.length) && allowsViewAs(state, meta)
 
-const renderTopbar = (state, meta, tools = '', hostView = null) => hasCompactHeader(state, meta) ? renderCompactHeader(state, {
+const renderTopbar = (state, meta, tools = '', hostView = null, compact = hasCompactHeader(state, meta)) => compact ? renderCompactHeader(state, {
   stateLabel: activeStateLabel(state, meta, hostView),
   placeholder: t(state, 'askPlaceholder'), homeRoute: roleOf(state, meta).landing,
   menu: html`${renderRail(state, meta)}
@@ -134,6 +134,7 @@ export const renderApp = (state, meta, tools = '') => {
   if (state.remote) return renderApiApp(state, meta, tools)
   const hostView = state.hostView && meta.hostViews.find((view) => view.id === state.hostView)
   if (hostView) return renderHostView(state, meta, hostView)
+  if (hasRailHeader(state, meta)) return renderRailApp(state, meta, tools)
   const routes = meta.routes[state.role]
   const view = meta.views[state.role][routes.some((item) => item.id === state.route) ? state.route : roleOf(state, meta).landing]
   return html`<a class="skip" href="#main">${t(state, 'skip')}</a>
@@ -143,6 +144,36 @@ ${renderSessionBanner(state, meta)}
 <div class="layout ${hasCompactHeader(state, meta) ? 'layout--compact' : ''} ${state.drawer ? 'has-drawer' : ''}">
   ${hasCompactHeader(state, meta) ? '' : renderRail(state, meta)}
   <main id="main" tabindex="-1">${renderAnswer(state, meta)}${view(state, meta)}${renderFooter(state, meta)}</main>
+  ${renderDrawer(state, meta)}
+</div>
+${renderUatBadge(state)}
+<div class="live" role="status" aria-live="polite">${state.flash && html`<p class="toast toast--${state.flash.tone}">${shellFlash(state)}</p>`}</div>`
+}
+
+/** The view-as choice for the demo bar; the same options as the compact menu, under its own id so both can be in the page. */
+const renderRailViewAs = (state, meta) => html`<label for="rail-role-select">${t(state, 'viewAs')} <select id="rail-role-select" data-change="role">${meta.hostViews.map(view => html`<option value="view:${view.id}">${hostViewEntryText(state, view)}</option>`)}${meta.roles.map(role => html`<option value="${role.id}" ${state.role === role.id ? raw('selected') : ''}>${roleEntryText(state, meta, role)}</option>`)}</select></label>`
+
+/**
+ * The rail layout (8.2.5, headerLayout 'rail'). At 768px and wider: demo bar, then a rail (who, ask box, routes) beside the view.
+ * Below 768px: the compact header. Both are in the page and style.css shows one, so a resize needs no re-render; the ids differ.
+ */
+const renderRailApp = (state, meta, tools) => {
+  const role = roleOf(state, meta)
+  const view = meta.views[state.role][meta.routes[state.role].some(item => item.id === state.route) ? state.route : role.landing]
+  const stateLabel = activeStateLabel(state, meta, null)
+  return html`<a class="skip" href="#main">${t(state, 'skip')}</a>
+<div class="rail-narrow">${renderTopbar(state, meta, tools, null, true)}</div>
+<div class="rail-wide-bar">${demoBar({ label: t(state, 'prototype'), controls: shouldShowViewAs(state, meta) ? [renderRailViewAs(state, meta)] : [], note: stateLabel ? renderStateLabel(state, stateLabel) : '' })}</div>
+${renderBanner(state, meta)}
+${renderSessionBanner(state, meta)}
+<div class="layout-rail ${state.drawer ? 'has-drawer' : ''}">
+  ${railLayout({
+    railLabel: t(state, 'main'),
+    rail: html`<p class="rail-who">${role.person}<small>${role.title}</small></p>
+      ${askBox({ id: 'rail-ask-input', label: t(state, 'askLabel'), placeholder: t(state, 'askPlaceholder'), submitLabel: t(state, 'ask') })}
+      ${renderRail(state, meta)}`,
+    main: html`${renderAnswer(state, meta)}${view(state, meta)}${renderFooter(state, meta)}`,
+  })}
   ${renderDrawer(state, meta)}
 </div>
 ${renderUatBadge(state)}

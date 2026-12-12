@@ -359,3 +359,21 @@ label:has(input[type='checkbox']), label:has(input[type='radio']) { display: blo
 
 /* The Display menu is its icon alone; keep it a full-size, centred tap target. */
 .display-menu > .theme-menu__toggle { justify-content: center; min-inline-size: max(var(--tap-min, 2.75rem), 2.75rem); }
+
+/* headerLayout 'rail' (8.2.5): the demo design from 768px, the compact header below. Both are in the page; one is shown. */
+.rail-wide-bar { padding: var(--space-3) var(--space-5) 0; }
+.rail-wide-bar .ds-demo-bar label { display: inline-flex; align-items: center; gap: var(--space-2); }
+.layout-rail .ds-rail .rail { position: static; }
+.layout-rail .ds-shell { min-height: 0; }
+.layout-rail.has-drawer .ds-shell { padding-inline-end: var(--drawer-w); }
+@media (min-width: 768px) {
+  .rail-narrow { display: none; }
+  /* shared-ui stacks the rail at 768px and below; the rail layout starts at 768px. */
+  .layout-rail .ds-shell { grid-template-columns: 340px minmax(0, 1fr); }
+  .layout-rail .ds-rail { border-inline-end: 1px solid var(--border); border-block-end: 0; }
+}
+@media (max-width: 767.98px) {
+  .rail-wide-bar, .layout-rail .ds-rail { display: none; }
+  .layout-rail .ds-shell { grid-template-columns: minmax(0, 1fr); }
+  .layout-rail.has-drawer .ds-shell { padding-inline-end: 0; }
+}

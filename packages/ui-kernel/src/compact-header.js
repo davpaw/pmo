@@ -5,6 +5,9 @@ import { renderStateLabel } from './state-label.js'
 /** Presentation only: selecting a header never supplies a role or permission. */
 export const hasCompactHeader = (state, meta) => !state.hostView && meta.headerLayouts?.[state.role] === 'compact'
 
+/** The demo-design layout (8.2.5): opt-in per module. The demo shell renders it; the connected host keeps the compact header for it. */
+export const hasRailHeader = (state, meta) => !state.hostView && !state.remote && meta.headerLayouts?.[state.role] === 'rail'
+
 export const renderCompactHeader = (state, { menu, placeholder, homeRoute = 'home', disabledReason = '', stateLabel = '' }) => html`<header class="topbar compact-topbar">
   <button type="button" class="compact-logo" data-action="navigate" data-route="${homeRoute}" aria-label="${t(state, 'homeLogo')}"><span class="brand-mark" aria-hidden="true">H</span></button>
   ${renderStateLabel(state, stateLabel)}

@@ -10,7 +10,7 @@ import { createHost } from './host.js'
 import { copyToClipboard } from './clipboard.js'
 import { shellMessages } from './shell-copy.js'
 import { renderApp } from './shell.js'
-import { hasCompactHeader } from './compact-header.js'
+import { hasCompactHeader, hasRailHeader } from './compact-header.js'
 
 const BASE_KEY_ATTRS = ['action', 'scope', 'option', 'id', 'route', 'role', 'text', 'topic', 'ref', 'field', 'item', 'mode', 'step', 'channel']
 const toAttr = (key) => key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)
@@ -74,7 +74,7 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     applyPreferences({ ...state.preferences, theme: state.theme, language: shellMessages(state).language })
     const restoreMenu = keepThemeMenuOpen(root)
     const menuWasOpen = Boolean(root.querySelector('#header-menu')?.open)
-    const compact = hasCompactHeader(state, meta)
+    const compact = hasCompactHeader(state, meta) || hasRailHeader(state, meta) || (state.remote && !state.hostView && meta.headerLayouts?.[state.role] === 'rail')
     const tools = mobile.view()
     root.innerHTML = toHtml(html`${renderApp(state, meta, compact ? tools : '')}${compact ? '' : tools}`)
     const menu = root.querySelector('#header-menu')
