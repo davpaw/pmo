@@ -934,3 +934,36 @@ test('8.21.9 over the real launcher four roles read a named program, an unknown 
   assert.deepEqual(routed.body.service.parameters.map((item) => item.name), ['major', 'subject', 'accessReason'])
   assert.equal(((await server.call('admin-demo', 'GET', '/v1/platform/proposals')).body.proposals || []).length, 0)
 })
+
+test('4.8.15 the review workspace is mounted in the server script: the case read, a score as the signed-in actor, and no summary without a model', async (t) => {
+  const wiring = fs.readFileSync(path.join(root, 'scripts', 'serve-platform.mjs'), 'utf8')
+  assert.match(wiring, /createReviewHandlers\(reviewWorkspace/)
+  const server = await startServer({ PLATFORM_DEMONSTRATION_DATA: 'true' })
+  t.after(server.stop)
+  const read = await server.call('director-demo', 'GET', '/v1/review/case', { query: { caseId: 'case-1' } })
+  assert.equal(read.status, 200, JSON.stringify(read.body))
+  assert.equal(read.body.data.found, true)
+  assert.equal(read.body.data.stage, 'scoring')
+  const stranger = await server.call('student-full', 'GET', '/v1/review/case', { query: { caseId: 'case-1' } })
+  assert.equal(stranger.status, 403)
+  const SECRET = 'a-comment-that-must-not-reach-the-audit'
+  const draft = await server.call('reader-demo', 'POST', '/v1/review/score-sheet', { body: { subject: 'case-1', accessReason: 'Committee scoring.', payload: { caseId: 'case-1', scores: { preparation: 4, fit: 3 }, comment: SECRET, reviewerId: 'director-demo' } } })
+  assert.equal(draft.status, 202, JSON.stringify(draft.body))
+  const id = draft.body.proposal.id
+  if (draft.body.proposal.status !== 'approved') {
+    const approved = await server.call('director-demo', 'POST', `/v1/platform/proposals/${id}/approve`, { body: { rationale: 'Committee scoring approved.' } })
+    assert.equal(approved.status, 200, JSON.stringify(approved.body))
+  }
+  const done = await server.call('director-demo', 'POST', `/v1/platform/proposals/${id}/run`, { body: {} })
+  assert.equal(done.status, 200, JSON.stringify(done.body))
+  const mine = await server.call('reader-demo', 'GET', '/v1/review/case', { query: { caseId: 'case-1' } })
+  assert.equal(mine.body.data.myScoreSheet.scores.preparation, 4, 'the sheet is the signed-in reader\'s')
+  const theirs = await server.call('director-demo', 'GET', '/v1/review/case', { query: { caseId: 'case-1' } })
+  assert.equal(theirs.body.data.myScoreSheet ?? null, null, 'the approver who ran the proposal did not score, and a reviewerId in the request cannot score for another person')
+  const files = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? files(path.join(dir, entry.name)) : [path.join(dir, entry.name)]))
+  const holders = files(server.dataDir).filter((file) => fs.readFileSync(file, 'utf8').includes(SECRET)).map((file) => path.relative(server.dataDir, file))
+  assert.deepEqual(holders, [path.join('records', 'proposals-v1.json')], 'only the request itself holds the comment; the audit ledger records the actor, case and outcome without it')
+  assert.ok(files(server.dataDir).some((file) => /ledger/.test(file)), 'the ledger store exists')
+  const summary = await server.call('director-demo', 'GET', '/v1/review/case-summary', { query: { caseId: 'case-1' } })
+  assert.notEqual(summary.status, 200, 'with no model connection the summary unit is not served')
+})

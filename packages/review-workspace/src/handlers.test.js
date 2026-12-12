@@ -110,3 +110,20 @@ test('every call is audited with actor, case and outcome, and no evaluation text
   for (const entry of recorded) assert.ok(entry.actorId && entry.subject && entry.action, JSON.stringify(entry))
   assert.ok(recorded.some((entry) => entry.action === 'review.case-read' && entry.actorId === 'p-one'))
 })
+
+// Step 4.8.15: the executor runs a proposal as its approver with the request in step.payload, so the requester is the person who acts.
+test('run through the platform executor, an action is the requester\'s, read from step.payload, and never the approver\'s', () => {
+  const { caseId, read, to, workspace, recorded } = make()
+  to('assignment', 'scoring')
+  const run = (unit, requestedBy, approver, payload) => actionHandlers(workspace)[unit]({
+    proposal: { facts: requestedBy ? { requestedBy: { id: requestedBy } } : {} }, step: { workUnitId: unit, payload }, actor: { id: approver }, grant: {},
+  })
+  const scores = { preparation: 4, fit: 3 }
+  assert.deepEqual(run(REVIEW_UNIT_IDS.scoreSheet, 'p-one', 'p-chair', { caseId, scores, comment: SECRET }), { ok: true })
+  assert.equal(read('p-one', { caseId }).myScoreSheet.scores.preparation, 4)
+  assert.equal(read('p-chair', { caseId }).myScoreSheet ?? null, null, 'the approver who ran it did not score')
+  assert.equal(run(REVIEW_UNIT_IDS.scoreSheet, null, 'p-two', { caseId, scores }).code, 'ACTOR_REQUIRED', 'a proposal with no requester is refused, not run as the approver')
+  assert.equal(run(REVIEW_UNIT_IDS.scoreSheet, 'p-two', 'p-chair', { scores }).code, 'CASE_REQUIRED')
+  assert.equal(JSON.stringify(recorded).includes(SECRET), false)
+})
+const actionHandlers = (workspace) => createReviewHandlers(workspace).actionHandlers

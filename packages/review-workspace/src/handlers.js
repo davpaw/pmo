@@ -18,6 +18,15 @@ export const REVIEW_UNIT_IDS = Object.freeze({
 
 const actorOf = (call) => (typeof call?.actor?.id === 'string' && call.actor.id.trim() ? call.actor.id : null)
 const caseIdOf = (value) => (typeof value?.caseId === 'string' ? value.caseId : null)
+// The platform executor hands an action handler { proposal, step, actor, grant } with the request in step.payload; a direct call may carry it as payload.
+// A proposal runs as the person who approved it, so the person who scores, posts or decides is the one who requested it: the platform
+// sets facts.requestedBy from the session, never from the request. Run through the executor with no requester, an action is refused.
+const requesterOf = (call) => {
+  if (!call?.proposal) return actorOf(call)
+  const id = call.proposal.facts?.requestedBy?.id
+  return typeof id === 'string' && id.trim() ? id : null
+}
+const payloadOf = (call) => call?.payload ?? call?.step?.payload
 const refuse = (code) => ({ ok: false, code })
 
 export const createReviewHandlers = (workspace, { summary = null } = {}) => {
@@ -41,22 +50,22 @@ export const createReviewHandlers = (workspace, { summary = null } = {}) => {
   })
   const actionHandlers = Object.freeze({
     [REVIEW_UNIT_IDS.scoreSheet]: (call) => {
-      const actorId = actorOf(call), caseId = caseIdOf(call?.payload)
+      const actorId = requesterOf(call), caseId = caseIdOf(payloadOf(call))
       if (!actorId) return refuse('ACTOR_REQUIRED')
       if (!caseId) return refuse('CASE_REQUIRED')
-      return workspace.submitScore(caseId, { reviewerId: actorId, scores: call.payload.scores, comment: call.payload.comment })
+      return workspace.submitScore(caseId, { reviewerId: actorId, scores: payloadOf(call).scores, comment: payloadOf(call).comment })
     },
     [REVIEW_UNIT_IDS.discussionPost]: (call) => {
-      const actorId = actorOf(call), caseId = caseIdOf(call?.payload)
+      const actorId = requesterOf(call), caseId = caseIdOf(payloadOf(call))
       if (!actorId) return refuse('ACTOR_REQUIRED')
       if (!caseId) return refuse('CASE_REQUIRED')
-      return workspace.post(caseId, { authorId: actorId, text: call.payload.text })
+      return workspace.post(caseId, { authorId: actorId, text: payloadOf(call).text })
     },
     [REVIEW_UNIT_IDS.decision]: (call) => {
-      const actorId = actorOf(call), caseId = caseIdOf(call?.payload)
+      const actorId = requesterOf(call), caseId = caseIdOf(payloadOf(call))
       if (!actorId) return refuse('ACTOR_REQUIRED')
       if (!caseId) return refuse('CASE_REQUIRED')
-      return workspace.decide(caseId, { actorId, outcome: call.payload.outcome, reason: call.payload.reason })
+      return workspace.decide(caseId, { actorId, outcome: payloadOf(call).outcome, reason: payloadOf(call).reason })
     },
   })
   return Object.freeze({ readHandlers, actionHandlers })

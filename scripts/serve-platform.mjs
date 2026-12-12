@@ -139,6 +139,8 @@ import { COMPLIANCE_PUBLISHED_ENTITIES, complianceTablesFromPublished, createCom
 import { loadInstitutionPolicyData } from '../packages/platform-server/src/institution-policy-data.js'
 import { createInstitutionSapPolicies, sapEligibilityOptions } from '../src/contracts/money-policies.js'
 import { createAdmissionsService } from '../packages/admissions/src/index.js'
+import { createCaseSummary, createReviewHandlers, createReviewWorkspace } from '../packages/review-workspace/src/index.js'
+import { exampleDocket } from '../src/contracts/review-workspace.js'
 import { createCampusLifeService } from '../packages/campus-life/src/index.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -437,6 +439,37 @@ for (const [id, rule] of Object.entries({
   if (entry.loaded) wrapped.loaded = entry.loaded
   configuredCampusReads[id] = typeof entry === 'function' ? wrapped : { ...entry, run: wrapped }
 }
+// The review workspace (step 4.8.15): committee dockets, cases, scores, posts and decisions, acting only as the signed-in actor. Every
+// ledger entry goes to the platform audit with the actor, the case and the outcome, never a comment, a message or a reason.
+const reviewAudit = (entry) => {
+  if (!api?.audit) return
+  api.audit.append({ event: createEvent({ type: String(entry.action).replaceAll('-', '_'), actor: { kind: 'person', id: entry.actorId }, at: entry.at,
+    entityRefs: [{ type: 'review_case', id: entry.subject }], payload: { summary: entry.summary } }) })
+}
+const reviewWorkspace = createReviewWorkspace({ record: reviewAudit })
+// The summary is a model answer through the server's gateway (the key never leaves the server, G-023); artifact content reaches it only for a
+// docket that allows it (G-006), and free text the gateway judges restricted is refused. With no model connection the unit is not served.
+const reviewSummary = modelConfig.connections?.length ? createCaseSummary(reviewWorkspace, {
+  audit: reviewAudit,
+  complete: async ({ instructions, artifacts }) => {
+    const done = await modelGateway.complete({ system: instructions, user: JSON.stringify({ artifacts }), task: 'conversation', freeText: true })
+    if (!done.ok) throw new Error(done.code)
+    const text = String(done.data?.text ?? '').trim().replace(/^```(?:json)?\s*|\s*```$/g, '')
+    return JSON.parse(text)
+  },
+}) : null
+const reviewHandlers = createReviewHandlers(reviewWorkspace, { summary: reviewSummary })
+// A demonstration college gets one synthetic docket so the units have something to answer with; a real one starts empty.
+if (demonstration.on) {
+  const sample = exampleDocket()
+  const names = { 'p-chair': 'director-demo', 'p-one': 'reader-demo', 'p-two': 'reader-two-demo', 'p-adv': 'advisor-demo' }
+  sample.id = 'docket-demonstration'; sample.title = 'Demonstration incoming class (synthetic)'
+  sample.panel = { ...sample.panel, members: sample.panel.members.map((member) => ({ ...member, personId: names[member.personId] ?? member.personId })) }
+  const opened = reviewWorkspace.openDocket({ ...sample, actorId: 'director-demo' })
+  const made = opened.ok ? reviewWorkspace.addCase({ docketId: sample.id, subject: { type: 'applicant', ref: 'synthetic-applicant-1', preparedBy: 'reader-prep-demo' }, actorId: 'director-demo',
+    artifacts: [{ label: 'Personal essay (synthetic)', visibleTo: ['chair', 'member'], content: 'A synthetic essay about a first lab course.' }] }) : null
+  for (const stage of made?.ok ? ['assignment', 'scoring'] : []) reviewWorkspace.advance(made.caseId, stage, { actorId: 'director-demo', chairOverride: true })
+}
 const readHandlers = {
   ...demonstrationOnly(createAdmissionsReadHandlers(createAdmissionsService(defaultDataset(), { criteria: institutionPolicyData.admissions }))),
   ...demonstrationOnly(createRecruitingReadHandlers()),
@@ -461,7 +494,7 @@ const readHandlers = {
   ...demonstrationOnly(createOperationsReadHandlers(createOperationsService(defaultDataset()))),
   ...liveCompliance,
 }
-Object.assign(readHandlers, admissionsLifecycle.readHandlers, enrollmentLifecycle.readHandlers, housingOwner.readHandlers)
+Object.assign(readHandlers, admissionsLifecycle.readHandlers, enrollmentLifecycle.readHandlers, housingOwner.readHandlers, reviewHandlers.readHandlers)
 readHandlers['highered.enrollment.offer'] = offerWithEvidence
 const baseAidReads = { ...liveAid }
 for (const id of Object.keys(baseAidReads)) {
@@ -570,6 +603,7 @@ try {
   process.exit(1)
 }
 const actionHandlers = acceptanceGate.guardHandlers({
+  ...reviewHandlers.actionHandlers,
   ...officeActions,
   ...academicActions,
   ...createRecordsActionHandlers(),
