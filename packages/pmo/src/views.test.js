@@ -241,6 +241,23 @@ test('overview and Decisions show the same mixed waiting queue, links, review st
   assert.equal(context.index.steps.get('4.7.14').step.status, ctx.index.steps.get('4.7.14').step.status)
 })
 
+test('overview shows the latest verified merged PR in a Last merge card, with fallback when missing', () => {
+  const withMerge = queueContext([
+    waitingPr(1086, { state: 'MERGED', mergeVerified: true, title: 'Earlier merge' }),
+    waitingPr(1087, { state: 'MERGED', mergeVerified: true, title: 'Latest merge title' }),
+    waitingPr(1088, { state: 'MERGED', mergeVerified: false, title: 'Not yet verified' }),
+  ])
+  const merged = render('#/overview', withMerge)
+  assert.match(merged, /Last merge/)
+  assert.match(merged, /#1087/)
+  assert.match(merged, /Latest merge title/)
+  assert.match(merged, /Merged on main/)
+
+  const withoutMerge = render('#/overview')
+  assert.match(withoutMerge, /Last merge/)
+  assert.match(withoutMerge, /No verified merged pull request is available in current PR tracking\./)
+})
+
 test('verified merges leave the queue, unverified merges remain, and closed plan decisions remain separate', () => {
   const context = queueContext([
     waitingPr(170, { state: 'MERGED', mergeVerified: true }),

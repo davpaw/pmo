@@ -4,7 +4,7 @@
   "mainBranch": "main",
   "packagePath": "packages/pmo",
   "sourcePath": "pmo",
-  "revision": "8c2e388da5a8cb956de74894adca501585ad741c",
+  "revision": "ff75335764bb6d527468117b8bbcffcab3bc05e3",
   "contributions": [
     {
       "kind": "host-specific",
@@ -1085,6 +1085,26 @@
           "path": "src/node/archive-readers.test.js",
           "sha256": "406aaa5d9216194a43fa77e9f8c22929951df444db7e998d36b787b4a5c97452",
           "upstreamPath": "pmo/src/node/archive-readers.test.js"
+        }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 69,
+        "commit": "ff75335764bb6d527468117b8bbcffcab3bc05e3"
+      },
+      "files": [
+        {
+          "path": "src/views.js",
+          "sha256": "ca737b508f7c1a81047566a03b3e3f18af4b8fccbca881fc08c86859dcb0a1aa",
+          "upstreamPath": "pmo/src/views.js"
+        },
+        {
+          "path": "src/views.test.js",
+          "sha256": "fbf04581a3fbd4ff17c573bfa9b1d430acecaa293a48ec98925e92af3902c2dd",
+          "upstreamPath": "pmo/src/views.test.js"
         }
       ]
     }

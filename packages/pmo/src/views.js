@@ -64,6 +64,11 @@ const progress = (counts) => {
 }
 
 const countLine = (c) => html`${c.complete} complete, ${c.in_progress + c.incomplete} to finish, ${c.roadmap} roadmap`
+const lastMergedPullRequest = (state) => {
+  const rows = (state?.pullRequests || []).filter((pr) => pr.state === 'MERGED' && pr.mergeVerified && !pr.discoveryError)
+  rows.sort((a, b) => b.number - a.number)
+  return rows[0] || null
+}
 
 const section = (title, body, extra = '') => html`<section class="panel"><h2>${title}</h2>${extra}${body}</section>`
 const table = (head, rows, empty = 'Nothing to show.') =>
@@ -83,6 +88,7 @@ const overview = (ctx) => {
   const { index, catalog } = ctx
   const roll = rollup(index)
   const o = roll.overall
+  const latestMerge = lastMergedPullRequest(index.pullRequests)
   const next = nextSteps(index, 5)
   const blockingQuestions = [...index.steps.values()].filter(({ step }) => isOpen(step) && (step.questions ?? []).some((q) => q.blocking))
   const agentsMissing = catalog.agents.filter((a) => !a.defined)
@@ -93,6 +99,9 @@ const overview = (ctx) => {
       <article class="card"><h3>Remaining effort</h3><p class="big">${o.remainingPoints}<span class="muted"> pts</span></p><p class="muted">XS=1, S=2, M=3, L=5, XL=8 across open steps.</p></article>
       <article class="card"><h3>Modules</h3><p class="big">${catalog.counts.modules}</p><p class="muted">${Object.entries(catalog.counts.byKind).map(([k, n]) => `${n} ${k}`).join(', ')}</p></article>
       <article class="card"><h3>Capabilities</h3><p class="big">${catalog.counts.capabilities}</p><p class="muted">${catalog.counts.read} read, ${catalog.counts.propose} propose. Agents defined: ${catalog.counts.agentsDefined} of ${catalog.counts.agents}.</p></article>
+      <article class="card"><h3>Last merge</h3>${latestMerge
+        ? html`<p class="big">#${latestMerge.number}</p><p><a href="${latestMerge.url}" target="_blank" rel="noreferrer">${latestMerge.title || `PR #${latestMerge.number}`}</a></p><p class="muted">${prStatus(latestMerge, index.pullRequests, index.prNow)}${index.pullRequests?.checkedAt ? ` · checked ${index.pullRequests.checkedAt}` : ''}</p>`
+        : html`<p class="big">Unknown</p><p class="muted">No verified merged pull request is available in current PR tracking.</p>`}</article>
     </div>
     ${section('By workstream', html`<div class="ws-list">${roll.workstreams.map((ws) => html`
       <div class="ws-row"><div><strong>${ws.id}. ${ws.title}</strong><div class="muted">${countLine(ws.counts)}</div></div>${progress(ws.counts)}</div>
