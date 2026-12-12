@@ -1,0 +1,47 @@
+{
+  "package": "@highered/ui-campus",
+  "modules": [
+    {
+      "id": "housing-coordinator",
+      "role": "housing-coordinator",
+      "entry": "housingCoordinatorModule",
+      "enabled": true,
+      "order": 260
+    },
+    {
+      "id": "dining-manager",
+      "role": "dining-manager",
+      "entry": "diningManagerModule",
+      "enabled": true,
+      "order": 270
+    },
+    {
+      "id": "parking-manager",
+      "role": "parking-manager",
+      "entry": "parkingManagerModule",
+      "enabled": true,
+      "order": 280
+    },
+    {
+      "id": "safety-responder",
+      "role": "safety-responder",
+      "entry": "safetyResponderModule",
+      "enabled": true,
+      "order": 290
+    },
+    {
+      "id": "events-moderator",
+      "role": "events-moderator",
+      "entry": "eventsModeratorModule",
+      "enabled": true,
+      "order": 300
+    },
+    {
+      "id": "student-affairs",
+      "role": "student-affairs",
+      "entry": "studentAffairsModule",
+      "enabled": true,
+      "order": 310
+    }
+  ]
+}

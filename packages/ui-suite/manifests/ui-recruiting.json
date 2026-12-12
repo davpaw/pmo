@@ -1,0 +1,26 @@
+{
+  "package": "@highered/ui-recruiting",
+  "modules": [
+    {
+      "id": "recruiter",
+      "role": "recruiter",
+      "entry": "recruitingModule",
+      "enabled": true,
+      "order": 110
+    },
+    {
+      "id": "enrollment-manager",
+      "role": "enrollment-manager",
+      "entry": "enrollmentManagerModule",
+      "enabled": true,
+      "order": 120
+    },
+    {
+      "id": "talent-lead",
+      "role": "talent-lead",
+      "entry": "talentLeadModule",
+      "enabled": true,
+      "order": 130
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "package": "@highered/ui-executive",
+  "modules": [
+    {
+      "id": "executive",
+      "role": "executive",
+      "entry": "executiveModule",
+      "enabled": true,
+      "order": 70
+    }
+  ]
+}

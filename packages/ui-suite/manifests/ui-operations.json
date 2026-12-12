@@ -1,0 +1,12 @@
+{
+  "package": "@highered/ui-operations",
+  "modules": [
+    {
+      "id": "operations",
+      "role": "admin",
+      "entry": "operationsModule",
+      "enabled": true,
+      "order": 60
+    }
+  ]
+}

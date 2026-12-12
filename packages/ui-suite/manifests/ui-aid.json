@@ -1,0 +1,12 @@
+{
+  "package": "@highered/ui-aid",
+  "modules": [
+    {
+      "id": "aid",
+      "role": "aid",
+      "entry": "aidModule",
+      "enabled": true,
+      "order": 100
+    }
+  ]
+}

@@ -5654,13 +5654,15 @@
             },
             {
               "id": "8.1.30", "title": "Discover role modules from a manifest in each ui package", "summary": "Each ui-* role package declares module.json (id, role, entry, enabled, optional replaces). ui-suite builds its module list from the manifests so adding a module is one new package and edits no central list. ui-kernel keeps importing no pilot package. Until a package carries its own module.json, today's modules are declared in packages/ui-suite/manifests/. The Node loader (packages/ui-suite/src/module-source.node.js) imports the packages the manifests name, which the isolation guard otherwise rejects as a computed import; it is the one reviewed exemption (isolationExempt in project.json). The module atlas generator read the suite's import lines to map roles to packages, so it reads the manifests instead (scope.extra).",
-              "status": "roadmap", "kind": "build", "modules": ["ui-suite"],
+              "status": "complete", "kind": "build", "modules": ["ui-suite"],
               "scope": { "extra": ["scripts/build-module-atlas.mjs"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Changes how the suite composes every module; must produce the same module list as today before any module changes. The loader file is exempt from the computed-import rule, so its only job is to import the packages the manifests name, and a test proves every UI package is declared or listed as not a role module. Browser builds import the packages statically (a dynamic import breaks the installable shell's integrity hashes)." },
               "value": { "score": 5, "why": "Makes adding a module to a role a single new package." },
               "tags": ["ui", "modules"],
               "acceptance": ["The discovered module list equals the current hand-written list in a test", "Adding a manifest-bearing package adds the module with no other file edited", "A manifest with an unknown role or missing entry fails with a clear message", "The module atlas generator reads each role's package from the manifests and its generated output is unchanged", "AI-first G-037: states why no new screen is added; G-036 does not apply (no user text)", "npm run pmo -- check passes"],
+              "evidence": ["packages/ui-suite/src/module-manifest.js", "packages/ui-suite/src/module-source.node.js", "packages/ui-suite/src/module-source.vite.js", "packages/ui-suite/src/suite.js", "packages/ui-suite/src/module-manifest.test.js", "packages/ui-suite/manifests/ui-student.json", "scripts/build-module-atlas.mjs"],
+              "completedAt": "2026-12-12",
               "onboarding": "none"
             },
             {

@@ -22,6 +22,8 @@ import {
 import { pendingPackages } from '../packages/pmo/src/pending-packages.js'
 import { expandPlanFromDisk } from '../packages/pmo/src/node/archive.js'
 import { suiteModules } from '../packages/ui-suite/src/suite.js'
+import { resolveManifests } from '../packages/ui-suite/src/module-manifest.js'
+import { scanManifestFiles } from '../packages/ui-suite/src/module-source.node.js'
 import { ROLE_DIRECTORY } from '../packages/ui-kernel/src/roles.js'
 import { PLATFORM_ROLES, READ_ONLY_ROLES, READ_ONLY_WORKSPACE_ACCESS_BY_ROLE, WORKSPACE_ACCESS_BY_ROLE } from '../packages/platform-server/src/auth.js'
 import { ROLE_PROFILES } from '../packages/policy-engine/src/role-policies.js'
@@ -36,20 +38,10 @@ const CATALOG_PATH = 'packages/pmo/data/catalog.generated.json'
 const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 const unique = (items) => [...new Set(items)]
 
-/** Which package each suite role comes from, read from the suite's own import lines. */
-export const suitePackagesByRole = async () => {
-  const source = readFileSync(join(root, 'packages', 'ui-suite', 'src', 'suite.js'), 'utf8')
-  const byRole = {}
-  for (const match of source.matchAll(/import \{([^}]+)\} from '@highered\/(ui-[a-z-]+)'/g)) {
-    const pkg = match[2]
-    const exported = await import(`@highered/${pkg}`)
-    for (const name of match[1].split(',').map((item) => item.trim()).filter(Boolean)) {
-      const roleId = exported[name]?.role?.id
-      if (roleId) byRole[roleId] = pkg
-    }
-  }
-  return byRole
-}
+/** Which package each suite role comes from, read from the suite's module manifests (step 8.1.30). */
+export const suitePackagesByRole = async () => Object.fromEntries(
+  resolveManifests(scanManifestFiles()).entries.map((entry) => [entry.role, entry.package.replace('@highered/', '')]),
+)
 
 const planSteps = (plan) => {
   const steps = []

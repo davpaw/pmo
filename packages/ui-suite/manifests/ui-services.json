@@ -1,0 +1,33 @@
+{
+  "package": "@highered/ui-services",
+  "modules": [
+    {
+      "id": "support-coach",
+      "role": "support-coach",
+      "entry": "supportCoachModule",
+      "enabled": true,
+      "order": 220
+    },
+    {
+      "id": "id-office",
+      "role": "id-office",
+      "entry": "idOfficeModule",
+      "enabled": true,
+      "order": 230
+    },
+    {
+      "id": "department-admin",
+      "role": "department-admin",
+      "entry": "departmentAdminModule",
+      "enabled": true,
+      "order": 240
+    },
+    {
+      "id": "access-admin",
+      "role": "access-admin",
+      "entry": "accessAdminModule",
+      "enabled": true,
+      "order": 250
+    }
+  ]
+}

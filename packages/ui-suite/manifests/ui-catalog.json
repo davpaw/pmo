@@ -1,0 +1,12 @@
+{
+  "package": "@highered/ui-catalog",
+  "modules": [
+    {
+      "id": "catalog-manager",
+      "role": "catalog-manager",
+      "entry": "catalogManagerModule",
+      "enabled": true,
+      "order": 170
+    }
+  ]
+}

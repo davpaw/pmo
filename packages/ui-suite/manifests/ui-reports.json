@@ -1,0 +1,19 @@
+{
+  "package": "@highered/ui-reports",
+  "modules": [
+    {
+      "id": "institutional-research",
+      "role": "institutional-research",
+      "entry": "institutionalResearchModule",
+      "enabled": true,
+      "order": 320
+    },
+    {
+      "id": "data-steward",
+      "role": "data-steward",
+      "entry": "dataStewardModule",
+      "enabled": true,
+      "order": 330
+    }
+  ]
+}

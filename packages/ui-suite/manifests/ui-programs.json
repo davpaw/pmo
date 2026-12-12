@@ -1,0 +1,26 @@
+{
+  "package": "@highered/ui-programs",
+  "modules": [
+    {
+      "id": "curriculum-lead",
+      "role": "curriculum-lead",
+      "entry": "curriculumLeadModule",
+      "enabled": true,
+      "order": 140
+    },
+    {
+      "id": "curriculum-committee",
+      "role": "curriculum-committee",
+      "entry": "committeeModule",
+      "enabled": true,
+      "order": 150
+    },
+    {
+      "id": "dean",
+      "role": "dean",
+      "entry": "deanModule",
+      "enabled": true,
+      "order": 160
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "package": "@highered/ui-registrar",
+  "modules": [
+    {
+      "id": "registrar",
+      "role": "registrar",
+      "entry": "registrarModule",
+      "enabled": true,
+      "order": 40
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "package": "@highered/ui-student",
+  "modules": [
+    {
+      "id": "student",
+      "role": "student",
+      "entry": "studentModule",
+      "enabled": true,
+      "order": 10
+    }
+  ]
+}

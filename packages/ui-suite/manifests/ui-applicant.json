@@ -1,0 +1,12 @@
+{
+  "package": "@highered/ui-applicant",
+  "modules": [
+    {
+      "id": "applicant",
+      "role": "applicant",
+      "entry": "applicantModule",
+      "enabled": true,
+      "order": 80
+    }
+  ]
+}

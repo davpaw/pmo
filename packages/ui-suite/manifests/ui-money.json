@@ -1,0 +1,26 @@
+{
+  "package": "@highered/ui-money",
+  "modules": [
+    {
+      "id": "aid-review",
+      "role": "aid-reviewer",
+      "entry": "aidReviewerModule",
+      "enabled": true,
+      "order": 190
+    },
+    {
+      "id": "aid-director",
+      "role": "aid-director",
+      "entry": "aidDirectorModule",
+      "enabled": true,
+      "order": 200
+    },
+    {
+      "id": "student-accounts",
+      "role": "student-accounts",
+      "entry": "accountsModule",
+      "enabled": true,
+      "order": 210
+    }
+  ]
+}

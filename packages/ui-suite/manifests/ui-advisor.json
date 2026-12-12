@@ -1,0 +1,12 @@
+{
+  "package": "@highered/ui-advisor",
+  "modules": [
+    {
+      "id": "advisor",
+      "role": "advisor",
+      "entry": "advisorModule",
+      "enabled": true,
+      "order": 20
+    }
+  ]
+}

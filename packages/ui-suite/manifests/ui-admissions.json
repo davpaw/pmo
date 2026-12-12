@@ -1,0 +1,12 @@
+{
+  "package": "@highered/ui-admissions",
+  "modules": [
+    {
+      "id": "admissions",
+      "role": "admissions",
+      "entry": "admissionsModule",
+      "enabled": true,
+      "order": 90
+    }
+  ]
+}

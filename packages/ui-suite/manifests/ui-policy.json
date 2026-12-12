@@ -1,0 +1,12 @@
+{
+  "package": "@highered/ui-policy",
+  "modules": [
+    {
+      "id": "policy",
+      "role": "policy",
+      "entry": "policyModule",
+      "enabled": true,
+      "order": 30
+    }
+  ]
+}

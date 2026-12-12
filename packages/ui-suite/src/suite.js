@@ -1,30 +1,11 @@
-import { studentModule } from '@highered/ui-student'
-import { advisorModule } from '@highered/ui-advisor'
-import { policyModule } from '@highered/ui-policy'
-import { registrarModule } from '@highered/ui-registrar'
-import { auditorModule } from '@highered/ui-auditor'
-import { operationsModule } from '@highered/ui-operations'
-import { executiveModule } from '@highered/ui-executive'
-import { applicantModule } from '@highered/ui-applicant'
-import { admissionsModule } from '@highered/ui-admissions'
-import { aidModule } from '@highered/ui-aid'
-import { enrollmentManagerModule, recruitingModule, talentLeadModule } from '@highered/ui-recruiting'
-import { catalogManagerModule } from '@highered/ui-catalog'
-import { schedulerModule } from '@highered/ui-scheduler'
-import { accountsModule, aidDirectorModule, aidReviewerModule } from '@highered/ui-money'
-import { accessAdminModule, departmentAdminModule, idOfficeModule, supportCoachModule } from '@highered/ui-services'
-import { diningManagerModule, eventsModeratorModule, housingCoordinatorModule, parkingManagerModule, safetyResponderModule, studentAffairsModule } from '@highered/ui-campus'
-import { dataStewardModule, institutionalResearchModule } from '@highered/ui-reports'
-import { committeeModule, curriculumLeadModule, deanModule } from '@highered/ui-programs'
+import { loadSuiteModules } from '#module-source'
 
-/** The role switcher lists roles in this order. Each module still runs alone. */
-export const suiteModules = [
-  studentModule, advisorModule, policyModule, registrarModule, auditorModule,
-  operationsModule, executiveModule, applicantModule, admissionsModule, aidModule,
-  recruitingModule, enrollmentManagerModule, talentLeadModule,
-  curriculumLeadModule, committeeModule, deanModule, catalogManagerModule, schedulerModule,
-  aidReviewerModule, aidDirectorModule, accountsModule,
-  supportCoachModule, idOfficeModule, departmentAdminModule, accessAdminModule,
-  housingCoordinatorModule, diningManagerModule, parkingManagerModule, safetyResponderModule, eventsModeratorModule, studentAffairsModule,
-  institutionalResearchModule, dataStewardModule,
-]
+/**
+ * The role switcher lists roles in manifest `order`. Each module still runs alone.
+ *
+ * The list is not written here. Each module is declared in a manifest (`ui-*\/module.json`, or `manifests/*.json`
+ * in this package until its own package takes over; see module-manifest.js), so adding a module is one new
+ * package with a manifest and nothing in this file changes. `#module-source` is Node's file scan in tests and
+ * servers and the build's `virtual:suite-modules` in the browser (package.json "imports").
+ */
+export const suiteModules = await loadSuiteModules()

@@ -1,0 +1,12 @@
+{
+  "package": "@highered/ui-scheduler",
+  "modules": [
+    {
+      "id": "scheduler",
+      "role": "scheduler",
+      "entry": "schedulerModule",
+      "enabled": true,
+      "order": 180
+    }
+  ]
+}

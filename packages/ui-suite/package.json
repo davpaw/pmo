@@ -8,6 +8,12 @@
   "exports": {
     ".": "./src/suite.js"
   },
+  "imports": {
+    "#module-source": {
+      "node": "./src/module-source.node.js",
+      "default": "./src/module-source.vite.js"
+    }
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/write-headers.mjs",

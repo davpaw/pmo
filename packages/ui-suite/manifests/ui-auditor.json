@@ -1,0 +1,12 @@
+{
+  "package": "@highered/ui-auditor",
+  "modules": [
+    {
+      "id": "auditor",
+      "role": "auditor",
+      "entry": "auditorModule",
+      "enabled": true,
+      "order": 50
+    }
+  ]
+}
