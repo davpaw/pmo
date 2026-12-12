@@ -5,6 +5,7 @@ export { renderReviewSection } from './section.js'
 export { REVIEW_FOCUS, reviewActions, reviewPart, reviewBindings, runReviewAction, valuesOfForm } from './actions.js'
 export { renderRollup, rollupModel } from './rollup.js'
 export { ASSISTANT_ACTION, CLAIM_LIMIT, DISAGREEMENT_SPREAD, SUMMARY_INSTRUCTIONS, assistCase, assistantInput } from './assistant.js'
+export { REVIEW_PATHS, REVIEW_UNITS, platformAssistantAnswer, platformCaseModel, platformDocketRows, platformReviewAct, platformReviewActions, platformRollup, readStateOf, renderPlatformReviewSection, reviewAllows, reviewPlatform, reviewReadPath, reviewResources } from './platform.js'
 export { renderAssistant } from './assistant-view.js'
 
 export const uiReviewPackage = {

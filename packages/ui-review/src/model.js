@@ -11,7 +11,7 @@ const CASE_ERRORS = new Set(['NO_SCOPE', 'PATH_INVALID', 'CONTRACT_VIOLATION', '
 export const errorKey = (code) => (CASE_ERRORS.has(code) ? `error.${code}` : 'error.generic')
 
 /** The domain masks a count under five as a string; the screen turns that into a floor it can translate. */
-const countOf = (value) => (typeof value === 'number' ? { count: value, few: false } : { count: 0, few: true })
+export const countOf = (value) => (typeof value === 'number' ? { count: value, few: false } : { count: 0, few: true })
 
 /** One row per docket: its title, scope chain and case counts by stage. */
 export const docketListModel = (workspace, docketIds = []) => docketIds.flatMap((id) => {
