@@ -5721,6 +5721,7 @@
             {
               "id": "8.2.5", "title": "Add a rail header layout for desktop that follows the demo design", "summary": "headerLayout gains rail. At 768px and wider the kernel renders railLayout, demoBar and askBox from shared-ui; below 768px it keeps the current compact header until the mobile shell exists. Opt in per module; the default is unchanged.",
               "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["6.1.80"],
+              "dismissedPullRequests": [{ "number": 1022, "reason": "The owner withdrew PR 1022 (closed without merge); this step is already in the merged plan, so the closed PR no longer gates it." }],
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Shell change shared by every module; opt-in keeps existing modules unchanged." },
               "value": { "score": 5, "why": "Brings the demo layout the owner prefers to the real modules (audit K1, K3, K5, K6)." },
