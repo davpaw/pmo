@@ -8518,6 +8518,17 @@
               "completedAt": "2026-12-11",
               "evidence": ["packages/ui-student/src/housing-model.js", "packages/ui-student/src/housing-copy.js", "packages/ui-student/src/housing-view.js", "packages/ui-student/src/housing.test.js", "packages/ui-student/src/connected-offer.test.js", "packages/ui-student/src/acceptance-browser.test.js"],
               "notes": "Assumptions (brief defaults): residences and availability come from the dorms reads (available-rooms byBuilding, assignment); availability is a band (Available, Limited below 5 open, Waitlist at none) and the accessible reserve is never shown; the assignment view is read-only (own room, roommate count, RA, or not assigned yet). Gaps: the student-portal dorm-selection.js list is outside this step's scope and still has its own residences; distance and amenities are not in the dorms reads, so the cards compare kind and band only. The ui-suite state-labels test now needs the module atlas contract (src/contracts/module-atlas.generated.json) to classify the new #/student/housing screen; that file is outside this step's scope, so a follow-up plan step is needed. The connected-browser probe's es-US 200% text overflow on the parking stop already fails on main."
+            },
+            {
+              "id": "8.27.26", "title": "Classify the student Housing screen in the module atlas contract", "summary": "Step 8.27.25 adds the student route #/student/housing (the dorm selection screen). The ui-suite state-labels test 'every screen the suite renders is listed with a state label' fails until src/contracts/module-atlas.generated.json classifies that route. Regenerate the contract with node scripts/build-module-atlas.mjs so the Housing screen is listed under its module and role with the correct state label, and nothing else changes beyond the plan snapshot. Needs a step because the contract is outside 8.27.25's scope and a plan branch may not edit src/contracts.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-suite"], "dependsOn": ["8.27.25"],
+              "scope": { "contracts": ["src/contracts/module-atlas.generated.json"] },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Generated file; the diff should add the Housing screen and the states derived from it, plus the plan snapshot." },
+              "value": { "score": 3, "why": "Restores a green ui-suite test after the dorm selection screen and keeps the atlas accurate for demos." },
+              "tags": ["demo-readiness", "student", "housing"],
+              "acceptance": ["node scripts/build-module-atlas.mjs --check passes", "npm --workspace @highered/ui-suite test passes, including the state-labels test, with #/student/housing classified", "Only the Housing screen entry, the states derived from it and the plan snapshot changed in the contract"],
+              "onboarding": "none"
             }
           ]
         },
