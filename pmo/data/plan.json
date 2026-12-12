@@ -892,12 +892,14 @@
             },
             {
               "id": "6.1.24", "title": "Show the latest verified merge on the Overview", "summary": "Add a generic Last merge card to the PMO Overview that uses verified merged PR tracking, renders the latest PR number and title as a safe GitHub link, and shows an explicit unknown fallback.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "status": "complete", "kind": "build", "modules": ["pmo"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Presentation-only change to generic PMO Overview and its tests." },
               "value": { "score": 3, "why": "Makes recent verified delivery visible in the PMO Overview for every attached project." },
               "tags": ["pmo-ui", "delivery"],
               "acceptance": ["The Overview renders a Last merge card for the latest mergeVerified PR resolved on main.", "The card links to the PR safely and reports Merged on main.", "Missing or unverified PR tracking renders a clear Unknown fallback."],
+              "evidence": ["pmo/src/views.js", "pmo/src/views.test.js"],
+              "completedAt": "2026-12-12",
               "onboarding": "none"
             }
           ]
