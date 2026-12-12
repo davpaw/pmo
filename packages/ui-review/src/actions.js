@@ -1,3 +1,5 @@
+import { artifactsMayReachModel } from '../../../src/contracts/review-workspace.js'
+import { assistCase } from './assistant.js'
 import { artifactModel, caseModel, scoresFromForm } from './model.js'
 
 /**
@@ -37,7 +39,18 @@ export const runReviewAction = (review, action, input = {}) => {
     case 'open-case':
       return workspace.getCase(input.case) ? { patch: { caseId: input.case, ui: BLANK } } : failed('NOT_FOUND')
     case 'back':
-      return { patch: review.caseId ? { caseId: null, ui: BLANK } : { docketId: null, ui: BLANK } }
+      return { patch: review.caseId ? { caseId: null, ui: BLANK, assistant: null } : review.docketId ? { docketId: null, ui: BLANK } : { rollup: null, ui: BLANK } }
+    case 'open-rollup':
+      return review.authorities?.length ? { patch: { rollup: { path: [], docketId: null }, docketId: null, caseId: null, ui: BLANK } } : failed('NO_SCOPE')
+    case 'rollup-go':
+    case 'rollup-docket': {
+      let path
+      try { path = JSON.parse(input.path ?? '[]') } catch { return failed('PATH_INVALID') }
+      if (!Array.isArray(path)) return failed('PATH_INVALID')
+      return { patch: { rollup: { path, docketId: action === 'rollup-docket' ? input.docket : null }, ui: BLANK } }
+    }
+    case 'rollup-close':
+      return { patch: { rollup: null, ui: BLANK } }
     case 'open-artifact': {
       const opened = artifactModel(workspace, caseId, input.artifact, viewerId)
       return { patch: { ui: opened.ok ? { opened: { id: opened.id, label: opened.label, content: opened.content } } : { opened: { refused: true, id: input.artifact }, error: opened.code } } }
@@ -66,6 +79,15 @@ export const runReviewAction = (review, action, input = {}) => {
       const result = workspace.advance(caseId, input.to, { actorId: viewerId, chairOverride: input.override === 'true' })
       return result.ok ? { patch: { ui: BLANK } } : failed(result.code)
     }
+    case 'assistant-ask': {
+      const docket = caseId ? workspace.getDocket(workspace.getCase(caseId)?.docketId) : null
+      if (!docket) return failed('NOT_FOUND')
+      // Asked only when the person acts; the answer arrives as a promise the store method resolves into `assistant`.
+      return {
+        patch: { assistant: null },
+        later: assistCase({ workspace, caseId, viewerId, criteria: docket.rubric.criteria, expected: review.expected ?? [], ask: review.ask, audit: review.audit, allowRestricted: artifactsMayReachModel(docket) }),
+      }
+    }
     default:
       return failed('NOT_FOUND')
   }
@@ -74,9 +96,16 @@ export const runReviewAction = (review, action, input = {}) => {
 /** The store method a host exposes: it runs the action against `state.committeeReview` and keeps the result there. */
 export const reviewActions = (ctx) => ({
   /** The host hands over the workspace and the viewer; the person's screen state starts blank. */
-  setCommitteeReview({ workspace, viewerId, docketIds = [], people = {} } = {}) {
+  setCommitteeReview({ workspace, viewerId, docketIds = [], people = {}, authorities = [], expected = [], ask, audit, read = null } = {}) {
     if (!workspace || !viewerId) return { ok: false, code: 'NOT_FOUND' }
-    ctx.set({ committeeReview: { workspace, viewerId, docketIds, people, docketId: null, caseId: null, ui: {} } })
+    ctx.set({ committeeReview: { workspace, viewerId, docketIds, people, authorities, expected, ask, audit, read, docketId: null, caseId: null, rollup: null, assistant: null, ui: {} } })
+    return { ok: true }
+  },
+  /** The host says how the platform read is going: { status: 'loading' | 'refused' | 'expired' | 'ready' }. Anything but ready hides the content. */
+  setReviewRead(read) {
+    const review = ctx.get().committeeReview
+    if (!review) return { ok: false, code: 'NOT_FOUND' }
+    ctx.set({ committeeReview: { ...review, read: read ?? null } })
     return { ok: true }
   },
   reviewAct(action, input) {
@@ -84,11 +113,19 @@ export const reviewActions = (ctx) => ({
     const result = runReviewAction(review, action, input)
     const patch = result.patch ?? { ui: result.ui }
     if (review) ctx.set({ committeeReview: { ...review, ...patch } })
+    if (result.later) {
+      // The assistant answers later; the answer lands on the same case only, and a person who moved on is not interrupted.
+      const asked = review.caseId
+      result.later.then((answer) => {
+        const now = ctx.get().committeeReview
+        if (now && now.caseId === asked) ctx.set({ committeeReview: { ...now, assistant: answer } })
+      })
+    }
     return { ok: !patch.ui?.error }
   },
 })
 
-const CLICKS = { 'review-open-docket': 'open-docket', 'review-open-case': 'open-case', 'review-back': 'back', 'review-open-artifact': 'open-artifact', 'review-advance': 'advance' }
+const CLICKS = { 'review-open-rollup': 'open-rollup', 'review-rollup-go': 'rollup-go', 'review-rollup-docket': 'rollup-docket', 'review-rollup-close': 'rollup-close', 'review-assistant-ask': 'assistant-ask', 'review-open-docket': 'open-docket', 'review-open-case': 'open-case', 'review-back': 'back', 'review-open-artifact': 'open-artifact', 'review-advance': 'advance' }
 const SUBMITS = { 'review-score': 'score', 'review-post': 'post', 'review-vote': 'vote', 'review-decision': 'decide' }
 
 /** Click and submit bindings for the kernel; the dataset names a case or artifact but never a person. */

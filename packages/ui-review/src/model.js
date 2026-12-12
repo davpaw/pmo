@@ -6,7 +6,7 @@ import { CASE_STAGES, eligibleVoters, isEligibleReviewer, outcomeOf, panelOf, re
  * (progress, readScoreSheets, openArtifact) and the contract's rules (panel, eligibility, quorum, tally). Nothing here
  * decides a role's visibility; it asks. No function reads the DOM or the clock.
  */
-const CASE_ERRORS = new Set(['CONTRACT_VIOLATION', 'NOT_FOUND', 'NOT_ELIGIBLE', 'NOT_ALLOWED', 'CHAIR_ONLY', 'NOT_SCORING', 'NOT_DISCUSSING', 'REASON_REQUIRED', 'DECISION_REASON_REQUIRED', 'QUORUM_NOT_MET', 'OUTCOME_NOT_VOTED', 'OUTCOME_UNKNOWN', 'POST_INVALID', 'SCORES_MISSING', 'STAGE_ORDER', 'USE_DECIDE', 'DECISION_MISSING'])
+const CASE_ERRORS = new Set(['NO_SCOPE', 'PATH_INVALID', 'CONTRACT_VIOLATION', 'NOT_FOUND', 'NOT_ELIGIBLE', 'NOT_ALLOWED', 'CHAIR_ONLY', 'NOT_SCORING', 'NOT_DISCUSSING', 'REASON_REQUIRED', 'DECISION_REASON_REQUIRED', 'QUORUM_NOT_MET', 'OUTCOME_NOT_VOTED', 'OUTCOME_UNKNOWN', 'POST_INVALID', 'SCORES_MISSING', 'STAGE_ORDER', 'USE_DECIDE', 'DECISION_MISSING'])
 /** The catalog key for a domain refusal code; a code the catalog does not know falls back to the general message. */
 export const errorKey = (code) => (CASE_ERRORS.has(code) ? `error.${code}` : 'error.generic')
 

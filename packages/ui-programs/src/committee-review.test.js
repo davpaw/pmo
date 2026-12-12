@@ -85,3 +85,31 @@ test('in this host a person opens a docket and a case, scores, posts, votes, and
   as('p-chair'); submit['review-decision'](store, form({ outcome, reason: 'Recorded reason' }), null, ui)
   assert.equal(workspace.getCase(made.caseId).decision.outcome, outcome)
 })
+
+// Step 8.75.3: this host draws the roll-up, the case assistant and the read states.
+test('in this host the roll-up opens for a scoped person, the assistant is drawn in a case, and a refused read hides the section', async () => {
+  const { createHost } = await import('@highered/ui-kernel')
+  const { exampleDocket } = await import('../../../src/contracts/review-workspace.js')
+  const { curriculumLeadModule } = await import('./index.js')
+  const workspace = createReviewWorkspace({ now: () => '2026-12-11T10:00:00.000Z' })
+  const docket = exampleDocket(); docket.id = 'd-1'
+  assert.ok(workspace.openDocket({ ...docket, actorId: 'p-chair' }).ok)
+  const made = workspace.addCase({ docketId: 'd-1', subject: { type: 'applicant', ref: 's-1', preparedBy: 'p-prep' }, actorId: 'p-chair' })
+  const store = createHost({ modules: [curriculumLeadModule] })
+  await store.ready
+  const { click } = store.meta.bindings
+  const ui = { focusAfter() {} }
+  const base = { workspace, viewerId: 'p-chair', docketIds: ['d-1'] }
+  assert.equal(store.setCommitteeReview(base).ok, true)
+  assert.doesNotMatch(toHtml(renderCommitteeReview(store.getState())), /review-open-rollup/, 'no scope, no roll-up button')
+  assert.equal(store.setCommitteeReview({ ...base, authorities: [{ term: docket.scope.term }] }).ok, true)
+  click['review-open-rollup'](store, { dataset: {} }, ui)
+  assert.match(toHtml(renderCommitteeReview(store.getState())), /data-review-rollup/)
+  click['review-rollup-close'](store, { dataset: {} }, ui)
+  click['review-open-docket'](store, { dataset: { docket: 'd-1' } }, ui)
+  click['review-open-case'](store, { dataset: { case: made.caseId } }, ui)
+  assert.match(toHtml(renderCommitteeReview(store.getState())), /data-review-assistant/)
+  assert.equal(store.setReviewRead({ status: 'refused' }).ok, true)
+  const hidden = toHtml(renderCommitteeReview(store.getState()))
+  assert.match(hidden, /data-review-read="refused"/); assert.doesNotMatch(hidden, /data-review-case|data-review-assistant/)
+})

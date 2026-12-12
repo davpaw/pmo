@@ -138,3 +138,82 @@ test('the elements focus moves to can take focus: the refusal, the first score e
   store.reviewAct('open-artifact', { case: fixture.caseId, artifact: essay.id })
   assert.match(html(renderReviewSection(store.review())), /tabindex="-1" data-artifact-content=/)
 })
+
+// Step 8.75.3: the roll-up, the assistant and the read states.
+const scoped = (viewerId, fixture, extra = {}) => {
+  const store = fakeStore(null)
+  assert.equal(store.setCommitteeReview({ workspace: fixture.workspace, viewerId, docketIds: ['d-1'], authorities: [{ term: fixture.term }], ...extra }).ok, true)
+  return store
+}
+const termOf = (workspace) => workspace.getDocket('d-1').scope.term
+
+test('the roll-up opens for a scoped person, drills by scope, masks small counts and is refused without a scope', () => {
+  const fixture = setup(); fixture.term = termOf(fixture.workspace)
+  const store = scoped('p-chair', fixture)
+  reviewBindings.click['review-open-rollup'](store, { dataset: {} }, ui)
+  const top = html(renderReviewSection(store.review()))
+  assert.match(top, /data-review-rollup/); assert.match(top, /data-action="review-rollup-close"/)
+  assert.doesNotMatch(top, /subject-1|applicant/i, 'no subject appears in the roll-up')
+  assert.match(top, /Fewer than 5|data-group/, 'a small count is masked or grouped')
+  const group = /data-action="review-rollup-go" data-path="([^"]*)"/.exec(top)
+  assert.ok(group, 'a group can be drilled into')
+  reviewBindings.click['review-rollup-go'](store, { dataset: { path: JSON.parse(`"${group[1]}"`.replaceAll('&quot;', '\\"')) } }, ui)
+  assert.ok(store.review().rollup)
+  reviewBindings.click['review-rollup-close'](store, { dataset: {} }, ui)
+  assert.equal(store.review().rollup, null)
+  const none = fakeStore(null); none.setCommitteeReview({ workspace: fixture.workspace, viewerId: 'p-chair', docketIds: ['d-1'] })
+  none.reviewAct('open-rollup', {})
+  assert.equal(none.review().ui.error, 'NO_SCOPE')
+  assert.match(html(renderReviewSection(none.review())), /data-review-error="NO_SCOPE"/)
+  assert.equal(none.review().rollup, null)
+  assert.equal(store.reviewAct('rollup-go', { path: 'not json' }).ok, false)
+})
+
+test('the assistant asks only when the person acts, and sends nothing when the docket forbids a model', async () => {
+  const fixture = setup(); fixture.term = termOf(fixture.workspace)
+  const calls = []
+  const store = scoped('p-chair', fixture, { ask: async (request) => { calls.push(request); return { claims: [] } }, audit: () => {}, expected: ['Transcript'] })
+  store.reviewAct('open-case', { case: fixture.caseId })
+  assert.match(html(renderReviewSection(store.review())), /data-action="review-assistant-ask"/)
+  assert.equal(calls.length, 0, 'nothing is asked until the person acts')
+  store.reviewAct('assistant-ask', { case: fixture.caseId })
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  assert.equal(calls.length, 0, 'the example docket does not allow artifacts to reach a model')
+  const shown = html(renderReviewSection(store.review()))
+  assert.match(shown, /data-review-assistant/); assert.match(shown, /Transcript/, 'the gap check needs no model')
+})
+
+test('a docket that allows a model sends the artifacts its viewer may open, and a person who moved on is not interrupted', async () => {
+  const fixture = setup(); fixture.term = termOf(fixture.workspace)
+  const docket = exampleDocket(); docket.id = 'd-2'; docket.assistant = { artifactsToModel: true, reason: 'Summaries help a busy committee', approvedBy: 'p-chair' }
+  assert.ok(fixture.workspace.openDocket({ ...docket, actorId: 'p-chair' }).ok)
+  const made = fixture.workspace.addCase({ docketId: 'd-2', subject: { type: 'applicant', ref: 's-2', preparedBy: 'p-prep' }, actorId: 'p-chair', artifacts: [{ label: 'Essay', visibleTo: ['chair', 'member'], content: 'Essay text' }] })
+  const calls = []
+  const store = scoped('p-one', fixture, { ask: async (request) => { calls.push(request); return { claims: [{ text: 'It is about growth.', artifactId: request.artifacts[0].id }] } }, audit: () => {} })
+  store.reviewAct('open-case', { case: made.caseId })
+  store.reviewAct('assistant-ask', { case: made.caseId })
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  assert.equal(calls.length, 1)
+  assert.deepEqual(calls[0].artifacts.map((item) => item.label), ['Essay'])
+  assert.match(html(renderReviewSection(store.review())), /It is about growth\./)
+  store.reviewAct('back', {})
+  assert.equal(store.review().assistant, null, 'leaving the case clears the answer')
+})
+
+test('a loading, refused or expired read shows its own state and no content, in both languages', () => {
+  const fixture = setup(); fixture.term = termOf(fixture.workspace)
+  const store = scoped('p-one', fixture)
+  store.reviewAct('open-case', { case: fixture.caseId })
+  assert.match(html(renderReviewSection(store.review())), /data-review-case/)
+  const prefs = { language: 'es-US', locale: 'es-US', timeZone: 'UTC' }
+  for (const [status, en, es] of [['loading', /Loading the review/, /Cargando la revisión/], ['refused', /could not be read for you/, /No se pudo leer/], ['expired', /session ended/, /sesión terminó/]]) {
+    const shell = { ...store.review(), read: { status } }
+    const shown = html(renderReviewSection(shell))
+    assert.match(shown, en); assert.match(shown, new RegExp(`data-review-read="${status}"`))
+    assert.doesNotMatch(shown, /data-review-case|data-review-dockets|data-review-rollup|data-review-assistant/)
+    assert.match(html(renderReviewSection(shell, prefs)), es)
+  }
+  assert.match(html(renderReviewSection({ ...store.review(), read: { status: 'ready' } })), /data-review-case/)
+  assert.equal(store.setReviewRead({ status: 'expired' }).ok, true)
+  assert.match(html(renderReviewSection(store.review())), /session ended/)
+})
