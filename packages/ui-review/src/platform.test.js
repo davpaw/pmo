@@ -59,6 +59,12 @@ test('the helper adds the reads and keeps what the host already had', () => {
   assert.equal(out.domain.readPath({ id: 'own', path: '/own' }, {}), '/own?x=1')
   assert.equal(out.domain.render, host.domain.render)
   assert.equal(host.routes.home.length, 1)
+  assert.ok(reviewResources.every((item) => item.quiet === true), 'the review reads are not drawn as cards')
+  assert.equal(typeof out.sections.home.render, 'function')
+  assert.equal(out.sections.home.ownsDetail({ viewState: { review: { detail: true } } }), true)
+  assert.equal(out.sections.home.ownsDetail({ viewState: {} }), false)
+  assert.equal(typeof out.domain.bindings.click['review-open-case'], 'function')
+  assert.equal(typeof out.domain.bindings.submit['review-score'], 'function')
 })
 
 test('read statuses map to the section read states', () => {

@@ -1,4 +1,4 @@
-import { reviewPart } from '@highered/ui-review'
+import { reviewPart, reviewPlatform } from '@highered/ui-review'
 import { defineModule, renderApiRecord, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { lifecyclePart, createLifecyclePart, createLifecycleApi, lifecycleResources } from '@highered/ui-lifecycle'
 import { html } from '@highered/shared-ui'
@@ -39,11 +39,12 @@ const admissionsApi = {
  */
 export const createAdmissionsModule = ({ criteria } = {}) => defineModule({
   id: 'admissions',
-  platform: {
+  // The connected shell draws committee review under the applications list from the platform reads (4.8.19).
+  platform: reviewPlatform({
     roles: ['admissions-reader', 'admissions-director'],
     routes: { applications: [lifecycleResources['admissions.queue'], lifecycleResources['enrollment.offer']] },
     domain: admissionsApi,
-  },
+  }, 'applications'),
   requires: [criteria === undefined ? lifecyclePart : createLifecyclePart({ admissionsCriteria: criteria }), reviewPart],
   role: roleOf('admissions', 'applications'),
   routes: [ADMISSIONS_ROUTE],

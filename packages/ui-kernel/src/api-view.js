@@ -137,6 +137,14 @@ const renderReadInputs = (state) => {
 /** A route with no resource list draws the module's own view only when the module names it in platform.screens ({ route: { reads } }, 8.27.20); the reads load for the view but are not listed. Every other such route keeps the not-connected line. */
 export const ownScreen = (config, route) => Boolean(config?.screens && Object.hasOwn(config.screens, route)) && !config.routes?.[route]?.length
 
+/**
+ * A resource-list route may name a module-owned section ({ sections: { route: { render(state, meta), ownsDetail?(state) } } }, 4.8.19).
+ * Its reads are listed in the route with `quiet: true`: they load like any other but are not drawn as cards, and the section draws
+ * from them. While `ownsDetail` is true the section also draws the loaded detail, so the generic detail card is left out. A route
+ * with no section draws exactly as before.
+ */
+const sectionOwnsDetail = (config, state) => config.sections?.[state.route]?.ownsDetail?.(state) === true
+
 export const renderApiApp = (state, meta, tools = '') => {
   const config = meta.platform[state.role]
   const allowed = meta.roles.filter((role) => state.actor && meta.platform[role.id]?.roles?.some((id) => state.actor.roles.includes(id)))
@@ -179,8 +187,9 @@ export const renderApiApp = (state, meta, tools = '') => {
         ${state.submission?.agent && state.submission.status !== 'loading' && state.submission.status !== 'session-expired' ? renderAgentResult(state) : ''}
         ${state.submission && !(state.submission.agent && state.submission.status !== 'loading' && state.submission.status !== 'session-expired') ? (['loaded', 'partial'].includes(state.submission.status) ? (state.submission.workUnitId && READ_PRESENTERS[state.submission.workUnitId]?.(state.submission.data, state)) || html`<section class="card"><h2>${t(state, 'serverResponse')}</h2>${renderApiRecord(state.submission.data, 0, state.preferences)}</section>` : renderReadNotice({ label: toHtml(t(state, 'yourSubmission')), workUnitId: state.submission.workUnitId }, state.submission, '', state.preferences)) : ''}
         `}
-        ${state.detail ? resourceView({ id: 'detail', label: toHtml(t(state, 'details')) }, state.detail, state, config) : ''}
-        ${(config.routes?.[state.route] || []).map((resource) => resourceView(resource, state.resources[resource.id], state, config))}
+        ${state.detail && !sectionOwnsDetail(config, state) ? resourceView({ id: 'detail', label: toHtml(t(state, 'details')) }, state.detail, state, config) : ''}
+        ${(config.routes?.[state.route] || []).filter((resource) => !resource.quiet).map((resource) => resourceView(resource, state.resources[resource.id], state, config))}
+        ${config.sections?.[state.route]?.render ? config.sections[state.route].render(state, meta) : ''}
         ${!(config.routes?.[state.route]?.length) ? (ownScreen(config, state.route) ? meta.views?.[state.role]?.[state.route]?.(state, meta) : html`<p role="status">${t(state, 'notConnected')}</p>`) : ''}
       `}
       ${state.flash ? html`<p role="status">${state.flash.text}</p>` : ''}

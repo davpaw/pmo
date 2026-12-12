@@ -1,5 +1,8 @@
 import { artifactsMayReachModel } from '../../../src/contracts/review-workspace.js'
 import { assistCase } from './assistant.js'
+import { platformReviewAct } from './platform.js'
+import { CLICKS, REVIEW_FOCUS, SUBMITS, valuesOfForm } from './form.js'
+export { REVIEW_FOCUS, valuesOfForm }
 import { artifactModel, caseModel, scoresFromForm } from './model.js'
 
 /**
@@ -9,21 +12,8 @@ import { artifactModel, caseModel, scoresFromForm } from './model.js'
  * (`draft`) and carries the domain's code (`error`), which the view turns into words. Nothing here reads the DOM or the clock.
  */
 const BLANK = Object.freeze({})
-/** The selector the kernel moves focus to after an action: the opened artifact, the refusal, or the first score error. */
-export const REVIEW_FOCUS = '[data-artifact-content], [data-review-error], [id^="score-error-"]'
 
 const failed = (code, draft = {}) => ({ ui: { error: code, draft } })
-
-/** The form's own named fields as plain strings; the page never supplies a person or a case. */
-export const valuesOfForm = (form) => {
-  const values = {}
-  for (const element of form?.elements ?? []) {
-    if (!element.name || element.type === 'submit' || element.type === 'button') continue
-    if (element.type === 'radio' && !element.checked) continue
-    values[element.name] = String(element.value ?? '')
-  }
-  return values
-}
 
 /**
  * Run one action. `review` is the host's { workspace, viewerId, docketIds, docketId, caseId, people }. The result is
@@ -125,18 +115,18 @@ export const reviewActions = (ctx) => ({
   },
 })
 
-const CLICKS = { 'review-open-rollup': 'open-rollup', 'review-rollup-go': 'rollup-go', 'review-rollup-docket': 'rollup-docket', 'review-rollup-close': 'rollup-close', 'review-assistant-ask': 'assistant-ask', 'review-open-docket': 'open-docket', 'review-open-case': 'open-case', 'review-back': 'back', 'review-open-artifact': 'open-artifact', 'review-advance': 'advance' }
-const SUBMITS = { 'review-score': 'score', 'review-post': 'post', 'review-vote': 'vote', 'review-decision': 'decide' }
-
 /** Click and submit bindings for the kernel; the dataset names a case or artifact but never a person. */
+/** In the connected shell (state.remote) the action goes through the platform port; with a local workspace it is the store's own. */
+const act = (store, action, input) => (store.getState?.().remote === true ? platformReviewAct(store, action, input) : store.reviewAct(action, input))
+
 export const reviewBindings = {
   click: Object.fromEntries(Object.entries(CLICKS).map(([name, action]) => [name, (store, el, ui) => {
     ui?.focusAfter?.(REVIEW_FOCUS)
-    store.reviewAct(action, { ...el.dataset })
+    act(store, action, { ...el.dataset })
   }])),
   submit: Object.fromEntries(Object.entries(SUBMITS).map(([name, action]) => [name, (store, form, event, ui) => {
     ui?.focusAfter?.(REVIEW_FOCUS)
-    store.reviewAct(action, { case: form.dataset.case, values: valuesOfForm(form) })
+    act(store, action, { case: form.dataset.case, values: valuesOfForm(form) })
   }])),
 }
 

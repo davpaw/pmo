@@ -195,6 +195,33 @@ test('a route with no resource list draws the module view only when platform.scr
   assert.doesNotMatch(renderAppHtml(store.getState(), store.meta), /HOME|own-screen/)
 })
 
+test('a resource-list route draws a module section from quiet reads, and a route with none draws as before (4.8.19)', async () => {
+  const build = (platformExtra, routes) => createHost({ modules: [{ id: 'sec', role: { id: 'viewer', landing: 'home', label: 'Viewer' }, routes: [{ id: 'home', label: 'Home' }],
+    platform: { roles: ['reader'], routes: { home: routes }, ...platformExtra } }], platform: { url: 'https://college.example', fetchImpl: async (url) => { const path = new URL(url).pathname; return response(path.endsWith('session') ? { actor: { id: 'person-a', roles: ['reader'] } } : { data: { found: true, name: path } }) } } })
+  const draw = async (store) => { await store.ready; await new Promise((resolve) => setTimeout(resolve, 20)); return renderAppHtml(store.getState(), store.meta) }
+  const plain = [{ id: 'records', label: 'Records', path: '/v1/records' }]
+  const before = await draw(build({}, plain))
+  assert.equal(await draw(build({ sections: {} }, plain)), before, 'an empty sections map changes nothing')
+  assert.equal(await draw(build({ sections: { other: { render: () => 'X' } } }, plain)), before, 'a section on another route changes nothing')
+  const quiet = [...plain, { id: 'hidden', label: 'Hidden read', path: '/v1/hidden', quiet: true }]
+  let seen = null
+  const withSection = await draw(build({ sections: { home: { render: (state) => { seen = state.resources.hidden?.status; return html`<p id="own-section">Own section</p>` } } } }, quiet))
+  assert.match(withSection, /id="own-section"/)
+  assert.match(withSection, /Records/)
+  assert.doesNotMatch(withSection, /Hidden read/, 'a quiet read is not drawn as a card')
+  assert.equal(seen, 'loaded', 'the quiet read still loads and the section can use it')
+})
+
+test('a section that owns the detail replaces the generic detail card, others keep it (4.8.19)', async () => {
+  const build = (owns) => createHost({ modules: [{ id: 'sec2', role: { id: 'viewer', landing: 'home', label: 'Viewer' }, routes: [{ id: 'home', label: 'Home' }],
+    platform: { roles: ['reader'], routes: { home: [{ id: 'records', label: 'Records', path: '/v1/records' }] }, domain: { allows: () => true }, sections: { home: { render: () => 'SECTION', ownsDetail: () => owns } } } }], platform: { url: 'https://college.example', fetchImpl: async (url) => { const path = new URL(url).pathname; return response(path.endsWith('session') ? { actor: { id: 'person-a', roles: ['reader'] } } : { data: { found: true, marker: path === '/v1/detail' ? 'DETAILTEXT' : 'plain' } }) } } })
+  for (const [owns, shown] of [[false, true], [true, false]]) {
+    const store = build(owns)
+    await store.ready; await store.loadDetail('/v1/detail')
+    assert.equal(renderAppHtml(store.getState(), store.meta).includes('DETAILTEXT'), shown ? true : false)
+  }
+})
+
 // Step 8.2.4: both hosts give a module that names no header layout the same one, taken from one place.
 test('the connected and demo hosts give a module with no header layout the same layout', async () => {
   const bare = defineModule({ id: 'bare', role: { id: 'viewer', landing: 'home', label: 'Viewer' }, routes: [{ id: 'home', label: 'Home' }], views: { home: () => '' }, platform: { roles: ['reader'], routes: {} } })

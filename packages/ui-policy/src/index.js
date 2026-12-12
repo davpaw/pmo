@@ -1,4 +1,4 @@
-import { reviewPart } from '@highered/ui-review'
+import { reviewPart, reviewPlatform } from '@highered/ui-review'
 import { defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { createPolicyWorkspace, policyWorkspaceRoutes, policyWorkspaceResource, renderPolicyWorkspaceUnavailable, governancePart, renderStudio, studioIntent } from '@highered/ui-governance'
 import { html } from '@highered/shared-ui'
@@ -12,11 +12,12 @@ const policyDomain = createPolicyWorkspace()
  */
 export const policyModule = defineModule({
   id: 'policy',
-  platform: {
+  // The connected shell draws committee review on the policy review route from the platform reads (4.8.19).
+  platform: reviewPlatform({
     roles: ['policy-author', 'policy-reviewer'],
     routes: Object.fromEntries(policyWorkspaceRoutes.map(route => [route.id, [policyWorkspaceResource]])),
     domain: policyDomain,
-  },
+  }, 'policy-review'),
   requires: [governancePart, reviewPart],
   role: roleOf('policy', 'studio'),
   routes: policyWorkspaceRoutes,

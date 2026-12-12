@@ -6,7 +6,7 @@ import { messagesFor, plainOf } from './copy.js'
 import { countOf, scoresFromForm } from './model.js'
 import { renderAssistant } from './assistant-view.js'
 import { renderRollup, rollupModel } from './rollup.js'
-import { REVIEW_FOCUS, valuesOfForm } from './actions.js'
+import { CLICKS, REVIEW_FOCUS, SUBMITS, valuesOfForm } from './form.js'
 import { renderCaseView, renderDocketList, renderReviewError } from './views.js'
 
 /**
@@ -24,7 +24,8 @@ const unitOf = (id) => GW_MCP_WORK_UNIT_REGISTRY.find((unit) => unit.id === id)
 export const REVIEW_PATHS = Object.freeze(Object.fromEntries(Object.entries(REVIEW_UNITS).map(([name, id]) => [name, unitOf(id).api.path])))
 const READS = ['dockets', 'rollup', 'case', 'artifact', 'summary']
 const PROPOSALS = ['score', 'post', 'vote', 'advance', 'decision']
-const resource = (name) => Object.freeze({ id: REVIEW_UNITS[name], label: unitOf(REVIEW_UNITS[name]).label, path: REVIEW_PATHS[name] })
+// `quiet`: the kernel loads these reads but draws no card for them; the review section draws from them.
+const resource = (name) => Object.freeze({ id: REVIEW_UNITS[name], label: unitOf(REVIEW_UNITS[name]).label, path: REVIEW_PATHS[name], quiet: true })
 /** The reads a route loads for the review section; the artifact and the summary are asked for on the person's action. */
 export const reviewResources = Object.freeze(['dockets', 'rollup', 'case'].map(resource))
 
@@ -49,14 +50,26 @@ export const reviewAllows = (path, method = 'GET') => {
   if (method === 'POST') return PROPOSALS.some((name) => REVIEW_PATHS[name] === base)
   return false
 }
-/** A host's platform config with the review reads on one route and the review paths allowed, keeping everything the host had. */
+/**
+ * A host's platform config with the review reads, the section and the allowed paths added on one route, keeping everything the host
+ * had. The kernel draws the section (`sections`) after the route's other reads and leaves the review reads out of the generic cards.
+ */
 export const reviewPlatform = (platform, route) => {
   const domain = platform.domain ?? {}
+  const own = platform.sections?.[route]
   return {
     ...platform,
     routes: { ...platform.routes, [route]: [...(platform.routes?.[route] ?? []), ...reviewResources] },
+    sections: {
+      ...platform.sections,
+      [route]: {
+        render: (state, meta) => html`${own?.render?.(state, meta) ?? ''}${renderPlatformReviewSection(state, state?.preferences ?? {})}`,
+        ownsDetail: (state) => own?.ownsDetail?.(state) === true || reviewView(state).detail === true,
+      },
+    },
     domain: {
       ...domain, viewState: true,
+      bindings: { ...domain.bindings, click: { ...domain.bindings?.click, ...platformReviewBindings.click }, submit: { ...domain.bindings?.submit, ...platformReviewBindings.submit } },
       allows: (path, method) => reviewAllows(path, method) || Boolean(domain.allows?.(path, method)),
       readPath: (item, state) => (isReviewResource(item.id) ? reviewReadPath(item, state) : domain.readPath?.(item, state)),
     },
@@ -166,7 +179,7 @@ const setView = (store, patch) => store.setViewState({ review: { ...reviewView(s
 export const platformReviewAct = async (store, action, input = {}) => {
   const state = store.getState()
   const view = reviewView(state)
-  const reload = async (patch) => { const set = setView(store, patch); if (set?.ok === false) return { ok: false, code: set.code }; await store.load(); return { ok: true } }
+  const reload = async (patch) => { const set = setView(store, { detail: false, ...patch }); if (set?.ok === false) return { ok: false, code: set.code }; await store.load(); return { ok: true } }
   switch (action) {
     case 'open-docket': {
       const docket = (bodyOf(state.resources?.[REVIEW_UNITS.dockets])?.dockets ?? []).find((item) => item.id === input.docket)
@@ -185,14 +198,16 @@ export const platformReviewAct = async (store, action, input = {}) => {
     case 'rollup-close': return reload({ rollup: null, ui: {} })
     case 'open-artifact': {
       const query = new URLSearchParams({ caseId: input.case || view.caseId, artifactId: input.artifact })
+      setView(store, { detail: true })
       await store.loadDetail(`${REVIEW_PATHS.artifact}?${query}`)
       const detail = store.getState().detail, data = bodyOf(detail)
       const opened = detail?.status === 'loaded' && data?.found ? { id: data.artifact.id, label: data.artifact.label, content: data.artifact.content } : { refused: true, id: input.artifact }
-      return reload({ ui: { opened, ...(opened.refused ? { error: detail?.code === 'NOT_FOUND' ? 'NOT_FOUND' : 'NOT_ALLOWED' } : {}) } })
+      return reload({ detail: true, ui: { opened, ...(opened.refused ? { error: detail?.code === 'NOT_FOUND' ? 'NOT_FOUND' : 'NOT_ALLOWED' } : {}) } })
     }
     case 'assistant-ask': {
+      setView(store, { detail: true })
       await store.loadDetail(`${REVIEW_PATHS.summary}?${new URLSearchParams({ caseId: input.case || view.caseId })}`)
-      return setView(store, { assistant: true })
+      return setView(store, { assistant: true, detail: true })
     }
     case 'score': case 'post': case 'vote': case 'decide': case 'advance': {
       const kind = action === 'decide' ? 'decision' : action
@@ -215,7 +230,12 @@ export const platformReviewAct = async (store, action, input = {}) => {
   }
 }
 
+/** The click and submit bindings of the connected shell: the same controls as the local ones, sent through the port. */
+export const platformReviewBindings = Object.freeze({
+  click: Object.fromEntries(Object.entries(CLICKS).map(([name, action]) => [name, (store, el, ui) => { ui?.focusAfter?.(REVIEW_FOCUS); return platformReviewAct(store, action, { ...el.dataset }) }])),
+  submit: Object.fromEntries(Object.entries(SUBMITS).map(([name, action]) => [name, (store, form, _event, ui) => { ui?.focusAfter?.(REVIEW_FOCUS); return platformReviewAct(store, action, { case: form.dataset.case, values: valuesOfForm(form) }) }])),
+})
+
 /** The store method the bindings call (`store.reviewAct`), for a host whose store is the connected one. */
 export const platformReviewActions = (store) => ({ reviewAct: (action, input) => platformReviewAct(store, action, input) })
 
-export { REVIEW_FOCUS, valuesOfForm }

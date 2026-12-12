@@ -89,7 +89,7 @@ test('connected admissions reads the server queue and proposes against its recor
   })
   await store.ready
   assert.equal(store.getState().remote, true)
-  assert.deepEqual(calls.map(call => call.path), ['/v1/admissions/queue', '/v1/enrollment/offer'])
+  assert.deepEqual(calls.map(call => call.path), ['/v1/admissions/queue', '/v1/enrollment/offer', '/v1/review/dockets', '/v1/review/rollup', '/v1/review/case'])
   assert.match(page(store), /server-app/)
   assert.match(page(store), /Submit request/)
   assert.match(page(store), /href="#main"/)

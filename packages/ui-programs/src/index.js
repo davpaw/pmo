@@ -1,4 +1,4 @@
-import { reviewPart } from '@highered/ui-review'
+import { reviewPart, reviewPlatform } from '@highered/ui-review'
 import { programsPlatform } from './api.js'
 export { programsApi, programsPlatform, programsResources } from './api.js'
 import { definePart, defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
@@ -103,7 +103,8 @@ const rulesIntent = { id: 'rules', match: /rule|threshold|escalat|limit|dean|who
 /** Curriculum lead module: open a revision, see how many students it would newly affect, and send it for review. */
 export const curriculumLeadModule = defineModule({
   id: 'curriculum-lead',
-  platform: programsPlatform('curriculum-lead'),
+  // The connected shell draws committee review on the program reviews route from the platform reads (4.8.19). Not on the landing route: the server grants the review reads to admissions roles today, so this role sees the refused state until a platform step grants it.
+  platform: reviewPlatform(programsPlatform('curriculum-lead'), 'program-reviews'),
   requires: [programsPart],
   role: roleOf('curriculum-lead', 'revisions'),
   routes: [ROUTES.revisions, ROUTES.impact, ROUTES.reviews, ROUTES.rules],
