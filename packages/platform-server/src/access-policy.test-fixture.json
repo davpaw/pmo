@@ -609,6 +609,32 @@
       }
     },
     {
+      "id": "fixture-review-panel-reviewers",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "policy-reviewer",
+          "curriculum-committee",
+          "dean"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [
+          "review-workspace"
+        ],
+        "workUnits": []
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
       "id": "fixture-catalog-manager",
       "effect": "allow",
       "principals": {

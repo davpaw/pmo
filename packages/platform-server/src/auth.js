@@ -97,8 +97,10 @@ export const WORKSPACE_ACCESS_BY_ROLE = Object.freeze({
   'talent-lead': ['recruiting'],
   'enrollment-manager': ['enrollment', 'recruiting'],
   'curriculum-lead': ['programs', 'catalog'],
-  'curriculum-committee': ['programs', 'catalog'],
-  dean: ['programs', 'academics'],
+  'curriculum-committee': ['programs', 'catalog', 'review-workspace'],
+  dean: ['programs', 'academics', 'review-workspace'],
+  // Sits on a policy review panel; the author of a change holds no review scope (4.8.20).
+  'policy-reviewer': ['review-workspace'],
   'catalog-manager': ['catalog', 'programs'],
   scheduler: ['schedule-optimizer', 'registration', 'catalog'],
   'health-staff': ['student-health'],

@@ -103,8 +103,8 @@ const rulesIntent = { id: 'rules', match: /rule|threshold|escalat|limit|dean|who
 /** Curriculum lead module: open a revision, see how many students it would newly affect, and send it for review. */
 export const curriculumLeadModule = defineModule({
   id: 'curriculum-lead',
-  // The connected shell draws committee review on the program reviews route from the platform reads (4.8.19). Not on the landing route: the server grants the review reads to admissions roles today, so this role sees the refused state until a platform step grants it.
-  platform: reviewPlatform(programsPlatform('curriculum-lead'), 'program-reviews'),
+  // The lead writes the change under review and is not on its panel, so the connected shell draws no committee review here (4.8.20).
+  platform: programsPlatform('curriculum-lead'),
   requires: [programsPart],
   role: roleOf('curriculum-lead', 'revisions'),
   routes: [ROUTES.revisions, ROUTES.impact, ROUTES.reviews, ROUTES.rules],
@@ -129,7 +129,8 @@ export const curriculumLeadModule = defineModule({
 
 const reviewerModule = (id, role, who, extra = {}) => defineModule({
   id,
-  platform: programsPlatform(role),
+  // The panel roles draw committee review on their decisions inbox from the platform reads (4.8.19, granted by the platform in 4.8.20).
+  platform: reviewPlatform(programsPlatform(role), 'inbox'),
   requires: [programsPart],
   role: roleOf(role, 'inbox'),
   routes: [decisionInboxRoute, ROUTES.rules],
