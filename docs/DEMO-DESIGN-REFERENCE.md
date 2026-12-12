@@ -80,3 +80,12 @@ The demo's own stylesheet still uses older token names (`--bg-elevated`, `--pane
 - Where each `ui-*` package departs from this reference, and which open step could carry the fix, is in `docs/UI-DESIGN-AUDIT-2026-12-08.md`.
 - The demo shows only two theme presets today; the nine-theme set that existed before 7.10.53 is not coming back (the owner chose three).
 - The "Frozen studio / not shown to buyers" banner is not part of the design and should not be copied.
+
+## Synthetic population tool
+
+The suite host view at `#/population` is a synthetic-only data-tool workspace for the institution administrator. It uses the seeded `@highered/synthetic-data` population manifest, not real person or institution records.
+
+- Category counts are overlapping cohort targets. A person row may have multiple memberships, including work-study, continuing education, advanced degree and LGBTQ+/non-binary.
+- The tool shows primary-role counts and category-membership targets separately. It must not present category counts as mutually exclusive unique-person totals.
+- The first journey is a scenario preset, structured role/cohort filters, overlap analysis and reversible 10% adjustments. It uses bounded native controls, shared tokens and text-bearing status, not module-specific visual conventions.
+- Small protected slices are suppressed below the configured threshold. Export includes only the synthetic manifest, seed and aggregate/fixture snapshot; it excludes credentials and real-person attributes.

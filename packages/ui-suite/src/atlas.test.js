@@ -120,7 +120,7 @@ test('the atlas reads only the generated contract and contains no role logic', (
   assert.doesNotMatch(source, /\.grants\b|setRole|\.can\(|roleOf\(|defineModule/)
   assert.equal(atlasHostView.part.role, undefined)
   const main = readFileSync(fileURLToPath(new URL('./main.js', import.meta.url)), 'utf8')
-  assert.match(main, /hostViews: \[atlasHostView\]/)
+  assert.match(main, /hostViews: \[atlasHostView, populationHostView\]/)
 })
 
 // ---- Packages and Plan UI work (step 8.1.2) -----------------------------------------------------------------------

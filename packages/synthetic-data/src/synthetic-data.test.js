@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { PITT_CATALOG, PERSON_PROFILE_RATES, SERVICE_IDS, createServices, defaultDataset, generateDataset, generatePersonProfileFixtures } from './index.js'
+import { PITT_CATALOG, PERSON_PROFILE_RATES, SERVICE_IDS, createServices, defaultDataset, generateDataset, generatePersonProfileFixtures, DEFAULT_POPULATION_TARGETS, createPopulationManifest, adjustPopulationManifest, filterPopulationManifest, populationVariance } from './index.js'
 import { validatePersonProfile } from '../../../src/contracts/person-profile.js'
 import { meetingsOverlap } from './time.js'
 
@@ -245,4 +245,45 @@ test('demonstration applicants: one per stage, fixed, tied to the dataset and to
   assert.equal(done.deposit.status, 'prepared')
   assert.ok(Object.values(done.tasks).every((task) => task.status === 'completed'))
   for (const offer of first.offers) assert.ok(first.applications.some((row) => row.id === offer.applicationId))
+})
+
+test('population manifest has overlapping category targets and is deterministic', () => {
+  const first = createPopulationManifest({ seed: 2026 })
+  const second = createPopulationManifest({ seed: 2026 })
+  assert.deepEqual(first, second)
+  assert.deepEqual(first.targets, DEFAULT_POPULATION_TARGETS)
+  assert.equal(first.rows.length, 38000)
+  assert.equal(first.rows.filter((row) => row.primaryRole === 'student').length, 30000)
+  assert.equal(first.rows.filter((row) => row.primaryRole === 'staff').length, 1000)
+  assert.equal(first.rows.filter((row) => row.primaryRole === 'professor').length, 2000)
+  assert.equal(first.rows.filter((row) => row.primaryRole === 'applicant').length, 5000)
+  assert.equal(first.rows.filter((row) => row.memberships.includes('workStudy')).length, 500)
+  assert.equal(first.rows.filter((row) => row.memberships.includes('continuingEducation')).length, 500)
+  assert.equal(first.rows.filter((row) => row.memberships.includes('advancedDegree')).length, 5000)
+  assert.equal(first.rows.filter((row) => row.memberships.includes('lgbtqPlusOrNonBinary')).length, 3000)
+})
+
+test('population adjustments, filtering and variance are explicit and reversible', () => {
+  const first = createPopulationManifest()
+  const grown = adjustPopulationManifest(first, { students: 100, workStudy: 10 })
+  assert.equal(grown.targets.students, 30100)
+  assert.equal(grown.targets.workStudy, 510)
+  assert.deepEqual(grown.seed, first.seed)
+  const filtered = filterPopulationManifest(grown, { role: 'student', cohort: 'workStudy', threshold: 10 })
+  assert.equal(filtered.ok, true)
+  assert.equal(filtered.count, 510)
+  assert.ok(filtered.rows.every((row) => row.primaryRole === 'student' && row.memberships.includes('workStudy')))
+  const suppressed = filterPopulationManifest(first, { role: 'applicant', cohort: 'workStudy', threshold: 1000 })
+  assert.equal(suppressed.suppressed, true)
+  assert.equal(suppressed.count, 0)
+  const variance = populationVariance(grown)
+  assert.equal(variance.students.delta, 100)
+  assert.equal(variance.staff.delta, 0)
+})
+
+test('population manifest rejects invalid targets and adjustments', () => {
+  assert.throws(() => createPopulationManifest({ targets: { ...DEFAULT_POPULATION_TARGETS, staff: -1 } }), /staff/)
+  assert.throws(() => createPopulationManifest({ targets: { ...DEFAULT_POPULATION_TARGETS, workStudy: 40000 } }), /workStudy/)
+  const first = createPopulationManifest()
+  assert.throws(() => adjustPopulationManifest(first, { unknownCategory: 1 }), /Unknown population category/)
 })

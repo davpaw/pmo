@@ -1409,7 +1409,8 @@
       "dependents": [
         "agent-runtime",
         "suite-showcase",
-        "ui-recruiting"
+        "ui-recruiting",
+        "ui-suite"
       ],
       "policies": [
         "Read-only over the synthetic dataset; projections omit what a role is not entitled to see."
@@ -2498,7 +2499,8 @@
         "student-id",
         "student-records",
         "student-registration",
-        "student-support"
+        "student-support",
+        "ui-suite"
       ],
       "policies": [
         "Every record is generated from a seed; no real person or institution data is held."
@@ -3627,7 +3629,9 @@
         "base": "/"
       },
       "dependsOn": [
+        "recruiting",
         "shared-ui",
+        "synthetic-data",
         "ui-admissions",
         "ui-advisor",
         "ui-aid",

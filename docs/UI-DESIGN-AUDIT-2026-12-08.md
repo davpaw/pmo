@@ -63,6 +63,15 @@ Counts are from the script. "Open steps that change its screens" lists only step
 | ui-suite | 4 | `atlas-chip` | none | none | needs its own step that lists it (see the shell findings) |
 | ui-workflow | 26 | none | 1 | 8.74.1 | cite the reference in the listed step; buttons and chips in a follow-up |
 
+## Synthetic population host view
+
+Step 8.73.2 adds the institution-admin host view `#/population` to `ui-suite`. It is a synthetic-data tool, not a student or role module screen:
+
+- It uses the shared suite header, host-view navigation, semantic tokens and kernel buttons.
+- Its target cards, native role/cohort selects, threshold input and text-bearing preview/adjustment notices follow the guided-filter and status language in `docs/DEMO-DESIGN-REFERENCE.md`.
+- It explicitly separates primary-role counts from overlapping cohort memberships and suppresses small protected slices below the selected threshold.
+- Its 10% adjustment, reset and export controls are host-owned; no record mutation or real-person data path is added.
+
 ## What the open steps can and cannot carry
 
 - No open step is about visual alignment. The nearest are 7.4.5 (accessibility audit of the student, advisor and registrar beta screens), 8.74.1 (UI review of `ui-workflow`) and the new-screen steps 8.9.14 and 8.9.15. New screens are the cheapest place to use the shared components, because nothing has to be migrated.

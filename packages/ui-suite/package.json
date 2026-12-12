@@ -42,6 +42,8 @@
     "@highered/ui-registrar": "file:../ui-registrar",
     "@highered/ui-scheduler": "file:../ui-scheduler",
     "@highered/ui-student": "file:../ui-student",
+    "@highered/synthetic-data": "file:../synthetic-data",
+    "@highered/recruiting": "file:../recruiting",
     "@highered/shared-ui": "file:../shared-ui"
   },
   "devDependencies": {

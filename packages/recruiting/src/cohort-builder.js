@@ -218,3 +218,25 @@ export const createCohortBuilderService = ({ prospects = [], termSummaries = [],
 
   return Object.freeze({ preview, publish, byId, list })
 }
+
+export const createPopulationCohortService = (populationManifest) => {
+  const rows = Array.isArray(populationManifest?.rows) ? populationManifest.rows : []
+  const preview = ({ role = 'all', cohort = 'all', threshold = 10 } = {}) => {
+    const roleAllowed = role === 'all' || ['student', 'staff', 'professor', 'applicant'].includes(role)
+    const cohortAllowed = cohort === 'all' || ['workStudy', 'continuingEducation', 'advancedDegree', 'lgbtqPlusOrNonBinary'].includes(cohort)
+    if (!roleAllowed || !cohortAllowed) return { ok: false, code: 'INVALID_COHORT_FILTER', reason: 'Use a supported primary role or population cohort.' }
+    const thresholdCount = Number.isInteger(threshold) && threshold >= 0 ? threshold : 10
+    const matched = rows.filter((row) => (role === 'all' || row.primaryRole === role) && (cohort === 'all' || row.memberships.includes(cohort)))
+    const suppressed = thresholdCount > 0 && matched.length < thresholdCount
+    return {
+      ok: true,
+      domain: 'population',
+      filter: { role, cohort },
+      count: suppressed ? 0 : matched.length,
+      suppressed,
+      sample: suppressed ? [] : matched.slice(0, 12).map((row) => ({ id: row.id, primaryRole: row.primaryRole, memberships: [...row.memberships], synthetic: true })),
+      notices: [suppressed ? 'Protected or small cohort suppressed below the configured threshold.' : 'Synthetic population cohort preview. No real-person attributes are included.'],
+    }
+  }
+  return Object.freeze({ preview })
+}

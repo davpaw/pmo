@@ -81,3 +81,18 @@
 .atlas-state { display: inline-flex; align-items: center; gap: var(--space-2); }
 .atlas-state-text { color: var(--text); font-size: 0.85rem; }
 .atlas-modstate { margin: 0; color: var(--text); font-size: 0.8rem; font-weight: 600; }
+
+/* Synthetic population tool (host view #/population). */
+.population-tool { display: grid; gap: var(--space-3); }
+.population-tool h1 { margin: 0; }
+.population-summary, .population-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--space-2); }
+.population-summary article, .population-card, .population-preview, .population-overlap { background: var(--surface-1); border: var(--border-width) solid var(--border); border-radius: var(--radius-md); padding: var(--space-3); }
+.population-summary article { display: grid; }
+.population-summary strong, .population-number { font-size: var(--size-lg); }
+.population-summary span, .population-card span { color: var(--text-muted); }
+.population-card h3 { margin: 0; font-size: var(--size-sm); }
+.population-card-actions { display: flex; gap: var(--space-2); }
+.population-controls { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: end; }
+.population-controls label { display: grid; gap: var(--space-1); }
+.population-controls select, .population-controls input { min-height: var(--tap-min); padding: var(--space-1) var(--space-2); border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-1); color: var(--text); font: inherit; }
+.population-preview ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }

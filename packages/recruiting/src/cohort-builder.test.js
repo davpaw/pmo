@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createRecruitingService } from './index.js'
+import { createRecruitingService, createPopulationCohortService } from './index.js'
+import { createPopulationManifest } from '@highered/synthetic-data'
 
 const service = createRecruitingService()
 
@@ -54,4 +55,21 @@ test('preview map projection reports explicit missing-location coverage counts',
   assert.equal(reports.ok, true)
   assert.equal(reports.map.coverage.mapped, 0)
   assert.equal(reports.map.coverage.missing, reports.map.coverage.total)
+})
+
+test('population cohort preview reuses recruiting filtering with protected small-slice suppression', () => {
+  const population = createPopulationManifest()
+  const cohorts = createPopulationCohortService(population)
+  const workStudy = cohorts.preview({ role: 'student', cohort: 'workStudy', threshold: 10 })
+  assert.equal(workStudy.ok, true)
+  assert.equal(workStudy.count, 500)
+  assert.equal(workStudy.suppressed, false)
+  assert.equal(workStudy.sample[0].synthetic, true)
+
+  const impossible = cohorts.preview({ role: 'applicant', cohort: 'workStudy', threshold: 10 })
+  assert.equal(impossible.ok, true)
+  assert.equal(impossible.count, 0)
+  assert.equal(impossible.suppressed, true)
+
+  assert.equal(cohorts.preview({ role: 'unknown', cohort: 'all', threshold: 10 }).code, 'INVALID_COHORT_FILTER')
 })
