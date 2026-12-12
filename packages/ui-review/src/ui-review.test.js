@@ -212,3 +212,20 @@ test('the roll-up screen drills by scope, masks small counts and reads the same 
   assert.match(caseLevel, /not on a panel/)
   assert.doesNotMatch(caseLevel, /ca0/)
 })
+
+test('the docket scope line is whole catalog messages joined by the locale, and a bad score input names its error (8.75.4)', () => {
+  const { ws } = setup()
+  const rows = docketListModel(ws, ['d-1'])
+  const scoped = rows.map((row) => ({ ...row, scope: [['term', '2027-fall'], ['school', 'Arts']] }))
+  const en = html(renderDocketList(scoped, EN)), es = html(renderDocketList(scoped, ES))
+  assert.match(en, /Term: 2027-fall/); assert.match(en, /School: Arts/)
+  assert.match(es, /Período: 2027-fall/); assert.match(es, /Facultad: Arts/)
+  assert.doesNotMatch(en, /scope\.line|{value}/)
+  const { ws: sw, caseId } = setup()
+  const model = caseModel(sw, caseId, 'p-one', { people: PEOPLE })
+  const first = model.score.criteria[0].id
+  const bad = html(renderCaseView(model, EN, { errors: { [first]: 'error.score' }, draft: {} }))
+  assert.match(bad, new RegExp(`aria-describedby="score-error-${first}"`))
+  assert.match(bad, new RegExp(`id="score-error-${first}"`))
+  assert.doesNotMatch(html(renderCaseView(model, EN, {})), /aria-describedby="score-error/)
+})

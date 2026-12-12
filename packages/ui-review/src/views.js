@@ -30,7 +30,7 @@ export const renderDocketList = (rows, preferences = {}) => {
     <h2 id="review-dockets-title">${say('docket.title')}</h2>
     <ul class="plain">${rows.map((row) => html`<li class="card" data-docket="${row.id}">
       <h3>${row.title}</h3>
-      <p class="muted">${row.scope.map(([name, value]) => `${plain(`scope.${name}`)}: ${value}`).join(' · ')}</p>
+      <p class="muted">${plainOf(formats.list(row.scope.map(([name, value]) => plain(`scope.line.${name}`, { value })), { style: 'narrow', type: 'unit' }))}</p>
       <p>${row.total.few ? say('docket.few', { limit: plainOf(formats.number(row.limit)) }) : say('docket.total', { count: row.total.count })}</p>
       <ul class="plain row" aria-label="${plain('docket.progress')}">${row.stages.map((item) => html`<li>${item.few
         ? say('docket.stageFew', { stage: plain(`stage.${item.stage}`), limit: plainOf(formats.number(row.limit)) })
@@ -76,7 +76,7 @@ const scoreView = (model, t, ui) => {
     ${score.canSubmit ? html`<form data-form="review-score" data-case="${model.id}" class="stack" novalidate>
       ${score.mine ? html`<p>${t.say('score.mine')}</p>` : ''}
       ${score.criteria.map((criterion) => html`<div class="stack"><label for="score-${criterion.id}">${t.say('score.criterion', { label: criterion.label, min: criterion.min, max: criterion.max, weight: criterion.weight })}</label>
-        <input id="score-${criterion.id}" name="score-${criterion.id}" type="number" inputmode="numeric" min="${criterion.min}" max="${criterion.max}" step="1" required value="${ui?.draft?.[`score-${criterion.id}`] ?? score.mine?.scores?.[criterion.id] ?? ''}" aria-invalid="${ui?.errors?.[criterion.id] ? 'true' : 'false'}">
+        <input id="score-${criterion.id}" name="score-${criterion.id}" type="number" inputmode="numeric" min="${criterion.min}" max="${criterion.max}" step="1" required value="${ui?.draft?.[`score-${criterion.id}`] ?? score.mine?.scores?.[criterion.id] ?? ''}" aria-invalid="${ui?.errors?.[criterion.id] ? 'true' : 'false'}"${ui?.errors?.[criterion.id] ? html` aria-describedby="score-error-${criterion.id}"` : ''}>
         ${fieldError(t, ui?.errors, criterion.id, { min: criterion.min, max: criterion.max })}</div>`)}
       <label for="score-comment">${t.say('score.comment')}</label>
       <textarea id="score-comment" name="comment" maxlength="2000" rows="3">${ui?.draft?.comment ?? score.mine?.comment ?? ''}</textarea>

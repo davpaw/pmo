@@ -9564,7 +9564,7 @@
             },
             {
               "id": "8.75.4", "title": "Take the docket scope line from a catalog message and tie score errors to their fields", "summary": "Two small ui-review gaps from the UI review (8.75.1, gaps 4 and 5): the docket list builds its scope line from fragments, a label then a colon then the value joined with a middle dot (src/views.js), so word order and punctuation cannot follow the locale; and each score input sets aria-invalid but no aria-describedby, so its error is announced as an alert but is not tied to the field. Replace the fragments with one whole-message catalog entry per scope (en-US and es-US, parity test) and add aria-describedby on an invalid score input pointing at its error.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-review"], "dependsOn": ["8.75.1"],
+              "status": "complete", "completedAt": "2026-12-11", "evidence": ["packages/ui-review/src/views.js","packages/ui-review/src/copy.js","packages/ui-review/src/ui-review.test.js"], "notes": "The scope line is one whole catalog message per scope (scope.line.<name>, en-US and es-US, parity test) joined with the locale's own list format (Intl.ListFormat, narrow unit) instead of a hard-coded colon and middle dot; an invalid score input now carries aria-describedby naming its error element. The old scope.<name> label keys were removed (nothing else used them).", "kind": "build", "modules": ["ui-review"], "dependsOn": ["8.75.1"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Text and an attribute in one module." },
               "value": { "score": 2, "why": "Locale-correct scope lines and score errors a screen reader ties to the field (G-036)." },
