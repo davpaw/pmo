@@ -80,6 +80,8 @@ const connected = async ({ offer = () => response({ data: ACCEPTED }), housing =
     if (u.pathname.endsWith('session')) return response({ actor: { id: 'S1', roles: ['student'] } })
     if (method === 'GET' && u.pathname === '/v1/enrollment/offer') return offer()
     if (method === 'GET' && u.pathname === '/v1/housing/housing-request') return housing()
+    if (method === 'GET' && u.pathname === '/v1/housing/available-rooms') return response({ data: { byBuilding: [{ name: 'Oak Hall', kind: 'first-year', open: 12 }, { name: 'Elm House', kind: 'first-year', open: 3 }] } })
+    if (method === 'GET' && u.pathname === '/v1/housing/assignment') return response({ data: { found: false } })
     if (method === 'GET' && u.pathname === '/v1/platform/proposals') return response({ proposals: [] })
     if (method === 'POST') return post(u.pathname)
     return response({ error: { code: 'NOT_FOUND' } }, 404)
@@ -146,6 +148,8 @@ test('a refused or stale request is explained in the student\'s language and not
 
 test('housing preferences are checked here before sending, then sent as one request with consent for an accessible-room need', async () => {
   const host = await connected()
+  // The residences are the dorms read's, loaded with the Housing screen: with none loaded no ranking is valid.
+  host.store.navigate('housing'); await host.store.load()
   const submit = host.store.meta.bindings.submit['housing-preferences']
   const form = (entries) => { const data = new FormData(); for (const [name, value] of Object.entries(entries)) data.append(name, value); return data }
   assert.equal((await connectedActions.saveHousing(host.store, form({ sleep: 'early' }))).ok, false)
@@ -177,4 +181,15 @@ test('the screen can send only the five acceptance requests', async () => {
   const host = await connected()
   assert.equal((await host.store.change('/v1/enrollment/deposit', { payload: {} })).ok, false)
   assert.equal(host.posts().length, 0)
+})
+
+test('the connected Housing route compares residences from the read, as bands, and shows the saved notice', async () => {
+  const host = await connected()
+  host.store.navigate('housing'); await host.store.load()
+  const out = renderAppHtml(host.store.getState(), host.store.meta)
+  assert.match(out, /data-dorms/)
+  assert.match(out, /data-residence="oak-hall"/)
+  assert.match(out, /data-residence="elm-house" data-band="limited"/)
+  assert.doesNotMatch(out, /\b12\b open|\b3\b open|accessible reserve/i)
+  assert.match(out, /data-form="housing-preferences"/)
 })

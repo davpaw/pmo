@@ -38,7 +38,7 @@ export const acceptanceFromRead = (data, housing = null, ui = {}) => {
   }
 }
 
-const noticeText = (state, notice) => {
+export const noticeText = (state, notice) => {
   if (!notice) return ''
   const m = (id, values) => acceptanceView(state, id, values)
   if (notice.kind === 'refused') {

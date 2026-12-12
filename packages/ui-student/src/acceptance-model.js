@@ -1,4 +1,5 @@
 import { STUDENT } from './data.js'
+import { DEMO_RESIDENCES } from './housing-model.js'
 
 /**
  * The acceptance journey as pure functions, mirroring the rules the owners enforce (enrollment acceptance and onboarding
@@ -24,11 +25,6 @@ export const PLAN_CATALOG = Object.freeze([
   { id: 'block-120', name: 'Block 120', swipes: 120, flexCents: 15000, priceCents: 240000 },
   { id: 'block-160', name: 'Block 160', swipes: 160, flexCents: 20000, priceCents: 300000 },
   { id: 'unlimited', name: 'Unlimited', swipes: 400, flexCents: 20000, priceCents: 330000 },
-])
-/** Residence names are records, not copy; the ids are what a request carries. */
-export const RESIDENCES = Object.freeze([
-  { id: 'oak-hall', name: 'Oak Hall' }, { id: 'elm-house', name: 'Elm House' },
-  { id: 'river-court', name: 'River Court' }, { id: 'cedar-lodge', name: 'Cedar Lodge' },
 ])
 
 const iso = (ms) => new Date(ms).toISOString()
@@ -95,7 +91,7 @@ export const housingValues = (form) => ({
 })
 
 /** Errors by field; empty when the request can be saved. */
-export const checkHousing = (values) => {
+export const checkHousing = (values, residences = DEMO_RESIDENCES) => {
   const errors = {}
   if (!SLEEP.includes(values.sleep)) errors.sleep = 'required'
   if (!GUESTS.includes(values.guests)) errors.guests = 'required'
@@ -104,14 +100,14 @@ export const checkHousing = (values) => {
   if (values.needsAccessibleRoom && !values.accessibleRoomConsent) errors.accessibleRoomConsent = 'consent'
   const ranks = values.ranks ?? []
   if (ranks.length > MAX_RANKS || new Set(ranks).size !== ranks.length) errors.ranks = 'duplicate'
-  else if (!ranks.every((id) => RESIDENCES.some((residence) => residence.id === id))) errors.ranks = 'invalid'
+  else if (!ranks.every((id) => residences.some((residence) => residence.id === id))) errors.ranks = 'invalid'
   return errors
 }
 
 /** Saves the request and completes the housing task with an evidence reference, as the owners do. */
-export const saveHousing = (acc, values, nowMs) => {
+export const saveHousing = (acc, values, nowMs, residences = DEMO_RESIDENCES) => {
   if (!acc || offerState(acc, nowMs) !== 'accepted' || !acc.tasks.housing) return refuse('OFFER_RESPONSE_INVALID')
-  const errors = checkHousing(values)
+  const errors = checkHousing(values, residences)
   if (Object.keys(errors).length) return refuse('PREFERENCE_INVALID', errors)
   const at = iso(nowMs)
   const request = { purpose: HOUSING_PURPOSE, sleep: values.sleep, guests: values.guests, cleanliness: Number(values.cleanliness), smokes: values.smokes === 'yes', needsAccessibleRoom: values.needsAccessibleRoom, ranks: [...values.ranks], status: 'requested', requestedAt: at }

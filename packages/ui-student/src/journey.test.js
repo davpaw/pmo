@@ -68,7 +68,7 @@ test('the checklist shows state in words and a glyph, marks the next stop, and g
   assert.match(out, /Due December 22, 2026/)
   // actions: Money, the housing section, Registration, an ask for parking
   assert.match(out, /data-action="navigate" data-route="money"[^>]*>Go to Money/)
-  assert.match(out, /data-action="journey-go" data-stop="housing"/)
+  assert.match(out, /data-action="navigate" data-route="housing"/, 'housing opens its own screen')
   assert.match(out, /data-action="journey-go" data-stop="meal-plan"/)
   assert.match(out, /data-action="journey-go" data-stop="student-id"/)
   assert.match(out, /data-action="navigate" data-route="registration"/)
@@ -93,21 +93,22 @@ test('overdue, in progress and done stops are told apart by words and glyphs, no
   assert.match(view, /ds-pill[^>]*>Done</)
   assert.match(view, /aria-hidden="true"> ✓/)
   assert.match(view, /1 of 4 steps done/)
-  assert.match(view, /data-action="journey-go" data-stop="housing"[^>]*>Review/)
+  assert.match(view, /data-action="navigate" data-route="housing"[^>]*>Review/)
 })
 
 test('the work for the focused stop opens first and the others wait in a list of other steps', () => {
   const acc = accepted()
-  const details = { housing: () => 'HOUSING-SECTION', 'meal-plan': () => 'MEAL-SECTION', 'student-id': () => 'ID-SECTION' }
+  const details = { 'meal-plan': () => 'MEAL-SECTION', 'student-id': () => 'ID-SECTION' }
   const model = journeyModel(acc, NOW_MS)
-  assert.equal(focusOf(model, {}), 'housing', 'the first stop with a section that is not done')
+  assert.equal(focusOf(model, {}), 'meal-plan', 'the first stop with a section on Home that is not done')
   assert.equal(focusOf(model, { focus: 'student-id' }), 'student-id')
-  assert.equal(focusOf(model, { focus: 'parking' }), 'housing', 'only stops with a section can be focused')
+  assert.equal(focusOf(model, { focus: 'parking' }), 'meal-plan', 'only stops with a section can be focused')
+  assert.equal(focusOf(model, { focus: 'housing' }), 'meal-plan', 'housing has its own screen, not a section on Home')
   assert.equal(focusOf(journeyModel(open(), NOW_MS), {}), null)
   const out = render(acc, { focus: 'student-id' }, {}, { details })
   assert.match(out, /data-journey-detail="student-id"[^>]*>ID-SECTION/)
-  assert.match(out, /<details data-journey-more>[\s\S]*HOUSING-SECTION[\s\S]*MEAL-SECTION/)
-  assert.deepEqual(FOCUS_STOPS, ['housing', 'meal-plan', 'student-id'])
+  assert.match(out, /<details data-journey-more>[\s\S]*MEAL-SECTION/)
+  assert.deepEqual(FOCUS_STOPS, ['meal-plan', 'student-id'])
 })
 
 test('the Home card replaces the bullet list with the journey and keeps the sections reachable', () => {
@@ -119,7 +120,7 @@ test('the Home card replaces the bullet list with the journey and keeps the sect
   store.offerAsk({ decision: 'accept', smsOn: false, smsNumber: '' }); store.offerConfirm()
   const out = renderAppHtml(store.getState(), store.meta)
   assert.match(out, /data-journey="active"/)
-  assert.match(out, /data-journey-detail="housing"/)
+  assert.match(out, /data-journey-detail="meal-plan"/)
   assert.match(out, /data-section="student-id"/); assert.match(out, /data-section="meal-plan"/)
   // choosing a stop opens its section and completes nothing
   assert.equal(store.journeyGo('meal-plan').ok, true)

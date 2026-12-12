@@ -6,6 +6,7 @@ import { acceptanceText } from './acceptance-copy.js'
 import { PLAN_CATALOG, dueNotices, offerState, tasksView } from './acceptance-model.js'
 import { dueLines } from './due-view.js'
 import { FOCUS_STOPS, journeyModel } from './journey-model.js'
+import { assignmentOf } from './housing-model.js'
 const PLAN_NAMES = Object.fromEntries(PLAN_CATALOG.map((plan) => [plan.id, plan.name]))
 import { dayLines, formattersFor, plainDayText, todayKey, weekDays } from './schedule-model.js'
 import { plainOf } from './schedule-copy.js'
@@ -19,6 +20,7 @@ export const REQUIRED_SCOPES = Object.freeze({
   schedule: ['ai-context:registration'],
   offer: ['ai-context:guidance'],
   dorm: ['ai-context:guidance'],
+  where: ['ai-context:guidance'],
   due: ['ai-context:guidance'],
   id: ['ai-context:guidance'],
   meal: ['ai-context:guidance'],
@@ -30,6 +32,7 @@ export const interpret = (text) => {
   if (/\bwhat(?:'s| is| are)?\b.*\bdue\b|\bdue (?:dates?|soon)\b|\bwhat do i (?:still )?(?:need|have) to (?:do|finish)\b/.test(t) && !/\b(owe|balance|bill|tuition|pay)\b/.test(t)) return 'due'
   if (/\b(student id|id card|my id|get my id)\b/.test(t) && !/\b(lost|replace|damaged|stolen)\b/.test(t)) return 'id'
   if (/\b(meal plan|dining plan|meal swipes plan)\b/.test(t)) return 'meal'
+  if (/\bwhere\b.*\b(am i|do i)\b.*\b(assigned|living|live|staying)\b|\b(who(?:'s| is)) my (roommate|room ?mate)s?\b|\bmy (room|roommate|dorm|housing) assignment\b/.test(t)) return 'where'
   if (/\b(dorm|dorms|housing|residence|roommate)\b.*\b(preferences?|prefer|request|choose|set|give)\b|\b(preferences?)\b.*\b(dorm|dorms|housing|residence)\b/.test(t)) return 'dorm'
   if (/\b(accept|decline|reject)\b.*\b(offer|admission)\b|\b(my|the)\s+(offer|admission offer)\b/.test(t)) return 'offer'
   if (/\b(my|today'?s?|this week'?s?)\s+(schedule|classes|timetable)\b|\b(schedule|classes)\b.*\b(today|this week)\b|what.*\b(do i have|am i doing)\b.*\b(today|this week)\b/.test(t) && !/option|compare|computer science|switch/.test(t)) return 'schedule'
@@ -153,6 +156,15 @@ export const answerFor = (ctx, kind, utterance) => {
       lastAI: { question: utterance, ...minimizationFor(scopes) },
     }
   }
+  if (kind === 'where') {
+    // Read from the same dorms reads as the Housing screen: your own room and how many roommates, never who they are or anyone else's room.
+    const mine = assignmentOf(state), say = (id, values) => acceptanceText(state, id, values)
+    const lines = mine.found ? [say('assistant.whereRoom', { building: mine.building, room: mine.roomId }), say('assistant.whereRoommates', { count: mine.roommates }), say('assistant.wherePrivate')] : [say('assistant.whereNone'), say('assistant.wherePrivate')]
+    return {
+      answer: { kind: 'info', utterance, title: say('assistant.whereTitle'), lines, action: { label: say('assistant.housingOpenScreen'), route: 'housing' }, scopesUsed: scopes, at },
+      lastAI: { question: utterance, ...minimizationFor(scopes) },
+    }
+  }
   if (['offer', 'dorm', 'id', 'meal'].includes(kind)) {
     // The assistant only points at the screen: each of these is the student's own confirmed action, never done for them.
     const acc = state.acceptance, now = Date.parse(at), status = offerState(acc, now), deadline = acc ? plainDate(state, acc.deadline) : ''
@@ -167,7 +179,7 @@ export const answerFor = (ctx, kind, utterance) => {
     }[kind]
     const title = say({ offer: 'offer.title', dorm: 'housing.title', id: 'id.title', meal: 'meal.title' }[kind])
     return {
-      answer: { kind: 'info', utterance, title, lines, ...(acc ? { action: { label: say('assistant.open'), route: 'home' } } : {}), scopesUsed: scopes, at },
+      answer: { kind: 'info', utterance, title, lines, ...(acc ? { action: { label: say(kind === 'dorm' ? 'assistant.housingOpenScreen' : 'assistant.open'), route: kind === 'dorm' ? 'housing' : 'home' } } : {}), scopesUsed: scopes, at },
       lastAI: { question: utterance, ...minimizationFor(scopes) },
     }
   }

@@ -1,6 +1,7 @@
+import { residencesOf } from './housing-model.js'
 import { button, eyebrow, html, statusPill } from '@highered/shared-ui'
 import { acceptanceText, acceptanceView } from './acceptance-copy.js'
-import { GUESTS, PLAN_CATALOG, RESIDENCES, SLEEP, daysUntil, offerState, tasksView } from './acceptance-model.js'
+import { GUESTS, PLAN_CATALOG, SLEEP, daysUntil, offerState, tasksView } from './acceptance-model.js'
 import { STUDENT } from './data.js'
 import { formattersFor } from './schedule-model.js'
 import { plainOf } from './schedule-copy.js'
@@ -68,7 +69,7 @@ const select = (state, errors, { name, label, options, value = '', blank }) => {
 const housingForm = (state, acc, ui) => {
   const m = t(state), errors = ui.errors, draft = ui.housing ?? ui.draft.housing ?? {}
   const opt = (group, ids) => ids.map((id) => ({ id, label: m(`${group}.${id}`) }))
-  const rankOptions = RESIDENCES.map((residence) => ({ id: residence.id, label: residence.name }))
+  const rankOptions = residencesOf(state).map((residence) => ({ id: residence.id, label: residence.name }))
   const ranks = draft.ranks ?? []
   return html`<form data-form="housing-preferences" class="stack" novalidate>
     <h3>${m('housing.title')}</h3>
@@ -93,7 +94,7 @@ const housingForm = (state, acc, ui) => {
 
 const savedRequest = (state, acc) => {
   const m = t(state), request = acc.housing.request
-  const names = request.ranks.map((id) => RESIDENCES.find((residence) => residence.id === id)?.name).filter(Boolean)
+  const names = request.ranks.map((id) => residencesOf(state).find((residence) => residence.id === id)?.name).filter(Boolean)
   return html`<div class="stack" data-housing-saved>
     <h3>${m('housing.saved')}</h3>
     <p>${m('housing.summary', { sleep: acceptanceText(state, `sleep.${request.sleep}`), guests: acceptanceText(state, `guests.${request.guests}`), cleanliness: request.cleanliness })}</p>
@@ -155,7 +156,7 @@ const taskList = (state, acc, ui) => {
   return html`<section class="stack" aria-labelledby="tasks-title">
     <h3 id="tasks-title">${m('tasks.title')}</h3>
     ${renderJourney(state, acc, ui, {
-      details: { housing: () => housingSection(state, acc, ui), 'student-id': () => idSection(state, acc, ui), 'meal-plan': () => mealSection(state, acc) },
+      details: { 'student-id': () => idSection(state, acc, ui), 'meal-plan': () => mealSection(state, acc) },
       finish: (stop) => (acc.finishable?.includes(stop.id) ? html`<p class="muted">${m('connected.finishNote')} ${button({ label: m('connected.finish'), data: { action: 'task-finish', task: stop.id } })}</p>` : ''),
     })}
   </section>`
@@ -175,3 +176,6 @@ export const renderAcceptance = (state) => {
     ${body}
   </section>`
 }
+
+/** The housing form or its saved summary, for the dorm selection screen: the same rules and bindings the Home card used. */
+export const renderHousingSection = (state) => (state.acceptance ? housingSection(state, state.acceptance, uiOf(state)) : '')

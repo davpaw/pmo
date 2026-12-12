@@ -8,7 +8,7 @@ import { offerState, tasksView } from './acceptance-model.js'
  */
 export const STOPS = Object.freeze([
   { id: 'deposit', owned: true, go: { kind: 'route', route: 'money' } },
-  { id: 'housing', owned: true, go: { kind: 'focus' } },
+  { id: 'housing', owned: true, go: { kind: 'route', route: 'housing' } },
   { id: 'meal-plan', owned: true, go: { kind: 'focus' } },
   { id: 'student-id', owned: true, go: { kind: 'focus' } },
   { id: 'parking', owned: false, go: { kind: 'ask' } },

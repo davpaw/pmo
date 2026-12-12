@@ -12,6 +12,8 @@ import { acceptanceText } from './acceptance-copy.js'
 import { SAMPLE_PHOTO_REF, checkSms, choosePlan, housingValues, initialAcceptance, offerState, requestIdCard, respond, saveHousing, setSms, skipHousing } from './acceptance-model.js'
 import { emptyUi } from './acceptance-view.js'
 import { FOCUS_STOPS } from './journey-model.js'
+import { ASSIGNMENT_UNIT, AVAILABLE_UNIT, residencesOf } from './housing-model.js'
+import { renderHousing } from './housing-view.js'
 import { renderAcademicSupport } from './support-view.js'
 import { preferencesBindings, renderPreferences } from './preferences-view.js'
 import { applyProfileChanges, profileBindings, profileResource, profileAccessResource, renderProfile, studentProfileDomain } from './profile.js'
@@ -26,6 +28,7 @@ export { DESIGN_WIDGET_IDS } from './widget-vocabulary.js'
 export const STUDENT_ROUTES = Object.freeze([
   { id: 'home', label: 'Home', icon: '⌂' },
   { id: 'schedule', label: 'Schedule', icon: '▦' },
+  { id: 'housing', label: 'Housing', icon: '▥' },
   { id: 'registration', label: 'Registration and events', icon: '▤' },
   { id: 'requests', label: 'Requests', icon: '⇄' },
   { id: 'progress', label: 'Degree progress', icon: '◔' },
@@ -131,7 +134,11 @@ export const studentModule = defineModule({
   platform: {
     roles: ['student'], domain: connectedDomain,
     // Preferences draws its own view; it reads the offer only to know whether text reminders are on.
-    screens: { preferences: { reads: [apiRead('highered.enrollment.offer')] } },
+    screens: {
+      preferences: { reads: [apiRead('highered.enrollment.offer')] },
+      // The dorm screen draws its own view: which residences exist and how open they are, where the student lives, and their own request.
+      housing: { reads: [apiRead('highered.enrollment.offer'), apiRead(AVAILABLE_UNIT), apiRead(ASSIGNMENT_UNIT), { ...apiRead('highered.housing.housing-request'), label: 'Your housing request' }] },
+    },
     routes: {
       home: [requestResources.proposals, apiRead('highered.enrollment.offer'), { ...apiRead('highered.housing.housing-request'), label: 'Your housing request' }],
       schedule: [apiRead('highered.registration.schedule')],
@@ -150,6 +157,7 @@ export const studentModule = defineModule({
   views: {
     home: renderHome,
     schedule: renderSchedule,
+    housing: renderHousing,
     registration: renderRegistrationRoute,
     requests: readGate(STUDENT_READS.requests, renderRequests),
     progress: readGate(STUDENT_READS.progress, renderProgress),
@@ -221,7 +229,7 @@ export const studentModule = defineModule({
     saveHousing(values) {
       const state = ctx.get()
       if (state.role !== 'student') return { ok: false, code: 'OFFER_RESPONSE_INVALID' }
-      const result = saveHousing(state.acceptance, values, Date.parse(ctx.nowIso()))
+      const result = saveHousing(state.acceptance, values, Date.parse(ctx.nowIso()), residencesOf(state))
       if (!result.ok) { ctx.set({ acceptanceUi: { ...state.acceptanceUi, errors: result.errors, housing: values, editHousing: true } }); return { ok: false, code: result.code } }
       ctx.set({ acceptance: result.acceptance, acceptanceUi: emptyUi(), ...ctx.flash(acceptanceText(state, 'flash.housingSaved')) })
       return { ok: true }

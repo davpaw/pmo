@@ -1,3 +1,4 @@
+import { residencesOf } from './housing-model.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { HOUSING_PURPOSE, MOBILE, WORDING_VERSION, checkHousing, checkSms, housingValues } from './acceptance-model.js'
 import { emptyUi } from './acceptance-view.js'
@@ -60,7 +61,7 @@ export const connectedActions = {
     return conclude(store, results, { kind: withdraws ? 'declineHousing' : 'sent' })
   },
   async saveHousing(store, form) {
-    const values = housingValues(form), errors = checkHousing(values)
+    const values = housingValues(form), errors = checkHousing(values, residencesOf(store.getState()))
     if (Object.keys(errors).length) { setUi(store, { errors, housing: values, editHousing: true }); return { ok: false, code: 'PREFERENCE_INVALID' } }
     const payload = { purpose: HOUSING_PURPOSE, sleep: values.sleep, guests: values.guests, cleanliness: Number(values.cleanliness), smokes: values.smokes === 'yes', needsAccessibleRoom: values.needsAccessibleRoom, ...(values.needsAccessibleRoom ? { accessibleRoomConsent: values.accessibleRoomConsent === true } : {}), residenceRanks: values.ranks }
     return conclude(store, [await send(store, ACTION_PATHS.housing, payload, 'Save my housing preferences')], { kind: 'sent' })
