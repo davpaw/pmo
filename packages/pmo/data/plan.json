@@ -9539,6 +9539,38 @@
               "tags": ["ui", "ai-first"],
               "acceptance": ["Record an evidence-backed review of the package's journeys, including empty, failure and expired-session states", "Apply AI-first G-037 and G-036, and add a follow-up step for each verified gap", "npm run pmo -- check passes"],
               "onboarding": "none"
+            },
+            {
+              "id": "8.75.2", "title": "Bind the review case actions in the three hosts and show field errors, refusals and opened artifacts", "summary": "The review actions (review-open-docket, review-open-artifact, review-submit-score, review-post, review-vote, review-decide, review-advance) appear only in the shared views; the committee-review sections in ui-admissions, ui-policy and ui-programs render renderCaseView with no ui argument and bind nothing, so a person cannot open a docket, submit a form, or see a field error, a domain refusal or an opened artifact (UI review 8.75.1, gap 1). Add one shared binding set in ui-review that calls the review workspace for each action and returns the ui state { draft, errors, opened, error } the views already accept, mount it in the three hosts through their own module bindings, keep the typed draft on a refusal, and move focus to the result (the opened artifact, the first field error or the refusal notice). The domain still decides every rule; no host re-implements visibility, eligibility or quorum. G-036: copy stays in the ui-review catalogs; keyboard operation and 200% text are checked in the existing real-Chrome test.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-review", "ui-admissions", "ui-policy", "ui-programs"], "dependsOn": ["8.75.1"],
+              "scope": { "crossModuleReason": "The shared review screens are embedded by the admissions, policy and programs screens; each host binds the same actions to the same review workspace, so the three hosts and the shared package must change together." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Wires writes (scores, votes, decisions) into three role screens; the workspace refuses an ineligible actor, and tests must prove a refusal changes nothing." },
+              "value": { "score": 4, "why": "Without bindings the review screens render but do nothing in any app, so the committee review the epic built cannot be used." },
+              "tags": ["ui-review", "follow-up", "review-workspace"],
+              "acceptance": ["In each host a person opens a docket and a case, submits a score, posts, votes and (as chair) advances and decides through the workspace, with a test per host", "A refused action keeps what the person typed and shows its refusal in words, never the raw code, with a test", "An opened artifact shows after the domain audits the open; a refused open shows the refusal and no content", "Focus moves to the opened artifact, the first error or the refusal notice, with a test", "npm test in the four packages and npm run pmo -- check --for-pr pass"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.75.3", "title": "Draw the review roll-up and the case assistant in the hosts and add refused, expired and loading read states", "summary": "renderRollup and renderAssistant are used only in ui-review's tests, and the committee-review hosts read the review workspace synchronously with a fixed viewer, so an expired session, a refused read or a slow read has no state (UI review 8.75.1, gaps 2 and 3). Draw the roll-up from the admissions, policy and programs screens for a person with a scope, draw the assistant inside an open case with the host's ask (the platform server path, G-023) and allowRestricted taken from artifactsMayReachModel(docket) (4.8.14, G-006), and show the shared read states (loading, refused, expired session, nothing here) for the docket, case and roll-up reads instead of a blank section. The assistant asks only when the person acts and never fills in a score or decision (G-037).",
+              "status": "roadmap", "kind": "build", "modules": ["ui-review", "ui-admissions", "ui-policy", "ui-programs"], "dependsOn": ["8.75.2"],
+              "scope": { "crossModuleReason": "The shared review screens are embedded by the admissions, policy and programs screens; each host binds the same actions to the same review workspace, so the three hosts and the shared package must change together." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Artifact content is a restricted field: the assistant must stay refused unless the docket allows a model, and the roll-up must keep masking small counts." },
+              "value": { "score": 3, "why": "Makes the roll-up and the assistant reachable and gives a person who loses a session an explanation instead of an empty section." },
+              "tags": ["ui-review", "follow-up", "review-workspace"],
+              "acceptance": ["The roll-up opens from each host for a scoped person and keeps small counts masked, with a test", "The assistant is drawn in a case, asks only on the person's action, passes allowRestricted from the docket, and a docket that forbids a model sends nothing, with a test", "A refused read, an expired session and a loading read each show their own state and no section content, with a test", "npm test in the four packages and npm run pmo -- check --for-pr pass"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.75.4", "title": "Take the docket scope line from a catalog message and tie score errors to their fields", "summary": "Two small ui-review gaps from the UI review (8.75.1, gaps 4 and 5): the docket list builds its scope line from fragments, a label then a colon then the value joined with a middle dot (src/views.js), so word order and punctuation cannot follow the locale; and each score input sets aria-invalid but no aria-describedby, so its error is announced as an alert but is not tied to the field. Replace the fragments with one whole-message catalog entry per scope (en-US and es-US, parity test) and add aria-describedby on an invalid score input pointing at its error.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-review"], "dependsOn": ["8.75.1"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Text and an attribute in one module." },
+              "value": { "score": 2, "why": "Locale-correct scope lines and score errors a screen reader ties to the field (G-036)." },
+              "tags": ["ui-review", "follow-up"],
+              "acceptance": ["The scope line is one catalog message per scope in en-US and es-US with the placeholder parity test passing", "An invalid score input has aria-describedby naming its error element, with a test", "npm --workspace @highered/ui-review test and npm run pmo -- check --for-pr pass"],
+              "onboarding": "none"
             }
           ]
         },
