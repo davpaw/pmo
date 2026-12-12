@@ -5667,12 +5667,14 @@
             },
             {
               "id": "8.1.31", "title": "Replace or disable a role module through its manifest", "summary": "replaces and enabled in module.json let one module stand in for another for a role, or switch it off, with a contract test that fails when a module has no landing route, no view for a route or no reads label.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-suite"], "dependsOn": ["8.1.30"],
+              "status": "complete", "kind": "build", "modules": ["ui-suite"], "dependsOn": ["8.1.30"],
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Two modules for one role must resolve predictably; a conflict is an error, not a silent winner." },
               "value": { "score": 5, "why": "Lets the owner swap a module for a role without touching others." },
               "tags": ["ui", "modules"],
               "acceptance": ["A module that replaces another is used and the replaced one is not loaded", "Two modules claiming one role without replaces fail with a clear message", "The contract test fails for a module missing a landing route, view or reads label", "AI-first G-037 recorded; G-036 not applicable", "npm run pmo -- check passes"],
+              "evidence": ["packages/ui-suite/src/module-manifest.js", "packages/ui-suite/src/module-manifest.test.js"],
+              "completedAt": "2026-12-12",
               "onboarding": "none"
             }
           ]

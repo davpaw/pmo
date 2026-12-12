@@ -25,4 +25,7 @@ export const scanManifestFiles = ({ packagesDir = PACKAGES, suiteDir = SUITE_MAN
   return files
 }
 
-export const loadSuiteModules = (options) => modulesFromManifests(scanManifestFiles(options), (name) => import(name))
+/** Import a package by name. This file is the one place the isolation guard lets the suite do that. */
+export const importPackage = (name) => import(name)
+
+export const loadSuiteModules = (options) => modulesFromManifests(scanManifestFiles(options), importPackage)
