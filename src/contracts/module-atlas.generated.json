@@ -978,6 +978,22 @@
       "packages": [
         "compliance"
       ]
+    },
+    {
+      "id": "review-workspace",
+      "label": "Review workspace",
+      "family": "institution",
+      "depth": "outlined",
+      "pilotPackage": null,
+      "pilotPackageInSuite": false,
+      "designPersona": {
+        "primary": "admissions-director",
+        "also": []
+      },
+      "demoRoute": null,
+      "packages": [
+        "review-workspace"
+      ]
     }
   ],
   "packages": [
@@ -1328,6 +1344,19 @@
       "uiEpic": {
         "id": "8.53",
         "title": "reports UI"
+      }
+    },
+    {
+      "id": "review-workspace",
+      "title": "Review workspace",
+      "kind": "domain",
+      "rendersUi": false,
+      "modules": [
+        "review-workspace"
+      ],
+      "uiEpic": {
+        "id": "8.76",
+        "title": "review-workspace UI"
       }
     },
     {
@@ -1806,6 +1835,17 @@
       "uiEpic": {
         "id": "8.30",
         "title": "ui-requests UI"
+      }
+    },
+    {
+      "id": "ui-review",
+      "title": "Review workspace UI",
+      "kind": "ui-role",
+      "rendersUi": false,
+      "modules": [],
+      "uiEpic": {
+        "id": "8.75",
+        "title": "ui-review UI"
       }
     },
     {
@@ -3259,7 +3299,13 @@
     {
       "module": "dorms",
       "role": "student",
-      "pilotPages": [],
+      "pilotPages": [
+        {
+          "id": "housing",
+          "label": "Housing",
+          "href": "#/student/housing"
+        }
+      ],
       "demoRoutes": [
         {
           "persona": "student-full",
@@ -3818,6 +3864,14 @@
       "demoRoutes": [],
       "access": null,
       "designed": "primary"
+    },
+    {
+      "module": "review-workspace",
+      "role": "admissions",
+      "pilotPages": [],
+      "demoRoutes": [],
+      "access": "propose",
+      "designed": "primary"
     }
   ],
   "crossModuleRoutes": [
@@ -3902,12 +3956,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "aa9493e0d4604cbfea3e61c991bca16396800b18",
-    "committedAt": "2026-12-11T06:19:13-05:00",
-    "sha256": "06b4155712b2ab5215f542500a65bed26c01eb678d72656ba3cd7ec60eff2250",
+    "commit": "6f3cb81d21bcb2962c696728eeb9d4800da3fa7b",
+    "committedAt": "2026-12-11T22:00:21-05:00",
+    "sha256": "70ec7a004b4f9e49e929c791bac7aabf43a482536f5b6e7f9fc9ad4e69850c42",
     "stepCounts": {
-      "complete": 643,
-      "roadmap": 200
+      "complete": 660,
+      "roadmap": 217
     },
     "modules": {
       "admissions": [
@@ -3928,6 +3982,12 @@
           "title": "Front door: planning depth",
           "status": "complete",
           "completedAt": "2026-11-03"
+        },
+        {
+          "id": "4.8.6",
+          "title": "Adopt the review workspace for admissions: the incoming-class docket",
+          "status": "complete",
+          "completedAt": "2026-12-11"
         },
         {
           "id": "5.1.3",
@@ -4264,6 +4324,12 @@
           "completedAt": "2026-11-03"
         },
         {
+          "id": "4.8.6",
+          "title": "Adopt the review workspace for admissions: the incoming-class docket",
+          "status": "complete",
+          "completedAt": "2026-12-11"
+        },
+        {
           "id": "5.1.3",
           "title": "Ten original role modules",
           "status": "complete",
@@ -4432,6 +4498,12 @@
           "title": "Prerequisites, transfer credit and degree-load rules in the data",
           "status": "complete",
           "completedAt": "2026-11-03"
+        },
+        {
+          "id": "4.8.7",
+          "title": "Adopt the review workspace for curriculum changes and new class submissions",
+          "status": "complete",
+          "completedAt": "2026-12-11"
         },
         {
           "id": "5.1.4",
@@ -4828,6 +4900,30 @@
           "completedAt": "2026-12-11"
         },
         {
+          "id": "8.10.8",
+          "title": "Show a student id on each advisor decision row",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.10.9",
+          "title": "Export the request detail from ui-requests and translate its section titles and policy drawer",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.10.10",
+          "title": "Let the assistant draft the request summary through governed work units",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.10.11",
+          "title": "Check the advisor Decisions screen in real Chrome at 200% text and right to left",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.21.9",
           "title": "Deliver named-program contextual results for four authorized roles",
           "status": "complete",
@@ -5000,6 +5096,30 @@
         {
           "id": "8.15.14",
           "title": "Review and enrich the registrar Publication gate screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.15.15",
+          "title": "Read the publication gate numbers from the server and link to the removed courses",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.15.16",
+          "title": "Let the assistant answer whether a draft can be sent and draft the exception request",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.15.17",
+          "title": "Align the Releases screen wording with the Publication gate and Source review",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.15.18",
+          "title": "Check the catalog Publication gate screen in real Chrome at 200% text and right to left",
           "status": "roadmap",
           "completedAt": null
         },
@@ -6944,6 +7064,30 @@
           "completedAt": null
         },
         {
+          "id": "8.14.29",
+          "title": "Deliver the dining balance reminder through the governed delivery work unit",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.30",
+          "title": "Show the dining pace trend over the term and by plan type",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.31",
+          "title": "Let the assistant propose a dining pace tolerance and draft the reminder",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.32",
+          "title": "Check the dining screen in real Chrome at 200% text and right to left",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.41.3",
           "title": "Compose a unique personalized admissions offer presentation",
           "status": "complete",
@@ -6996,6 +7140,12 @@
         {
           "id": "4.3.3",
           "title": "Live dining provider import connectors",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "4.3.4",
+          "title": "Add a governed work unit for the dining balance reminder with per-student consent",
           "status": "roadmap",
           "completedAt": null
         },
@@ -7212,6 +7362,30 @@
         {
           "id": "8.14.28",
           "title": "Review and enrich the student-affairs Reported posts screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.29",
+          "title": "Deliver the dining balance reminder through the governed delivery work unit",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.30",
+          "title": "Show the dining pace trend over the term and by plan type",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.31",
+          "title": "Let the assistant propose a dining pace tolerance and draft the reminder",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.32",
+          "title": "Check the dining screen in real Chrome at 200% text and right to left",
           "status": "roadmap",
           "completedAt": null
         },
@@ -7458,6 +7632,30 @@
           "completedAt": null
         },
         {
+          "id": "8.14.29",
+          "title": "Deliver the dining balance reminder through the governed delivery work unit",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.30",
+          "title": "Show the dining pace trend over the term and by plan type",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.31",
+          "title": "Let the assistant propose a dining pace tolerance and draft the reminder",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.32",
+          "title": "Check the dining screen in real Chrome at 200% text and right to left",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.41.3",
           "title": "Compose a unique personalized admissions offer presentation",
           "status": "complete",
@@ -7684,6 +7882,30 @@
         {
           "id": "8.14.28",
           "title": "Review and enrich the student-affairs Reported posts screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.29",
+          "title": "Deliver the dining balance reminder through the governed delivery work unit",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.30",
+          "title": "Show the dining pace trend over the term and by plan type",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.31",
+          "title": "Let the assistant propose a dining pace tolerance and draft the reminder",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.32",
+          "title": "Check the dining screen in real Chrome at 200% text and right to left",
           "status": "roadmap",
           "completedAt": null
         },
@@ -7938,6 +8160,30 @@
         {
           "id": "8.14.28",
           "title": "Review and enrich the student-affairs Reported posts screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.29",
+          "title": "Deliver the dining balance reminder through the governed delivery work unit",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.30",
+          "title": "Show the dining pace trend over the term and by plan type",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.31",
+          "title": "Let the assistant propose a dining pace tolerance and draft the reminder",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.32",
+          "title": "Check the dining screen in real Chrome at 200% text and right to left",
           "status": "roadmap",
           "completedAt": null
         },
@@ -8318,6 +8564,32 @@
           "title": "Decide the UI surface for compliance",
           "status": "complete",
           "completedAt": "2026-12-03"
+        }
+      ],
+      "review-workspace": [
+        {
+          "id": "4.8.4",
+          "title": "Review workspace work units, authorization matrix and audit",
+          "status": "complete",
+          "completedAt": "2026-12-11"
+        },
+        {
+          "id": "4.8.5",
+          "title": "Roll dockets up by term, school, campus and major with scope-based access",
+          "status": "complete",
+          "completedAt": "2026-12-11"
+        },
+        {
+          "id": "4.8.14",
+          "title": "Decide and wire the assistant summary of review artifacts (G-006)",
+          "status": "complete",
+          "completedAt": "2026-12-11"
+        },
+        {
+          "id": "8.76.1",
+          "title": "UI review and backlog for review-workspace",
+          "status": "roadmap",
+          "completedAt": null
         }
       ]
     },
@@ -8841,6 +9113,14 @@
           "completedAt": "2026-12-03"
         }
       ],
+      "review-workspace": [
+        {
+          "id": "8.76.1",
+          "title": "UI review and backlog for review-workspace",
+          "status": "roadmap",
+          "completedAt": null
+        }
+      ],
       "root-app": [
         {
           "id": "8.4.1",
@@ -9227,6 +9507,30 @@
           "title": "Review and enrich the advisor Decisions screen",
           "status": "complete",
           "completedAt": "2026-12-11"
+        },
+        {
+          "id": "8.10.8",
+          "title": "Show a student id on each advisor decision row",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.10.9",
+          "title": "Export the request detail from ui-requests and translate its section titles and policy drawer",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.10.10",
+          "title": "Let the assistant draft the request summary through governed work units",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.10.11",
+          "title": "Check the advisor Decisions screen in real Chrome at 200% text and right to left",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-aid": [
@@ -9529,6 +9833,30 @@
           "title": "Review and enrich the student-affairs Reported posts screen",
           "status": "roadmap",
           "completedAt": null
+        },
+        {
+          "id": "8.14.29",
+          "title": "Deliver the dining balance reminder through the governed delivery work unit",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.30",
+          "title": "Show the dining pace trend over the term and by plan type",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.31",
+          "title": "Let the assistant propose a dining pace tolerance and draft the reminder",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.32",
+          "title": "Check the dining screen in real Chrome at 200% text and right to left",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-catalog": [
@@ -9613,6 +9941,30 @@
         {
           "id": "8.15.14",
           "title": "Review and enrich the registrar Publication gate screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.15.15",
+          "title": "Read the publication gate numbers from the server and link to the removed courses",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.15.16",
+          "title": "Let the assistant answer whether a draft can be sent and draft the exception request",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.15.17",
+          "title": "Align the Releases screen wording with the Publication gate and Source review",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.15.18",
+          "title": "Check the catalog Publication gate screen in real Chrome at 200% text and right to left",
           "status": "roadmap",
           "completedAt": null
         }
@@ -10323,6 +10675,14 @@
           "completedAt": null
         }
       ],
+      "ui-review": [
+        {
+          "id": "8.75.1",
+          "title": "UI review and backlog for ui-review",
+          "status": "roadmap",
+          "completedAt": null
+        }
+      ],
       "ui-scheduler": [
         {
           "id": "8.25.1",
@@ -10651,6 +11011,24 @@
           "title": "Fix the four ui-student tests that fail on main",
           "status": "complete",
           "completedAt": "2026-12-10"
+        },
+        {
+          "id": "8.27.24",
+          "title": "Show an accepted student's next steps as a friendly checklist and journey picture with links to each area",
+          "status": "complete",
+          "completedAt": "2026-12-11"
+        },
+        {
+          "id": "8.27.25",
+          "title": "Build the student dorm selection screen from the dorms module design",
+          "status": "complete",
+          "completedAt": "2026-12-11"
+        },
+        {
+          "id": "8.27.26",
+          "title": "Classify the student Housing screen in the module atlas contract",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-suite": [
@@ -10959,7 +11337,7 @@
       "people|admin": "demo-only",
       "people|department-admin": "live-api",
       "people|access-admin": "live-api",
-      "dorms|student": "demo-only",
+      "dorms|student": "live-api",
       "dorms|applicant": "demo-only",
       "dorms|housing-coordinator": "live-api",
       "dorms|admin": "no-screen-open-work",
@@ -11001,7 +11379,8 @@
       "compliance|staff": "demo-only",
       "compliance|admin": "demo-only",
       "compliance|auditor": "live-api",
-      "compliance|compliance-officer": "no-screen-open-work"
+      "compliance|compliance-officer": "no-screen-open-work",
+      "review-workspace|admissions": "no-screen-open-work"
     },
     "coverage": {
       "admissions|student": {
@@ -11180,12 +11559,12 @@
       }
     },
     "summary": {
-      "live-api": 43,
+      "live-api": 44,
       "pilot-fixture": 0,
-      "demo-only": 34,
+      "demo-only": 33,
       "contextual-journey": 8,
       "excluded": 7,
-      "no-screen-open-work": 57,
+      "no-screen-open-work": 58,
       "gap": 1
     }
   }
