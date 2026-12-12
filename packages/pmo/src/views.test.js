@@ -56,6 +56,27 @@ test('filters narrow the lists', () => {
   const caps = render('#/capabilities', ctx, ui)
   assert.ok(caps.includes('highered.admissions.'))
   assert.ok(!caps.includes('highered.academics.'))
+
+  const withAdmissions = [...ctx.index.steps.values()].find(({ step }) => (step.modules || []).includes('admissions'))
+  const withoutAdmissions = [...ctx.index.steps.values()].find(({ step }) => !(step.modules || []).includes('admissions'))
+  assert.ok(withAdmissions && withoutAdmissions, 'fixture must contain admissions and non-admissions steps')
+  ui.roadmap.module = 'admissions'
+  const roadmap = render('#/roadmap', ctx, ui)
+  assert.match(roadmap, /Jump to module:/)
+  assert.match(roadmap, /href="#\/modules\/admissions"/)
+  assert.match(roadmap, new RegExp(`href="#/steps/${withAdmissions.id.replaceAll('.', '\\.')}`))
+  assert.doesNotMatch(roadmap, new RegExp(`href="#/steps/${withoutAdmissions.id.replaceAll('.', '\\.')}`))
+})
+
+test('roadmap filters support workstream narrowing and omit incomplete/incoming status options', () => {
+  const ui = DEFAULT_UI()
+  ui.roadmap.workstream = '8'
+  const scoped = render('#/roadmap', ctx, ui)
+  assert.match(scoped, /<h2>8\. UI development<\/h2>/)
+  assert.doesNotMatch(scoped, /<h2>1\. Control plane<\/h2>/)
+  assert.doesNotMatch(scoped, /option value="incomplete"/)
+  assert.doesNotMatch(scoped, />Incomplete</)
+  assert.doesNotMatch(scoped, />Incoming</)
 })
 
 test('live git data appears when provided', () => {

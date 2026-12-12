@@ -30,6 +30,26 @@ let unmountEditor = null
 let renderVersion = 0
 const app = document.querySelector('#app')
 const ui = DEFAULT_UI()
+const SCROLL_STORAGE_KEY = 'highered.pmo.scroll.v1'
+const scrollByHash = (() => {
+  try {
+    const raw = window.sessionStorage.getItem(SCROLL_STORAGE_KEY)
+    const parsed = raw ? JSON.parse(raw) : {}
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+})()
+
+const routeHash = () => window.location.hash || '#/overview'
+const saveScroll = () => {
+  scrollByHash[routeHash()] = window.scrollY
+  try { window.sessionStorage.setItem(SCROLL_STORAGE_KEY, JSON.stringify(scrollByHash)) } catch {}
+}
+const restoreScroll = (hash, fallback = 0) => {
+  const y = Number.isFinite(scrollByHash[hash]) ? scrollByHash[hash] : fallback
+  requestAnimationFrame(() => { window.scrollTo(0, y) })
+}
 // Archived steps are bundled with the page and shown in full; the hash is verified by pmo validate, not here.
 const archives = import.meta.glob('../data/archive/*.json', { eager: true, import: 'default' })
 const archivedRecord = (stub) => archives[`../data/${stub.archived.file}`]?.steps?.find((step) => step?.id === stub.id) ?? null
@@ -37,18 +57,21 @@ const plan = resolvePlanRenames(expandPlan(rawPlan, archivedRecord), project.mod
 const ctx = { plan, index: indexPlan(plan), catalog, guardrails, project, live: null, hostname: window.location.hostname }
 
 const frame = (route) => html`<div class="shell">
-  <header class="topbar"><h1>HigherEd program management</h1>
+  <header class="topbar" id="top"><h1>HigherEd program management</h1>
     <span class="sub">Plan updated ${ctx.plan.updated}. Local checkout facts are shown under Git and rules. ${snapshotState(ctx.live, plan, Date.now(), catalog).detail} ${ctx.snapshotError ?? ''}</span><button type="button" class="button" data-refresh>Refresh facts</button></header>
   <nav class="nav" aria-label="Sections">${NAV.map(([key, label]) => html`<a href="#/${key}" ${route.name === key ? html`aria-current="page"` : ''}>${label}</a>`)}</nav>
   <main><h2 class="visually-hidden">${pageTitle(route)}</h2>${renderRoute(route, ctx, ui)}</main>
+  <button type="button" class="back-to-top" data-back-top aria-label="Back to top">Top</button>
 </div>`
 
-const render = () => {
+const render = ({ preserveScroll = false } = {}) => {
   ctx.index.prNow = Date.now()
+  const hash = routeHash()
+  const previousY = window.scrollY
   const active = document.activeElement
   const focusKey = active?.dataset?.filter
   const caret = active?.selectionStart
-  const route = parseRoute(window.location.hash)
+  const route = parseRoute(hash)
   // Background facts must not discard a draft or reviewed confirmation.
   if ((route.name === 'edit' && unmountEditor) || (route.name === 'entities' && unmountEntities)) return
   unmountEntities?.()
@@ -78,11 +101,17 @@ const render = () => {
     next?.focus()
     if (typeof caret === 'number' && next?.setSelectionRange) next.setSelectionRange(caret, caret)
   }
+  if (preserveScroll) restoreScroll(hash, previousY)
+  else restoreScroll(hash, 0)
 }
 
 app.addEventListener('input', (event) => applyFilter(event.target))
 app.addEventListener('change', (event) => applyFilter(event.target))
 app.addEventListener('click', async (event) => {
+  if (event.target.closest?.('[data-back-top]')) {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    return
+  }
   if (event.target.closest?.('[data-refresh]')) { await refreshFacts(); return }
   if (event.target.closest?.('[data-repository-refresh]')) { await refreshRepository(); return }
   if (event.target.closest?.('[data-pr-refresh]')) { await refreshPrs(true); return }
@@ -104,14 +133,16 @@ function applyFilter(target) {
   const [group, field] = key.split('.')
   if (!ui[group] || !(field in ui[group])) return
   ui[group][field] = target.value
-  render()
+  render({ preserveScroll: true })
 }
 
 window.addEventListener('hashchange', () => {
+  saveScroll()
   render()
   refreshFacts()
-  window.scrollTo(0, 0)
 })
+
+window.addEventListener('scroll', saveScroll, { passive: true })
 
 render()
 
@@ -144,7 +175,7 @@ async function refreshFacts() {
     ctx.snapshotError = 'Refresh failed. Static plan only; reload after rebuilding to update it.'
   }
   // Redrawing would remount the diagram and reset its pan and zoom.
-  if (!['architecture', 'entities'].includes(parseRoute(window.location.hash).name)) render()
+  if (!['architecture', 'entities'].includes(parseRoute(window.location.hash).name)) render({ preserveScroll: true })
 }
 refreshFacts()
 setInterval(refreshFacts, 30000)
@@ -158,7 +189,7 @@ fetch('/data/live.json', { cache: 'no-store' })
         ctx.plan = live.pullRequests?.approvedPlan ? resolvePlanRenames(live.pullRequests.approvedPlan, project.moduleRenames) : plan
         ctx.index = indexPlan(ctx.plan, { pullRequests: live.pullRequests })
       }
-      render()
+      render({ preserveScroll: true })
     }
   })
   .catch(() => {})
@@ -176,7 +207,7 @@ async function refreshPrs(force = false) {
       ctx.index = indexPlan(ctx.plan, { pullRequests: state })
       ctx.prMessage = state.ok ? 'PR tracking refreshed.' : state.error
     } catch { ctx.prMessage = 'Local PR sync unavailable. Run npm run pmo -- prs sync and rebuild/refresh the PMO.' }
-    render()
+    render({ preserveScroll: true })
   })()
   try { await prRefresh } finally { prRefresh = null }
 }

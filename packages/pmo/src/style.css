@@ -97,6 +97,7 @@ th { font-size: var(--size-xs); color: var(--text-muted); font-weight: 600; whit
 .step-row { display: flex; gap: var(--space-3); padding: var(--space-1-5) 0; border-bottom: 1px solid var(--border); }
 
 .filters { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-3); }
+.roadmap-jump { margin-top: calc(var(--space-3) * -0.5); }
 .field { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--size-xs); color: var(--text-muted); }
 .field select, .field input {
   padding: var(--space-1-5) var(--space-2);
@@ -121,6 +122,22 @@ th { font-size: var(--size-xs); color: var(--text-muted); font-weight: 600; whit
   font: inherit;
   cursor: pointer;
 }
+.back-to-top {
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 20;
+  padding: var(--space-1-5) var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm, 0 2px 6px rgb(0 0 0 / 16%));
+}
+.back-to-top:hover { background: var(--surface-2); }
 .brief {
   margin-top: var(--space-3);
   padding: var(--space-3);

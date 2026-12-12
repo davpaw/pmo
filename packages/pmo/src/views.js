@@ -185,11 +185,19 @@ const capabilitiesView = (ctx, ui) => {
 const roadmapView = (ctx, ui) => {
   const { plan } = ctx
   const f = ui.roadmap
-  const statusOptions = [['all', 'all'], ...Object.entries(STATUS_LABEL)]
-  return html`<div class="filters">${select('roadmap.status', f.status, statusOptions, 'Status')}</div>
-    ${plan.workstreams.map((ws) => html`<section class="panel"><h2>${ws.id}. ${ws.title}</h2><p class="muted">${ws.summary}</p>
+  const statusOptions = [['all', 'all'], ['complete', STATUS_LABEL.complete], ['in_progress', STATUS_LABEL.in_progress]]
+  const workstreamOptions = [['all', 'all'], ...plan.workstreams.map((ws) => [ws.id, `${ws.id}. ${ws.title}`])]
+  const modules = [...new Set(plan.workstreams
+    .flatMap((ws) => ws.epics)
+    .flatMap((epic) => epic.steps)
+    .flatMap((step) => step.modules || []))].sort()
+  const moduleOptions = [['all', 'all modules'], ...modules.map((id) => [id, id])]
+  const visibleWorkstreams = plan.workstreams.filter((ws) => f.workstream === 'all' || ws.id === f.workstream)
+  return html`<div class="filters">${select('roadmap.status', f.status, statusOptions, 'Status')}${select('roadmap.workstream', f.workstream, workstreamOptions, 'Workstream')}${select('roadmap.module', f.module, moduleOptions, 'Module')}</div>
+    ${modules.length ? html`<p class="muted roadmap-jump">Jump to module: ${modules.map((id, i) => html`${i > 0 ? ', ' : ''}<a href="#/modules/${id}">${id}</a>`)}</p>` : ''}
+    ${visibleWorkstreams.map((ws) => html`<section class="panel"><h2>${ws.id}. ${ws.title}</h2><p class="muted">${ws.summary}</p>
       ${ws.epics.map((epic) => {
-        const steps = epic.steps.filter((s) => f.status === 'all' || s.status === f.status)
+        const steps = epic.steps.filter((s) => (f.status === 'all' || s.status === f.status) && (f.module === 'all' || (s.modules || []).includes(f.module)))
         if (!steps.length) return ''
         return html`<h3>${epic.id} ${epic.title}</h3><p class="muted">${epic.summary}</p>
           <ul class="steps">${steps.map((s) => html`<li class="step-row"><span>${statusChip(s.status)}</span><span>${stepLink(s.id, s.title)}
@@ -381,7 +389,7 @@ const gitView = (ctx) => {
 export const DEFAULT_UI = () => ({
   modules: { q: '', kind: 'all', phase: 'all' },
   capabilities: { q: '', module: 'all', effect: 'all', phase: 'all' },
-  roadmap: { status: 'all' },
+  roadmap: { status: 'all', workstream: 'all', module: 'all' },
   decisions: { status: 'all', workstream: 'all', blocked: 'hide', phase: 'all' },
   guardrails: { q: '', source: 'all' },
 })
