@@ -4,7 +4,7 @@
  * `facts` object that the CLI gathers; the UI renders the same brief without it.
  */
 
-import { branchNameFor, decisionScore, effortPoints, readiness, transitiveDependents } from './plan.js'
+import { branchNameFor, decisionScore, effortPoints, readiness, serialHolders, transitiveDependents } from './plan.js'
 import { matchesAny, scopeFor } from './isolation.js'
 import { isOpen } from './schema.js'
 
@@ -128,6 +128,12 @@ export const buildBrief = ({ index, id, catalog, project, guardrails, facts }) =
   ].filter(Boolean))
 
   const checks = preflightChecks({ step, ready, project, facts, claims, ports })
+  // A serial group is work on one shared file: another claimed step in the group holds it until that branch merges.
+  const serial = step.serial ? { group: step.serial, holders: serialHolders(index, id) } : null
+  if (serial) {
+    const free = serial.holders.length === 0
+    checks.push({ id: 'serial-group', ok: free, severity: 'block', detail: free ? `no other step in serial group ${serial.group} is claimed` : `serial group ${serial.group} is held by ${serial.holders.map((h) => `${h.id} (${h.branches.join(', ')})`).join(', ')}; start after it merges` })
+  }
   const blockingChecks = checks.filter((c) => !c.ok && c.severity === 'block')
   const questions = buildQuestions(step, facts, project)
 
@@ -166,6 +172,7 @@ export const buildBrief = ({ index, id, catalog, project, guardrails, facts }) =
       score: decisionScore(step),
       unblocks: transitiveDependents(index, id),
     },
+    serial,
     pullRequests: ready.blockers.filter((b) => b.kind === 'pull_request'),
     prerequisites: (step.dependsOn ?? []).map((dep) => {
       const target = index.steps.get(dep)?.step
@@ -253,6 +260,7 @@ export const renderBriefMarkdown = (brief) => {
 
   add('## Can it start?', brief.canStart.ok ? 'Yes.' : `No. ${brief.canStart.reasons.join('; ')}`, '')
   if (brief.preflight.length) add(bullet(brief.preflight.map((c) => `[${c.ok ? 'ok' : c.severity === 'block' ? 'BLOCK' : 'warn'}] ${c.id}: ${c.detail}`)), '')
+  if (brief.serial) add(`## Serial group: ${brief.serial.group}`, brief.serial.holders.length ? bullet(brief.serial.holders.map((h) => `held by ${h.id} ${h.title} on ${h.branches.join(', ')}`)) : 'No other step in this group is claimed.', '')
   if (brief.pullRequests?.length) add('## Pull request blockers', bullet(brief.pullRequests.map((p) => `${p.id}: ${p.status}. ${p.reason} ${p.url || ''}`)), '')
   if (brief.prerequisites.length) add('## Prerequisites', bullet(brief.prerequisites.map((p) => `${p.done ? '[done]' : '[open]'} ${p.id} ${p.title} (${p.status})`)), '')
 

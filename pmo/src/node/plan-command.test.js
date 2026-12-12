@@ -105,6 +105,7 @@ test('add on a plan branch inserts the step with the next id and leaves the rest
   s.sh('switch', '-q', '-c', 'plan/more')
   assert.equal(await s.pmo('plan', 'add', '--epic', '1.1', '--json', JSON.stringify(newStep())), 0)
   assert.match(s.text(), /added 1\.1\.2: Added by the command/)
+  assert.match(s.text(), /tip: batch related steps into one plan PR/, 'adding a step reminds the author to batch')
   const plan = s.plan()
   assert.deepEqual(ids(plan), ['1.1.1', '1.1.2'])
   assert.equal(plan.workstreams[0].epics[0].steps[1].status, 'roadmap')

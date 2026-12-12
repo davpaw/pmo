@@ -904,12 +904,14 @@
             },
             {
               "id": "6.1.25", "title": "Serial step groups and plan-PR batching hints", "summary": "A step may carry serial: a group name for work that edits a shared hot file. While a step in a group is claimed by a branch, pmo next hides the group's other ready steps, pmo start refuses to start another, and pmo brief names the group and the branch that holds it. pmo plan add reminds the author to batch related steps into one plan PR, and pmo check warns (never fails) when a plan branch adds a single step to an epic that another open plan PR already adds steps to.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "status": "complete", "kind": "build", "modules": ["pmo"],
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Changes readiness for claimed steps. A step already claimed by its own branch is never blocked by its group, and a group with no claimed holder blocks nothing, so plans without serial are unchanged." },
               "value": { "score": 5, "why": "Stops two agents running steps that edit the same shared file at once, a main cause of merge conflicts." },
               "tags": ["git-hygiene", "team"],
               "acceptance": ["serial is validated as a lowercase group name and is optional", "A ready step whose group has another step claimed by a branch is hidden from pmo next and blocks pmo start and shows the holder in pmo brief", "A step already claimed by its own branch, and a step in a group with no claimed holder, is never blocked", "pmo plan add prints a batching reminder", "pmo check on a plan branch warns, without failing, when it adds one step to an epic another open plan PR already adds steps to", "Plans without serial behave exactly as before; npm test passes"],
+              "evidence": ["pmo/src/plan.js", "pmo/src/plan-batching.js", "pmo/src/briefing.js", "pmo/src/cli.js", "pmo/src/plan.test.js", "pmo/src/plan-batching.test.js", "pmo/src/node/cli.test.js"],
+              "completedAt": "2026-12-12",
               "onboarding": "none"
             }
           ]
