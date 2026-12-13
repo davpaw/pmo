@@ -11,7 +11,7 @@ const ids = new Set(GW_MCP_WORK_UNIT_REGISTRY.map((unit) => unit.id))
 
 test('every skeleton names a real workspace and every unit it names is in the registry', () => {
   const workspaces = new Set(GW_MCP_DOMAIN_MODULES.map((module) => module.id))
-  assert.equal(SKELETONS.length, 3)
+  assert.equal(SKELETONS.length, 7)
   for (const skeleton of SKELETONS) {
     assert.ok(workspaces.has(skeleton.district), skeleton.id)
     for (const step of skeleton.workflow) {
@@ -34,9 +34,10 @@ test('coverage is derived: registered, partial and missing add up, and a removed
   assert.deepEqual(coverageOf(ghost).rows.map((row) => row.status), ['missing', 'missing', 'registered'])
 })
 
-test('the three Registration skeletons are the ones the audit named', () => {
+test('the Registration and student-section skeletons are the ones the plan named', () => {
   assert.deepEqual(skeletonsFor('registration').map((skeleton) => skeleton.id), ['course-search', 'seat-requests', 'waitlist'])
   assert.deepEqual(skeletonsFor('parking'), [])
+  assert.deepEqual(['admissions', 'enrollment', 'records', 'finances'].map((id) => skeletonsFor(id).map((skeleton) => skeleton.id)), [['scholarship-intake'], ['deposit-intent'], ['attendance-records'], ['work-study']])
 })
 
 test('a skeleton renders its workflow, the coverage table and what it needs next, and escapes its text', () => {
