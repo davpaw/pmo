@@ -93,3 +93,18 @@ Decisions:
 
 - `recruiter`, `enrollment-manager` and `talent-lead` opt into `headerLayout: 'rail'`; the ask box leads the rail on every route (`rail.test.js`).
 - No gaps: every demo surface of this module has a route, so no follow-up step is needed.
+## Outcome of 8.77.14 (People & Roles)
+
+Audited 2026-12-13 against the loaded suite. Demo surfaces: Org chart, Role assignments, Access review.
+
+| Demo surface | Present today | Status |
+| --- | --- | --- |
+| Org chart | No role module has an org chart route. | Gap, recorded; no data invented |
+| Role assignments | Access-admin and department-admin `access`. | Present; on the rail layout |
+| Access review | Access-admin and department-admin `reviews` and `separation`. | Present; on the rail layout |
+
+Decisions:
+
+- `access-admin` and `department-admin` opt into `headerLayout: 'rail'`; the ask box leads the rail on every route (`rail.test.js`).
+- `support-coach` and `id-office` in the same package stay on their current layout; they belong to the Support and Student ID ports (8.77.7, 8.77.10).
+- The Org chart needs an owner and a data source before a screen; it is a follow-up for a plan branch (G-027).

@@ -10092,7 +10092,7 @@
             },
             {
               "id": "8.77.14", "title": "Port the demo's People & Roles surfaces to the role modules", "summary": "Demo module People & Roles proposes: Org chart, Role assignments, Access review. Map (verify at start): Org chart: gap, no route. Role assignments: access-admin `access`; department-admin `access`. Access review: `reviews` and `separation` in both. Each surface becomes a route or section on the rail layout (headerLayout rail), led by the ask box, or is recorded as a gap with a follow-up step. No new wording outside the message catalogue; tokens and shared-ui patterns only. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-services"], "dependsOn": ["8.2.5", "8.1.31"],
+              "status": "complete", "completedAt": "2026-12-13", "evidence": ["packages/ui-services/src/rail.test.js", "packages/ui-services/src/index.js", "docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"], "kind": "build", "modules": ["ui-services"], "dependsOn": ["8.2.5", "8.1.31"],
               "scope": { "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Changes visible screens of existing role modules; modules opt in to rail one at a time and keep their data and policy behavior." },

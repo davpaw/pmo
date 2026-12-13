@@ -260,6 +260,7 @@ export const idOfficeModule = defineModule({
 
 /** Department administrator: ask for a role to be granted or removed, and certify the department's access. */
 export const departmentAdminModule = defineModule({
+  headerLayout: 'rail',
   id: 'department-admin',
   platform: servicePlatform('department-admin'),
   requires: [accessPart],
@@ -280,6 +281,7 @@ export const departmentAdminModule = defineModule({
 
 /** Access administrator: decides role requests, keeps the separation rules, and opens access reviews. */
 export const accessAdminModule = defineModule({
+  headerLayout: 'rail',
   id: 'access-admin',
   platform: servicePlatform('access-admin'),
   requires: [accessPart],
