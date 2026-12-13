@@ -10154,13 +10154,15 @@
             },
             {
               "id": "8.78.3", "title": "Add skeletons for Resident support, student Dining, Student ID, Parking and Student Health", "summary": "Add five campus-life skeletons to the demo using the framework from 8.78.6. Student Health shows the privacy decision it waits on (8.77.12) and uses fixture data only.",
-              "status": "roadmap", "kind": "build", "modules": ["root-app"], "dependsOn": ["8.78.6"],
+              "status": "complete", "kind": "build", "modules": ["root-app"], "dependsOn": ["8.78.6"],
               "scope": { "docs": ["docs/plans/DEMO-GAP-SKELETONS-2026-12-12.md"] },
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Adds labelled, fixture-only proposal screens to the demo app; no role module, contract or data changes." },
               "value": { "score": 4, "why": "Lets the owner see the workflow and registry coverage for each gap before any real screen is built." },
               "tags": ["ui", "demo-adoption", "ai-first"],
               "acceptance": ["Each skeleton is labelled Proposed, not built and fixture data; it has the ask box, a workflow panel, a coverage panel derived from the work-unit registry, a simulated run and a needs-next panel", "Coverage status is computed from the registry; a test fails if a listed work unit does not exist", "Where a registered unit proposes a change, the simulated run prepares a real demo proposal with policy check and audit entry", "Layout holds at 320px and 200% text and in right-to-left; no hex colours; labels read from one table (G-036)", "Existing root app tests pass; npm run pmo -- check passes"],
+              "evidence": ["src/work-floor-skeletons.js", "src/work-floor-skeletons.test.js", "src/work-floor-browser.test.js"],
+              "completedAt": "2026-12-13",
               "onboarding": "none",
               "serial": "demo-skeletons"
             },

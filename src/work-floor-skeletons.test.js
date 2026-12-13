@@ -11,7 +11,7 @@ const ids = new Set(GW_MCP_WORK_UNIT_REGISTRY.map((unit) => unit.id))
 
 test('every skeleton names a real workspace and every unit it names is in the registry', () => {
   const workspaces = new Set(GW_MCP_DOMAIN_MODULES.map((module) => module.id))
-  assert.equal(SKELETONS.length, 8)
+  assert.equal(SKELETONS.length, 13)
   for (const skeleton of SKELETONS) {
     assert.ok(workspaces.has(skeleton.district), skeleton.id)
     for (const step of skeleton.workflow) {
@@ -36,7 +36,7 @@ test('coverage is derived: registered, partial and missing add up, and a removed
 
 test('the Registration and student-section skeletons are the ones the plan named', () => {
   assert.deepEqual(skeletonsFor('registration').map((skeleton) => skeleton.id), ['course-search', 'seat-requests', 'waitlist'])
-  assert.deepEqual(skeletonsFor('parking'), [])
+  assert.deepEqual(['dorms', 'food-plans', 'student-id', 'parking', 'student-health'].map((id) => skeletonsFor(id).map((skeleton) => skeleton.id)), [['resident-support'], ['student-dining'], ['student-id'], ['student-parking'], ['student-health']])
   assert.deepEqual(['admissions', 'enrollment', 'records', 'finances'].map((id) => skeletonsFor(id).map((skeleton) => skeleton.id)), [['scholarship-intake'], ['deposit-intent'], ['attendance-records'], ['work-study']])
 })
 
@@ -60,4 +60,11 @@ test('the Work Floor shows the proposed surfaces in Registration and counts them
   floorState.openSkeletonId = 'waitlist'
   assert.match(renderFloorHtml(), /Join a waitlist and be enrolled when a seat opens/)
   floorState.openSkeletonId = null
+})
+
+test('Student Health names the privacy decision it waits on and keeps health content out of the assistant', () => {
+  const health = SKELETONS.find((skeleton) => skeleton.id === 'student-health')
+  assert.match(health.host, /8\.77\.12/)
+  assert.ok(health.needs.some((need) => !need.unitId && /8\.77\.12/.test(need.note)))
+  assert.ok(health.workflow.some((step) => /never|does not keep/i.test(step.text + step.result.join(' '))))
 })
