@@ -11,7 +11,7 @@ const ids = new Set(GW_MCP_WORK_UNIT_REGISTRY.map((unit) => unit.id))
 
 test('every skeleton names a real workspace and every unit it names is in the registry', () => {
   const workspaces = new Set(GW_MCP_DOMAIN_MODULES.map((module) => module.id))
-  assert.equal(SKELETONS.length, 13)
+  assert.equal(SKELETONS.length, 14)
   for (const skeleton of SKELETONS) {
     assert.ok(workspaces.has(skeleton.district), skeleton.id)
     for (const step of skeleton.workflow) {
@@ -35,7 +35,7 @@ test('coverage is derived: registered, partial and missing add up, and a removed
 })
 
 test('the Registration and student-section skeletons are the ones the plan named', () => {
-  assert.deepEqual(skeletonsFor('registration').map((skeleton) => skeleton.id), ['course-search', 'seat-requests', 'waitlist'])
+  assert.deepEqual(skeletonsFor('registration').map((skeleton) => skeleton.id), ['course-search', 'seat-requests', 'waitlist', 'add-drop'])
   assert.deepEqual(['dorms', 'food-plans', 'student-id', 'parking', 'student-health'].map((id) => skeletonsFor(id).map((skeleton) => skeleton.id)), [['resident-support'], ['student-dining'], ['student-id'], ['student-parking'], ['student-health']])
   assert.deepEqual(['admissions', 'enrollment', 'records', 'finances'].map((id) => skeletonsFor(id).map((skeleton) => skeleton.id)), [['scholarship-intake'], ['deposit-intent'], ['attendance-records'], ['work-study']])
 })
@@ -55,7 +55,7 @@ test('the Work Floor shows the proposed surfaces in Registration and counts them
   floorState.showAll = true; floorState.districtId = 'registration'; floorState.openSkeletonId = null
   const out = renderFloorHtml()
   assert.match(out, /Proposed surfaces/)
-  assert.match(out, /3 proposed/)
+  assert.match(out, /4 proposed/)
   assert.ok(districts().some((district) => district.id === 'registration'))
   floorState.openSkeletonId = 'waitlist'
   assert.match(renderFloorHtml(), /Join a waitlist and be enrolled when a seat opens/)
@@ -67,4 +67,21 @@ test('Student Health names the privacy decision it waits on and keeps health con
   assert.match(health.host, /8\.77\.12/)
   assert.ok(health.needs.some((need) => !need.unitId && /8\.77\.12/.test(need.note)))
   assert.ok(health.workflow.some((step) => /never|does not keep/i.test(step.text + step.result.join(' '))))
+})
+
+test('Add or drop shows policy, academic-progress and aid impact before one approval, and records what the platform lacks', () => {
+  const skeleton = SKELETONS.find((item) => item.id === 'add-drop')
+  assert.equal(skeleton.district, 'registration')
+  const used = new Set(skeleton.workflow.map((step) => step.unitId).filter(Boolean))
+  for (const unit of ['highered.registration.registration-change', 'highered.academics.degree-progress', 'highered.aid-eligibility.eligibility']) assert.ok(used.has(unit), unit)
+  assert.ok(skeleton.workflow.some((step) => !step.unitId && /window|W\b/.test(step.text)), 'the policy window step')
+  const approval = skeleton.workflow.at(-1)
+  assert.match(approval.text, /together/)
+  assert.match(approval.result.join(' '), /audit/)
+  const coverage = coverageOf(skeleton)
+  const missing = coverage.rows.filter((row) => row.status === 'missing').map((row) => row.capability).join(' | ')
+  assert.match(missing, /deadline/)
+  assert.match(missing, /drop or a withdrawal/)
+  assert.match(missing, /together/)
+  for (const unit of ['highered.aid-eligibility.renewal', 'highered.finances.refund', 'highered.finances.account-balance']) assert.ok(skeleton.needs.some((need) => need.unitId === unit), unit)
 })

@@ -5,6 +5,7 @@ import { GW_MCP_WORK_UNIT_REGISTRY } from './contracts/gw-mcp-work-units.js'
 import { UNIT_ANSWERS, answerFor, answerText, readUnits } from './work-floor-answers.js'
 import { renderAnswerView } from './work-floor-answers-view.js'
 import { answerWhere } from './work-floor-campus.js'
+import { SKELETONS } from './work-floor-skeletons.js'
 import { CAPTURED, capturedTarget, demoQuestions } from './work-floor-captured.js'
 
 const FILLER = new Set(['what', 'which', 'with', 'from', 'that', 'this', 'have', 'does', 'show', 'when', 'your', 'about', 'there', 'their', 'need', 'give', 'make', 'much', 'many', 'into', 'been'])
@@ -82,7 +83,10 @@ test('every question the demo captured has a Work Floor answer or a recorded gap
     else if (target.change) assert.ok(ids.has(target.change), question)
     else if (target.where) assert.ok(answerWhere(question), question)
     else assert.ok(target.gap?.length > 10, `${question} needs a gap reason`)
+    if (target.skeleton) assert.ok(SKELETONS.some((skeleton) => skeleton.id === target.skeleton), `${question} names a skeleton that does not exist`)
   }
+  assert.equal(capturedTarget('When is add/drop?').skeleton, 'add-drop')
+  assert.equal(capturedTarget('Can I drop class?').skeleton, 'add-drop')
   assert.deepEqual(Object.keys(CAPTURED).filter((question) => !questions.includes(question)), [], 'the map lists a question the demo no longer has')
 })
 

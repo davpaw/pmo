@@ -7,9 +7,9 @@ import { pointOfViewCatalog } from './portal-data-platform.js'
 import * as core from './portal-data-core.js'
 
 const R = (unit, index = 0) => ({ read: `highered.${unit}`, index })
-const C = (unit) => ({ change: `highered.${unit}` })
+const C = (unit, skeleton) => ({ change: `highered.${unit}`, ...(skeleton ? { skeleton } : {}) })
 const W = { where: true }
-const G = (gap) => ({ gap })
+const G = (gap, skeleton) => ({ gap, ...(skeleton ? { skeleton } : {}) })
 
 export const CAPTURED = Object.freeze({
   'What should I do?': G('Next-move guidance is a student-module feature, not a registry unit'),
@@ -37,8 +37,8 @@ export const CAPTURED = Object.freeze({
   'Can I take that class pass/fail?': G('No grading-option policy unit'),
   'Where is my next class?': W,
   'What is my schedule today / this week?': R('registration.schedule'),
-  'When is add/drop?': G('No academic calendar unit'),
-  'Can I drop class?': C('registration.registration-change'),
+  'When is add/drop?': G('No academic calendar or deadline read; recorded as a gap in the Add or drop a class skeleton', 'add-drop'),
+  'Can I drop class?': C('registration.registration-change', 'add-drop'),
   'What class can I add?': R('registration.course-search'),
   'What is my bill?': R('finances.account-balance'),
   'When is the next financial aid drop?': R('student-aid.disbursement-dates'),

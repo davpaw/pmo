@@ -60,6 +60,17 @@ test('the Work Floor runs a read and a change end to end and holds its layout', 
   await click('.floor-skeleton [data-floor-action="approve"]')
   await until(() => evaluate('Boolean(document.querySelector(".floor-skeleton .floor-audit"))'), 'the step is sealed')
 
+  // Add or drop: the impacts are shown first, and the final step is a real proposal that is approved and sealed.
+  await click('[data-floor-action="district"][data-district="registration"]')
+  await until(() => evaluate('Boolean(document.querySelector("[data-floor-action=skeleton-open][data-skeleton=add-drop]"))'), 'the add/drop skeleton is listed')
+  await click('[data-floor-action="skeleton-open"][data-skeleton="add-drop"]')
+  await until(() => evaluate('Boolean(document.querySelector(".floor-skeleton .floor-coverage"))'), 'the add/drop skeleton opens')
+  assert.match(await evaluate('document.querySelector(".floor-skeleton").textContent'), /withdrawal[\s\S]*progress[\s\S]*aid/i)
+  await click('.floor-skeleton [data-floor-action="skeleton-step"][data-step="4"]')
+  await until(() => evaluate('Boolean(document.querySelector(".floor-skeleton [data-floor-action=approve]"))'), 'the drop waits for approval')
+  await click('.floor-skeleton [data-floor-action="approve"]')
+  await until(() => evaluate('Boolean(document.querySelector(".floor-skeleton .floor-audit"))'), 'the drop is sealed')
+
   // A campus-life skeleton that waits on a decision: Student Health names step 8.77.12.
   await click('[data-floor-action="district"][data-district="student-health"]')
   await until(() => evaluate('Boolean(document.querySelector("[data-floor-action=skeleton-open][data-skeleton=student-health]"))'), 'the Student Health skeleton is listed')

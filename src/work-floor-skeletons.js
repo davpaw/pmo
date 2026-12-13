@@ -350,6 +350,37 @@ export const SKELETONS = Object.freeze([
     next: ['The owner’s privacy classification and retention decision (8.77.12)', 'A rule that keeps health content out of the AI conversation history', 'A Health section in Home led by the ask box, only after that decision'],
   }),
 
+
+  Object.freeze({
+    id: 'add-drop', district: 'registration', title: 'Add or drop a class, and see what it does to your record and your aid first',
+    host: 'Student, Registration',
+    summary: 'A drop is not just a class request: it can cross a deadline, move you toward a W, lower your credits and change your aid and bill. See all of that together before you approve one change.',
+    workflow: [
+      { actor: 'student', text: 'Asks: “Can I drop BIO-220?” in their own words.', unitId: 'highered.registration.registration-change', ask: 'Drop BIO-220',
+        result: ['Drop request understood: BIO-220 Human Physiology Lab, 3 credits', 'Nothing changes until the impacts below are shown and you approve'] },
+      { actor: 'ai', text: 'Finds the add/drop window that applies and whether this is a drop or a withdrawal with a W.', unitId: null,
+        result: ['Fixture: the add/drop window closed last Friday, so this is a withdrawal and the transcript would show W', 'A person in the registrar’s office confirms the window; the platform has no calendar read yet'] },
+      { actor: 'ai', text: 'Reads the effect on academic progress: degree requirements, later prerequisites and the credit load.', unitId: 'highered.academics.degree-progress', ask: 'What do I still need to finish?',
+        result: ['BIO-220 is a prerequisite for BIOL 3100 next spring', 'Credits this term would fall from 15 to 12, still full time'] },
+      { actor: 'ai', text: 'Reads the effect on financial aid and the bill.', unitId: 'highered.aid-eligibility.eligibility', ask: 'Explain aid eligibility',
+        result: ['Fixture: aid stays at full-time rates at 12 credits; satisfactory academic progress is at risk because a W counts as attempted', 'Refund of $0 after the deadline; the charge stays on the account'] },
+      { actor: 'student', text: 'Sees the policy, progress and aid impacts together, then approves one change. An advisor or aid officer is asked first where policy says so.', unitId: 'highered.registration.registration-change', ask: 'Drop BIO-220',
+        result: ['One proposal lists the W, the prerequisite effect, the credit load, the aid effect and the charge', 'Advisor review required; the audit entry records the impacts you were shown'] },
+    ],
+    needs: [
+      { capability: 'Submit an add, drop or swap as a proposal', unitId: 'highered.registration.registration-change' },
+      { capability: 'See the effect on degree progress and prerequisites', unitId: 'highered.academics.degree-progress' },
+      { capability: 'Explain the effect on aid eligibility', unitId: 'highered.aid-eligibility.eligibility' },
+      { capability: 'Check aid renewal and academic-progress requirements', unitId: 'highered.aid-eligibility.renewal' },
+      { capability: 'See the charge and any refund the change would cause', unitId: 'highered.finances.account-balance', partial: true, note: 'The balance read shows what is owed now, not what it would be after the change.' },
+      { capability: 'Check refund status', unitId: 'highered.finances.refund' },
+      { capability: 'Find the add/drop deadline that applies to this class', unitId: null, note: 'No academic calendar or deadline read; “When is add/drop?” has no answer from the platform.' },
+      { capability: 'Say whether a change is a drop or a withdrawal with a W', unitId: null, note: 'No unit holds the drop-versus-withdrawal rule.' },
+      { capability: 'Show the policy, progress and aid impact together before approval', unitId: null, note: 'Each impact is a separate read; no unit combines them into one preview for the approval.' },
+    ],
+    next: ['An academic calendar read with the add/drop and withdrawal deadlines by class', 'A drop-versus-withdrawal rule the policy engine can evaluate', 'A combined impact preview that the approval and the audit entry both record', 'Advisor and aid-officer routing for changes the policy marks as needing review'],
+  }),
+
 ])
 
 export const skeletonsFor = (districtId) => SKELETONS.filter((skeleton) => skeleton.district === districtId)
