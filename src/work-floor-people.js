@@ -4,10 +4,7 @@
  * internal fields (reports to, open items) and every 'staff' person need a staff badge. Fixture data only; never a real record.
  */
 import { html } from '@highered/shared-ui'
-import { FLOOR_TEXT as T, fillText } from './work-floor-model.js'
-
-/** Badges that count as staff for the internal fields, until the Work Floor uses Atlas roles (8.79.2). */
-export const STAFF_BADGES = Object.freeze(['staff', 'educator', 'institution-admin'])
+import { FLOOR_TEXT as T, fillText, isStaffRole } from './work-floor-model.js'
 
 export const PEOPLE = Object.freeze([
   Object.freeze({ id: 'okafor', name: 'Dr. Maria Okafor', role: 'Dean of Students', unit: 'Student Affairs', reportsTo: 'brooks', contact: 'dean-of-students@example.edu', audience: 'everyone', openItems: ['Two conduct appeals waiting for review', 'Spring orientation plan due Friday'] }),
@@ -21,7 +18,7 @@ export const PEOPLE = Object.freeze([
 
 const byId = new Map(PEOPLE.map((person) => [person.id, person]))
 export const personById = (id) => byId.get(id) || null
-export const isStaffBadge = (roleId) => STAFF_BADGES.includes(roleId)
+export const isStaffBadge = (roleId) => isStaffRole(roleId)
 export const canSeePerson = (person, roleId) => Boolean(person) && (person.audience === 'everyone' || isStaffBadge(roleId))
 
 const escapeRe = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

@@ -27,6 +27,7 @@ test('the Work Floor runs a read and a change end to end and holds its layout', 
   socket.addEventListener('message', event => { const data = JSON.parse(event.data), resolve = pending.get(data.id); if (resolve) { pending.delete(data.id); resolve(data.result) } })
   const call = (method, params = {}) => new Promise(resolve => { const id = ++sequence; pending.set(id, resolve); socket.send(JSON.stringify({ id, method, params })) })
   const evaluate = async expression => { const out = await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); if (out.exceptionDetails) throw Error(out.exceptionDetails.exception?.description || 'evaluate failed'); return out.result?.value }
+  const showWorkspace = async id => { if (!await evaluate(`Boolean(document.querySelector('[data-district="${id}"]'))`)) await click('[data-floor-action="toggle-all"]') }
   const click = selector => evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return false; el.click(); return true })()`)
 
   await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false })
@@ -79,7 +80,7 @@ test('the Work Floor runs a read and a change end to end and holds its layout', 
   await until(() => evaluate('Boolean(document.querySelector(".floor-unit .floor-answer")) && !document.querySelector(".floor-skeleton")'), 'Run on a card shows its answer and closes the skeleton')
 
   // An institution skeleton: Accreditation names the standards the platform lacks, and its last step is a real proposal.
-  if (!await evaluate('Boolean(document.querySelector("[data-district=programs]"))')) await click('[data-floor-action="toggle-all"]')
+  await showWorkspace('programs')
   await click('[data-floor-action="district"][data-district="programs"]')
   await until(() => evaluate('Boolean(document.querySelector("[data-floor-action=skeleton-open][data-skeleton=accreditation]"))'), 'the Accreditation skeleton is listed')
   await click('[data-floor-action="skeleton-open"][data-skeleton="accreditation"]')
@@ -90,6 +91,7 @@ test('the Work Floor runs a read and a change end to end and holds its layout', 
   await click('.floor-skeleton [data-floor-action="approve"]')
   await until(() => evaluate('Boolean(document.querySelector(".floor-skeleton .floor-audit"))'), 'the program review is sealed')
   for (const [district, id] of [['people', 'org-chart'], ['reports', 'faculty-workload']]) {
+    await showWorkspace(district)
     await click(`[data-floor-action="district"][data-district="${district}"]`)
     await until(() => evaluate(`Boolean(document.querySelector("[data-floor-action=skeleton-open][data-skeleton=${id}]"))`), `${id} is listed`)
     await click(`[data-floor-action="skeleton-open"][data-skeleton="${id}"]`)
@@ -97,6 +99,7 @@ test('the Work Floor runs a read and a change end to end and holds its layout', 
   }
 
   // Org chart: the step answers the chair question (no map), the chair's name opens an About card, Escape closes it and returns focus.
+  await showWorkspace('people')
   await click('[data-floor-action="district"][data-district="people"]')
   await until(() => evaluate('Boolean(document.querySelector("[data-floor-action=skeleton-open][data-skeleton=org-chart]"))'), 'Org chart is listed')
   await click('[data-floor-action="skeleton-open"][data-skeleton="org-chart"]')
@@ -126,6 +129,19 @@ test('the Work Floor runs a read and a change end to end and holds its layout', 
   await until(() => evaluate('Boolean(document.querySelector(".floor-where .floor-map svg"))'), 'a where-is question shows a map')
   assert.match(await evaluate('document.querySelector(".floor-where").textContent'), /Schenley Hall/)
   assert.ok(await evaluate('document.querySelectorAll(".floor-where .floor-directions li").length') > 0, 'directions are listed')
+
+  // Roles: badges are Atlas roles in families. The Provost sees no money workspace; a role with no workspaces says so; every family open still fits.
+  assert.equal(await evaluate('document.querySelectorAll("[data-floor-action=family]").length'), 6, 'six role families')
+  await click('[data-floor-action="family"][data-family="institution"]')
+  await until(() => evaluate('!document.querySelector("#family-institution").hidden'), 'the Institution family opens')
+  await click('[data-floor-action="role"][data-role="provost"]')
+  await until(() => evaluate('document.querySelector("[data-role=provost]").getAttribute("aria-pressed") === "true"'), 'the Provost badge is chosen')
+  if (await evaluate('/only/i.test(document.querySelector("[data-floor-action=toggle-all]").textContent)')) await click('[data-floor-action="toggle-all"]')
+  assert.equal(await evaluate('Boolean(document.querySelector("[data-district=finances]"))'), false, 'the Provost has no finance workspace tile')
+  assert.equal(await evaluate('Boolean(document.querySelector("[data-district=programs]"))'), true, 'the Provost has the programs workspace')
+  await click('[data-floor-action="role"][data-role="auditor"]')
+  await until(() => evaluate('Boolean(document.querySelector(".floor-norules"))'), 'a role with no workspaces says so')
+  for (const id of ['learners', 'academic', 'front-door', 'money', 'services-campus']) await evaluate(`(() => { const b = document.querySelector('[data-floor-action=family][data-family=${id}]'); if (b.getAttribute('aria-expanded') !== 'true') b.click() })()`)
 
   // Layout (with the skeleton and the map open).
   const metrics = `(() => { const f = document.querySelector('[data-floor]'); const r = f.getBoundingClientRect(); const small = [...f.querySelectorAll('button, input, summary')].filter(el => el.offsetParent !== null).filter(el => el.getBoundingClientRect().height < 43.5).map(el => (el.textContent || el.id).trim().slice(0, 24)); return { overflow: document.documentElement.scrollWidth - innerWidth, floorRight: Math.round(r.right), floorLeft: Math.round(r.left), width: innerWidth, small } })()`

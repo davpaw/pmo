@@ -99,7 +99,7 @@ test('running a card closes an open skeleton so its answer shows, and a skeleton
   const floor = await import('./work-floor.js')
   const { floorState, runUnit, renderFloorHtml, leaveSkeleton, setStageDelay } = floor
   setStageDelay(0)
-  Object.assign(floorState, { roleId: 'student-full', districtId: 'registration', showAll: true, runs: {}, openUnitId: null })
+  Object.assign(floorState, { roleId: 'student', districtId: 'registration', showAll: true, runs: {}, openUnitId: null })
   const unit = 'highered.registration.schedule'
   const shown = () => /floor-answer/.test(renderFloorHtml())
   floorState.openSkeletonId = 'course-search'

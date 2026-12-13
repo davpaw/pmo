@@ -18,15 +18,15 @@ test('every registered unit and workspace is on the floor, exactly once', () => 
   assert.equal(new Set(ids).size, ids.length)
 })
 
-test('every badge has workspaces and every workspace is reached by some badge', () => {
+test('every workspace is reached by some role, and a role with none says so', () => {
   const reached = new Set()
-  for (const role of roles()) { assert.ok(role.districtIds.length > 0, role.id); role.districtIds.forEach((id) => reached.add(id)) }
+  for (const role of roles()) { assert.equal(role.noRules, role.districtIds.length === 0, role.id); role.districtIds.forEach((id) => reached.add(id)) }
   const orphans = GW_MCP_DOMAIN_MODULES.map((module) => module.id).filter((id) => !reached.has(id))
-  assert.ok(orphans.length <= 12, `workspaces no badge reaches (shown under Show every workspace): ${orphans}`)
+  assert.deepEqual(orphans, [], 'workspaces no role reaches')
 })
 
 test('an ask finds the unit it describes for the badge, and nothing for nonsense', () => {
-  const units = unitsForRole('student-full')
+  const units = unitsForRole('student')
   assert.match(matchUnit('what is left to graduate', units)?.label || '', /degree progress/i)
   assert.equal(matchUnit('zzzqqq', units), null)
 })

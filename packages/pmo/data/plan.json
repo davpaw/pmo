@@ -10335,13 +10335,15 @@
             },
             {
               "id": "8.79.2", "title": "Rebuild the Work Floor role badges from the Atlas roles, grouped by family", "summary": "Replace the 8 demo sign-in personas on the Work Floor with the Atlas roles (src/contracts/module-atlas.generated.json), grouped by family: Learners, Academic, Front door, Money, Services and campus, Institution and governance. Each role badge shows the workspaces and units that role can see, from the Atlas cells and the platform access table, not from persona visibility. Demo persona names appear only as examples under a role ('sign in as Alex Rivera'). A role with no access rules yet shows a plain note instead of an empty floor. Provost and CFO show only their own world: the Provost sees no finance workspace and the CFO no academic judgment. Coverage rings and the surprise-me pool use the chosen role's units. Keeps the ask box, runs, proposals and skeletons working for every role.",
-              "status": "roadmap", "kind": "build", "modules": ["root-app"], "dependsOn": ["8.79.1", "8.78.11"],
+              "status": "complete", "kind": "build", "modules": ["root-app"], "dependsOn": ["8.79.1", "8.78.11"],
               "scope": { "docs": ["docs/plans/DEMO-GAP-SKELETONS-2026-12-12.md"] },
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Changes which units each Work Floor badge shows, in the demo app only; no role module, contract or data change beyond reading the Atlas." },
               "value": { "score": 5, "why": "The owner judges every screen by role; the badges must be real roles for that to mean anything." },
               "tags": ["roles", "ui", "demo-adoption", "ai-first"],
               "acceptance": ["The badges are the Atlas roles grouped by family; a test fails when an Atlas role is missing from the floor or a badge names something that is not an Atlas role", "Each role shows only the workspaces and units the Atlas and the platform access table give it; a test proves the Provost sees no finance workspace and the CFO sees no curriculum or program review", "A role with no access rules yet shows a note; demo personas appear only as examples", "Layout holds at 320px and 200% text and in right-to-left with the larger badge list (grouped, collapsible by family); labels read from one table (G-036)", "Existing Work Floor tests pass; npm run pmo -- check passes"],
+              "evidence": ["src/work-floor-model.js", "src/work-floor.js", "src/work-floor.css", "src/work-floor-people.js", "src/work-floor-roles.test.js", "src/work-floor-browser.test.js"],
+              "completedAt": "2026-12-13",
               "onboarding": "none",
               "serial": "demo-skeletons"
             },

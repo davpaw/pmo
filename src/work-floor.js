@@ -7,7 +7,7 @@ import { html, raw, toHtml, askBox } from '@highered/shared-ui'
 import { getAgentForModule } from './contracts/agent.js'
 import { decideDemoProposal, getDemoAuditSummary, prepareDemoProposal } from './demo-proposals.js'
 import {
-  FLOOR_TEXT as T, STAGE_IDS, coverage, districts, fillText, matchUnit, roles, stagesFor, unitsForRole,
+  DEFAULT_ROLE, FLOOR_TEXT as T, STAGE_IDS, coverage, districts, fillText, matchUnit, roleFamilies, roles, stagesFor, unitsForRole, unitsInDistrict,
 } from './work-floor-model.js'
 import { answerFor } from './work-floor-answers.js'
 import { renderAnswerView } from './work-floor-answers-view.js'
@@ -27,9 +27,11 @@ const ALL_UNITS = () => districts().flatMap((district) => [...district.units])
 
 /** The page's state. Runs and notes persist for the session; the open run and the filters do not need to. */
 export const floorState = {
-  roleId: 'student-full', person: null, districtId: null, showAll: false, openUnitId: null, openSkeletonId: null, runStep: null, where: null, peek: {}, message: '',
+  roleId: DEFAULT_ROLE, families: null, person: null, districtId: null, showAll: false, openUnitId: null, openSkeletonId: null, runStep: null, where: null, peek: {}, message: '',
   runs: {}, notes: {}, ...read(),
 }
+/** A role id saved by an older version of the page (a demo persona) is not an Atlas role: start from the default instead. */
+if (!roles().some((role) => role.id === floorState.roleId)) floorState.roleId = DEFAULT_ROLE
 const persist = () => write({ roleId: floorState.roleId, districtId: floorState.districtId, showAll: floorState.showAll, runs: floorState.runs, notes: floorState.notes })
 
 const reduceMotion = () => { try { return Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) } catch { return false } }
@@ -40,7 +42,8 @@ export const setStageDelay = (ms) => { stageDelay = ms }
 let refresh = () => {}
 
 const unitById = (id) => ALL_UNITS().find((unit) => unit.id === id)
-const activeRole = () => roles().find((role) => role.id === floorState.roleId) || roles()[0]
+const activeRole = () => roles().find((role) => role.id === floorState.roleId) || roles().find((role) => role.id === DEFAULT_ROLE) || roles()[0]
+const openFamilies = () => new Set(floorState.families || [activeRole().family])
 const visibleDistricts = () => {
   const mine = new Set(activeRole().districtIds)
   return districts().filter((district) => floorState.showAll || mine.has(district.id))
@@ -100,14 +103,24 @@ const effectLabel = (unit) => (unit.effect === 'read' ? T.read : T.propose)
 const percent = (share) => Math.round(share * 100)
 const ring = (share) => raw(`style="--share:${percent(share)}"`)
 
-const renderBadges = () => html`<section class="floor-badges" aria-labelledby="floor-badges-title"><h2 id="floor-badges-title" class="floor-h">${T.badges}</h2>
-  <div class="floor-badge-row" role="group" aria-label="${T.badges}">${roles().map((role) => {
-    const cov = coverage(unitsForRole(role.id), floorState.runs)
-    return html`<button type="button" class="floor-badge" data-floor-action="role" data-role="${role.id}" aria-pressed="${role.id === floorState.roleId ? 'true' : 'false'}">
-      <span class="floor-ring" ${ring(cov.share)} aria-hidden="true"></span>
-      <span class="floor-badge-label">${role.label}</span>
-      <span class="floor-badge-meta">${fillText(T.scoreRun, { run: cov.ran, total: cov.total })}</span></button>`
-  })}</div></section>`
+const renderBadge = (role) => {
+  const cov = coverage(unitsForRole(role.id), floorState.runs)
+  return html`<li><button type="button" class="floor-badge${role.noRules ? ' is-empty' : ''}" data-floor-action="role" data-role="${role.id}" aria-pressed="${role.id === floorState.roleId ? 'true' : 'false'}">
+    <span class="floor-ring" ${ring(cov.share)} aria-hidden="true"></span>
+    <span class="floor-badge-label">${role.label}</span>
+    <span class="floor-badge-meta">${role.noRules ? T.noRulesBadge : fillText(T.scoreRun, { run: cov.ran, total: cov.total })}</span>
+    ${role.person ? html`<span class="floor-badge-example">${fillText(T.exampleName, { name: role.person })}</span>` : ''}</button></li>`
+}
+
+const renderBadges = () => {
+  const open = openFamilies(), role = activeRole()
+  return html`<section class="floor-badges" aria-labelledby="floor-badges-title"><h2 id="floor-badges-title" class="floor-h">${T.badges}</h2>
+    ${roleFamilies().map((family) => html`<div class="floor-family">
+      <h3 class="floor-family-title"><button type="button" class="floor-family-toggle" data-floor-action="family" data-family="${family.id}" aria-expanded="${open.has(family.id) ? 'true' : 'false'}" aria-controls="family-${family.id}">
+        <span class="floor-family-name">${family.label}</span><span class="floor-badge-meta">${fillText(T.familyCount, { n: family.roles.length })}</span></button></h3>
+      <ul class="floor-badge-row" id="family-${family.id}" role="group" aria-label="${family.label}" ${open.has(family.id) ? '' : 'hidden'}>${family.roles.map(renderBadge)}</ul></div>`)}
+    ${role.noRules ? html`<p class="notice floor-norules" role="status"><strong>${fillText(T.noRulesTitle, { role: role.label })}</strong> ${T.noRulesBody}</p>` : ''}</section>`
+}
 
 const renderDistricts = () => {
   const current = currentDistrict()
@@ -116,7 +129,7 @@ const renderDistricts = () => {
       <button type="button" class="secondary-button" data-floor-action="toggle-all">${floorState.showAll ? T.showMine : T.showAll}</button>
       <button type="button" class="secondary-button floor-surprise" data-floor-action="surprise">✦ ${T.surprise}</button></div>
     <ul class="floor-tiles">${visibleDistricts().map((district) => {
-      const cov = coverage([...district.units], floorState.runs)
+      const cov = coverage(unitsInDistrict(district, floorState.roleId), floorState.runs)
       return html`<li><button type="button" class="floor-tile" data-floor-action="district" data-district="${district.id}" aria-pressed="${district.id === current?.id ? 'true' : 'false'}">
         <span class="floor-tile-section">${district.section}</span>
         <strong>${district.label}</strong>
@@ -227,7 +240,7 @@ export const renderFloorHtml = () => {
     ${district ? html`<section class="floor-units" aria-labelledby="floor-units-title"><h2 id="floor-units-title" class="floor-h">${district.label} · ${T.units}</h2>
       <p class="muted">${district.agent} · ${district.section}</p>
       ${renderProposed(district.id)}
-      <ul class="floor-unit-list">${district.units.map(renderUnit)}</ul></section>` : ''}
+      <ul class="floor-unit-list">${unitsInDistrict(district, floorState.roleId).map(renderUnit)}</ul></section>` : ''}
     ${renderNotes()}
   </div>`)
 }
@@ -244,7 +257,8 @@ export const bindWorkFloor = (root = document) => {
     const el = event.target.closest('[data-floor-action]')
     if (!el) return
     const { floorAction: action, unit, role, district, ask } = { ...el.dataset }
-    if (action === 'role') { leaveSkeleton(); floorState.roleId = role; floorState.districtId = null; floorState.openUnitId = null; persist(); refresh() }
+    if (action === 'family') { const open = openFamilies(); open.has(el.dataset.family) ? open.delete(el.dataset.family) : open.add(el.dataset.family); floorState.families = [...open]; refresh() }
+    else if (action === 'role') { leaveSkeleton(); floorState.roleId = role; if (floorState.families) floorState.families = [...new Set([...floorState.families, roles().find((item) => item.id === role)?.family])]; floorState.districtId = null; floorState.openUnitId = null; persist(); refresh() }
     else if (action === 'district') { leaveSkeleton(); floorState.districtId = district; floorState.openUnitId = null; persist(); refresh() }
     else if (action === 'toggle-all') { floorState.showAll = !floorState.showAll; persist(); refresh() }
     else if (action === 'close') { floorState.openUnitId = null; refresh() }

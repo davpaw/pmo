@@ -161,3 +161,14 @@
 .floor-about dt { font-weight: var(--weight-semibold); }
 .floor-about dd { margin: 0; overflow-wrap: anywhere; }
 .floor-about ul { margin: 0; padding-inline-start: var(--space-4); }
+
+.floor-family { display: grid; gap: var(--space-2); margin-block-start: var(--space-3); }
+.floor-family-title { margin: 0; font-size: var(--size-md); }
+.floor-family-toggle { display: flex; align-items: baseline; gap: var(--space-3); inline-size: 100%; min-block-size: var(--tap-min); padding: var(--space-2) var(--space-3); text-align: start; color: var(--text); background: var(--bg-elev); border: var(--border-width) solid var(--border); border-radius: var(--radius-md); font: inherit; font-weight: var(--weight-semibold); cursor: pointer; }
+.floor-family-toggle::before { content: '▸'; color: var(--accent); }
+.floor-family-toggle[aria-expanded='true']::before { content: '▾'; }
+.floor-family-toggle:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.floor-badges .floor-badge-row { list-style: none; margin: 0; padding: 0; }
+.floor-badge.is-empty { border-style: dashed; }
+.floor-badge-example { grid-column: 2; font-size: var(--size-xs); color: var(--text-muted); }
+.floor-norules { margin-block-start: var(--space-3); }

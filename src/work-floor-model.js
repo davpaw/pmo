@@ -4,7 +4,7 @@
  */
 import { GW_MCP_DOMAIN_MODULES, GW_MCP_WORK_UNIT_REGISTRY } from './contracts/gw-mcp-work-units.js'
 import { getAgentForModule } from './contracts/agent.js'
-import { roleProfiles } from './portal-data-core.js'
+import atlas from './contracts/module-atlas.generated.json' with { type: 'json' }
 import { projectTree } from './portal-data-platform.js'
 
 /** Every word the page shows, in one table (G-036). The view passes nothing else to the screen. */
@@ -74,6 +74,12 @@ export const FLOOR_TEXT = Object.freeze({
   whereProposed: 'Proposed: the registry has no wayfinding unit yet, so this answer comes from demo fixtures. See the Proposed surface in Campus life.',
   whereHint: 'Try: Where is my next class? · Where is class BS101? · Where is Schenley Hall? · Which building is my friend Ava Chen right now?',
   whereClose: 'Clear this answer',
+  familyCount: '{n} roles',
+  exampleName: 'Example: {name}',
+  noRulesBadge: 'No access rules yet',
+  noRulesTitle: '{role} has no workspaces yet',
+  noRulesBody: 'The Module Atlas records no workspace for this role so far. Show every workspace to look around, or pick another role.',
+  viewOnly: 'View only',
   aboutTitle: 'About',
   aboutOpen: 'Open the About card for {name}',
   aboutUnit: 'Unit',
@@ -109,14 +115,31 @@ export const districts = () => GW_MCP_DOMAIN_MODULES.map((module) => {
   })
 })
 
-const roleSees = (roleId, moduleId) => {
-  const item = treeItem(RIDES_WITH[moduleId] || moduleId)
-  return Boolean(item?.access?.includes(roleId))
-}
+/** The role a visitor starts as. */
+export const DEFAULT_ROLE = 'student'
 
-export const roles = () => Object.entries(roleProfiles).map(([id, profile]) => Object.freeze({
-  id, label: profile.label, districtIds: Object.freeze(GW_MCP_DOMAIN_MODULES.filter((module) => roleSees(id, module.id)).map((module) => module.id)),
+const familyLabels = Object.fromEntries(atlas.roleFamilies.map((family) => [family.id, family.label]))
+const accessOf = (roleId) => Object.fromEntries(atlas.cells.filter((cell) => cell.role === roleId && cell.access).map((cell) => [cell.module, cell.access]))
+
+/**
+ * The real roles, from the Module Atlas (never the demo's sign-in personas). A role reaches the workspaces the Atlas gives it, with
+ * the access level it records: 'propose' (reads and changes) or 'read' (reads only). A role with none is marked noRules.
+ */
+const ROLES = Object.freeze(atlas.roles.map((role) => {
+  const access = Object.freeze(accessOf(role.id))
+  const districtIds = Object.freeze(GW_MCP_DOMAIN_MODULES.filter((module) => access[module.id]).map((module) => module.id))
+  return Object.freeze({
+    id: role.id, label: role.label, family: role.family, familyLabel: familyLabels[role.family] || role.family,
+    person: role.person || null, access, districtIds, noRules: districtIds.length === 0,
+  })
 }))
+export const roles = () => ROLES
+
+/** The Atlas role families in display order, each with its roles. */
+export const roleFamilies = () => atlas.roleFamilies.map((family) => Object.freeze({ id: family.id, label: family.label, roles: Object.freeze(ROLES.filter((role) => role.family === family.id)) }))
+
+/** Staff roles see the internal fields of a person's About card: every role outside the learner family, and not the parent or guardian. */
+export const isStaffRole = (roleId) => { const role = ROLES.find((item) => item.id === roleId); return Boolean(role) && role.family !== 'learners' && role.id !== 'proxy' }
 
 /** Words in an ask that can match a unit, longest first, ignoring filler. */
 const FILLER = new Set(['the', 'and', 'for', 'with', 'this', 'that', 'what', 'show', 'need', 'can', 'you', 'please', 'did', 'does', 'how', 'when', 'where', 'who'])
@@ -134,10 +157,16 @@ export const matchUnit = (utterance, units) => {
   return best?.unit || null
 }
 
+/** Units a role may run: every unit in a workspace it can propose in, and the reads of a workspace it can only read. */
 export const unitsForRole = (roleId) => {
-  const role = roles().find((item) => item.id === roleId)
-  const ids = new Set(role?.districtIds || [])
-  return GW_MCP_WORK_UNIT_REGISTRY.filter((unit) => ids.has(unit.moduleId))
+  const role = ROLES.find((item) => item.id === roleId)
+  return GW_MCP_WORK_UNIT_REGISTRY.filter((unit) => { const level = role?.access[unit.moduleId]; return level === 'propose' || (level === 'read' && unit.effect === 'read') })
+}
+
+/** The units a workspace card list shows for a role; outside the role's own workspaces (Show every workspace) it shows them all. */
+export const unitsInDistrict = (district, roleId) => {
+  const role = ROLES.find((item) => item.id === roleId)
+  return role?.access[district.id] ? unitsForRole(roleId).filter((unit) => unit.moduleId === district.id) : [...district.units]
 }
 
 /** Which stages a unit passes through. A read stops after policy; a change uses all six and ends sealed in the audit log. */
