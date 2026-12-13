@@ -10125,7 +10125,7 @@
             },
             {
               "id": "8.77.17", "title": "Port the demo's Campus Safety & Security surfaces to the role modules", "summary": "Demo module Campus Safety & Security proposes: Incident queue, Dispatch board, Access control. Map (verify at start): Incident queue, Dispatch board: safety-responder `safety`. Access control: access-admin `access`. Each surface becomes a route or section on the rail layout (headerLayout rail), led by the ask box, or is recorded as a gap with a follow-up step. No new wording outside the message catalogue; tokens and shared-ui patterns only. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-campus"], "dependsOn": ["8.2.5", "8.1.31"],
+              "status": "complete", "completedAt": "2026-12-13", "evidence": ["packages/ui-campus/src/rail.test.js", "packages/ui-campus/src/index.js", "docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"], "kind": "build", "modules": ["ui-campus"], "dependsOn": ["8.2.5", "8.1.31"],
               "scope": { "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Changes visible screens of existing role modules; modules opt in to rail one at a time and keep their data and policy behavior." },

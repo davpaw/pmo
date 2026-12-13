@@ -231,6 +231,7 @@ export const parkingManagerModule = defineModule({
 
 /** Safety responder: the counts that matter for follow-up, and when overdue work escalates. */
 export const safetyResponderModule = defineModule({
+  headerLayout: 'rail',
   id: 'safety-responder',
   platform: { roles: ['safety-responder'], routes: campusResources['safety-responder'], domain: campusApi },
   requires: [safetyPart, disclosurePart],

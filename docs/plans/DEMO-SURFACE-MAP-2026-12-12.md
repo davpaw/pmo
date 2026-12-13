@@ -182,3 +182,18 @@ Decisions:
 - `ui-student` does not opt in here: step 8.27.27 owns the student desktop rail and its header tests, as recorded for 8.77.3.
 - Academics is visible to the Educator persona in the demo; the Educator design reference is the Teach Portal (`/demo#teacher-portal`). There is no educator role module, so no educator screen is added here.
 - Student-side catalog browsing is already a recorded UI gap (8.77.3); no new gap.
+## Outcome of 8.77.17 (Campus Safety & Security)
+
+Audited 2026-12-13 against the loaded suite. Demo surfaces: Incident queue, Dispatch board, Access control.
+
+| Demo surface | Present today | Status |
+| --- | --- | --- |
+| Incident queue | Safety-responder `safety` reads incident counts (`/v1/safety/incident-status`) and lists escalation and disclosure requests. | Present as counts and requests; a per-incident queue is not on that screen. Recorded as a gap |
+| Dispatch board | Nothing in `ui-campus` mentions dispatch. | Gap, recorded; no data invented |
+| Access control | Access-admin `access` (`ui-services`). | Present; on the rail layout since 8.77.14 |
+
+Decisions:
+
+- `safety-responder` opts into `headerLayout: 'rail'`; the ask box leads the rail on its route (`rail.test.js`).
+- The other `ui-campus` roles (housing, dining, parking, events, student affairs) are not part of this demo module and stay as they are; Dorm Management, Cafeteria and Parking ports (8.77.8, 8.77.9, 8.77.11) cover theirs.
+- The per-incident queue and the dispatch board need an owner, a data source and privacy review before a screen; they are follow-ups for a plan branch (G-027).
