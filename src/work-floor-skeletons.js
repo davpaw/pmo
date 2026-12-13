@@ -381,6 +381,86 @@ export const SKELETONS = Object.freeze([
     next: ['An academic calendar read with the add/drop and withdrawal deadlines by class', 'A drop-versus-withdrawal rule the policy engine can evaluate', 'A combined impact preview that the approval and the audit entry both record', 'Advisor and aid-officer routing for changes the policy marks as needing review'],
   }),
 
+
+  Object.freeze({
+    id: 'org-chart', district: 'people', title: 'See who reports to whom, and who owns what',
+    host: 'Access admin, Department admin',
+    summary: 'Ask who someone reports to, who runs a unit, or who can approve a change, and see the reporting line as a chart. Only people the viewer is authorised to see appear.',
+    workflow: [
+      { actor: 'staff', text: 'Asks: “Who does the Biology department chair report to?”', unitId: 'highered.people.directory', ask: 'Find an authorized person or office',
+        result: ['Dr. Maria Okafor, Chair of Biology, reports to the Dean of Arts and Sciences', 'Shown because you are a department administrator'] },
+      { actor: 'ai', text: 'Reads the person’s profile for role, scope and open items.', unitId: 'highered.people.profile', ask: 'Review an authorized profile',
+        result: ['Role: department chair; scope: Biology; 2 pending role requests'] },
+      { actor: 'ai', text: 'Draws the reporting line and the people below it, one level at a time.', unitId: null,
+        result: ['Provost, Dean of Arts and Sciences, Chair of Biology, 14 faculty and 3 staff', 'The chart has a text outline for screen readers'] },
+      { actor: 'staff', text: 'Proposes a change of reporting line; the owner of the unit approves it.', unitId: 'highered.people.role-request', ask: 'Request a role or access change',
+        result: ['Change proposed: assistant director now reports to the Dean', 'Waits for approval and for the access review it triggers'] },
+    ],
+    needs: [
+      { capability: 'Find a person or office', unitId: 'highered.people.directory' },
+      { capability: 'See a person’s role and scope', unitId: 'highered.people.profile' },
+      { capability: 'Propose a change of role or access', unitId: 'highered.people.role-request' },
+      { capability: 'See when access reviews are due', unitId: 'highered.people.review-schedule' },
+      { capability: 'Return who reports to whom, as a hierarchy', unitId: 'highered.people.directory', partial: true, note: 'The directory returns people and offices one at a time; it has no manager or direct-report field.' },
+      { capability: 'Change the reporting line itself', unitId: null, note: 'Role requests change access, not the organisation chart.' },
+      { capability: 'Show the chart for only the people the viewer may see', unitId: null, note: 'No unit trims a hierarchy to the viewer’s authorisation.' },
+    ],
+    next: ['A hierarchy read: manager, direct reports and unit, trimmed to what the viewer may see', 'An organisation-change proposal that triggers an access review', 'An org chart view in the people workspace led by the ask box, with a text outline'],
+  }),
+
+  Object.freeze({
+    id: 'accreditation', district: 'programs', title: 'Prepare accreditation evidence for a program',
+    host: 'Curriculum lead',
+    summary: 'Pick an accreditation standard and see which evidence each program already has, what is missing and who owns it, then assemble an evidence package for review.',
+    workflow: [
+      { actor: 'staff', text: 'Asks: “What evidence do we need for the Biology B.S. review?”', unitId: 'highered.programs.program-details', ask: 'Inspect a program definition',
+        result: ['Biology B.S., 120 credits, 9 learning outcomes, review cycle ends next June'] },
+      { actor: 'ai', text: 'Lists the standards that apply and the evidence each asks for.', unitId: null,
+        result: ['Standard 3 Curriculum: sequence map, course outcomes; Standard 5 Faculty: qualifications', 'Fixture standards; the real standard text is not in the platform'] },
+      { actor: 'ai', text: 'Checks the curriculum sequence and compliance obligations against each standard.', unitId: 'highered.programs.curriculum-map', ask: 'View curriculum sequencing',
+        result: ['Curriculum sequence found for Standard 3; outcomes map to 8 of 9 courses', 'One outcome has no assessed course'] },
+      { actor: 'staff', text: 'Opens the program review; the AI assembles the evidence and flags the gap, a person signs off.', unitId: 'highered.programs.program-review', ask: 'Open a program review',
+        result: ['Program review opened with 7 of 8 evidence items attached', 'Waits for approval; the audit entry lists each item and its source'] },
+    ],
+    needs: [
+      { capability: 'Inspect a program’s definition', unitId: 'highered.programs.program-details' },
+      { capability: 'See the curriculum sequence', unitId: 'highered.programs.curriculum-map' },
+      { capability: 'Open a program review', unitId: 'highered.programs.program-review' },
+      { capability: 'Review compliance obligations', unitId: 'highered.compliance.obligation' },
+      { capability: 'Export audit evidence', unitId: 'highered.compliance.evidence-export' },
+      { capability: 'Hold the accreditation standards and what evidence each needs', unitId: null, note: 'No unit stores a standard, its criteria or its evidence list.' },
+      { capability: 'Link each piece of evidence to a standard and an owner', unitId: null, note: 'Evidence exports are by record, not by standard.' },
+      { capability: 'Track the review cycle and its due dates', unitId: 'highered.compliance.obligation', partial: true, note: 'Obligations carry due dates but not an accreditation cycle.' },
+    ],
+    next: ['An accreditation standard and evidence unit set', 'An evidence-to-standard link with an owner and a due date', 'An evidence package export that the program review can attach'],
+  }),
+
+  Object.freeze({
+    id: 'faculty-workload', district: 'reports', title: 'See faculty workload by unit, and what the number means',
+    host: 'Institutional research',
+    summary: 'Ask how heavy teaching, advising and service loads are across a department, and see the metric, how it is counted and which cases look unusual.',
+    workflow: [
+      { actor: 'staff', text: 'Asks: “Which departments are carrying the heaviest teaching load this term?”', unitId: 'highered.reports.metric', ask: 'Answer a governed metric question',
+        result: ['Fixture: Biology 7.5 section-equivalents per faculty member; Chemistry 6.1; History 5.4', 'The definition used is shown next to each number'] },
+      { actor: 'ai', text: 'Says which metric definition it used and what it counts, never inventing a workload formula.', unitId: null,
+        result: ['Teaching load counts sections taught, weighted by credits and enrollment', 'Advising and service are not yet in the definition'] },
+      { actor: 'staff', text: 'Opens an authorised dashboard to compare units across terms.', unitId: 'highered.reports.dashboard', ask: 'View an authorized dashboard',
+        result: ['Three-term trend by department with the same definition across terms'] },
+      { actor: 'staff', text: 'Asks for a report of the unusual cases; the export is approved before it leaves.', unitId: 'highered.reports.report-export', ask: 'Request a report export',
+        result: ['Export of departments over the threshold requested, names removed', 'Waits for approval; the audit entry records the definition used'] },
+    ],
+    needs: [
+      { capability: 'Answer a governed metric question', unitId: 'highered.reports.metric' },
+      { capability: 'Show an authorised dashboard', unitId: 'highered.reports.dashboard' },
+      { capability: 'Build and export a report', unitId: 'highered.reports.report-build' },
+      { capability: 'Subscribe to a change in a figure', unitId: 'highered.reports.report-subscription' },
+      { capability: 'Count teaching sections per faculty member', unitId: 'highered.reports.metric', partial: true, note: 'Metrics exist; a workload metric is not defined, so the answer is a fixture.' },
+      { capability: 'Define the workload metric: teaching, advising and service, with weights', unitId: null, note: 'The definition is a policy decision for the institution; no unit holds it.' },
+      { capability: 'Flag unusual loads without naming individuals', unitId: null, note: 'No unit applies a threshold and a de-identification rule together.' },
+    ],
+    next: ['A workload metric definition with its weights, approved by the provost', 'A de-identified unusual-load read', 'A workload dashboard for institutional research, led by the ask box'],
+  }),
+
 ])
 
 export const skeletonsFor = (districtId) => SKELETONS.filter((skeleton) => skeleton.district === districtId)

@@ -11,7 +11,7 @@ const ids = new Set(GW_MCP_WORK_UNIT_REGISTRY.map((unit) => unit.id))
 
 test('every skeleton names a real workspace and every unit it names is in the registry', () => {
   const workspaces = new Set(GW_MCP_DOMAIN_MODULES.map((module) => module.id))
-  assert.equal(SKELETONS.length, 14)
+  assert.equal(SKELETONS.length, 17)
   for (const skeleton of SKELETONS) {
     assert.ok(workspaces.has(skeleton.district), skeleton.id)
     for (const step of skeleton.workflow) {
@@ -84,4 +84,13 @@ test('Add or drop shows policy, academic-progress and aid impact before one appr
   assert.match(missing, /drop or a withdrawal/)
   assert.match(missing, /together/)
   for (const unit of ['highered.aid-eligibility.renewal', 'highered.finances.refund', 'highered.finances.account-balance']) assert.ok(skeleton.needs.some((need) => need.unitId === unit), unit)
+})
+
+test('the institution skeletons are in the workspaces the plan named and record the units and definitions they lack', () => {
+  assert.deepEqual(['people', 'programs', 'reports'].map((id) => skeletonsFor(id).map((skeleton) => skeleton.id)), [['org-chart'], ['accreditation'], ['faculty-workload']])
+  const missing = (id) => coverageOf(SKELETONS.find((skeleton) => skeleton.id === id)).rows.filter((row) => row.status === 'missing').map((row) => row.capability).join(' | ')
+  assert.match(missing('accreditation'), /standards/)
+  assert.match(missing('faculty-workload'), /Define the workload metric/)
+  assert.match(missing('org-chart'), /reporting line/)
+  assert.ok(coverageOf(SKELETONS.find((skeleton) => skeleton.id === 'org-chart')).rows.some((row) => row.status === 'partial' && /hierarchy/.test(row.capability)))
 })
