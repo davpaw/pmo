@@ -197,3 +197,19 @@ Decisions:
 - `safety-responder` opts into `headerLayout: 'rail'`; the ask box leads the rail on its route (`rail.test.js`).
 - The other `ui-campus` roles (housing, dining, parking, events, student affairs) are not part of this demo module and stay as they are; Dorm Management, Cafeteria and Parking ports (8.77.8, 8.77.9, 8.77.11) cover theirs.
 - The per-incident queue and the dispatch board need an owner, a data source and privacy review before a screen; they are follow-ups for a plan branch (G-027).
+
+## Outcome of 8.77.2 (Enrollment)
+
+Audited 2026-12-13 against the loaded suite. Demo surfaces: Offer acceptance, Deposit and intent, Matriculation readiness.
+
+| Demo surface | Present today | Status |
+| --- | --- | --- |
+| Offer acceptance | Applicant `journey` shows the open offer with its deadline and an accept action (`renderOffer`, demo). | Present; on the rail layout since 8.77.1 |
+| Deposit and intent | The deposit amount and its payment are part of the same offer card in the applicant journey. There is no separate deposit or intent-to-enroll route in any role module. | Partly present inside Offer acceptance; a separate deposit and intent screen is a gap, recorded |
+| Matriculation readiness | Registrar `enrollment` reads `highered.enrollment.matriculation` (the pipeline read). | Present; on the rail layout since 8.77.3 |
+
+Decisions:
+
+- No code change: `applicant` (8.77.1) and `registrar` (8.77.3) are already on `headerLayout: 'rail'`, with the ask box first, and their `rail.test.js` files cover every route including `journey` and `enrollment`.
+- This corrects the surface map, which listed Deposit and intent as having no route: the deposit is shown on the offer card, so only the separate intent-to-enroll step is missing.
+- The intent-to-enroll step needs an owner and a work unit before any screen; it is a follow-up for a plan branch (G-027).

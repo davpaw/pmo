@@ -9946,7 +9946,7 @@
             },
             {
               "id": "8.77.2", "title": "Port the demo's Enrollment surfaces to the role modules", "summary": "Demo module Enrollment proposes: Offer acceptance, Deposit and intent, Matriculation readiness. Map (verify at start): Offer acceptance: applicant `journey`. Matriculation readiness: registrar `enrollment`. Deposit and intent: gap, no route in any role module. Each surface becomes a route or section on the rail layout (headerLayout rail), led by the ask box, or is recorded as a gap with a follow-up step. No new wording outside the message catalogue; tokens and shared-ui patterns only. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-applicant", "ui-registrar"], "dependsOn": ["8.2.5", "8.1.31"],
+              "status": "complete", "completedAt": "2026-12-13", "evidence": ["packages/ui-applicant/src/rail.test.js", "packages/ui-registrar/src/rail.test.js", "docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"], "kind": "build", "modules": ["ui-applicant", "ui-registrar"], "dependsOn": ["8.2.5", "8.1.31"],
               "scope": { "crossModuleReason": "The demo module's surfaces are split across these role modules; each surface lives in the module whose role owns the work.", "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Changes visible screens of existing role modules; modules opt in to rail one at a time and keep their data and policy behavior." },
