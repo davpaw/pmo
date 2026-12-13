@@ -38,6 +38,7 @@ const admissionsApi = {
  * their account rather than email or text.
  */
 export const createAdmissionsModule = ({ criteria } = {}) => defineModule({
+  headerLayout: 'rail',
   id: 'admissions',
   // The connected shell draws committee review under the applications list from the platform reads (4.8.19).
   platform: reviewPlatform({

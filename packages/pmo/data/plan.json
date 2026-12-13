@@ -9934,7 +9934,7 @@
           "steps": [
             {
               "id": "8.77.1", "title": "Port the demo's Admissions surfaces to the role modules", "summary": "Demo module Admissions proposes: Recruitment funnel, Application status, Scholarship intake. Map (verify at start): Application status: applicant `journey` and `notices`, admissions `applications`. Recruitment funnel: recruiter `pipeline` (see Recruiting). Scholarship intake: aid `aid` (gap: no applicant-side intake route). Each surface becomes a route or section on the rail layout (headerLayout rail), led by the ask box, or is recorded as a gap with a follow-up step. No new wording outside the message catalogue; tokens and shared-ui patterns only. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-applicant", "ui-admissions"], "dependsOn": ["8.2.5", "8.1.31"],
+              "status": "complete", "completedAt": "2026-12-13", "evidence": ["packages/ui-applicant/src/rail.test.js", "packages/ui-admissions/src/rail.test.js", "docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"], "kind": "build", "modules": ["ui-applicant", "ui-admissions"], "dependsOn": ["8.2.5", "8.1.31"],
               "scope": { "crossModuleReason": "The demo module's surfaces are split across these role modules; each surface lives in the module whose role owns the work.", "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Changes visible screens of existing role modules; modules opt in to rail one at a time and keep their data and policy behavior." },

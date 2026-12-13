@@ -63,3 +63,18 @@ Decisions:
 - `ui-scheduler` (scheduler, registrar scenario roles) and `ui-registrar` opt into `headerLayout: 'rail'`.
 - `ui-student` does not opt in here: step 8.27.27 moves the student desktop view to the rail and owns that change and its header tests.
 - The registry (`src/contracts/gw-mcp-work-units.js`) already has the work units for all three surfaces, so these are screen gaps, not contract gaps. Skeleton UIs showing the workflow and coverage are proposed first (plan branch, epic 8.78); real screens follow once the owner has reviewed them.
+
+## Outcome of 8.77.1 (Admissions)
+
+Audited 2026-12-13 against the loaded suite. Demo surfaces: Recruitment funnel, Application status, Scholarship intake.
+
+| Demo surface | Present today | Status |
+| --- | --- | --- |
+| Application status | Applicant `journey` and `notices`; admissions `applications` (queue, committee review, offers). | Present; both modules now on the rail layout |
+| Recruitment funnel | Recruiter `pipeline` in `ui-recruiting`. | Present; ported in 8.77.13 (Recruiting) |
+| Scholarship intake | Aid `aid` is staff side. No applicant route takes a scholarship application. | Gap, recorded; no data or policy invented |
+
+Decisions:
+
+- `ui-applicant` and `ui-admissions` opt into `headerLayout: 'rail'`; the ask box leads the rail on every route (tests in each package).
+- The applicant-side Scholarship intake needs an owner and a work unit before any screen; it is a follow-up for the plan, not part of this step.

@@ -52,6 +52,7 @@ const applicantAssistant = {
  * people work from are not part of this module.
  */
 export const applicantModule = defineModule({
+  headerLayout: 'rail',
   id: 'applicant',
   platform: applicantPlatform,
   requires: [lifecyclePart],
