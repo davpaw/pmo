@@ -11,6 +11,7 @@ const policyDomain = createPolicyWorkspace()
  * send it for review. The author can never review their own change.
  */
 export const policyModule = defineModule({
+  headerLayout: 'rail',
   id: 'policy',
   // The connected shell draws committee review on the policy review route from the platform reads (4.8.19).
   platform: reviewPlatform({

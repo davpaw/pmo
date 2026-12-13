@@ -136,3 +136,17 @@ Decisions:
 
 - The `admin` role (operations) opts into `headerLayout: 'rail'`; the ask box leads the rail on every route (`rail.test.js`).
 - The combined campus exception board and Budget operations need an owner and a work unit first; they are follow-ups for a plan branch (G-027).
+## Outcome of 8.77.18 (Compliance)
+
+Audited 2026-12-13 against the loaded suite. Demo surfaces: Policy tracking, Risk reviews, Audit logs.
+
+| Demo surface | Present today | Status |
+| --- | --- | --- |
+| Policy tracking | Policy `policy-library` and `policy-findings` (also `policy-drafts`, `policy-simulation`, `policy-history`). | Present; on the rail layout |
+| Risk reviews | Policy `policy-review`. | Present; on the rail layout |
+| Audit logs | Auditor `audit`. | Present; on the rail layout |
+
+Decisions:
+
+- `policy` and `auditor` opt into `headerLayout: 'rail'`; the ask box leads the rail on every route (a `rail.test.js` in each package).
+- The demo has only a generic page for this module, so the real screens set the design. No gaps.

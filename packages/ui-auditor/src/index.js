@@ -13,6 +13,7 @@ export const AUDIT_ROUTE = Object.freeze({ id: 'audit', label: 'Audit', icon: 'â
  * write actions beyond filtering and an explicit preview.
  */
 export const auditorModule = defineModule({
+  headerLayout: 'rail',
   id: 'auditor',
   platform: { roles: ['auditor'], readOnly: true, routes: { audit: auditResources }, domain: auditApi },
   role: roleOf('auditor', 'audit'),
