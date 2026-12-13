@@ -64,6 +64,8 @@ test('stepping moves a day in the day view and a week in the week view, and Toda
 
 test('registration dates and events are their own route, linked from Schedule, and the compact widget is on Home', () => {
   const store = host()
+  assert.doesNotMatch(page(store), /data-today/, 'Today is collapsed until the student opens it')
+  store.toggleHomeCard('today')
   assert.match(page(store), /data-today/)
   store.navigate('schedule')
   assert.match(page(store), /data-route="registration"/)

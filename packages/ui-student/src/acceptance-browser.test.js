@@ -79,6 +79,10 @@ const probe = async () => {
       check(box.left >= -1 && box.right <= innerWidth + 1, `${language}/${dir}/large: the due list leaves the viewport`)
       check([...dues().querySelectorAll('*')].every(el => el.getBoundingClientRect().right <= innerWidth + 1), `${language}/${dir}/large: something in the due list overflows`)
       store.navigate('home'); await frame()
+      const toggles = [...document.querySelectorAll('[data-action="home-toggle"]')]
+      check(toggles.length === 3 && toggles.every(el => el.textContent.trim() && el.getAttribute('aria-expanded') === 'false'), `${language}/${dir}/large: the collapsed Home cards have no named toggle`)
+      check(document.querySelector('[data-home-card="offer"][data-open="true"]'), `${language}/${dir}/large: the urgent offer card is not the open one`)
+      check(/\d/.test(document.querySelector('#next-title').closest('section').textContent), `${language}/${dir}/large: the next move shows no date`)
     }
     store.setPreferences({ language: 'en-US', dir: 'ltr', textSize: 1 })
     result({ ok: true, width: innerWidth })

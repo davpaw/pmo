@@ -173,7 +173,7 @@ export const studentModule = defineModule({
   answerExtras,
   drawers,
   // scheduleNow is the clock when the screen last showed today; scheduleDate is the day the student moved to (null: today).
-  state: (ctx) => ({ acceptance: initialAcceptance(ctx.nowIso()), acceptanceUi: emptyUi(), selectedOption: null, scheduleView: 'day', scheduleDate: null, scheduleNow: ctx.nowIso(), lastAI: null, localProfile: { version: 0, profile: { personId: STUDENT.id, names: { legal: { full: STUDENT.name } } } } }),
+  state: (ctx) => ({ homeOpen: {}, acceptance: initialAcceptance(ctx.nowIso()), acceptanceUi: emptyUi(), selectedOption: null, scheduleView: 'day', scheduleDate: null, scheduleNow: ctx.nowIso(), lastAI: null, localProfile: { version: 0, profile: { personId: STUDENT.id, names: { legal: { full: STUDENT.name } } } } }),
   actions: (ctx) => ({
     notePreferences({ status, issues, stored }) { ctx.set({ prefsStatus: status, prefsIssues: issues, prefsStored: stored }); return { ok: true } },
     saveLocalProfile(changes) {
@@ -182,6 +182,13 @@ export const studentModule = defineModule({
       const profile = applyProfileChanges(state.localProfile.profile, changes)
       if (!validatePersonProfile(profile).ok) return { ok: false }
       ctx.set({ localProfile: { version: state.localProfile.version + 1, profile }, ...ctx.flash(profileMessage(state, 'demoSaved')) })
+      return { ok: true }
+    },
+    // Opens or closes a secondary Home card. It only changes what is shown.
+    toggleHomeCard(card) {
+      if (!['offer', 'today', 'events', 'requests'].includes(card)) return { ok: false, code: 'UNKNOWN_CARD' }
+      const open = ctx.get().homeOpen ?? {}
+      ctx.set({ homeOpen: { ...open, [card]: !open[card] } })
       return { ok: true }
     },
     setScheduleView(view) {
@@ -279,6 +286,7 @@ export const studentModule = defineModule({
     click: {
       ...profileBindings.click,
       ...preferencesBindings.click,
+      'home-toggle': (store, el) => store.toggleHomeCard(el.dataset.card),
       'choose-option': (store, el) => store.chooseOption(el.dataset.option),
       'offer-ask': (store, el) => store.offerAsk({ decision: el.dataset.decision, ...smsOf(el.closest('form')) }),
       'offer-confirm': (store) => store.offerConfirm(),

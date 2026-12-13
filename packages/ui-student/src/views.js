@@ -3,19 +3,46 @@ import { chip, renderTimeline, when } from '@highered/ui-kernel'
 import {
   CONSENT_SCOPES, REQUEST_ERRORS, consentChip, fieldChips, renderImpact, scopeLabel, statusChip, statusLine,
 } from '@highered/ui-requests'
+import { scheduleMessage } from './schedule-copy.js'
 import { QUESTIONS } from './data.js'
 import { nextMoveFor } from './logic.js'
 import { renderRegistration, renderSchedule, renderTodayCard } from './schedule-screen.js'
 import { renderAcceptance } from './acceptance-view.js'
-import { renderDueBanner } from './due-view.js'
+import { renderDueBanner, noticesFor } from './due-view.js'
+import { acceptanceText, acceptanceView } from './acceptance-copy.js'
 
 export { renderSchedule }
 /** The registration route: the whole Registration and important events widget. */
 export const renderRegistrationRoute = (state) => renderRegistration(state)
 
+/** The offer is the one card that is urgent while something in it still needs the student: an answer, or a task it opened. */
+const offerIsUrgent = (state) => Boolean(state.acceptance) && noticesFor(state).some((notice) => notice.level !== 'expired')
+
+/** A secondary card, shown in full only when it is the urgent one or the student opened it; otherwise one line that opens it. */
+const collapsible = (state, id, title, card, urgent = false) => {
+  const open = urgent || Boolean(state.homeOpen?.[id])
+  const toggle = (label) => html`<p class="row"><button type="button" class="btn btn--quiet" data-action="home-toggle" data-card="${id}" aria-expanded="${String(open)}" aria-controls="home-card-${id}">${label}</button></p>`
+  return html`<div id="home-card-${id}" data-home-card="${id}" data-open="${String(open)}">${open ? html`${card}${urgent ? '' : toggle(acceptanceView(state, 'home.hide', { title }))}` : toggle(acceptanceView(state, 'home.show', { title }))}</div>`
+}
+
+const question = (state, item) => {
+  const lacks = !state.consent[item.needs] && item.needs !== 'ai-context:guidance'
+  const scope = scopeLabel(item.needs)
+  return html`<li><button type="button" class="question" data-action="ask-preset" data-text="${item.text}">${item.text}</button>
+    ${lacks && html`<span class="chip chip--warn">${acceptanceView(state, 'home.needsPermission', { scope })}</span>
+      <button type="button" class="btn btn--quiet" data-action="grant-and-ask" data-scope="${item.needs}" data-text="${item.text}">${acceptanceView(state, 'home.turnOnAndAsk', { scope })}</button>`}</li>`
+}
+
 export const renderHome = (state) => {
   const move = nextMoveFor(state)
   const mine = state.proposals.filter((p) => p.subjectIsYou)
+  const urgentOffer = offerIsUrgent(state)
+  const requests = html`<section class="card" aria-labelledby="open-title">
+      <h2 id="open-title">${acceptanceView(state, 'home.requests')}</h2>
+      ${mine.length ? html`<ul class="plain">${mine.map((p) => html`<li class="request-row">
+        <span><strong>${p.title}</strong><small>${statusLine(p)}</small></span>${statusChip(p)}
+      </li>`)}</ul>` : html`<p class="muted">${acceptanceView(state, 'home.requestsEmpty')}</p>`}
+    </section>`
   return html`<div class="stack">
     <section class="card card--hero" aria-labelledby="next-title">
       <p class="eyebrow">Your next move</p>
@@ -29,26 +56,16 @@ export const renderHome = (state) => {
       </div>
     </section>
     ${renderDueBanner(state)}
-    ${renderAcceptance(state)}
+    ${state.acceptance && collapsible(state, 'offer', acceptanceText(state, 'offer.title'), renderAcceptance(state), urgentOffer)}
     <div class="grid">
       <section class="card" aria-labelledby="q-title">
-        <h2 id="q-title">Ask a question</h2>
-        <ul class="questions">
-          ${QUESTIONS.map((question) => html`<li><button type="button" class="question" data-action="ask-preset" data-text="${question.text}">
-            ${question.text}
-            ${!state.consent[question.needs] && question.needs !== 'ai-context:guidance' && html`<span class="chip chip--warn">Needs ${scopeLabel(question.needs)} permission</span>`}
-          </button></li>`)}
-        </ul>
+        <h2 id="q-title">${acceptanceView(state, 'home.askTitle')}</h2>
+        <ul class="questions">${QUESTIONS.map((item) => question(state, item))}</ul>
       </section>
-      ${renderTodayCard(state)}
-      ${renderRegistration(state, { compact: true })}
+      ${collapsible(state, 'today', scheduleMessage(state, 'home.today'), renderTodayCard(state))}
+      ${collapsible(state, 'events', scheduleMessage(state, 'registration.title'), renderRegistration(state, { compact: true }))}
     </div>
-    <section class="card" aria-labelledby="open-title">
-      <h2 id="open-title">Open requests</h2>
-      ${mine.length ? html`<ul class="plain">${mine.map((p) => html`<li class="request-row">
-        <span><strong>${p.title}</strong><small>${statusLine(p)}</small></span>${statusChip(p)}
-      </li>`)}</ul>` : html`<p class="muted">Nothing waiting on anyone. Try asking to switch programs.</p>`}
-    </section>
+    ${collapsible(state, 'requests', acceptanceText(state, 'home.requests'), requests)}
   </div>`
 }
 

@@ -31,7 +31,7 @@ const confirmPanel = (state, ui, acc) => {
   const m = t(state), accept = ui.confirm === 'accept', deadline = dateText(state, acc.deadline)
   return html`<div class="card" role="group" aria-labelledby="offer-confirm-title" data-offer-confirm="${ui.confirm}">
     <h3 id="offer-confirm-title">${m(accept ? 'offer.accept' : 'offer.decline')}</h3>
-    <p>${m(accept ? 'offer.confirmAccept' : 'offer.confirmDecline', { deadline })}</p>
+    <p>${m(accept ? 'offer.confirmAcceptDeposit' : 'offer.confirmDecline', { deadline, deposit: moneyText(state, acc.depositCents) })}</p>
     <div class="row">
       ${button({ label: accept ? m('offer.yesAccept') : m('offer.yesDecline'), kind: accept ? 'primary' : 'decline', data: { action: 'offer-confirm' } })}
       ${button({ label: m('offer.back'), data: { action: 'offer-back' } })}

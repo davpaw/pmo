@@ -8,7 +8,7 @@ import { dueLines } from './due-view.js'
 import { FOCUS_STOPS, journeyModel } from './journey-model.js'
 import { assignmentOf } from './housing-model.js'
 const PLAN_NAMES = Object.fromEntries(PLAN_CATALOG.map((plan) => [plan.id, plan.name]))
-import { dayLines, formattersFor, plainDayText, todayKey, weekDays } from './schedule-model.js'
+import { dayLines, eventsFor, formattersFor, plainDayText, todayKey, weekDays } from './schedule-model.js'
 import { plainOf } from './schedule-copy.js'
 
 /** The consent each kind of question needs before the assistant may use personal data. */
@@ -43,6 +43,16 @@ export const interpret = (text) => {
   return 'next'
 }
 
+/** A dated event's day and the whole days left to it, from the same list the events widget shows, so one deadline has one date. */
+const deadlineOf = (state, id) => {
+  const event = eventsFor(state).find((item) => item.id === id)
+  if (!event) return { date: '', days: 0 }
+  const days = Math.round((Date.parse(`${event.day}T00:00:00Z`) - Date.parse(`${todayKey(state)}T00:00:00Z`)) / 86400000)
+  return { date: plainDayText(state, event.day, { month: 'long', day: 'numeric' }), days }
+}
+
+const closeText = (state) => acceptanceText(state, 'home.whyClose', { count: deadlineOf(state, 'registration-closes').days })
+
 export const nextMoveFor = (state) => {
   if (!state.consent['ai-context:guidance']) {
     return {
@@ -68,19 +78,19 @@ export const nextMoveFor = (state) => {
       return {
         personalised: true, title: 'Choose your Spring Computer Science schedule',
         detail: `${personOf('advisor')} approved your change. Three new options show your Computer Science classes.`,
-        why: ['Your advisor approved the program change, so the schedule was generated again for Computer Science.', 'Your earlier Biology options no longer apply.', 'Registration closes in 12 days.'],
+        why: ['Your advisor approved the program change, so the schedule was generated again for Computer Science.', 'Your earlier Biology options no longer apply.', closeText(state)],
         scopes, action: { label: 'Compare options', route: 'registration' },
       }
     }
     return {
-      personalised: true, title: 'Choose your Fall schedule', detail: 'Registration closes Oct 30. Three options fit your rules.',
-      why: ['Registration closes in 12 days.', 'Every other task waits on your schedule.', 'You have no holds blocking registration.'],
+      personalised: true, title: acceptanceText(state, 'home.nextRegistrationTitle'), detail: acceptanceText(state, 'home.nextRegistration', { date: deadlineOf(state, 'registration-closes').date }),
+      why: [closeText(state), 'Every other task waits on your schedule.', 'You have no holds blocking registration.'],
       scopes, action: { label: 'Compare options', route: 'registration' },
     }
   }
   return {
-    personalised: true, title: 'Check what you owe before Oct 30', detail: 'Your schedule is saved. The balance is the last open item this term.',
-    why: ['Payment is due Oct 30.', 'A late balance can place a registration hold.'],
+    personalised: true, title: acceptanceText(state, 'home.nextOwe', { date: deadlineOf(state, 'payment-due').date }), detail: 'Your schedule is saved. The balance is the last open item this term.',
+    why: [acceptanceText(state, 'home.whyPay', { date: deadlineOf(state, 'payment-due').date }), 'A late balance can place a registration hold.'],
     scopes, action: { label: 'Ask what I owe', ask: 'What do I owe?' },
   }
 }
