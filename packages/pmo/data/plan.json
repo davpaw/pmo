@@ -10383,6 +10383,25 @@
               "onboarding": "none"
             }
           ]
+        },
+        {
+          "id": "8.80",
+          "title": "Module Atlas as a directly runnable package",
+          "summary": "Extract the existing Atlas from the suite so it can be launched, tested and built directly while the suite reuses it.",
+          "steps": [
+            {
+              "id": "8.80.1", "title": "Extract Module Atlas into a directly runnable workspace package", "summary": "Owner request 2026-12-13: make Atlas a directly runnable package. Implement docs/plans/STANDALONE-ATLAS-REQUIREMENTS.md: extract the existing suite Atlas into @highered/module-atlas, add npm run dev:atlas (5200) and build/preview commands (4200), preserve the suite route through one shared implementation, and avoid loading the full suite role graph. The matrix is retained because comparing roles/modules requires visual comparison; no new domain workflow or permission is introduced (G-037).",
+              "status": "roadmap", "kind": "build", "modules": ["module-atlas"], "dependsOn": ["5.2.27"],
+              "scope": { "extra": ["packages/module-atlas/**", "packages/ui-suite/**", "packages/ui-kernel/**", "packages/setup-orchestrator/**", "package.json", "package-lock.json", "scripts/build-module-atlas.mjs", "scripts/test-groups.mjs", "test/module-atlas.test.js", "packages/pmo/data/catalog.generated.json", "packages/pmo/data/project.json"], "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"], "docs": ["docs/plans/STANDALONE-ATLAS-REQUIREMENTS.md", "docs/plans/MODULE-ATLAS-DESIGN.md"], "crossModuleReason": "module-atlas owns the extracted application; explicit extra scope permits the suite consumer/dependency updates, narrowly required kernel host-view-only support, setup location documentation and root commands/catalog/test integration. The single primary module gives the Atlas package its own UI-development epic.", "onboardingReason": "The standalone Atlas reads the existing public generated contract and existing platform connection/audience configuration. It needs no new institution credential or data onboarding; any local suite location is documented through the scoped setup-orchestrator using existing conventions." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Extraction must preserve suite routing, drawers and platform audience checks; allowing host-view-only startup must not weaken role-host validation or expose delivery data in platform mode." },
+              "value": { "score": 4, "why": "Atlas can be launched and built independently for direct review without starting or loading every role module." },
+              "tags": ["atlas", "ui", "packaging", "local-development"],
+              "tasks": ["Extract shared Atlas implementation, labels, styles and focused tests with declared package exports and dependencies.", "Add standalone entry and commands on strict dev/preview ports 5200/4200; keep suite embedding and cross-app links working.", "Support a host-view-only entry without fake roles or bypassing platform authorization.", "Update setup location instructions, catalog, package inventory, lock entries and regression verification; record existing CI failures separately."],
+              "acceptance": ["npm run dev:atlas opens Atlas directly at localhost:5200 with no suite or platform server required in local demonstration mode; workspace dev, build, preview and test commands work", "The new package owns one renderer reused by the suite route; the standalone bundle does not load suiteModules or the full role-module graph", "All five layouts, filters, toggles, drawers, plan-command drafting and suite screen links work", "Existing platform audience restrictions and hidden delivery details remain enforced at the standalone entry; no new role or permission is introduced", "A real-browser local check covers initial load, filter, layout and drawer plus keyboard focus, narrow layout, enlarged text and RTL; existing preferences and tokens are retained (G-036)", "Required package, suite and kernel regressions/builds and PMO/Atlas checks pass or pre-existing failures are reported explicitly; catalog and setup locations match the new package"],
+              "onboarding": "none"
+            }
+          ]
         }
       ]
     }
