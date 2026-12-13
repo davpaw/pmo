@@ -70,3 +70,11 @@ Because it reads the registry, a new unit appears on the floor without extra cod
 ## Assumption
 
 The skeletons live in the demo (`root-app`) because that is where the owner reviews proposed work today. If you want them as a hidden "proposed" route inside the role modules instead, say so before 8.78.1 starts; the framework would move to `shared-ui` and the first step would grow.
+
+## Roles on the Work Floor (epic 8.79, owner feedback 2026-12-13)
+
+The Work Floor badges and the skeleton hosts use the demo's sign-in personas (Student, Staff, Educator). Those are not roles. The real list is the Module Atlas: 39 roles in 6 families.
+
+- **Provost and CFO** are executive roles. The CFO stays in the financial world. The Provost cannot see financials except figures directly shared with them (shared figures are a gap, shown by a skeleton in 8.79.4).
+- **Parent or guardian** is the platform's existing `proxy` role (a parent, guardian or sponsor a student authorized; reads only what that authorization covers). It is relabelled, not rebuilt.
+- 8.79.1 adds the roles and their access rules; 8.79.2 rebuilds the badges from the Atlas; 8.79.3 names skeleton hosts by role; 8.79.4 adds the shared-figure skeleton. 8.79.2 to 8.79.4 join the `demo-skeletons` serial group after 8.78.11.

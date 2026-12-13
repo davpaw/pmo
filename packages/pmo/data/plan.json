@@ -10298,6 +10298,61 @@
               "serial": "demo-skeletons"
             }
           ]
+        },
+        {
+          "id": "8.79",
+          "title": "Use the real roles on the Work Floor, with Provost, CFO and Parent or guardian",
+          "summary": "Owner feedback: the Work Floor badges and skeleton hosts use the demo's sign-in personas (Student, Staff, Educator), which are not roles. The Module Atlas (src/contracts/module-atlas.generated.json) has the real role list: 39 roles in 6 families. Provost and CFO are missing, and 'Parent or guardian' is only labelled 'Proxy (family)'. The platform already defines the proxy role as a parent, guardian or sponsor a student authorized, reading only what that authorization covers. Decision from the owner: Provost and CFO are executive roles. The CFO stays in the financial world. The Provost cannot see financials except figures directly shared with them. This epic adds those roles to the Atlas and the platform, rebuilds the Work Floor badges from the Atlas roles, names skeleton hosts by Atlas role, and adds a skeleton for sharing a figure across roles.",
+          "steps": [
+            {
+              "id": "8.79.1", "title": "Add Provost and CFO as executive roles and label the proxy role Parent or guardian, with their access rules", "summary": "Add two roles to the Executive group of the Atlas's Institution and governance family: Provost (academic: programs, curriculum, accreditation, faculty workload, enrollment and progress figures; no money workspaces) and CFO (finance: billing, aid awards, accounts, reconciliation; no academic judgments). Neither sees individual student records unless a case is escalated to them. A figure that Finance shares with the Provost is the only financial thing the Provost sees; it is recorded as a gap, not built here. Relabel the proxy role 'Parent or guardian (proxy)' everywhere it is shown, keeping its id and its read-only, consent-bound access. The access tables, the policy role profiles and the Atlas sources (EXTRA_ATLAS_ROLES, ATLAS_ROLE_FAMILIES, platform workspace access, deploy/authentik/roles.json) are changed together, the Atlas is regenerated, and its tests are updated. Fixture personas for the new roles are added to the demo so each can be signed in as.",
+              "status": "roadmap", "kind": "build", "modules": ["root-app", "platform-server", "policy-engine"],
+              "scope": { "crossModuleReason": "A role exists in the Atlas contract (root-app), the platform workspace access table (platform-server) and the policy role profiles (policy-engine); adding one role means changing all three together so they cannot disagree.", "extra": ["deploy/authentik/roles.json"], "docs": ["docs/plans/MODULE-ATLAS-DESIGN.md"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Touches who can see what. The Provost must have no access to finance workspaces and the CFO none to academic judgments; a test must prove each exclusion. No real credentials; the identity provider file records roles only." },
+              "value": { "score": 5, "why": "Roles are the base for every screen and policy; the demo cannot show an executive view that is correct without them." },
+              "tags": ["roles", "access", "ui", "demo-adoption"],
+              "questions": [{ "id": "executive-label", "ask": "Should the existing Executive role be renamed, for example President or Chancellor, now that Provost and CFO sit beside it?", "why": "Three executive roles with one generic name is ambiguous in menus and in the Work Floor.", "default": "Keep the id executive and the label Executive; show Provost and CFO as separate roles beside it.", "blocking": false }],
+              "acceptance": ["The Atlas lists Provost and CFO in the Institution and governance family, each with workspaces, pilot status and fixture person; the generated Atlas and its tests are current", "A test proves the Provost cannot reach any finance workspace (billing, aid awards, accounts, refunds, reconciliation) and the CFO cannot reach curriculum, program review or individual progress", "The proxy role reads Parent or guardian wherever the Atlas, the demo and the platform show its name, with the same id, read-only scopes and consent-bound access", "The identity provider roles file records the new roles with no secret values (G-031); the Atlas and platform access tables agree", "npm run pmo -- check passes and the existing Atlas, role and access tests pass"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.79.2", "title": "Rebuild the Work Floor role badges from the Atlas roles, grouped by family", "summary": "Replace the 8 demo sign-in personas on the Work Floor with the Atlas roles (src/contracts/module-atlas.generated.json), grouped by family: Learners, Academic, Front door, Money, Services and campus, Institution and governance. Each role badge shows the workspaces and units that role can see, from the Atlas cells and the platform access table, not from persona visibility. Demo persona names appear only as examples under a role ('sign in as Alex Rivera'). A role with no access rules yet shows a plain note instead of an empty floor. Provost and CFO show only their own world: the Provost sees no finance workspace and the CFO no academic judgment. Coverage rings and the surprise-me pool use the chosen role's units. Keeps the ask box, runs, proposals and skeletons working for every role.",
+              "status": "roadmap", "kind": "build", "modules": ["root-app"], "dependsOn": ["8.79.1", "8.78.11"],
+              "scope": { "docs": ["docs/plans/DEMO-GAP-SKELETONS-2026-12-12.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Changes which units each Work Floor badge shows, in the demo app only; no role module, contract or data change beyond reading the Atlas." },
+              "value": { "score": 5, "why": "The owner judges every screen by role; the badges must be real roles for that to mean anything." },
+              "tags": ["roles", "ui", "demo-adoption", "ai-first"],
+              "acceptance": ["The badges are the Atlas roles grouped by family; a test fails when an Atlas role is missing from the floor or a badge names something that is not an Atlas role", "Each role shows only the workspaces and units the Atlas and the platform access table give it; a test proves the Provost sees no finance workspace and the CFO sees no curriculum or program review", "A role with no access rules yet shows a note; demo personas appear only as examples", "Layout holds at 320px and 200% text and in right-to-left with the larger badge list (grouped, collapsible by family); labels read from one table (G-036)", "Existing Work Floor tests pass; npm run pmo -- check passes"],
+              "onboarding": "none",
+              "serial": "demo-skeletons"
+            },
+            {
+              "id": "8.79.3", "title": "Name the Work Floor skeleton hosts by Atlas role", "summary": "Each Proposed skeleton says 'Would live in' with a persona-style label such as 'Student, Home' or 'Access admin, Department admin'. Replace the host with the Atlas roles it serves, taken from the Atlas, and with the workspace. Resident support, Dining, ID, Parking, Health and Wayfinding name Student; Scholarship intake names Applicant and Aid; Work-study names Student and Student accounts; Org chart names Access administrator and Department administrator; Accreditation names Curriculum lead and Provost; Faculty workload names Institutional research and Provost; Add or drop names Student and Advisor. A test fails when a host names something that is not an Atlas role.",
+              "status": "roadmap", "kind": "build", "modules": ["root-app"], "dependsOn": ["8.79.2"],
+              "scope": { "docs": ["docs/plans/DEMO-GAP-SKELETONS-2026-12-12.md"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Changes labels on demo skeletons only." },
+              "value": { "score": 4, "why": "A skeleton owned by a persona instead of a role cannot be reviewed against the roles that will use it." },
+              "tags": ["roles", "ui", "demo-adoption"],
+              "acceptance": ["Every skeleton's host is a list of Atlas roles plus a workspace; a test fails for a host that names a non-role", "Each skeleton keeps its Proposed, not built and fixture data labelling; no hex colours; labels from one table (G-036)", "Existing Work Floor tests pass; npm run pmo -- check passes"],
+              "onboarding": "none",
+              "serial": "demo-skeletons"
+            },
+            {
+              "id": "8.79.4", "title": "Add a Proposed skeleton for sharing a figure from one executive role to another", "summary": "The Provost cannot see financials except figures directly shared with them, and the CFO decides what is shared. Add a Proposed skeleton, 'Share a figure with another role', in Reports. Workflow: the CFO side picks a figure (for example tuition discount rate by program) and a recipient (Provost) with a scope and an expiry; the AI says what the recipient will and will not see; the CFO approves; the Provost sees the figure labelled 'shared by Finance' until it expires or is withdrawn; each use is audited. Coverage from the registry: reports.metric, reports.dashboard, compliance.consent, report-subscription exist; gaps to record are a role-to-role figure grant, a shared-figure read for the recipient, and a revoke and expiry rule. Follows the demo's consent rules (opt-in, scoped, revocable). Fixture data only.",
+              "status": "roadmap", "kind": "build", "modules": ["root-app"], "dependsOn": ["8.79.1", "8.78.11"],
+              "scope": { "docs": ["docs/plans/DEMO-GAP-SKELETONS-2026-12-12.md"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "A labelled, fixture-only skeleton; no access change. The figures are fixtures and make no claim about real finances." },
+              "value": { "score": 4, "why": "The Provost and CFO boundary depends on this exception; the owner needs to see how it would work and what is missing before it is built." },
+              "tags": ["roles", "ui", "demo-adoption", "ai-first"],
+              "acceptance": ["A Proposed skeleton 'Share a figure with another role' appears in Reports with a workflow, registry-computed coverage, a simulated run and a needs-next panel", "Coverage names the registered units and records the role-to-role grant, the recipient read and the revoke and expiry rule as gaps; a test fails if a listed unit does not exist", "The simulated run prepares a real demo proposal with policy check and audit entry, and shows the recipient seeing only the shared figure labelled with its owner", "Layout holds at 320px and 200% text and in right-to-left; no hex colours; labels from one table (G-036)", "Existing Work Floor tests pass; npm run pmo -- check passes"],
+              "onboarding": "none",
+              "serial": "demo-skeletons"
+            }
+          ]
         }
       ]
     }
