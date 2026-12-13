@@ -122,3 +122,17 @@ Decisions:
 
 - `curriculum-lead`, `curriculum-committee` and `dean` opt into `headerLayout: 'rail'`; the ask box leads the rail on every route (`rail.test.js`).
 - Accreditation needs an owner and a data source before a screen; it is a follow-up for a plan branch (G-027).
+## Outcome of 8.77.16 (Operations)
+
+Audited 2026-12-13 against the loaded suite. Demo surfaces: Scheduling, Facilities, Budget operations.
+
+| Demo surface | Present today | Status |
+| --- | --- | --- |
+| Scheduling | Scheduler `scenario` and `inbox` and the registrar scenario screens (rail layout since 8.77.3); operations `studio`. | Present; on the rail layout |
+| Facilities | Operations `ops` reads the `facility-status` resource (facility status and recorded maintenance). The screen says a combined campus exception board is not available. | Present as a read; the combined board is a gap, recorded |
+| Budget operations | No budget resource or route in `ui-operations`. | Gap, recorded; no data invented |
+
+Decisions:
+
+- The `admin` role (operations) opts into `headerLayout: 'rail'`; the ask box leads the rail on every route (`rail.test.js`).
+- The combined campus exception board and Budget operations need an owner and a work unit first; they are follow-ups for a plan branch (G-027).

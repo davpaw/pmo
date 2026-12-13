@@ -41,6 +41,7 @@ const operationsApi = {
  * cannot be trusted. Policy review needs its separately assigned canonical role.
  */
 export const operationsModule = defineModule({
+  headerLayout: 'rail',
   id: 'operations',
   platform: {
     roles: ['operations-manager', 'institution-admin', 'policy-reviewer'],
