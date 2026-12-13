@@ -166,3 +166,19 @@ Decisions:
 - `executive` (`ui-executive`) stays on the compact header for now. With the rail layout its Forecast browser test fails in Spanish at 320px: the answer card widens the page because `.ds-main` (shared-ui `patterns.css`) is a grid with an `auto` column. The fix is `grid-template-columns: minmax(0, 1fr)` in shared UI, which this step may not edit; it is a follow-up for a plan branch, after which the executive opts in.
 - The demo has only a generic page for this module, so the real screens set the design.
 - Faculty workload needs an owner and a data source before a screen; it is a follow-up for a plan branch (G-027). It is an Educator surface, so its design reference is the Teach Portal (`/demo#teacher-portal`).
+## Outcome of 8.77.4 (Academics)
+
+Audited 2026-12-13 against the loaded suite. Demo surfaces: Course catalog, Advising, Learning plan.
+
+| Demo surface | Present today | Status |
+| --- | --- | --- |
+| Course catalog | Catalog-manager `releases`, `source-review` and `publication-gate`; registrar `inbox` and `publication-gate`. Student `registration` shows dates and generated schedule options, not the catalog. | Staff side present; on the rail layout. Student-side catalog browsing is a UI gap (work units `highered.catalog.course-search` and `course-detail` exist, see 8.77.3) |
+| Advising | Advisor `inbox`; student `academic-support`. | Advisor on the rail layout; student screen follows the student rail (8.27.27) |
+| Learning plan | Student `progress`. | Present; student screens stay on their current layout until 8.27.27 |
+
+Decisions:
+
+- `advisor` and `catalog-manager` opt into `headerLayout: 'rail'`, and so does the registrar's catalog module, so the registrar's role has one layout whether it opens scenarios (8.77.3) or catalog publication. The ask box leads the rail on every route (`rail.test.js` in `ui-advisor` and `ui-catalog`).
+- `ui-student` does not opt in here: step 8.27.27 owns the student desktop rail and its header tests, as recorded for 8.77.3.
+- Academics is visible to the Educator persona in the demo; the Educator design reference is the Teach Portal (`/demo#teacher-portal`). There is no educator role module, so no educator screen is added here.
+- Student-side catalog browsing is already a recorded UI gap (8.77.3); no new gap.

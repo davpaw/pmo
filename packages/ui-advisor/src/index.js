@@ -12,6 +12,7 @@ export const ADVISOR_READS = Object.freeze({ queue: 'platform.proposals' })
  * recorded and checked against the student's consent by the requests domain.
  */
 export const advisorModule = defineModule({
+  headerLayout: 'rail',
   platform: { roles: ['advisor'], domain: apiRequests, routes: { inbox: [requestResources.inbox] } },
   id: 'advisor',
   requires: [requestsPart, advisorQueuePart],

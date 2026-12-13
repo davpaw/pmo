@@ -108,6 +108,7 @@ const gateIntent = { id: 'publication-gate', match: /gate|rule|limit|conflict al
 
 /** Catalog manager module: see the releases and their conflicts, and ask the registrar to publish a draft. */
 export const catalogManagerModule = defineModule({
+  headerLayout: 'rail',
   id: 'catalog-manager',
   platform: catalogManagerPlatform,
   requires: [catalogPart],
@@ -133,6 +134,7 @@ export const catalogManagerModule = defineModule({
 
 /** Registrar module when the catalog runs alone: signs a release and sets the gate. The suite adds the same screens to the registrar's own module. */
 export const registrarCatalogModule = defineModule({
+  headerLayout: 'rail',
   id: 'registrar',
   platform: registrarCatalogPlatform,
   requires: [catalogPart],
