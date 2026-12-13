@@ -49,7 +49,18 @@ test('the Work Floor runs a read and a change end to end and holds its layout', 
   await until(() => evaluate('Boolean(document.querySelector(".floor-audit"))'), 'sealed in the audit log')
   assert.match(await evaluate('document.querySelector(".floor-audit").textContent'), /intact/)
 
-  // Layout.
+  // A proposed surface: open the waitlist skeleton, try its first step (a real proposal), approve, see it sealed inside the skeleton.
+  await click('[data-floor-action="district"][data-district="registration"]')
+  await until(() => evaluate('Boolean(document.querySelector("[data-floor-action=skeleton-open][data-skeleton=waitlist]"))'), 'the proposed surfaces')
+  await click('[data-floor-action="skeleton-open"][data-skeleton="waitlist"]')
+  await until(() => evaluate('Boolean(document.querySelector(".floor-skeleton .floor-coverage"))'), 'the skeleton opens')
+  assert.match(await evaluate('document.querySelector(".floor-coverage-summary").textContent'), /capabilities registered/)
+  await click('.floor-skeleton [data-floor-action="skeleton-step"]')
+  await until(() => evaluate('Boolean(document.querySelector(".floor-skeleton [data-floor-action=approve]"))'), 'the step waits for approval inside the skeleton')
+  await click('.floor-skeleton [data-floor-action="approve"]')
+  await until(() => evaluate('Boolean(document.querySelector(".floor-skeleton .floor-audit"))'), 'the step is sealed')
+
+  // Layout (with the skeleton open).
   const metrics = `(() => { const f = document.querySelector('[data-floor]'); const r = f.getBoundingClientRect(); const small = [...f.querySelectorAll('button, input, summary')].filter(el => el.offsetParent !== null).filter(el => el.getBoundingClientRect().height < 43.5).map(el => (el.textContent || el.id).trim().slice(0, 24)); return { overflow: document.documentElement.scrollWidth - innerWidth, floorRight: Math.round(r.right), floorLeft: Math.round(r.left), width: innerWidth, small } })()`
   for (const width of [320, 390, 1280]) for (const dir of ['ltr', 'rtl']) for (const scale of [1, 2]) {
     await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 })

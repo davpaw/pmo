@@ -1,0 +1,62 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { GW_MCP_DOMAIN_MODULES, GW_MCP_WORK_UNIT_REGISTRY } from './contracts/gw-mcp-work-units.js'
+import { toHtml } from '@highered/shared-ui'
+import { SKELETONS, SKELETON_TEXT, coverageOf, renderSkeleton, renderSkeletonCard, skeletonsFor, summaryLine } from './work-floor-skeletons.js'
+import { districts } from './work-floor-model.js'
+import { floorState, renderFloorHtml } from './work-floor.js'
+
+// Step 8.78.6: skeletons for proposed surfaces; coverage is computed from the registry.
+const ids = new Set(GW_MCP_WORK_UNIT_REGISTRY.map((unit) => unit.id))
+
+test('every skeleton names a real workspace and every unit it names is in the registry', () => {
+  const workspaces = new Set(GW_MCP_DOMAIN_MODULES.map((module) => module.id))
+  assert.equal(SKELETONS.length, 3)
+  for (const skeleton of SKELETONS) {
+    assert.ok(workspaces.has(skeleton.district), skeleton.id)
+    for (const step of skeleton.workflow) {
+      if (step.unitId) assert.ok(ids.has(step.unitId), `${skeleton.id}: ${step.unitId}`)
+      assert.ok(step.result.length > 0, `${skeleton.id}: a step with no fixture result`)
+      assert.ok(SKELETON_TEXT.actors[step.actor], step.actor)
+    }
+    for (const need of skeleton.needs) if (need.unitId) assert.ok(ids.has(need.unitId), `${skeleton.id}: ${need.unitId}`)
+    assert.ok(skeleton.needs.some((need) => !need.unitId || need.partial), `${skeleton.id} should show at least one gap`)
+  }
+})
+
+test('coverage is derived: registered, partial and missing add up, and a removed unit turns Missing', () => {
+  for (const skeleton of SKELETONS) {
+    const coverage = coverageOf(skeleton)
+    assert.equal(coverage.registered + coverage.partial + coverage.missing, coverage.total)
+    assert.match(summaryLine(coverage), /capabilities registered/)
+  }
+  const ghost = { needs: [{ capability: 'x', unitId: 'highered.nowhere.nothing' }, { capability: 'y', unitId: null }, { capability: 'z', unitId: GW_MCP_WORK_UNIT_REGISTRY[0].id }] }
+  assert.deepEqual(coverageOf(ghost).rows.map((row) => row.status), ['missing', 'missing', 'registered'])
+})
+
+test('the three Registration skeletons are the ones the audit named', () => {
+  assert.deepEqual(skeletonsFor('registration').map((skeleton) => skeleton.id), ['course-search', 'seat-requests', 'waitlist'])
+  assert.deepEqual(skeletonsFor('parking'), [])
+})
+
+test('a skeleton renders its workflow, the coverage table and what it needs next, and escapes its text', () => {
+  const out = toHtml(renderSkeleton(SKELETONS[0]))
+  assert.match(out, /Workflow needed/)
+  assert.match(out, /<table class="floor-coverage"/)
+  assert.match(out, /Missing/)
+  assert.match(out, /What it needs next/)
+  const hostile = { ...SKELETONS[0], title: '<script>alert(1)</script>' }
+  assert.ok(!toHtml(renderSkeleton(hostile)).includes('<script>'))
+  assert.ok(toHtml(renderSkeletonCard(SKELETONS[0], false)).includes('data-skeleton="course-search"'))
+})
+
+test('the Work Floor shows the proposed surfaces in Registration and counts them on the tile', () => {
+  floorState.showAll = true; floorState.districtId = 'registration'; floorState.openSkeletonId = null
+  const out = renderFloorHtml()
+  assert.match(out, /Proposed surfaces/)
+  assert.match(out, /3 proposed/)
+  assert.ok(districts().some((district) => district.id === 'registration'))
+  floorState.openSkeletonId = 'waitlist'
+  assert.match(renderFloorHtml(), /Join a waitlist and be enrolled when a seat opens/)
+  floorState.openSkeletonId = null
+})

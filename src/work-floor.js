@@ -9,6 +9,7 @@ import { decideDemoProposal, getDemoAuditSummary, prepareDemoProposal } from './
 import {
   FLOOR_TEXT as T, STAGE_IDS, coverage, districts, fillText, fixtureAnswer, matchUnit, roles, stagesFor, unitsForRole,
 } from './work-floor-model.js'
+import { SKELETON_TEXT, renderSkeleton, renderSkeletonCard, skeletonsFor } from './work-floor-skeletons.js'
 
 /** Session storage shares the workspace studios' registered key (demo-state/storage-registry.js); the floor keeps to its own entry. */
 const STORAGE_KEY = 'highered-workspace-studio-v2'
@@ -22,7 +23,7 @@ const ALL_UNITS = () => districts().flatMap((district) => [...district.units])
 
 /** The page's state. Runs and notes persist for the session; the open run and the filters do not need to. */
 export const floorState = {
-  roleId: 'student-full', districtId: null, showAll: false, openUnitId: null, message: '',
+  roleId: 'student-full', districtId: null, showAll: false, openUnitId: null, openSkeletonId: null, runStep: null, peek: {}, message: '',
   runs: {}, notes: {}, ...read(),
 }
 const persist = () => write({ roleId: floorState.roleId, districtId: floorState.districtId, showAll: floorState.showAll, runs: floorState.runs, notes: floorState.notes })
@@ -114,6 +115,7 @@ const renderDistricts = () => {
         <strong>${district.label}</strong>
         <span class="floor-tile-meta">${district.reads} ${T.read.toLowerCase()} · ${district.changes} ${T.propose.split(' ·')[0].toLowerCase()}</span>
         <span class="floor-tile-bar" ${ring(cov.share)} aria-hidden="true"><span></span></span>
+        ${skeletonsFor(district.id).length ? html`<span class="floor-tile-proposed">${fillText(SKELETON_TEXT.proposedCount, { n: skeletonsFor(district.id).length })}</span>` : ''}
         <span class="floor-tile-api">${district.api.served ? `${district.api.served} ${T.apiServed}` : district.api.planned ? `${district.api.planned} ${T.apiPlanned}` : `${district.api.mounted} ${T.apiMounted}`}</span>
       </button></li>`
     })}</ul></section>`
@@ -121,7 +123,7 @@ const renderDistricts = () => {
 
 const renderUnit = (unit) => {
   const run = floorState.runs[unit.id]
-  const open = floorState.openUnitId === unit.id
+  const open = floorState.openUnitId === unit.id && !floorState.openSkeletonId
   return html`<li class="floor-unit floor-unit--${unit.effect === 'read' ? 'read' : 'change'}${run?.phase === 'done' ? ' is-done' : ''}">
     <div class="floor-unit-top"><span class="floor-effect">${effectLabel(unit)}</span>${run?.phase === 'done' || run?.phase === 'declined' ? html`<span class="floor-stamp">${T.sealed}</span>` : ''}</div>
     <h4>${unit.label}</h4>
@@ -170,6 +172,23 @@ const renderRun = (unit, run) => {
   </section>`
 }
 
+const renderRunFor = (unitId, index) => {
+  const unit = unitById(unitId)
+  const run = floorState.runs[unitId]
+  return unit && run && floorState.openUnitId === unitId && floorState.runStep === `${floorState.openSkeletonId}:${index}` ? renderRun(unit, run) : ''
+}
+
+const renderProposed = (districtId) => {
+  const list = skeletonsFor(districtId)
+  if (!list.length) return ''
+  const open = list.find((skeleton) => skeleton.id === floorState.openSkeletonId)
+  const peek = Object.fromEntries(Object.entries(floorState.peek).filter(([key]) => open && key.startsWith(`${open.id}:`)).map(([key, value]) => [Number(key.split(':')[1]), value]))
+  return html`<section class="floor-proposed" aria-labelledby="floor-proposed-title"><h3 id="floor-proposed-title" class="floor-h">${SKELETON_TEXT.sectionTitle}</h3>
+    <p class="muted">${SKELETON_TEXT.sectionIntro}</p>
+    <ul class="floor-unit-list">${list.map((skeleton) => renderSkeletonCard(skeleton, skeleton.id === floorState.openSkeletonId))}</ul>
+    ${open ? renderSkeleton(open, { renderRunFor, stepOpen: peek }) : ''}</section>`
+}
+
 const renderNotes = () => {
   const entries = Object.entries(floorState.notes).filter(([, note]) => note)
   return html`<section class="floor-notes" aria-labelledby="floor-notes-title"><h2 id="floor-notes-title" class="floor-h">${T.notesTitle}</h2>
@@ -189,7 +208,9 @@ export const renderFloorHtml = () => {
     ${renderBadges()}
     ${renderDistricts()}
     ${district ? html`<section class="floor-units" aria-labelledby="floor-units-title"><h2 id="floor-units-title" class="floor-h">${district.label} · ${T.units}</h2>
-      <p class="muted">${district.agent} · ${district.section}</p><ul class="floor-unit-list">${district.units.map(renderUnit)}</ul></section>` : ''}
+      <p class="muted">${district.agent} · ${district.section}</p>
+      ${renderProposed(district.id)}
+      <ul class="floor-unit-list">${district.units.map(renderUnit)}</ul></section>` : ''}
     ${renderNotes()}
   </div>`)
 }
@@ -208,6 +229,10 @@ export const bindWorkFloor = (root = document) => {
     else if (action === 'district') { floorState.districtId = district; floorState.openUnitId = null; persist(); refresh() }
     else if (action === 'toggle-all') { floorState.showAll = !floorState.showAll; persist(); refresh() }
     else if (action === 'close') { floorState.openUnitId = null; refresh() }
+    else if (action === 'skeleton-open') { floorState.openSkeletonId = el.dataset.skeleton; floorState.openUnitId = null; refresh(); root.querySelector('.floor-skeleton h3')?.focus() }
+    else if (action === 'skeleton-close') { floorState.openSkeletonId = null; floorState.openUnitId = null; refresh() }
+    else if (action === 'skeleton-peek') { const key = `${el.dataset.skeleton}:${el.dataset.step}`; floorState.peek = { ...floorState.peek, [key]: !floorState.peek[key] }; refresh() }
+    else if (action === 'skeleton-step') { floorState.runStep = `${el.dataset.skeleton}:${el.dataset.step}`; await runUnit(unit, ask || '') }
     else if (action === 'run') { const pending = runUnit(unit, ask || ''); focusRun(); await pending }
     else if (action === 'approve' || action === 'decline') { await decideUnit(unit, action, root.querySelector(`[data-floor-reason="${unit}"]`)?.value || '') }
     else if (action === 'save-note') { floorState.notes = { ...floorState.notes, [unit]: root.querySelector(`[data-floor-note="${unit}"]`)?.value.trim() || '' }; persist(); refresh() }
