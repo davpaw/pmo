@@ -96,6 +96,24 @@ test('the Work Floor runs a read and a change end to end and holds its layout', 
     await until(() => evaluate('Boolean(document.querySelector(".floor-skeleton .floor-coverage"))'), `${id} opens`)
   }
 
+  // Org chart: the step answers the chair question (no map), the chair's name opens an About card, Escape closes it and returns focus.
+  await click('[data-floor-action="district"][data-district="people"]')
+  await until(() => evaluate('Boolean(document.querySelector("[data-floor-action=skeleton-open][data-skeleton=org-chart]"))'), 'Org chart is listed')
+  await click('[data-floor-action="skeleton-open"][data-skeleton="org-chart"]')
+  await click('.floor-skeleton [data-floor-action="skeleton-step"][data-step="0"]')
+  await until(() => evaluate('Boolean(document.querySelector(".floor-skeleton .floor-run .floor-answer"))'), 'the Org chart step answers')
+  assert.match(await evaluate('document.querySelector(".floor-skeleton .floor-run .floor-answer").textContent'), /Whitfield[\s\S]*Chair of Biology[\s\S]*Alvarez/)
+  assert.equal(await evaluate('Boolean(document.querySelector(".floor-skeleton .floor-run .floor-map"))'), false, 'no campus map for a chair question')
+  await click('.floor-skeleton .floor-run .floor-answer [data-person="whitfield"]')
+  await until(() => evaluate('Boolean(document.querySelector(".floor-about"))'), 'the About card opens')
+  assert.match(await evaluate('document.querySelector(".floor-about").textContent'), /Chair of Biology[\s\S]*biology-chair@example\.edu/)
+  assert.equal(await evaluate('document.activeElement && document.activeElement.id'), 'floor-about-title', 'focus moves to the card')
+  await evaluate('document.querySelector("[data-floor]").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))')
+  await until(() => evaluate('!document.querySelector(".floor-about")'), 'Escape closes the card')
+  assert.equal(await evaluate('document.activeElement && document.activeElement.dataset.person'), 'whitfield', 'focus returns to the link')
+  await click('.floor-skeleton .floor-run .floor-answer [data-person="whitfield"]')
+  await until(() => evaluate('Boolean(document.querySelector(".floor-about"))'), 'the About card opens again for the layout checks')
+
   // A campus-life skeleton that waits on a decision: Student Health names step 8.77.12.
   await click('[data-floor-action="district"][data-district="student-health"]')
   await until(() => evaluate('Boolean(document.querySelector("[data-floor-action=skeleton-open][data-skeleton=student-health]"))'), 'the Student Health skeleton is listed')

@@ -4,6 +4,7 @@
  * and what it still needs. Coverage is computed from the registry, never typed in. Fixture data only.
  */
 import { html } from '@highered/shared-ui'
+import { peopleText } from './work-floor-people.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from './contracts/gw-mcp-work-units.js'
 
 export const SKELETON_TEXT = Object.freeze({
@@ -227,13 +228,13 @@ export const SKELETONS = Object.freeze([
     summary: 'Tell your resident assistant or the housing office what is wrong in your own words, and see who has it, what happens next and when it is fixed.',
     workflow: [
       { actor: 'student', text: 'Asks: “The heater in my room is not working. Who do I tell?”', unitId: 'highered.housing.resident-assistant', ask: 'Who is my resident assistant?',
-        result: ['Your resident assistant is Jordan Ellis, Residence Hall floor 2', 'Office hours tonight 8:00 PM to 10:00 PM'] },
+        result: ['Your resident assistant is Tomas Rivera, Residence Hall floor 2', 'Office hours Monday and Thursday, 7 to 9 PM'] },
       { actor: 'ai', text: 'Writes the repair request from the description and asks only what is missing.', unitId: 'highered.housing.maintenance-request', ask: 'Report a broken heater in my room',
         result: ['Request drafted: no heat, room 214, safe to stay', 'Waits for your approval before it is filed'] },
       { actor: 'staff', text: 'Housing reviews the request and assigns a crew and a day.', unitId: 'highered.housing.maintenance-schedule', ask: 'Schedule the repair',
         result: ['Facilities crew B, Thursday between 9:00 AM and 12:00 PM'] },
       { actor: 'student', text: 'Checks the status, or sends the resident assistant a message.', unitId: 'highered.housing.maintenance-status', ask: 'Where is my repair request?',
-        result: ['Request decided and scheduled; the crew will knock before entering', 'Message to Jordan Ellis is waiting for your approval'] },
+        result: ['Request decided and scheduled; the crew will knock before entering', 'Message to Tomas Rivera is waiting for your approval'] },
     ],
     needs: [
       { capability: 'Find my resident assistant', unitId: 'highered.housing.resident-assistant' },
@@ -388,11 +389,11 @@ export const SKELETONS = Object.freeze([
     summary: 'Ask who someone reports to, who runs a unit, or who can approve a change, and see the reporting line as a chart. Only people the viewer is authorised to see appear.',
     workflow: [
       { actor: 'staff', text: 'Asks: “Who does the Biology department chair report to?”', unitId: 'highered.people.directory', ask: 'Find an authorized person or office',
-        result: ['Dr. Maria Okafor, Chair of Biology, reports to the Dean of Arts and Sciences', 'Shown because you are a department administrator'] },
+        result: ['Dr. Samuel Whitfield, Chair of Biology, reports to Dr. Henry Alvarez, Dean of Arts and Sciences', 'Shown because you are a department administrator'] },
       { actor: 'ai', text: 'Reads the person’s profile for role, scope and open items.', unitId: 'highered.people.profile', ask: 'Review an authorized profile',
-        result: ['Role: department chair; scope: Biology; 2 pending role requests'] },
+        result: ['Dr. Samuel Whitfield: department chair; scope: Biology; 2 pending role requests'] },
       { actor: 'ai', text: 'Draws the reporting line and the people below it, one level at a time.', unitId: null,
-        result: ['Provost, Dean of Arts and Sciences, Chair of Biology, 14 faculty and 3 staff', 'The chart has a text outline for screen readers'] },
+        result: ['Dr. Naomi Patel (Provost), Dr. Henry Alvarez (Dean of Arts and Sciences), Dr. Samuel Whitfield (Chair of Biology), 14 faculty and 3 staff', 'The chart has a text outline for screen readers'] },
       { actor: 'staff', text: 'Proposes a change of reporting line; the owner of the unit approves it.', unitId: 'highered.people.role-request', ask: 'Request a role or access change',
         result: ['Change proposed: assistant director now reports to the Dean', 'Waits for approval and for the access review it triggers'] },
     ],
@@ -463,6 +464,12 @@ export const SKELETONS = Object.freeze([
 
 ])
 
+/** The question a step shows: the quoted ask when it has one, else its text. */
+export const stepAsk = (step) => /“([^”]+)”/.exec(step.text)?.[1] || step.text
+
+/** What running a read step answers: the step's own fixture result under the question it shows (never another unit's answer). */
+export const stepAnswer = (step) => ({ kind: 'lines', title: stepAsk(step), lines: step.result })
+
 export const skeletonsFor = (districtId) => SKELETONS.filter((skeleton) => skeleton.district === districtId)
 
 /** Each capability with its status from the registry. */
@@ -489,7 +496,7 @@ export const renderSkeletonCard = (skeleton, open) => html`<li class="floor-unit
 </li>`
 
 /** The open skeleton: workflow walk, coverage table, what it needs. `renderRunFor(unitId)` draws a live run under a step. */
-export const renderSkeleton = (skeleton, { renderRunFor = () => '', stepOpen = {} } = {}) => {
+export const renderSkeleton = (skeleton, { renderRunFor = () => '', stepOpen = {}, roleId = null } = {}) => {
   const coverage = coverageOf(skeleton)
   return html`<section class="floor-skeleton" aria-labelledby="skel-${skeleton.id}">
     <p class="floor-eyebrow">${SKELETON_TEXT.badge}</p>
@@ -503,7 +510,7 @@ export const renderSkeleton = (skeleton, { renderRunFor = () => '', stepOpen = {
         ${step.unitId ? html`<button type="button" class="secondary-button" data-floor-action="skeleton-step" data-skeleton="${skeleton.id}" data-step="${index}" data-unit="${step.unitId}" data-ask="${step.ask || ''}">${SKELETON_TEXT.tryStep}</button>` : ''}
         <button type="button" class="secondary-button" data-floor-action="skeleton-peek" data-skeleton="${skeleton.id}" data-step="${index}" aria-expanded="${stepOpen[index] ? 'true' : 'false'}">${SKELETON_TEXT.fixtureResult}</button>
       </div>
-      ${stepOpen[index] ? html`<ul class="floor-fixture">${step.result.map((line) => html`<li>${line}</li>`)}</ul>` : ''}
+      ${stepOpen[index] ? html`<ul class="floor-fixture">${step.result.map((line) => html`<li>${peopleText(line, roleId)}</li>`)}</ul>` : ''}
       ${step.unitId ? renderRunFor(step.unitId, index) : ''}
     </li>`)}</ol>
     <h4>${SKELETON_TEXT.coverage}</h4>

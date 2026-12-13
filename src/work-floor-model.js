@@ -74,6 +74,16 @@ export const FLOOR_TEXT = Object.freeze({
   whereProposed: 'Proposed: the registry has no wayfinding unit yet, so this answer comes from demo fixtures. See the Proposed surface in Campus life.',
   whereHint: 'Try: Where is my next class? · Where is class BS101? · Where is Schenley Hall? · Which building is my friend Ava Chen right now?',
   whereClose: 'Clear this answer',
+  aboutTitle: 'About',
+  aboutOpen: 'Open the About card for {name}',
+  aboutUnit: 'Unit',
+  aboutContact: 'Contact',
+  aboutReports: 'Reports to',
+  aboutTop: 'No one above this role in the fixture',
+  aboutOpenItems: 'Open items',
+  aboutStaffOnly: 'Who they report to and their open items are shown to staff badges only.',
+  aboutHidden: 'This person is not shown to your badge.',
+  aboutClose: 'Close the About card',
 })
 
 /** Workspaces the demo tree does not list ride along with the workspace whose roles use them. */

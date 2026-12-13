@@ -1,6 +1,7 @@
 /** Draws a Work Floor answer in its shape: lines, table, person, sequence, or a place on the campus map with directions. */
 import { html, raw } from '@highered/shared-ui'
 import { BUILDINGS } from './work-floor-campus.js'
+import { peopleText } from './work-floor-people.js'
 import { FLOOR_TEXT as T } from './work-floor-model.js'
 
 const renderMap = (answer) => {
@@ -17,7 +18,7 @@ const renderMap = (answer) => {
 }
 const fillMap = (answer) => `${T.mapLabel}: ${answer.place.name}. ${answer.steps.join(' ')}`
 
-export const renderAnswerView = (answer) => {
+export const renderAnswerView = (answer, roleId = null) => {
   if (!answer) return ''
   if (answer.kind === 'table') {
     return html`<div class="floor-answer"><p class="floor-eyebrow">${T.fixtureAnswer}</p><h6>${answer.title}</h6>
@@ -27,7 +28,7 @@ export const renderAnswerView = (answer) => {
   }
   if (answer.kind === 'person') {
     return html`<div class="floor-answer floor-person"><p class="floor-eyebrow">${T.fixtureAnswer}</p><h6>${answer.title}</h6>
-      <p class="floor-person-name">${answer.name}</p><p class="floor-person-role">${answer.role}</p>
+      <p class="floor-person-name">${peopleText(answer.name, roleId)}</p><p class="floor-person-role">${answer.role}</p>
       <dl>${answer.details.map(([label, value]) => html`<div><dt>${label}</dt><dd>${value}</dd></div>`)}</dl></div>`
   }
   if (answer.kind === 'sequence') {
@@ -39,7 +40,7 @@ export const renderAnswerView = (answer) => {
     return html`<div class="floor-answer floor-place"><p class="floor-eyebrow">${T.fixtureAnswer}</p><h6>${answer.title}</h6>
       ${renderMap(answer)}
       <h6 class="floor-directions-title">${T.directions}</h6><ol class="floor-directions">${answer.steps.map((step) => html`<li>${step}</li>`)}</ol>
-      ${answer.lines.map((line) => html`<p>${line}</p>`)}</div>`
+      ${answer.lines.map((line) => html`<p>${peopleText(line, roleId)}</p>`)}</div>`
   }
-  return html`<div class="floor-answer"><p class="floor-eyebrow">${T.fixtureAnswer}</p><h6>${answer.title}</h6>${answer.lines.map((line) => html`<p>${line}</p>`)}</div>`
+  return html`<div class="floor-answer"><p class="floor-eyebrow">${T.fixtureAnswer}</p><h6>${answer.title}</h6>${answer.lines.map((line) => html`<p>${peopleText(line, roleId)}</p>`)}</div>`
 }
