@@ -10180,7 +10180,7 @@
             },
             {
               "id": "8.78.5", "title": "Review the skeletons and decide which become real screens", "summary": "The owner reviews each skeleton, marks it build, defer or drop, and the plan gains build steps (on a plan branch) for the accepted ones, ordered with 8.27.29. Student Health stays with decision 8.77.12.",
-              "status": "roadmap", "kind": "decision", "modules": ["root-app"], "dependsOn": ["8.78.2", "8.78.3", "8.78.4"],
+              "status": "roadmap", "kind": "decision", "modules": ["root-app"], "dependsOn": ["8.78.2", "8.78.3", "8.78.4", "8.78.9"],
               "scope": { "docs": ["docs/plans/DEMO-GAP-SKELETONS-2026-12-12.md"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Adds labelled, fixture-only proposal screens to the demo app; no role module, contract or data changes." },
@@ -10228,6 +10228,18 @@
               "evidence": ["src/work-floor-answers.js", "src/work-floor-answers-view.js", "src/work-floor-campus.js", "src/work-floor-captured.js", "src/work-floor-answers.test.js", "src/work-floor.js", "src/work-floor.css", "src/work-floor-skeletons.js"],
               "completedAt": "2026-12-13",
               "onboarding": "none"
+            },
+            {
+              "id": "8.78.9", "title": "Add a Proposed skeleton for adding or dropping a class, showing policy, academic-progress and financial-aid impact before the change", "summary": "Owner feedback: add/drop is similar to a class request, but it can affect policy, academic progress and financial aid. Today the Work Floor treats 'Can I drop class?' as a plain registration change and records 'When is add/drop?' as a gap. Add a Proposed skeleton, 'Add or drop a class', in Registration. Workflow: (1) the student asks in their own words; (2) the AI finds which add/drop window applies and whether the change is a drop or a withdrawal with a W; (3) it reads the impact on degree progress, prerequisites for later terms and the credit-load minimum; (4) it reads the impact on aid eligibility, enrollment status, satisfactory academic progress and any refund or charge; (5) the student sees the three impacts together and approves one proposal, with an advisor or aid officer required where policy says so, and the audit entry records the impacts shown. Coverage is computed from the registry: registration.registration-change, academics.degree-progress, aid-eligibility.eligibility and renewal, finances.account-balance and refund exist; the gaps to record are an academic calendar and add/drop deadline read, a drop-versus-withdrawal rule, and a combined impact preview. Also change the captured-question inventory so 'When is add/drop?' points at the skeleton's gap and 'Can I drop class?' names the impact check. Fixture data only; no role module, contract or data change.",
+              "status": "roadmap", "kind": "build", "modules": ["root-app"], "dependsOn": ["8.78.6", "8.78.8"],
+              "scope": { "docs": ["docs/plans/DEMO-GAP-SKELETONS-2026-12-12.md"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "A labelled, fixture-only skeleton and an inventory text change in the demo app; the impact figures are fixtures and make no claim about real policy." },
+              "value": { "score": 4, "why": "Dropping a class can change standing and aid, so the owner needs to see that workflow and its gaps before a real screen is built." },
+              "tags": ["ui", "demo-adoption", "ai-first"],
+              "acceptance": ["A Proposed skeleton 'Add or drop a class' appears in Registration, labelled Proposed, not built and fixture data, with a workflow panel, a registry-computed coverage panel, a simulated run and a needs-next panel", "The workflow shows policy window, academic-progress impact and financial-aid impact together before the student approves one proposal; the proposal goes through the real demo proposal service with policy check and audit entry", "Coverage names the registered units (registration-change, degree-progress, eligibility, renewal, account-balance, refund) and records the calendar read, drop-versus-withdrawal rule and combined impact preview as gaps; a test fails if a listed unit does not exist", "The captured-question inventory maps 'When is add/drop?' to this skeleton's gap and 'Can I drop class?' to the impact check, and its test still fails for any unmapped question", "Layout holds at 320px and 200% text and in right-to-left; no hex colours; labels read from one table (G-036); AI-first journey and missing capabilities recorded (G-037)", "Existing root app tests pass; npm run pmo -- check passes"],
+              "onboarding": "none",
+              "serial": "demo-skeletons"
             }
           ]
         }
