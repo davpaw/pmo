@@ -75,6 +75,6 @@ The skeletons live in the demo (`root-app`) because that is where the owner revi
 
 The Work Floor badges and the skeleton hosts use the demo's sign-in personas (Student, Staff, Educator). Those are not roles. The real list is the Module Atlas: 39 roles in 6 families.
 
-- **Provost and CFO** are executive roles. The CFO stays in the financial world. The Provost cannot see financials except figures directly shared with them (shared figures are a gap, shown by a skeleton in 8.79.4).
+- **Provost and CFO** are executive roles. The CFO stays in the financial world. The Provost cannot see financials except figures directly shared with them (roles have workspaces; a workspace's services are reached under policy; the data dictionary decides the fields; a role may be granted a service in another workspace, never a one-off share; see 8.79.4 and 8.79.5).
 - **Parent or guardian** is the platform's existing `proxy` role (a parent, guardian or sponsor a student authorized; reads only what that authorization covers). It is relabelled, not rebuilt.
-- 8.79.1 adds the roles and their access rules; 8.79.2 rebuilds the badges from the Atlas; 8.79.3 names skeleton hosts by role; 8.79.4 adds the shared-figure skeleton. 8.79.2 to 8.79.4 join the `demo-skeletons` serial group after 8.78.11.
+- 8.79.1 adds the roles and their access rules; 8.79.2 rebuilds the badges from the Atlas; 8.79.3 names skeleton hosts by role; 8.79.4 adds a skeleton showing who can call a service, by workspace and by policy; 8.79.5 lets a policy grant name a service in another workspace and has the data dictionary decide the fields returned. 8.79.2 to 8.79.4 join the `demo-skeletons` serial group after 8.78.11.
