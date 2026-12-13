@@ -71,6 +71,8 @@ export const CANONICAL_ROLE_DEFINITIONS = Object.freeze([
   definition('access-admin', 'Access administration identity; institution policy grants its tasks under 7.4.8.'),
   definition('institution-admin', 'Institution-wide administrative permission; distinct from an operations or access job.'),
   definition('executive', 'Institution leadership.'),
+  definition('provost', 'Chief academic officer, an executive role: academic programs and standing; reaches no finance workspace and sees a financial figure only when Finance shares it.'),
+  definition('cfo', 'Chief financial officer, an executive role: finance, aid and accounts; reaches no academic judgment (curriculum, program review, individual progress).'),
   definition('admissions-reader', 'Reviews applications; distinct from director authority.'),
   definition('admissions-director', 'Directs admissions with additional enrollment/report access.'),
   definition('financial_aid_reviewer', 'Financial aid review; retain the deployed identifier and its underscore spelling.'),
@@ -139,7 +141,7 @@ const platform = Object.freeze(identities(['student', 'proxy', 'advisor', 'regis
   'aid-director', 'support-coach', 'id-office', 'department-admin', 'safety-lead', 'staff', 'admissions-reader', 'admissions-director',
   'recruiter', 'talent-lead', 'enrollment-manager', 'curriculum-lead', 'curriculum-committee', 'dean', 'catalog-manager', 'scheduler',
   'health-staff', 'housing-coordinator', 'dining-manager', 'parking-manager', 'safety-responder', 'events-moderator', 'student-affairs',
-  'institutional-research', 'data-steward', 'executive', 'institution-admin', 'service', 'auditor', 'policy-author', 'policy-reviewer']))
+  'institutional-research', 'data-steward', 'executive', 'provost', 'cfo', 'institution-admin', 'service', 'auditor', 'policy-author', 'policy-reviewer']))
 
 /** Persona identities are retained; these descriptive mappings grant no runtime roles. */
 const demo = Object.freeze({

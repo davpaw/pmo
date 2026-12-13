@@ -32,7 +32,9 @@ export const EXTRA_ATLAS_ROLES = Object.freeze({
   educator: 'Educator',
   'health-staff': 'Health staff',
   'compliance-officer': 'Compliance officer',
-  proxy: 'Proxy (family)',
+  proxy: 'Parent or guardian (proxy)',
+  provost: 'Provost',
+  cfo: 'CFO',
   staff: 'Staff (general)',
 })
 
@@ -43,7 +45,7 @@ export const ATLAS_ROLE_FAMILIES = Object.freeze([
   Object.freeze({ id: 'front-door', label: 'Front door', roles: Object.freeze(['admissions', 'recruiter', 'enrollment-manager', 'talent-lead']) }),
   Object.freeze({ id: 'money', label: 'Money', roles: Object.freeze(['aid', 'aid-reviewer', 'aid-director', 'student-accounts']) }),
   Object.freeze({ id: 'services-campus', label: 'Services and campus', roles: Object.freeze(['support-coach', 'id-office', 'health-staff', 'housing-coordinator', 'dining-manager', 'parking-manager', 'safety-responder', 'events-moderator', 'student-affairs']) }),
-  Object.freeze({ id: 'institution', label: 'Institution and governance', roles: Object.freeze(['staff', 'admin', 'department-admin', 'access-admin', 'policy', 'auditor', 'compliance-officer', 'executive', 'institutional-research', 'data-steward', 'proxy']) }),
+  Object.freeze({ id: 'institution', label: 'Institution and governance', roles: Object.freeze(['staff', 'admin', 'department-admin', 'access-admin', 'policy', 'auditor', 'compliance-officer', 'executive', 'provost', 'cfo', 'institutional-research', 'data-steward', 'proxy']) }),
 ])
 
 /** Labels for designed modules that the demo does not show as a top-level module. */
@@ -108,6 +110,8 @@ export const ATLAS_PLATFORM_ROLE_ALIASES = Object.freeze({
   auditor: Object.freeze(['auditor']),
   'institution-admin': Object.freeze(['admin']),
   executive: Object.freeze(['executive']),
+  provost: Object.freeze(['provost']),
+  cfo: Object.freeze(['cfo']),
   financial_aid_reviewer: Object.freeze(['aid']),
   'aid-director': Object.freeze(['aid-director']),
   'student-accounts': Object.freeze(['student-accounts']),

@@ -40,6 +40,8 @@ const PEOPLE = [
   person('reviewer-2', 'E90013', `rev.two@${GOOGLE_HOSTED_DOMAIN}`, 'Rev Two', ['policy-reviewer'], 'A second policy reviewer'),
   person('research', 'E90014', `ira.research@${GOOGLE_HOSTED_DOMAIN}`, 'Ira Research', ['institutional-research'], 'Institutional research'),
   person('exec', 'E90015', `eli.exec@${GOOGLE_HOSTED_DOMAIN}`, 'Eli Exec', ['executive'], 'Executive'),
+  person('provost', 'E90017', `pia.provost@${GOOGLE_HOSTED_DOMAIN}`, 'Pia Provost', ['provost'], 'Provost, an executive for academic programs'),
+  person('cfo', 'E90018', `cal.cfo@${GOOGLE_HOSTED_DOMAIN}`, 'Cal Cfo', ['cfo'], 'CFO, an executive for finance'),
   person('catalog', 'E90016', `cam.catalog@${GOOGLE_HOSTED_DOMAIN}`, 'Cam Catalog', ['catalog-manager'], 'Catalog manager'),
   person('proxy', null, `prue.proxy@${GOOGLE_HOSTED_DOMAIN}`, 'Prue Proxy', ['proxy'], 'A parent acting for a student, by their signed authorization'),
 ]

@@ -475,6 +475,30 @@
       "demoPersonas": []
     },
     {
+      "id": "provost",
+      "label": "Provost",
+      "family": "institution",
+      "inPilot": false,
+      "person": null,
+      "pilotPackage": null,
+      "platformRoles": [
+        "provost"
+      ],
+      "demoPersonas": []
+    },
+    {
+      "id": "cfo",
+      "label": "CFO",
+      "family": "institution",
+      "inPilot": false,
+      "person": null,
+      "pilotPackage": null,
+      "platformRoles": [
+        "cfo"
+      ],
+      "demoPersonas": []
+    },
+    {
       "id": "institutional-research",
       "label": "Institutional research",
       "family": "institution",
@@ -500,7 +524,7 @@
     },
     {
       "id": "proxy",
-      "label": "Proxy (family)",
+      "label": "Parent or guardian (proxy)",
       "family": "institution",
       "inPilot": false,
       "person": null,
@@ -1366,8 +1390,8 @@
       "rendersUi": true,
       "modules": [],
       "uiEpic": {
-        "id": "8.4",
-        "title": "root-app UI"
+        "id": "8.78",
+        "title": "Show the gaps as proposed skeleton UIs in the demo"
       }
     },
     {
@@ -2190,6 +2214,22 @@
     },
     {
       "module": "enrollment",
+      "role": "executive",
+      "pilotPages": [],
+      "demoRoutes": [],
+      "access": "propose",
+      "designed": null
+    },
+    {
+      "module": "enrollment",
+      "role": "provost",
+      "pilotPages": [],
+      "demoRoutes": [],
+      "access": "read",
+      "designed": null
+    },
+    {
+      "module": "enrollment",
       "role": "proxy",
       "pilotPages": [],
       "demoRoutes": [],
@@ -2336,6 +2376,14 @@
         }
       ],
       "access": "propose",
+      "designed": null
+    },
+    {
+      "module": "programs",
+      "role": "provost",
+      "pilotPages": [],
+      "demoRoutes": [],
+      "access": "read",
       "designed": null
     },
     {
@@ -2496,6 +2544,14 @@
     },
     {
       "module": "academics",
+      "role": "provost",
+      "pilotPages": [],
+      "demoRoutes": [],
+      "access": "read",
+      "designed": null
+    },
+    {
+      "module": "academics",
       "role": "proxy",
       "pilotPages": [],
       "demoRoutes": [],
@@ -2594,6 +2650,14 @@
       "pilotPages": [],
       "demoRoutes": [],
       "access": "propose",
+      "designed": null
+    },
+    {
+      "module": "catalog",
+      "role": "provost",
+      "pilotPages": [],
+      "demoRoutes": [],
+      "access": "read",
       "designed": null
     },
     {
@@ -2820,6 +2884,14 @@
     },
     {
       "module": "finances",
+      "role": "cfo",
+      "pilotPages": [],
+      "demoRoutes": [],
+      "access": "read",
+      "designed": null
+    },
+    {
+      "module": "finances",
       "role": "proxy",
       "pilotPages": [],
       "demoRoutes": [],
@@ -2919,6 +2991,14 @@
     },
     {
       "module": "student-aid",
+      "role": "cfo",
+      "pilotPages": [],
+      "demoRoutes": [],
+      "access": "read",
+      "designed": null
+    },
+    {
+      "module": "student-aid",
       "role": "proxy",
       "pilotPages": [],
       "demoRoutes": [],
@@ -2985,6 +3065,14 @@
       "pilotPages": [],
       "demoRoutes": [],
       "access": "propose",
+      "designed": null
+    },
+    {
+      "module": "aid-eligibility",
+      "role": "cfo",
+      "pilotPages": [],
+      "demoRoutes": [],
+      "access": "read",
       "designed": null
     },
     {
@@ -3867,11 +3955,43 @@
     },
     {
       "module": "review-workspace",
+      "role": "registrar",
+      "pilotPages": [],
+      "demoRoutes": [],
+      "access": "propose",
+      "designed": null
+    },
+    {
+      "module": "review-workspace",
+      "role": "curriculum-committee",
+      "pilotPages": [],
+      "demoRoutes": [],
+      "access": "propose",
+      "designed": null
+    },
+    {
+      "module": "review-workspace",
+      "role": "dean",
+      "pilotPages": [],
+      "demoRoutes": [],
+      "access": "propose",
+      "designed": null
+    },
+    {
+      "module": "review-workspace",
       "role": "admissions",
       "pilotPages": [],
       "demoRoutes": [],
       "access": "propose",
       "designed": "primary"
+    },
+    {
+      "module": "review-workspace",
+      "role": "provost",
+      "pilotPages": [],
+      "demoRoutes": [],
+      "access": "propose",
+      "designed": null
     }
   ],
   "crossModuleRoutes": [
@@ -3956,12 +4076,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "6f3cb81d21bcb2962c696728eeb9d4800da3fa7b",
-    "committedAt": "2026-12-11T22:00:21-05:00",
-    "sha256": "70ec7a004b4f9e49e929c791bac7aabf43a482536f5b6e7f9fc9ad4e69850c42",
+    "commit": "3c36626be00b9ea32de2fdee488640ea900ec40e",
+    "committedAt": "2026-12-13T11:59:26-05:00",
+    "sha256": "42f99e93105792cbcef4be1f67a21878bb6de642676dc22285f4d6fe611ac04e",
     "stepCounts": {
-      "complete": 660,
-      "roadmap": 217
+      "complete": 692,
+      "roadmap": 251
     },
     "modules": {
       "admissions": [
@@ -3988,6 +4108,12 @@
           "title": "Adopt the review workspace for admissions: the incoming-class docket",
           "status": "complete",
           "completedAt": "2026-12-11"
+        },
+        {
+          "id": "4.8.19",
+          "title": "Draw the platform review section in the three hosts' connected screens",
+          "status": "complete",
+          "completedAt": "2026-12-12"
         },
         {
           "id": "5.1.3",
@@ -4138,6 +4264,24 @@
           "title": "Compose a unique personalized admissions offer presentation",
           "status": "complete",
           "completedAt": "2026-12-10"
+        },
+        {
+          "id": "8.75.2",
+          "title": "Bind the review case actions in the three hosts and show field errors, refusals and opened artifacts",
+          "status": "complete",
+          "completedAt": "2026-12-11"
+        },
+        {
+          "id": "8.75.3",
+          "title": "Draw the review roll-up and the case assistant in the hosts and add refused, expired and loading read states",
+          "status": "complete",
+          "completedAt": "2026-12-11"
+        },
+        {
+          "id": "8.77.1",
+          "title": "Port the demo's Admissions surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "recruiting": [
@@ -4302,6 +4446,18 @@
           "title": "Connected lookup UX, policy workspace revisions table, and UAT annotation intake guidance",
           "status": "complete",
           "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.73.2",
+          "title": "Build a synthetic population analysis and adjustment tool",
+          "status": "complete",
+          "completedAt": "2026-12-12"
+        },
+        {
+          "id": "8.77.13",
+          "title": "Port the demo's Recruiting surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "enrollment": [
@@ -4328,6 +4484,12 @@
           "title": "Adopt the review workspace for admissions: the incoming-class docket",
           "status": "complete",
           "completedAt": "2026-12-11"
+        },
+        {
+          "id": "4.8.19",
+          "title": "Draw the platform review section in the three hosts' connected screens",
+          "status": "complete",
+          "completedAt": "2026-12-12"
         },
         {
           "id": "5.1.3",
@@ -4450,6 +4612,18 @@
           "completedAt": "2026-12-10"
         },
         {
+          "id": "8.16.4",
+          "title": "Give the executive the enrollment scenario read and a saved-scenario record on the platform",
+          "status": "complete",
+          "completedAt": "2026-12-12"
+        },
+        {
+          "id": "8.16.5",
+          "title": "Read a scenario sentence with the model on the server in the executive Forecast screen",
+          "status": "complete",
+          "completedAt": "2026-12-12"
+        },
+        {
           "id": "8.41.2",
           "title": "Admissions evaluation workflow, scoring rubric and AI cohort ranking",
           "status": "complete",
@@ -4478,6 +4652,24 @@
           "title": "Let an accepted student request a first student ID and choose a meal plan",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.75.2",
+          "title": "Bind the review case actions in the three hosts and show field errors, refusals and opened artifacts",
+          "status": "complete",
+          "completedAt": "2026-12-11"
+        },
+        {
+          "id": "8.75.3",
+          "title": "Draw the review roll-up and the case assistant in the hosts and add refused, expired and loading read states",
+          "status": "complete",
+          "completedAt": "2026-12-11"
+        },
+        {
+          "id": "8.77.1",
+          "title": "Port the demo's Admissions surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "programs": [
@@ -4504,6 +4696,18 @@
           "title": "Adopt the review workspace for curriculum changes and new class submissions",
           "status": "complete",
           "completedAt": "2026-12-11"
+        },
+        {
+          "id": "4.8.19",
+          "title": "Draw the platform review section in the three hosts' connected screens",
+          "status": "complete",
+          "completedAt": "2026-12-12"
+        },
+        {
+          "id": "4.8.20",
+          "title": "Grant the review workspace reads to the policy and programs reviewer roles",
+          "status": "complete",
+          "completedAt": "2026-12-12"
         },
         {
           "id": "5.1.4",
@@ -4642,6 +4846,24 @@
           "title": "Decide the UI surface for programs",
           "status": "complete",
           "completedAt": "2026-12-03"
+        },
+        {
+          "id": "8.75.2",
+          "title": "Bind the review case actions in the three hosts and show field errors, refusals and opened artifacts",
+          "status": "complete",
+          "completedAt": "2026-12-11"
+        },
+        {
+          "id": "8.75.3",
+          "title": "Draw the review roll-up and the case assistant in the hosts and add refused, expired and loading read states",
+          "status": "complete",
+          "completedAt": "2026-12-11"
+        },
+        {
+          "id": "8.77.15",
+          "title": "Port the demo's Programs surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "registration": [
@@ -4800,9 +5022,33 @@
           "title": "Connected lookup UX, policy workspace revisions table, and UAT annotation intake guidance",
           "status": "complete",
           "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.77.2",
+          "title": "Port the demo's Enrollment surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.77.3",
+          "title": "Port the demo's Registration surfaces to the role modules",
+          "status": "complete",
+          "completedAt": "2026-12-12"
+        },
+        {
+          "id": "8.77.5",
+          "title": "Port the demo's Student Records surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "academics": [
+        {
+          "id": "1.5.7",
+          "title": "Give each enrolled student a continuous advisor agent",
+          "status": "roadmap",
+          "completedAt": null
+        },
         {
           "id": "5.1.3",
           "title": "Ten original role modules",
@@ -4928,6 +5174,12 @@
           "title": "Deliver named-program contextual results for four authorized roles",
           "status": "complete",
           "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.77.4",
+          "title": "Port the demo's Academics surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "catalog": [
@@ -5140,6 +5392,12 @@
           "title": "Catalog Studio: expose selected state on tabs and toggle buttons",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.77.4",
+          "title": "Port the demo's Academics surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "schedule-optimizer": [
@@ -5298,6 +5556,18 @@
           "title": "Decide the UI surface for schedule-optimizer",
           "status": "complete",
           "completedAt": "2026-12-03"
+        },
+        {
+          "id": "8.77.3",
+          "title": "Port the demo's Registration surfaces to the role modules",
+          "status": "complete",
+          "completedAt": "2026-12-12"
+        },
+        {
+          "id": "8.77.16",
+          "title": "Port the demo's Operations surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "records": [
@@ -5456,6 +5726,24 @@
           "title": "Connected lookup UX, policy workspace revisions table, and UAT annotation intake guidance",
           "status": "complete",
           "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.77.2",
+          "title": "Port the demo's Enrollment surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.77.3",
+          "title": "Port the demo's Registration surfaces to the role modules",
+          "status": "complete",
+          "completedAt": "2026-12-12"
+        },
+        {
+          "id": "8.77.5",
+          "title": "Port the demo's Student Records surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "finances": [
@@ -5650,9 +5938,21 @@
           "title": "Connected lookup UX, policy workspace revisions table, and UAT annotation intake guidance",
           "status": "complete",
           "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.77.6",
+          "title": "Port the demo's Finances surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "student-aid": [
+        {
+          "id": "1.5.7",
+          "title": "Give each enrolled student a continuous advisor agent",
+          "status": "roadmap",
+          "completedAt": null
+        },
         {
           "id": "3.9.7",
           "title": "Exact money in the published readers: finance-operations and student-aid",
@@ -5850,6 +6150,12 @@
           "title": "Decide the UI surface for student-aid",
           "status": "complete",
           "completedAt": "2026-12-03"
+        },
+        {
+          "id": "8.77.6",
+          "title": "Port the demo's Finances surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "aid-eligibility": [
@@ -6104,6 +6410,12 @@
           "title": "Connected lookup UX, policy workspace revisions table, and UAT annotation intake guidance",
           "status": "complete",
           "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.77.6",
+          "title": "Port the demo's Finances surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "support": [
@@ -6274,6 +6586,24 @@
           "title": "Connected lookup UX, policy workspace revisions table, and UAT annotation intake guidance",
           "status": "complete",
           "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.77.7",
+          "title": "Port the demo's Support surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.77.10",
+          "title": "Port the demo's Student ID surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.77.14",
+          "title": "Port the demo's People & Roles surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "student-health": [
@@ -6572,9 +6902,33 @@
           "title": "Decide the UI surface for student-id",
           "status": "complete",
           "completedAt": "2026-12-03"
+        },
+        {
+          "id": "8.77.7",
+          "title": "Port the demo's Support surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.77.10",
+          "title": "Port the demo's Student ID surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.77.14",
+          "title": "Port the demo's People & Roles surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "people": [
+        {
+          "id": "1.5.6",
+          "title": "Build consented RAG memory and follow-up assistance for agents",
+          "status": "roadmap",
+          "completedAt": null
+        },
         {
           "id": "3.2.7",
           "title": "Read handler for people.profile",
@@ -6832,6 +7186,24 @@
           "title": "Connected lookup UX, policy workspace revisions table, and UAT annotation intake guidance",
           "status": "complete",
           "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.77.7",
+          "title": "Port the demo's Support surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.77.10",
+          "title": "Port the demo's Student ID surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.77.14",
+          "title": "Port the demo's People & Roles surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "dorms": [
@@ -7110,6 +7482,30 @@
           "title": "Act on the acceptance workflow from the connected screen",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.77.8",
+          "title": "Port the demo's Dorm Management surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.77.9",
+          "title": "Port the demo's Cafeteria / Food Plans surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.77.11",
+          "title": "Port the demo's Parking surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.77.17",
+          "title": "Port the demo's Campus Safety & Security surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "food-plans": [
@@ -7406,6 +7802,30 @@
           "title": "Decide the UI surface for food-plans",
           "status": "complete",
           "completedAt": "2026-12-03"
+        },
+        {
+          "id": "8.77.8",
+          "title": "Port the demo's Dorm Management surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.77.9",
+          "title": "Port the demo's Cafeteria / Food Plans surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.77.11",
+          "title": "Port the demo's Parking surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.77.17",
+          "title": "Port the demo's Campus Safety & Security surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "parking": [
@@ -7666,6 +8086,30 @@
           "title": "Decide the UI surface for parking",
           "status": "complete",
           "completedAt": "2026-12-03"
+        },
+        {
+          "id": "8.77.8",
+          "title": "Port the demo's Dorm Management surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.77.9",
+          "title": "Port the demo's Cafeteria / Food Plans surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.77.11",
+          "title": "Port the demo's Parking surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.77.17",
+          "title": "Port the demo's Campus Safety & Security surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "safety": [
@@ -7914,9 +8358,39 @@
           "title": "Decide the UI surface for safety",
           "status": "complete",
           "completedAt": "2026-12-03"
+        },
+        {
+          "id": "8.77.8",
+          "title": "Port the demo's Dorm Management surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.77.9",
+          "title": "Port the demo's Cafeteria / Food Plans surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.77.11",
+          "title": "Port the demo's Parking surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.77.17",
+          "title": "Port the demo's Campus Safety & Security surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "campus-life": [
+        {
+          "id": "1.5.7",
+          "title": "Give each enrolled student a continuous advisor agent",
+          "status": "roadmap",
+          "completedAt": null
+        },
         {
           "id": "3.2.14",
           "title": "Read handler for campus-life.club-directory",
@@ -8204,6 +8678,30 @@
           "title": "Repair the root test failures from the landmark and setup-prompt changes",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.77.8",
+          "title": "Port the demo's Dorm Management surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.77.9",
+          "title": "Port the demo's Cafeteria / Food Plans surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.77.11",
+          "title": "Port the demo's Parking surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.77.17",
+          "title": "Port the demo's Campus Safety & Security surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "reports": [
@@ -8398,6 +8896,12 @@
           "title": "Decide the UI surface for reports",
           "status": "complete",
           "completedAt": "2026-12-03"
+        },
+        {
+          "id": "8.77.19",
+          "title": "Port the demo's Reports & Analytics surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "operations": [
@@ -8478,9 +8982,21 @@
           "title": "Review and enrich the admin Operations screen",
           "status": "roadmap",
           "completedAt": null
+        },
+        {
+          "id": "8.77.16",
+          "title": "Port the demo's Operations surfaces to the role modules",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "compliance": [
+        {
+          "id": "1.5.6",
+          "title": "Build consented RAG memory and follow-up assistance for agents",
+          "status": "roadmap",
+          "completedAt": null
+        },
         {
           "id": "3.2.15",
           "title": "Align GW MCP validation with registered read handlers",
@@ -8584,6 +9100,24 @@
           "title": "Decide and wire the assistant summary of review artifacts (G-006)",
           "status": "complete",
           "completedAt": "2026-12-11"
+        },
+        {
+          "id": "4.8.15",
+          "title": "Mount the review workspace in the platform server: case read, score, post, decision and the model summary",
+          "status": "complete",
+          "completedAt": "2026-12-12"
+        },
+        {
+          "id": "4.8.16",
+          "title": "Add the review work units the screens need: cast a vote, advance a stage, list dockets and roll up",
+          "status": "complete",
+          "completedAt": "2026-12-12"
+        },
+        {
+          "id": "4.8.18",
+          "title": "Give the platform case read the docket detail a screen needs, and add an artifact read",
+          "status": "complete",
+          "completedAt": "2026-12-12"
         },
         {
           "id": "8.76.1",
@@ -9123,52 +9657,70 @@
       ],
       "root-app": [
         {
-          "id": "8.4.1",
-          "title": "UI review and backlog for root-app",
+          "id": "8.78.1",
+          "title": "Build the Work Floor: click through every role's and workspace's units of work",
           "status": "complete",
-          "completedAt": "2026-12-03"
+          "completedAt": "2026-12-12"
         },
         {
-          "id": "8.4.2",
-          "title": "Module atlas packages: every package with its UI workstream epic and steps",
+          "id": "8.78.2",
+          "title": "Add skeletons for Scholarship intake, Deposit and intent, Attendance records and Work-study compliance",
           "status": "complete",
-          "completedAt": "2026-12-03"
+          "completedAt": "2026-12-13"
         },
         {
-          "id": "8.4.3",
-          "title": "Resolve Atlas demo navigation gap: catalog",
+          "id": "8.78.3",
+          "title": "Add skeletons for Resident support, student Dining, Student ID, Parking and Student Health",
           "status": "complete",
-          "completedAt": "2026-12-04"
+          "completedAt": "2026-12-13"
         },
         {
-          "id": "8.4.4",
-          "title": "Resolve Atlas demo navigation gap: schedule-optimizer",
+          "id": "8.78.4",
+          "title": "Add skeletons for Org chart, Accreditation and Faculty workload",
           "status": "complete",
-          "completedAt": "2026-12-04"
+          "completedAt": "2026-12-13"
         },
         {
-          "id": "8.4.5",
-          "title": "Resolve Atlas demo navigation gap: student-aid",
-          "status": "complete",
-          "completedAt": "2026-12-04"
+          "id": "8.78.5",
+          "title": "Review the skeletons and decide which become real screens",
+          "status": "roadmap",
+          "completedAt": null
         },
         {
-          "id": "8.4.6",
-          "title": "Resolve Atlas demo navigation gap: aid-eligibility",
+          "id": "8.78.6",
+          "title": "Add the proposed-surface skeleton framework to the demo with the Registration skeletons",
           "status": "complete",
-          "completedAt": "2026-12-04"
+          "completedAt": "2026-12-13"
         },
         {
-          "id": "8.4.7",
-          "title": "Resolve Atlas demo navigation gap: campus-life",
+          "id": "8.78.7",
+          "title": "Remove the Frozen studio banner from the interactive demo",
           "status": "complete",
-          "completedAt": "2026-12-04"
+          "completedAt": "2026-12-12"
         },
         {
-          "id": "8.4.8",
-          "title": "Refresh the Atlas plan snapshot after the gap backlog merges",
+          "id": "8.78.8",
+          "title": "Give every read unit on the Work Floor its own answer, and answer where-is questions with maps",
           "status": "complete",
-          "completedAt": "2026-12-04"
+          "completedAt": "2026-12-13"
+        },
+        {
+          "id": "8.78.9",
+          "title": "Add a Proposed skeleton for adding or dropping a class, showing policy, academic-progress and financial-aid impact before the change",
+          "status": "complete",
+          "completedAt": "2026-12-13"
+        },
+        {
+          "id": "8.78.10",
+          "title": "Fix Run on Work Floor workspace cards showing no answer while a Proposed skeleton is open",
+          "status": "complete",
+          "completedAt": "2026-12-13"
+        },
+        {
+          "id": "8.78.11",
+          "title": "Make each Work Floor skeleton step answer the question it shows, and make people's names open an About card",
+          "status": "complete",
+          "completedAt": "2026-12-13"
         }
       ],
       "safety": [
@@ -9251,6 +9803,12 @@
           "title": "Adopt the label resolver in the student module as the first surface",
           "status": "roadmap",
           "completedAt": null
+        },
+        {
+          "id": "8.37.6",
+          "title": "Add mobile shell and summary card patterns to shared-ui",
+          "status": "complete",
+          "completedAt": "2026-12-12"
         }
       ],
       "simulation": [
@@ -9359,6 +9917,12 @@
           "title": "Decide the UI surface for synthetic-data",
           "status": "complete",
           "completedAt": "2026-12-03"
+        },
+        {
+          "id": "8.73.2",
+          "title": "Build a synthetic population analysis and adjustment tool",
+          "status": "complete",
+          "completedAt": "2026-12-12"
         }
       ],
       "ui-admissions": [
@@ -9979,14 +10543,26 @@
         {
           "id": "8.16.2",
           "title": "Review and enrich the executive Forecast screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-12"
         },
         {
           "id": "8.16.3",
           "title": "Review and enrich the executive Subscriptions screen",
           "status": "roadmap",
           "completedAt": null
+        },
+        {
+          "id": "8.16.4",
+          "title": "Give the executive the enrollment scenario read and a saved-scenario record on the platform",
+          "status": "complete",
+          "completedAt": "2026-12-12"
+        },
+        {
+          "id": "8.16.5",
+          "title": "Read a scenario sentence with the model on the server in the executive Forecast screen",
+          "status": "complete",
+          "completedAt": "2026-12-12"
         }
       ],
       "ui-governance": [
@@ -10053,6 +10629,36 @@
           "title": "Give the connected host the same default header layout as the demo host",
           "status": "complete",
           "completedAt": "2026-12-10"
+        },
+        {
+          "id": "8.2.5",
+          "title": "Add a rail header layout for desktop that follows the demo design",
+          "status": "complete",
+          "completedAt": "2026-12-12"
+        },
+        {
+          "id": "8.2.6",
+          "title": "Use the shared button and status pill in the kernel",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.7",
+          "title": "Let a module declare mobile cards, with an automatic condensed fallback",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.8",
+          "title": "Render the mobile shell: header, hamburger, AI section and a short card stack",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.9",
+          "title": "Make the rail layout the desktop default and retire the compact desktop header",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-lifecycle": [
@@ -10679,8 +11285,26 @@
         {
           "id": "8.75.1",
           "title": "UI review and backlog for ui-review",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-11"
+        },
+        {
+          "id": "8.75.2",
+          "title": "Bind the review case actions in the three hosts and show field errors, refusals and opened artifacts",
+          "status": "complete",
+          "completedAt": "2026-12-11"
+        },
+        {
+          "id": "8.75.3",
+          "title": "Draw the review roll-up and the case assistant in the hosts and add refused, expired and loading read states",
+          "status": "complete",
+          "completedAt": "2026-12-11"
+        },
+        {
+          "id": "8.75.4",
+          "title": "Take the docket scope line from a catalog message and tie score errors to their fields",
+          "status": "complete",
+          "completedAt": "2026-12-11"
         }
       ],
       "ui-scheduler": [
@@ -11027,6 +11651,24 @@
         {
           "id": "8.27.26",
           "title": "Classify the student Housing screen in the module atlas contract",
+          "status": "complete",
+          "completedAt": "2026-12-11"
+        },
+        {
+          "id": "8.27.27",
+          "title": "Move the student desktop view to the rail layout",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.27.28",
+          "title": "Give the student a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.27.29",
+          "title": "Decide the per-role migration order after the student pilot",
           "status": "roadmap",
           "completedAt": null
         }
@@ -11205,6 +11847,18 @@
           "title": "Show empty read answers in the person's language",
           "status": "complete",
           "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.1.30",
+          "title": "Discover role modules from a manifest in each ui package",
+          "status": "complete",
+          "completedAt": "2026-12-12"
+        },
+        {
+          "id": "8.1.31",
+          "title": "Replace or disable a role module through its manifest",
+          "status": "complete",
+          "completedAt": "2026-12-12"
         }
       ],
       "ui-workflow": [
@@ -11251,6 +11905,8 @@
       "enrollment|aid": "excluded",
       "enrollment|aid-reviewer": "excluded",
       "enrollment|admin": "excluded",
+      "enrollment|executive": "no-screen-open-work",
+      "enrollment|provost": "no-screen-open-work",
       "enrollment|proxy": "excluded",
       "programs|student": "contextual-journey",
       "programs|advisor": "contextual-journey",
@@ -11262,6 +11918,7 @@
       "programs|catalog-manager": "contextual-journey",
       "programs|staff": "demo-only",
       "programs|admin": "demo-only",
+      "programs|provost": "no-screen-open-work",
       "programs|proxy": "excluded",
       "registration|student": "live-api",
       "registration|advisor": "no-screen-open-work",
@@ -11275,6 +11932,7 @@
       "academics|registrar": "no-screen-open-work",
       "academics|dean": "no-screen-open-work",
       "academics|admin": "no-screen-open-work",
+      "academics|provost": "no-screen-open-work",
       "academics|proxy": "no-screen-open-work",
       "catalog|student": "no-screen-open-work",
       "catalog|advisor": "no-screen-open-work",
@@ -11285,6 +11943,7 @@
       "catalog|scheduler": "no-screen-open-work",
       "catalog|staff": "no-screen-open-work",
       "catalog|admin": "no-screen-open-work",
+      "catalog|provost": "no-screen-open-work",
       "catalog|proxy": "no-screen-open-work",
       "schedule-optimizer|student": "no-screen-open-work",
       "schedule-optimizer|advisor": "no-screen-open-work",
@@ -11303,6 +11962,7 @@
       "finances|aid-reviewer": "no-screen-open-work",
       "finances|student-accounts": "live-api",
       "finances|admin": "no-screen-open-work",
+      "finances|cfo": "no-screen-open-work",
       "finances|proxy": "no-screen-open-work",
       "student-aid|student": "no-screen-open-work",
       "student-aid|aid": "live-api",
@@ -11310,12 +11970,14 @@
       "student-aid|aid-director": "live-api",
       "student-aid|student-accounts": "no-screen-open-work",
       "student-aid|admin": "no-screen-open-work",
+      "student-aid|cfo": "no-screen-open-work",
       "student-aid|proxy": "no-screen-open-work",
       "aid-eligibility|student": "no-screen-open-work",
       "aid-eligibility|aid": "no-screen-open-work",
       "aid-eligibility|aid-reviewer": "live-api",
       "aid-eligibility|aid-director": "live-api",
       "aid-eligibility|admin": "no-screen-open-work",
+      "aid-eligibility|cfo": "no-screen-open-work",
       "aid-eligibility|proxy": "no-screen-open-work",
       "support|student": "live-api",
       "support|applicant": "demo-only",
@@ -11380,7 +12042,11 @@
       "compliance|admin": "demo-only",
       "compliance|auditor": "live-api",
       "compliance|compliance-officer": "no-screen-open-work",
-      "review-workspace|admissions": "no-screen-open-work"
+      "review-workspace|registrar": "no-screen-open-work",
+      "review-workspace|curriculum-committee": "no-screen-open-work",
+      "review-workspace|dean": "no-screen-open-work",
+      "review-workspace|admissions": "no-screen-open-work",
+      "review-workspace|provost": "no-screen-open-work"
     },
     "coverage": {
       "admissions|student": {
@@ -11564,7 +12230,7 @@
       "demo-only": 33,
       "contextual-journey": 8,
       "excluded": 7,
-      "no-screen-open-work": 58,
+      "no-screen-open-work": 70,
       "gap": 1
     }
   }

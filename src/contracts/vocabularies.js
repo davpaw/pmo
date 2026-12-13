@@ -183,7 +183,9 @@ const VOCABULARIES = [
     value('support-coach', 'Support coach', 'Works student support cases.'),
     value('id-office', 'ID office', 'Produces student ID cards.'),
     value('staff', 'Staff', 'General staff access.'),
-    value('proxy', 'Proxy', 'Acts for a student with the student\'s authorisation.'),
+    value('proxy', 'Parent or guardian (proxy)', 'A parent, guardian or sponsor who acts for a student with the student\'s authorisation; reads only what that authorisation covers.'),
+    value('provost', 'Provost', 'Executive for academic programs and standing; sees a financial figure only when Finance shares it.'),
+    value('cfo', 'CFO', 'Executive for finance, aid and accounts; sees no academic judgment.'),
   ], { note: 'The platform role table is the authority; this list can lag it, so a role not listed is accepted and reviewed.' }),
   vocabulary('role-assignment-scope', 'Role scope', 'open', 'What a role assignment covers.', [
     value('institution', 'Institution', 'The whole institution.'),

@@ -14,6 +14,12 @@ entries:
     id: group-access-admin
     identifiers: {name: access-admin}
   - model: authentik_core.group
+    id: group-provost
+    identifiers: {name: provost}
+  - model: authentik_core.group
+    id: group-cfo
+    identifiers: {name: cfo}
+  - model: authentik_core.group
     id: group-student
     identifiers: {name: student}
   - model: authentik_core.group

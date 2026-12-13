@@ -43,5 +43,11 @@
   ],
   "access-admin": [
     "access-admin"
+  ],
+  "provost": [
+    "provost"
+  ],
+  "cfo": [
+    "cfo"
   ]
 }
