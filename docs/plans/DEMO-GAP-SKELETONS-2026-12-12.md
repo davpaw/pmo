@@ -61,9 +61,10 @@ Because it reads the registry, a new unit appears on the floor without extra cod
 - **8.78.3** Campus-life and health skeletons: Resident support, student Dining, Student ID, Parking, Student Health.
 - **8.78.4** Institution skeletons: Org chart, Accreditation, Faculty workload.
 - **8.78.9** Add or drop a class: a Proposed skeleton that shows the policy window and the academic-progress and financial-aid impact together before the student approves one proposal (owner feedback 2026-12-13).
+- **8.78.10** Fix: Run on a workspace card shows no answer while a Proposed skeleton is open (owner report 2026-12-13).
 - **8.78.5** Owner review: decide which skeletons become real screens, in what order, and add those build steps.
 
-8.78.2 to 8.78.4 and 8.78.9 share one definitions file and run serially after 8.78.6.
+8.78.2 to 8.78.4, 8.78.9 and 8.78.10 share one definitions file and run serially after 8.78.6.
 
 ## Assumption
 

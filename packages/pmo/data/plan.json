@@ -10270,6 +10270,18 @@
               "completedAt": "2026-12-13",
               "onboarding": "none",
               "serial": "demo-skeletons"
+            },
+            {
+              "id": "8.78.10", "title": "Fix Run on Work Floor workspace cards showing no answer while a Proposed skeleton is open", "summary": "Owner report: clicking Run in a workspace card gives no answer. Cause, reproduced in node: runUnit sets the open unit, but a card draws its run only when no skeleton is open (renderUnit requires no openSkeletonId), and nothing closes an open skeleton when the owner runs a card. So after opening any Proposed skeleton, Run, the example chips, Surprise me and the ask box show no answer in the card. Fix: running from a card, a chip, Surprise me or the ask box closes any open skeleton and the step marker; changing role or workspace closes the open skeleton; running a step inside a skeleton keeps its own behaviour. Add a regression test and a real-Chrome check: open a skeleton, click Run on a card and see its answer, then run a skeleton step and see it still answers inside the skeleton.",
+              "status": "roadmap", "kind": "build", "modules": ["root-app"], "dependsOn": ["8.78.8", "8.78.9"],
+              "scope": { "docs": ["docs/plans/DEMO-GAP-SKELETONS-2026-12-12.md"] },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "A state fix in the demo Work Floor; no role module, contract or data change." },
+              "value": { "score": 5, "why": "The core click-through of the Work Floor shows nothing after a skeleton has been opened, so every walkthrough hits it." },
+              "tags": ["ui", "demo-adoption", "bug"],
+              "acceptance": ["With a Proposed skeleton open, Run on a workspace card, an example chip, Surprise me and an ask-box match each show their answer or approval request in the card, and the skeleton closes", "Changing role or workspace closes an open skeleton", "Running a step inside a skeleton still shows its result inside the skeleton", "A unit test fails when a run with a skeleton open renders no answer; a real-Chrome test opens a skeleton and then runs a card", "Existing Work Floor tests pass; npm run pmo -- check passes"],
+              "onboarding": "none",
+              "serial": "demo-skeletons"
             }
           ]
         }
