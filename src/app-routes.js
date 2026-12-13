@@ -102,6 +102,7 @@ import {
   renderSubproject,
 } from './overview-module-pages.js'
 import { renderApp } from './app-render.js'
+import { bindWorkFloor, renderFloorHtml } from './work-floor.js'
 
 export const renderRouteContent = ({ user, currentRoute, sectionId, itemId, childIndex }) => {
   const isWorkPortal = currentRoute === 'work-portal'
@@ -109,6 +110,8 @@ export const renderRouteContent = ({ user, currentRoute, sectionId, itemId, chil
   const isTeacherPortal = currentRoute === 'teacher-portal'
   return currentRoute === 'inbox'
     ? renderIntentInbox({ user, rerender: renderApp })
+    : currentRoute === 'floor'
+    ? renderFloorHtml()
     : isWorkPortal
     ? renderFinancialAidWorkPortal()
     : isStudentAidFinder
@@ -125,6 +128,7 @@ export const renderRouteContent = ({ user, currentRoute, sectionId, itemId, chil
 }
 
 export const bindRoute = (user) => {
+  bindWorkFloor(document)
   document.querySelectorAll('[data-friend-share-action]').forEach((button) => {
     button.addEventListener('click', () => {
       const nextState = {

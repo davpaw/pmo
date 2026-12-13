@@ -1,6 +1,7 @@
 import { installSurfaceFeedback } from './feedback.js'
 import '@highered/shared-personalization/tokens.css'
 import './style.css'
+import './work-floor.css'
 import { GLOBAL_THEME_IDS, GLOBAL_THEME_STORAGE_KEY } from '@highered/shared-personalization'
 import { startStateSyncIfConfigured, subscribe as subscribeDemoState } from '@highered/demo-state'
 import { root, STORAGE_KEYS } from './app-constants.js'

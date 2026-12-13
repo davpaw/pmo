@@ -10114,13 +10114,15 @@
           "steps": [
             {
               "id": "8.78.1", "title": "Build the Work Floor: click through every role's and workspace's units of work", "summary": "A new demo page (#floor) where the owner picks a role badge, walks the 25 workspace districts and runs any of the 179 registered units of work as a staged Ask, Route, Policy, Approve, Execute, Audit run. Proposals use the real demo proposal service; reads use fixtures. Coverage meters, a surprise-me run and per-card review notes shape the prototype. Design in docs/plans/DEMO-GAP-SKELETONS-2026-12-12.md.",
-              "status": "roadmap", "kind": "build", "modules": ["root-app"], "dependsOn": [],
+              "status": "complete", "kind": "build", "modules": ["root-app"], "dependsOn": [],
               "scope": { "docs": ["docs/plans/DEMO-GAP-SKELETONS-2026-12-12.md"] },
               "effort": { "size": "XL" },
               "risk": { "level": "low", "notes": "One new fixture-only demo page that reads the registry and the demo proposal service; no role module, contract or data changes." },
               "value": { "score": 4, "why": "Lets the owner see the workflow and registry coverage for each gap before any real screen is built." },
               "tags": ["ui", "demo-adoption", "ai-first"],
               "acceptance": ["Every role module appears as a badge and every one of the registry's workspaces as a tile with its unit count and API status, read from the registry", "Every registered unit of work can be opened and run: reads answer from fixtures; proposals go through the demo proposal service with a real policy check, an approve or decline, and an audit entry, shown stage by stage", "A surprise-me button runs a random unit for the chosen role; a coverage meter per role and workspace counts units run and still planned", "Each card and run has a review note box; notes persist for the session and copy out as a list", "The page works by keyboard and screen reader, holds at 320px and 200% text and in right-to-left, honours reduced motion and uses tokens only; wording comes from one table (G-036); the ask box leads (G-037)", "A test fails if the page lists a unit that is not in the registry or misses one that is; existing root app tests pass; npm run pmo -- check passes"],
+              "evidence": ["src/work-floor.js", "src/work-floor-model.js", "src/work-floor.css", "src/work-floor.test.js", "src/work-floor-browser.test.js", "src/app-routes.js", "src/app-render.js", "src/demo-main.js"],
+              "completedAt": "2026-12-12",
               "onboarding": "none"
             },
             {

@@ -1,0 +1,62 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { accessSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { spawn } from 'node:child_process'
+import { createServer } from 'vite'
+
+const chrome = [process.env.CHROME_PATH, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].filter(Boolean).find(path => { try { accessSync(path); return true } catch { return false } })
+
+// Step 8.78.1: the Work Floor in real Chrome against the real demo page: click through a read and a change, and hold the layout at
+// 320px and 390px, left to right and right to left, at 100% and 200% text.
+test('the Work Floor runs a read and a change end to end and holds its layout', { skip: !chrome, timeout: 300000 }, async t => {
+  const profile = mkdtempSync(join(tmpdir(), 'work-floor-'))
+  const server = await createServer({ root: join(import.meta.dirname, '..'), configFile: join(import.meta.dirname, '../vite.config.js'), server: { port: 0, host: '127.0.0.1' }, logLevel: 'silent' })
+  await server.listen()
+  const base = `http://127.0.0.1:${server.httpServer.address().port}`
+  let child, socket
+  t.after(async () => { socket?.close(); if (child && child.exitCode === null && child.signalCode === null) { const stopped = new Promise(resolve => child.once('exit', resolve)); child.kill(); await stopped } await server.close(); rmSync(profile, { recursive: true, force: true }) })
+  child = spawn(chrome, [`--user-data-dir=${profile}`, '--headless=new', '--no-sandbox', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', 'about:blank'], { stdio: 'ignore' })
+  const until = async (fn, label = 'condition') => { for (let n = 0; n < 1600; n++) { const value = await fn(); if (value) return value; await new Promise(resolve => setTimeout(resolve, 50)) } throw Error(`Timed out: ${label}; page says: ${await evaluate('location.href + " | " + document.body.innerText.slice(0, 200)').catch(error => String(error))}`) }
+  const port = await until(() => { try { return readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0] } catch { return null } }, 'chrome')
+  const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()
+  socket = new WebSocket(pages.find(entry => entry.type === 'page').webSocketDebuggerUrl)
+  await new Promise(resolve => socket.addEventListener('open', resolve, { once: true }))
+  let sequence = 0; const pending = new Map()
+  socket.addEventListener('message', event => { const data = JSON.parse(event.data), resolve = pending.get(data.id); if (resolve) { pending.delete(data.id); resolve(data.result) } })
+  const call = (method, params = {}) => new Promise(resolve => { const id = ++sequence; pending.set(id, resolve); socket.send(JSON.stringify({ id, method, params })) })
+  const evaluate = async expression => { const out = await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); if (out.exceptionDetails) throw Error(out.exceptionDetails.exception?.description || 'evaluate failed'); return out.result?.value }
+  const click = selector => evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return false; el.click(); return true })()`)
+
+  await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false })
+  await call('Page.navigate', { url: `${base}/demo.html#floor` })
+  await until(() => evaluate('Boolean(document.querySelector("[data-floor]"))'), 'the floor renders')
+
+  // A read: answers from fixtures.
+  await click('[data-floor-action="district"][data-district="academics"]')
+  await until(() => evaluate('Boolean(document.querySelector(".floor-unit"))'), 'units')
+  await click('.floor-unit--read [data-floor-action="run"]:not(.floor-chip)')
+  await until(() => evaluate('Boolean(document.querySelector(".floor-answer"))'), 'a read answers')
+  assert.match(await evaluate('document.querySelector(".floor-answer").textContent'), /credits|advisor/i)
+
+  // A change: policy, wait for the person, approve, sealed.
+  await click('[data-floor-action="district"][data-district="registration"]')
+  await until(() => evaluate('Boolean(document.querySelector(".floor-unit--change"))'), 'change units')
+  await click('.floor-unit--change [data-floor-action="run"]:not(.floor-chip)')
+  await until(() => evaluate('Boolean(document.querySelector("[data-floor-action=approve]"))'), 'waits for approval')
+  await click('[data-floor-action="approve"]')
+  await until(() => evaluate('Boolean(document.querySelector(".floor-audit"))'), 'sealed in the audit log')
+  assert.match(await evaluate('document.querySelector(".floor-audit").textContent'), /intact/)
+
+  // Layout.
+  const metrics = `(() => { const f = document.querySelector('[data-floor]'); const r = f.getBoundingClientRect(); const small = [...f.querySelectorAll('button, input, summary')].filter(el => el.offsetParent !== null).filter(el => el.getBoundingClientRect().height < 43.5).map(el => (el.textContent || el.id).trim().slice(0, 24)); return { overflow: document.documentElement.scrollWidth - innerWidth, floorRight: Math.round(r.right), floorLeft: Math.round(r.left), width: innerWidth, small } })()`
+  for (const width of [320, 390, 1280]) for (const dir of ['ltr', 'rtl']) for (const scale of [1, 2]) {
+    await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 })
+    await evaluate(`document.documentElement.dir = ${JSON.stringify(dir)}; document.documentElement.style.fontSize = '${scale * 100}%'`)
+    await new Promise(resolve => setTimeout(resolve, 150))
+    const got = await evaluate(metrics), label = `${width}px ${dir} x${scale}`
+    assert.ok(got.floorLeft >= -1 && got.floorRight <= got.width + 1, `${label}: the floor leaves the screen (${got.floorLeft}..${got.floorRight})`)
+    if (scale === 1) assert.deepEqual(got.small.filter(name => !/sr-only/.test(name)), [], `${label}: targets under 44px`)
+  }
+})

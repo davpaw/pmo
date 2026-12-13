@@ -183,6 +183,10 @@ export const renderApp = () => {
                 <span class="menu-arrow">→</span>
               </button>
             ` : ''}
+            <button type="button" class="menu-button ${currentRoute === 'floor' ? 'active' : ''}" data-route="floor">
+              <span>Work Floor</span>
+              <span class="menu-arrow">→</span>
+            </button>
             <button type="button" class="menu-button ${currentRoute === 'work-portal' ? 'active' : ''}" data-route="work-portal">
               <span>Work portal</span>
               <span class="menu-arrow">→</span>
