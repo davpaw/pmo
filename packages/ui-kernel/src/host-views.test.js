@@ -18,6 +18,19 @@ const overviewPart = definePart({
 const overview = { id: 'overview', label: 'All roles · Overview', audience: ['institution-admin'], part: overviewPart, view: (state, meta) => html`<h1>Overview in ${meta.mode} mode, picked ${state.overview.picked || 'nothing'}</h1>` }
 const host = () => createHost({ modules: [advisor, auditor], clock, hostViews: [overview] })
 
+test('a host-view-only entry has no role or grants and composes its existing part', () => {
+  const store = createHost({ modules: [], hostViews: [overview], clock })
+  assert.equal(store.getState().role, null)
+  assert.equal(store.getState().hostView, 'overview')
+  assert.equal(store.can('ledger.verify'), false)
+  store.pickOverview('standalone')
+  store.openDrawer('overview-item', 'standalone')
+  assert.match(renderAppHtml(store.getState(), store.meta), /picked standalone/)
+  assert.match(renderAppHtml(store.getState(), store.meta), /Item standalone/)
+  assert.throws(() => createHost({ modules: [] }), /at least one module or host view/)
+  assert.throws(() => createHost({ modules: [overviewPart], hostViews: [overview] }), /with a role/)
+})
+
 test('a host view opens without changing the role or its grants, and choosing a role leaves it', () => {
   const store = host()
   const before = { role: store.getState().role, can: store.can('ledger.verify') }

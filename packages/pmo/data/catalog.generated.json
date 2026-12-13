@@ -4,11 +4,11 @@
     "workUnitRegistry": "2026-10-21.work-units.v2"
   },
   "counts": {
-    "modules": 76,
+    "modules": 77,
     "byKind": {
       "app": 5,
       "domain": 25,
-      "platform": 1,
+      "platform": 2,
       "shared": 16,
       "tooling": 2,
       "ui-domain": 3,
@@ -1033,6 +1033,39 @@
         "classification": "utility",
         "reason": "Reaches the configured AI models for speech and text, with a keyed primary, a keyed backup and AIRouter as an option; it chooses a service from a list and owns no work unit."
       },
+      "gateway": null,
+      "design": null,
+      "pilot": null
+    },
+    {
+      "id": "module-atlas",
+      "name": "@highered/module-atlas",
+      "title": "Module Atlas",
+      "summary": "A directly runnable role and module matrix, also embedded by the suite.",
+      "kind": "platform",
+      "scope": "institution",
+      "version": "0.0.0",
+      "maturity": "prototype",
+      "tags": [],
+      "phase": "unclassified",
+      "path": "packages/module-atlas",
+      "hasTests": true,
+      "dev": {
+        "command": "npm run dev:atlas",
+        "port": 5200,
+        "previewPort": 4200,
+        "base": "/"
+      },
+      "dependsOn": [
+        "ui-kernel"
+      ],
+      "dependents": [
+        "ui-suite"
+      ],
+      "policies": [
+        "Reads the generated contract without granting roles or domain access; configured platform entry requires the existing Atlas audience."
+      ],
+      "excluded": null,
       "gateway": null,
       "design": null,
       "pilot": null
@@ -2962,6 +2995,7 @@
         "shared-ui"
       ],
       "dependents": [
+        "module-atlas",
         "ui-admissions",
         "ui-advisor",
         "ui-aid",
@@ -3629,6 +3663,7 @@
         "base": "/"
       },
       "dependsOn": [
+        "module-atlas",
         "recruiting",
         "shared-ui",
         "synthetic-data",
@@ -6422,6 +6457,11 @@
       "module": "pmo",
       "dev": 5199,
       "preview": 4199
+    },
+    {
+      "module": "module-atlas",
+      "dev": 5200,
+      "preview": 4200
     }
   ]
 }

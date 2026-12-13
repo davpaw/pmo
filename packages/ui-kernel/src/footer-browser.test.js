@@ -15,7 +15,7 @@ const probe = async () => {
   const { bootstrap } = await import('/src/bootstrap.js')
   const { defineModule, html } = await import('/src/index.js')
   const tall = new URL(location.href).searchParams.has('tall')
-  const module = defineModule({ id: 'footer', role: { id: 'footer', label: 'Fixture role', person: 'Synthetic person', title: 'Fixture', landing: 'home' }, routes: [{ id: 'home', label: 'Fixture page' }],
+  const module = defineModule({ id: 'footer', headerLayout: 'standard', role: { id: 'footer', label: 'Fixture role', person: 'Synthetic person', title: 'Fixture', landing: 'home' }, routes: [{ id: 'home', label: 'Fixture page' }],
     views: { home: () => html`<h1>Fixture</h1><div id="content-end" style="${tall ? 'block-size:2400px' : 'block-size:40px'}">Synthetic content</div>` } })
   bootstrap({ modules: [module], root: document.querySelector('#app') })
   window.footerMetrics = () => {

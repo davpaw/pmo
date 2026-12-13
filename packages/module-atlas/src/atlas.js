@@ -180,7 +180,7 @@ const byScreen = (state, meta) => {
   return html`<div class="atlas-cards">${roles.map((role) => {
     const items = screens.filter((screen) => screen.role === role.id && screen.state && !hidden.includes(screen.state) && !(state.atlas.needsWork && screen.state === 'live-api'))
     return html`<section class="card atlas-card" aria-labelledby="atlas-screens-${role.id}"><h2 id="atlas-screens-${role.id}">${role.label}</h2>
-      ${items.length ? html`<ul class="atlas-list">${items.map((screen) => html`<li>${glyph(screen.state, meta)}<a href="${screen.href}">${screen.label}</a> <span class="atlas-state-text">${stateInfo(screen.state, meta).label}</span></li>`)}</ul>` : html`<p class="muted">No screens in the current filter.</p>`}
+      ${items.length ? html`<ul class="atlas-list">${items.map((screen) => html`<li>${glyph(screen.state, meta)}<a href="${screenHref(screen.href, meta)}">${screen.label}</a> <span class="atlas-state-text">${stateInfo(screen.state, meta).label}</span></li>`)}</ul>` : html`<p class="muted">No screens in the current filter.</p>`}
     </section>`
   })}</div>`
 }
@@ -222,7 +222,7 @@ export const cellDrawer = (state, drawer, meta) => {
     title: `${module.label} · ${role.label}`,
     body: html`${id ? html`<p>${stateChip(id, meta)}</p>` : ''}
       <h3>Screens</h3>
-      ${cell.pilotPages.length ? html`<ul>${cell.pilotPages.map((page) => html`<li><a href="${page.href}">${page.label}</a> <code>${page.href}</code> ${stateText(screenState(page.href), meta)}</li>`)}</ul>` : html`<p class="muted">None.</p>`}
+      ${cell.pilotPages.length ? html`<ul>${cell.pilotPages.map((page) => html`<li><a href="${screenHref(page.href, meta)}">${page.label}</a> <code>${page.href}</code> ${stateText(screenState(page.href), meta)}</li>`)}</ul>` : html`<p class="muted">None.</p>`}
       ${delivery && api ? html`<p>Data source: step ${api.step}, <span class="atlas-step atlas-step--${api.status === 'complete' ? 'complete' : 'open'}">${api.status}</span>${api.status === 'complete' ? ' (platform API)' : ' (fixtures until it completes)'}.</p>` : ''}
       ${delivery ? html`<h3>Demo routes</h3>${cell.demoRoutes.length ? html`<ul>${cell.demoRoutes.map((route) => html`<li>${route.persona}: <code>${route.href}</code></li>`)}</ul>` : html`<p class="muted">None.</p>`}` : ''}
       <h3>Platform access</h3>
@@ -421,3 +421,20 @@ export const atlasHostView = Object.freeze({
   part: atlasPart,
   view: atlasView,
 })
+
+/** Rebase suite screen links only in the independent application. */
+const screenHref = (href, meta) => meta?.atlasSuiteUrl ? new URL(href, meta.atlasSuiteUrl).href : href
+
+export const createAtlasHostView = ({ suiteUrl } = {}) => {
+  const url = new URL(suiteUrl)
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('Atlas suite URL must be an HTTP(S) location without credentials')
+  const context = meta => ({ ...meta, atlasSuiteUrl: url.href })
+  return Object.freeze({
+    ...atlasHostView,
+    view: (state, meta) => atlasView(state, context(meta)),
+    part: {
+      ...atlasPart,
+      drawers: Object.fromEntries(Object.entries(atlasPart.drawers).map(([topic, draw]) => [topic, (state, drawer, meta) => draw(state, drawer, context(meta))])),
+    },
+  })
+}

@@ -14,7 +14,7 @@ import { readUrl, subjectNeedsReason, validateReadQuery } from '../../../src/con
 export const AGENT_SERVICES = Object.freeze({ '/v1/schedule-optimizer/scenario-approval': 'scheduling' })
 
 /** Configured hosts never construct local state, services, assistants or mutation actions. */
-export const createApiHost = ({ modules, platform, theme = 'daylight', preferences, hostViews = [] }) => {
+export const createApiHost = ({ modules = [], platform, theme = 'daylight', preferences, hostViews = [] }) => {
   const client = createApiClient(platform)
   const listeners = new Set()
   const eligible = modules.filter((module) => module.role)
@@ -26,7 +26,7 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
   const initialPreferences = initialHostPreferences(preferences, theme, platform.locale || 'en')
   const locale = initialPreferences.locale
   checkHostViews(hostViews, eligible.map((module) => module.role.id))
-  let wantedView = null
+  let wantedView = first ? null : hostViews[0]?.id
   let lastActorId = null
   // Display preferences are kept on the person's profile (step 7.10.58) when the page opts in with platform.displayProfile. Best-effort: a person with no profile, or a failed save, stays local.
   let profileVersion = null
@@ -59,10 +59,10 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
     sync('saving')
     saving = saving.then(saveDisplay, saveDisplay)
   }
-  let state = { viewState: {}, remote: true, role: first.role.id, route: first.role.landing, hostView: null, theme: initialPreferences.theme, preferences: initialPreferences, drawer: null, flash: null, answer: null, actor: null, identity: { status: 'loading' }, resources: {}, detail: null, suggestion: null, submission: null, platform: { mode: 'normal' }, session: null, busy: false, locale, connection: { online: platform.online !== false, needsRefresh: false, uncertain: false, lastCheckedAt: null }, displaySync: { status: 'local' }, runtime: { debugMode: false, uatMode: false, uatId: pageRuntimeId() } }
+  let state = { viewState: {}, remote: true, role: first?.role.id ?? null, route: first?.role.landing ?? null, hostView: null, theme: initialPreferences.theme, preferences: initialPreferences, drawer: null, flash: null, answer: null, actor: null, identity: { status: 'loading' }, resources: {}, detail: null, suggestion: null, submission: null, platform: { mode: 'normal' }, session: null, busy: false, locale, connection: { online: platform.online !== false, needsRefresh: false, uncertain: false, lastCheckedAt: null }, displaySync: { status: 'local' }, runtime: { debugMode: false, uatMode: false, uatId: pageRuntimeId() } }
   const emit = (patch) => { state = { ...state, ...patch }; listeners.forEach((fn) => fn(state)) }
   const current = () => eligible.find((module) => module.role.id === state.role)
-  const permitted = (module) => Boolean(state.actor && module.platform?.roles?.some((role) => state.actor.roles.includes(role)))
+  const permitted = (module) => Boolean(state.actor && module?.platform?.roles?.some((role) => state.actor.roles.includes(role)))
   /** A host view opens only for an actor holding one of its audience roles; with no audience it never opens here. */
   const viewPermitted = (view) => Boolean(state.actor && (view.audience || []).some((role) => state.actor.roles.includes(role)))
   const meta = { headerLayouts: Object.fromEntries(eligible.map(module => [module.role.id, headerLayoutOf(module)])), loginUrl: client.loginUrl, roles: eligible.map((module) => module.role), routes: Object.fromEntries(eligible.map((module) => [module.role.id, module.routes])), bindings: { click: {}, change: {}, submit: {}, pointerdown: {}, pointermove: {}, pointerup: {}, keyAttrs: [] }, platform: Object.fromEntries(eligible.map((module) => [module.role.id, module.platform || {}])), views: Object.fromEntries(eligible.map((module) => [module.role.id, module.views || {}])), stateLabels: roleStateLabels(eligible), hostViews: hostViews.map(({ id, label, view, audience = [], stateLabel }) => ({ id, label, view, audience, stateLabel })), drawers: {}, mode: 'platform' }
@@ -143,6 +143,13 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
       emit({ actor, identity })
       if (platform.displayProfile) loadDisplay(actor.id).catch(() => sync('local'))
       const allowed = eligible.filter(permitted)
+      if (!eligible.length) {
+        const view = hostViews.find((item) => item.id === wantedView && viewPermitted(item)) || hostViews.find(viewPermitted)
+        if (!view) { emit({ identity: { status: 'denied' } }); return }
+        wantedView = view.id
+        emit({ hostView: view.id, connection: { ...state.connection, needsRefresh: false, lastCheckedAt: now() } })
+        return { ok: true }
+      }
       if (!allowed.length) { emit({ identity: { status: 'denied' } }); return }
       if (!permitted(current())) emit({ role: allowed[0].role.id, route: allowed[0].role.landing })
       if (wantedView) { const id = wantedView; wantedView = null; store.openHostView(id) }
@@ -179,14 +186,14 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
     },
     navigate(route) {
       if (pending) return { ok: false, code: 'BUSY' }
-      if (!current().routes.some((item) => item.id === route)) return { ok: false, code: 'UNKNOWN_ROUTE' }
+      if (!current()?.routes.some((item) => item.id === route)) return { ok: false, code: 'UNKNOWN_ROUTE' }
       emit({ route, hostView: null, drawer: null, resources: {}, detail: null, flash: null })
       void store.load()
       return { ok: true }
     },
     async ask(text) {
       if (blocked()) return blocked()
-      if (current().platform?.readOnly) return { ok: false, code: 'READ_ONLY' }
+      if (current()?.platform?.readOnly) return { ok: false, code: 'READ_ONLY' }
       if (!permitted(current()) || pending) return deny()
       const utterance = String(text ?? '').trim().slice(0, 280)
       if (!utterance) return { ok: false, code: 'EMPTY' }
@@ -204,7 +211,7 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
     },
     async submitSuggestion(values = {}) {
       if (blocked()) return blocked()
-      if (current().platform?.readOnly) return { ok: false, code: 'READ_ONLY' }
+      if (current()?.platform?.readOnly) return { ok: false, code: 'READ_ONLY' }
       if (!permitted(current()) || pending || !state.suggestion || state.submission) return { ok: false, code: 'NOT_READY' }
       const suggestion = state.suggestion
       const generation = epoch
@@ -262,7 +269,7 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
     },
     async change(path, body, method = 'POST') {
       if (blocked()) return blocked()
-      if (current().platform?.readOnly) return { ok: false, code: 'READ_ONLY' }
+      if (current()?.platform?.readOnly) return { ok: false, code: 'READ_ONLY' }
       if (!permitted(current()) || pending) return deny()
       // Only paths declared by the owning domain can be used by its controls.
       const domain = current().platform.domain

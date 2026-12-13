@@ -4,7 +4,8 @@ export const createApiClient = ({ url, development = false, devToken, fetchImpl 
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname)
   if (base.username || base.password || base.search || base.hash || (base.protocol !== 'https:' && !(development && local && base.protocol === 'http:'))) throw new Error('Use HTTPS, or a loopback HTTP URL for local development.')
   if (devToken && !(development && local)) throw new Error('Developer credentials require a local development server.')
-  const root = base.href.replace(/\/$/, '')
+  // Configuration may name the server origin or its platform endpoint. All request paths already include /v1.
+  const root = base.href.replace(/\/+$/, '').replace(/\/v1\/platform$/, '')
   return Object.freeze({
     loginUrl: `${root}/v1/platform/auth/login?${new URLSearchParams({ returnTo: returnPath })}`,
     async request(path, { method = 'GET', body } = {}) {

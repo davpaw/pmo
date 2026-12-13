@@ -19,7 +19,10 @@ const allowsViewAs = (state, meta) => {
 }
 const shouldShowViewAs = (state, meta) => (meta.roles.length > 1 || meta.hostViews.length) && allowsViewAs(state, meta)
 
-const renderTopbar = (state, meta, tools = '', hostView = null, compact = hasCompactHeader(state, meta)) => compact ? renderCompactHeader(state, {
+const renderTopbar = (state, meta, tools = '', hostView = null, compact = hasCompactHeader(state, meta)) => !meta.roles.length ? html`<header class="topbar">
+  <div class="brand"><span class="brand-mark" aria-hidden="true">H</span><span>${hostView.label}</span>${renderStateLabel(state, activeStateLabel(state, meta, hostView))}</div>
+  ${renderDisplayMenu(state)}
+</header>` : compact ? renderCompactHeader(state, {
   stateLabel: activeStateLabel(state, meta, hostView),
   placeholder: t(state, 'askPlaceholder'), homeRoute: roleOf(state, meta).landing,
   menu: html`${renderRail(state, meta)}

@@ -1,0 +1,31 @@
+{
+  "name": "@highered/module-atlas",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Module Atlas: a directly runnable role and module matrix, also embedded by the suite.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./atlas": "./src/atlas.js",
+    "./state-labels": "./src/state-labels.js",
+    "./style.css": "./src/style.css"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/ui-kernel": "file:../ui-kernel"
+  },
+  "devDependencies": {
+    "vite": "^8.2.2"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": [
+    "./src/main.js",
+    "./src/style.css"
+  ]
+}

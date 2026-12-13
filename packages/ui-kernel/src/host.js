@@ -49,11 +49,11 @@ const mergeUnique = (label, parts, pick) => {
  * A clash in state keys, actions, drawer topics or bindings throws, so two
  * modules can never silently overwrite each other.
  */
-export const createHost = ({ modules, clock = () => new Date(), theme = 'daylight', role, tour, platform, preferences, hostViews = [] } = {}) => {
-  if (!modules?.length) throw new Error('A host needs at least one module')
+export const createHost = ({ modules = [], clock = () => new Date(), theme = 'daylight', role, tour, platform, preferences, hostViews = [] } = {}) => {
+  if (!modules.length && !hostViews.length) throw new Error('A host needs at least one module or host view')
   if (platform?.url) return createApiHost({ modules, platform, theme, preferences, hostViews })
   const roleModules = modules.filter((module) => module.role)
-  if (!roleModules.length) throw new Error('A host needs at least one module with a role')
+  if (!roleModules.length && modules.length) throw new Error('A host needs at least one module with a role')
   const byRole = new Map()
   for (const module of roleModules) {
     if (byRole.has(module.role.id)) throw new Error(`Two modules claim the role ${module.role.id}`)
@@ -66,7 +66,7 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
   const isReadUnit = (id) => roleModules.some((module) => Object.hasOwn(module.reads || {}, id))
   const errors = mergeUnique('Error code', parts, (part) => part.errors)
   const ledgerSeed = parts.flatMap((part) => part.ledgerSeed || []).sort((a, b) => b.ago - a.ago)
-  const initialRole = role && byRole.has(role) ? role : roleModules[0].role.id
+  const initialRole = role && byRole.has(role) ? role : roleModules[0]?.role.id ?? null
   const initialPreferences = initialHostPreferences(preferences, theme)
   const themeId = initialPreferences.theme
 
@@ -92,8 +92,8 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
     get: () => state,
     readMeta: (unitId) => meta?.reads?.[state.role]?.[unitId] || null,
     role: () => state.role,
-    routes: () => moduleFor().routes,
-    can: (capability) => (moduleFor().grants || []).includes(capability),
+    routes: () => moduleFor()?.routes || [],
+    can: (capability) => (moduleFor()?.grants || []).includes(capability),
     degraded: () => state.platform?.mode === 'degraded',
     denied: () => ({ ok: false, code: 'POLICY_DENIED' }),
     paused: () => refuse('LEDGER_INTEGRITY'),
@@ -106,7 +106,7 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
   }
 
   const freshState = () => {
-    const core = { role: initialRole, route: byRole.get(initialRole).role.landing, hostView: null, drawer: null, theme: state?.theme ?? themeId, preferences: state?.preferences ?? initialPreferences, locale: state?.preferences?.locale ?? initialPreferences.locale, answer: null, flash: null, runtime: state?.runtime || { debugMode: false, uatMode: false, uatId: pageRuntimeId() } }
+    const core = { role: initialRole, route: byRole.get(initialRole)?.role.landing ?? null, hostView: initialRole ? null : hostViews[0].id, drawer: null, theme: state?.theme ?? themeId, preferences: state?.preferences ?? initialPreferences, locale: state?.preferences?.locale ?? initialPreferences.locale, answer: null, flash: null, runtime: state?.runtime || { debugMode: false, uatMode: false, uatId: pageRuntimeId() } }
     const slices = parts.map((part) => (part.state ? part.state(ctx) : {}))
     const merged = { ...core }
     parts.forEach((part, index) => {
@@ -177,7 +177,7 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
     },
 
     navigate(route) {
-      if (!moduleFor().routes.some((item) => item.id === route)) return { ok: false, code: 'UNKNOWN_ROUTE' }
+      if (!moduleFor()?.routes.some((item) => item.id === route)) return { ok: false, code: 'UNKNOWN_ROUTE' }
       set({ route, hostView: null, drawer: null })
       return { ok: true }
     },
@@ -219,7 +219,7 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
         return fail('RATE_LIMITED', { answer: { kind: 'blocked', utterance, code: 'RATE_LIMITED', missing: [], scopesUsed: [], at: nowIso() } })
       }
       asks.push(nowMs)
-      const assistant = moduleFor().assistant
+      const assistant = moduleFor()?.assistant
       if (!assistant?.ask) {
         set({ answer: { kind: 'info', utterance, title: 'Try a screen', lines: ['Use the navigation to open a screen.'], scopesUsed: [], at: nowIso() } })
         return { ok: true }

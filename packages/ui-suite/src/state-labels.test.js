@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
 import atlasData from '../../../src/contracts/module-atlas.generated.json' with { type: 'json' }
 import { ATLAS_CELL_STATES } from '../../../src/contracts/module-atlas.js'
-import { atlasHostView, cellDrawer, cellState, moduleDrawer, moduleSummary } from './atlas.js'
-import { NO_SCREEN, PLATFORM_STATE_INFO, STATE_INFO, contractScreens, labelOf, screenState } from './state-labels.js'
+import { atlasHostView, cellDrawer, cellState, moduleDrawer, moduleSummary } from '@highered/module-atlas'
+import { NO_SCREEN, PLATFORM_STATE_INFO, STATE_INFO, contractScreens, labelOf, screenState } from '@highered/module-atlas/state-labels'
 import { suiteModules } from './suite.js'
 
 const DEMO = { mode: 'demo' }

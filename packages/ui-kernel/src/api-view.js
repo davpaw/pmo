@@ -146,10 +146,10 @@ export const ownScreen = (config, route) => Boolean(config?.screens && Object.ha
 const sectionOwnsDetail = (config, state) => config.sections?.[state.route]?.ownsDetail?.(state) === true
 
 export const renderApiApp = (state, meta, tools = '') => {
-  const config = meta.platform[state.role]
+  const config = meta.platform[state.role] || { readOnly: true }
   const allowed = meta.roles.filter((role) => state.actor && meta.platform[role.id]?.roles?.some((id) => state.actor.roles.includes(id)))
-  const ready = state.identity.status === 'loaded' && allowed.length
-  const views = ready ? (meta.hostViews || []).filter((view) => view.audience.some((id) => state.actor.roles.includes(id))) : []
+  const views = state.identity.status === 'loaded' && state.actor ? (meta.hostViews || []).filter((view) => view.audience.some((id) => state.actor.roles.includes(id))) : []
+  const ready = state.identity.status === 'loaded' && (allowed.length || (!meta.roles.length && views.length))
   const hostView = state.hostView && views.find((view) => view.id === state.hostView)
   const drawer = hostView && state.drawer && meta.drawers?.[state.drawer.topic]?.(state, state.drawer, meta)
   const compact = hasCompactHeader(state, meta) || (!state.hostView && meta.headerLayouts?.[state.role] === 'rail')
@@ -159,7 +159,7 @@ export const renderApiApp = (state, meta, tools = '') => {
         : state.connection.needsRefresh ? mobileMessage('refreshNeeded', state.preferences?.language || state.locale)
           : state.connection.uncertain ? mobileMessage('uncertain', state.preferences?.language || state.locale)
             : state.busy ? mobileMessage('busy', state.preferences?.language || state.locale) : ''
-  const navigation = html`<nav class="rail" aria-label="${t(state, 'main')}">${ready ? meta.routes[state.role].map(route => html`<button type="button" class="rail-item" data-action="navigate" data-route="${route.id}" ${route.id === state.route ? raw('aria-current="page"') : ''}>${route.label}</button>`) : ''}</nav>`
+  const navigation = html`<nav class="rail" aria-label="${t(state, 'main')}">${ready ? (meta.routes[state.role] || []).map(route => html`<button type="button" class="rail-item" data-action="navigate" data-route="${route.id}" ${route.id === state.route ? raw('aria-current="page"') : ''}>${route.label}</button>`) : ''}</nav>`
   return html`<a class="skip" href="#main">${t(state, 'skip')}</a>
     ${compact ? renderCompactHeader(state, {
       stateLabel: activeStateLabel(state, meta, hostView), placeholder: t(state, 'askCollege'), homeRoute: meta.roles.find(role => role.id === state.role)?.landing, disabledReason: requestBlocked,

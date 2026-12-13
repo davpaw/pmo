@@ -23,6 +23,7 @@ export * from './column-protection-adapter.js'
 export * from './audit-checkpoint-adapter.js'
 export * from './catalog-import.js'
 export * from './catalog-source-setup.js'
+export * from './atlas-setup.js'
 export * from './installation-registry.js'
 export * from './entity-metadata.js'
 

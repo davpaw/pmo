@@ -44,7 +44,8 @@
     "@highered/ui-student": "file:../ui-student",
     "@highered/synthetic-data": "file:../synthetic-data",
     "@highered/recruiting": "file:../recruiting",
-    "@highered/shared-ui": "file:../shared-ui"
+    "@highered/shared-ui": "file:../shared-ui",
+    "@highered/module-atlas": "file:../module-atlas"
   },
   "devDependencies": {
     "@highered/people": "file:../people",

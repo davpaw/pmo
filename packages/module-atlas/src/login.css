@@ -1,0 +1,7 @@
+@import '@highered/ui-kernel/style.css';
+
+.atlas-login-page { min-block-size: 100dvh; display: grid; place-items: center; padding: var(--space-4); }
+.atlas-login { inline-size: min(100%, 26rem); padding: var(--space-5); background: var(--surface-1); border: var(--border-width) solid var(--border); border-radius: var(--radius-lg); }
+.atlas-login form { display: grid; gap: var(--space-3); }
+.atlas-login input { inline-size: 100%; min-inline-size: 0; padding: var(--space-3); border: var(--border-width) solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); font: inherit; }
+.atlas-login-note { margin-block: var(--space-4) 0; color: var(--text-muted); font-size: var(--size-sm); }

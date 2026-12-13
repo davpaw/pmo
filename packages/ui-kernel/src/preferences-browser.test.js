@@ -18,7 +18,7 @@ const probe = async () => {
     const { renderConnectionStatus }=await import('/src/mobile-runtime.js')
     const { shellMessage }=await import('/src/shell-copy.js')
     const clock='2026-01-01T01:30:00Z'
-    const make=id=>defineModule({id,role:{id,label:'Fixture role',person:'Synthetic person',title:'Fixture',landing:'home'},routes:[{id:'home',label:'Fixture page'}],views:{home:state=>html(['<h1>Fixture</h1><textarea id="locale-draft" style="width:100%;max-width:100%"></textarea>','','',''],renderConnectionStatus({...state,connection:{online:true,lastCheckedAt:clock}}),renderApiRecord(Array.from({length:101},(_,i)=>i),0,state.preferences),shellMessage(state,'youAsked',{utterance:'<img src=x onerror=alert(1)>'}))}})
+    const make=id=>defineModule({id,headerLayout:'standard',role:{id,label:'Fixture role',person:'Synthetic person',title:'Fixture',landing:'home'},routes:[{id:'home',label:'Fixture page'}],views:{home:state=>html(['<h1>Fixture</h1><textarea id="locale-draft" style="width:100%;max-width:100%"></textarea>','','',''],renderConnectionStatus({...state,connection:{online:true,lastCheckedAt:clock}}),renderApiRecord(Array.from({length:101},(_,i)=>i),0,state.preferences),shellMessage(state,'youAsked',{utterance:'<img src=x onerror=alert(1)>'}))}})
     const store=bootstrap({modules:[make('first'),make('second')],root:document.querySelector('#app')})
     await wait(()=>document.querySelector('#language-select'))
     const change=(id,value)=>{const field=document.getElementById(id);field.value=value;field.focus();field.dispatchEvent(new Event('change',{bubbles:true}))}

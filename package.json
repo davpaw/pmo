@@ -91,7 +91,10 @@
     "dev:ui-services": "npm --workspace @highered/ui-services run dev",
     "dev:ui-campus": "npm --workspace @highered/ui-campus run dev",
     "dev:ui-workflow": "npm --workspace @highered/ui-workflow run dev",
-    "validate:access-policy": "node scripts/validate-access-policy.mjs"
+    "validate:access-policy": "node scripts/validate-access-policy.mjs",
+    "dev:atlas": "npm --workspace @highered/module-atlas run dev",
+    "build:atlas": "npm --workspace @highered/module-atlas run build",
+    "preview:atlas": "npm --workspace @highered/module-atlas run preview"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

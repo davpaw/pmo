@@ -272,9 +272,9 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
 }
 
 /** Runs a set of modules in the page: one module alone, or the whole pilot. */
-export const bootstrap = ({ modules, tour, hostViews = [], institutionPreferences = {}, root = document.querySelector('#app') }) => {
+export const bootstrap = ({ modules, tour, hostViews = [], institutionPreferences = {}, platformUrl = import.meta.env.VITE_PLATFORM_API_URL, root = document.querySelector('#app') }) => {
   const preferences = readPreferences({ institution: institutionPreferences })
-  const store = createHost({ modules, tour, hostViews, theme: preferences.theme, preferences, platform: { displayProfile: true, online: navigator.onLine !== false, locale: preferences.locale, url: import.meta.env.VITE_PLATFORM_API_URL, returnPath: location.pathname + location.hash, development: import.meta.env.DEV, devToken: import.meta.env.DEV ? import.meta.env.VITE_PLATFORM_DEV_TOKEN : undefined } })
+  const store = createHost({ modules, tour, hostViews, theme: preferences.theme, preferences, platform: { displayProfile: true, online: navigator.onLine !== false, locale: preferences.locale, url: platformUrl, returnPath: location.pathname + location.hash, development: import.meta.env.DEV, devToken: import.meta.env.DEV ? import.meta.env.VITE_PLATFORM_DEV_TOKEN : undefined } })
   mountHost({ root, store, institutionPreferences })
   return store
 }

@@ -1,0 +1,60 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createHost, renderAppHtml } from '@highered/ui-kernel'
+import { atlasHostView, createAtlasHostView } from './atlas.js'
+
+const host = () => createHost({ modules: [], hostViews: [createAtlasHostView({ suiteUrl: 'http://localhost:5180/' })] })
+
+test('Atlas starts directly without a role, supports each layout and returns to Atlas on reset', () => {
+  const store = host()
+  assert.deepEqual([store.getState().role, store.getState().hostView], [null, 'atlas'])
+  assert.deepEqual(store.meta.roles, [])
+  for (const layout of ['matrix', 'roles', 'modules', 'screens', 'packages']) {
+    assert.equal(store.setAtlasLayout(layout).ok, true)
+    assert.match(renderAppHtml(store.getState(), store.meta), new RegExp(`data-mode="${layout}" aria-pressed="true"`))
+  }
+  store.setAtlasQuery('zzzz-no-result')
+  assert.match(renderAppHtml(store.getState(), store.meta), /Nothing matches/)
+  store.reset()
+  assert.equal(store.getState().hostView, 'atlas')
+  assert.equal(store.getState().atlas.query, '')
+  assert.equal(store.can('anything'), false)
+  assert.equal(store.setRole('institution-admin').ok, false)
+  assert.equal(store.navigate('home').ok, false)
+})
+
+test('standalone screen links reach the suite, while embedding keeps suite-relative links', () => {
+  for (const [view, expected] of [[createAtlasHostView({ suiteUrl: 'https://example.edu/suite/' }), 'https://example.edu/suite/#/student/'], [atlasHostView, '#/student/']]) {
+    const store = createHost({ hostViews: [view] })
+    store.setAtlasLayout('screens')
+    assert.ok(renderAppHtml(store.getState(), store.meta).includes(`href="${expected}`))
+    store.openDrawer('atlas-cell', 'dorms|student')
+    assert.ok(renderAppHtml(store.getState(), store.meta).includes(`href="${expected}`))
+  }
+  for (const suiteUrl of ['javascript:alert(1)', 'https://user:password@example.edu/']) assert.throws(() => createAtlasHostView({ suiteUrl }), /HTTP/)
+})
+
+test('standalone platform entry enforces the same audience on refresh and never shows delivery details', async () => {
+  let roles = ['institution-admin']
+  const requests = []
+  const store = createHost({ modules: [], hostViews: [atlasHostView], platform: {
+    url: 'https://college.example',
+    fetchImpl: async url => { requests.push(new URL(url).pathname); return { status: 200, json: async () => ({ actor: { id: 'viewer', roles } }) } },
+  } })
+  assert.doesNotMatch(renderAppHtml(store.getState(), store.meta), /Module by role|atlas-matrix/)
+  await store.ready
+  assert.equal(store.getState().hostView, 'atlas')
+  assert.equal(store.getState().role, null)
+  assert.match(renderAppHtml(store.getState(), store.meta), /atlas-matrix/)
+  assert.doesNotMatch(renderAppHtml(store.getState(), store.meta), /plan steps complete|Demo routes|data-mode="packages"/)
+  store.openDrawer('atlas-cell', 'dorms|student')
+  assert.doesNotMatch(renderAppHtml(store.getState(), store.meta), /Completed steps|Open steps|Data source/)
+  roles = ['student']
+  await store.refresh()
+  assert.equal(store.getState().identity.status, 'denied')
+  assert.equal(store.getState().hostView, null)
+  assert.equal(store.getState().drawer, null)
+  assert.equal(store.openHostView('atlas').ok, false)
+  assert.doesNotMatch(renderAppHtml(store.getState(), store.meta), /atlas-matrix|plan steps complete/)
+  assert.deepEqual([...new Set(requests)], ['/v1/platform/auth/session'])
+})

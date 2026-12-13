@@ -7,9 +7,9 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
 import atlasData from '../../../src/contracts/module-atlas.generated.json' with { type: 'json' }
-import { STATE_INFO } from './state-labels.js'
+import { STATE_INFO } from '@highered/module-atlas/state-labels'
 import { suiteModules } from './suite.js'
-import { ATLAS_VIEW_ID, atlasHostView, cellDrawer, draftStep, filterAtlas, moduleDrawer, packageDrawer, packageGroups, planCommand, shellQuote } from './atlas.js'
+import { ATLAS_VIEW_ID, atlasHostView, cellDrawer, draftStep, filterAtlas, moduleDrawer, packageDrawer, packageGroups, planCommand, shellQuote } from '@highered/module-atlas'
 
 const clock = () => new Date('2026-10-18T14:00:00Z')
 const suite = () => createHost({ modules: suiteModules, clock, hostViews: [atlasHostView] })
@@ -114,7 +114,7 @@ test('layouts and filters change what is shown', () => {
 })
 
 test('the atlas reads only the generated contract and contains no role logic', () => {
-  const source = readFileSync(fileURLToPath(new URL('./atlas.js', import.meta.url)), 'utf8')
+  const source = readFileSync(fileURLToPath(import.meta.resolve('@highered/module-atlas/atlas')), 'utf8')
   const imports = [...source.matchAll(/from\s+'([^']+)'/g)].map((match) => match[1])
   assert.deepEqual(imports.sort(), ['../../../src/contracts/module-atlas.generated.json', './state-labels.js', '@highered/ui-kernel'])
   assert.doesNotMatch(source, /\.grants\b|setRole|\.can\(|roleOf\(|defineModule/)
