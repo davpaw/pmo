@@ -145,6 +145,7 @@ export const REPORT_ROUTES = Object.freeze({
 
 /** Institutional research: describes a report, previews it, and sends it for publication. */
 export const institutionalResearchModule = defineModule({
+  headerLayout: 'rail',
   id: 'institutional-research',
   platform: reportPlatform('institutional-research'),
   requires: [reportsPart],
@@ -167,6 +168,7 @@ export const institutionalResearchModule = defineModule({
 
 /** Data steward: publishes reports that agents will run on their own. */
 export const dataStewardModule = defineModule({
+  headerLayout: 'rail',
   id: 'data-steward',
   platform: reportPlatform('data-steward'),
   requires: [reportsPart],

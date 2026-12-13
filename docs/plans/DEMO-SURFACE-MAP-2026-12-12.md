@@ -150,3 +150,19 @@ Decisions:
 
 - `policy` and `auditor` opt into `headerLayout: 'rail'`; the ask box leads the rail on every route (a `rail.test.js` in each package).
 - The demo has only a generic page for this module, so the real screens set the design. No gaps.
+## Outcome of 8.77.19 (Reports & Analytics)
+
+Audited 2026-12-13 against the loaded suite. Demo surfaces: Enrollment analytics, Retention scorecards, Faculty workload.
+
+| Demo surface | Present today | Status |
+| --- | --- | --- |
+| Enrollment analytics | Institutional-research `metrics` and `library`; executive `forecast`. | Present; institutional-research on the rail layout, executive deferred (see decisions) |
+| Retention scorecards | Institutional-research `metrics`; executive `forecast`. | Present; institutional-research on the rail layout, executive deferred (see decisions) |
+| Faculty workload | No role module has a faculty workload route. | Gap, recorded; no data invented |
+
+Decisions:
+
+- `institutional-research` and `data-steward` opt into `headerLayout: 'rail'`; the ask box leads the rail on every route (`rail.test.js`).
+- `executive` (`ui-executive`) stays on the compact header for now. With the rail layout its Forecast browser test fails in Spanish at 320px: the answer card widens the page because `.ds-main` (shared-ui `patterns.css`) is a grid with an `auto` column. The fix is `grid-template-columns: minmax(0, 1fr)` in shared UI, which this step may not edit; it is a follow-up for a plan branch, after which the executive opts in.
+- The demo has only a generic page for this module, so the real screens set the design.
+- Faculty workload needs an owner and a data source before a screen; it is a follow-up for a plan branch (G-027). It is an Educator surface, so its design reference is the Teach Portal (`/demo#teacher-portal`).
