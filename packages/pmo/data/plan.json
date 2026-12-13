@@ -10182,6 +10182,17 @@
               "tags": ["ui", "demo-adoption", "ai-first"],
               "acceptance": ["Each skeleton is labelled Proposed, not built and fixture data; it has the ask box, a workflow panel, a coverage panel derived from the work-unit registry, a simulated run and a needs-next panel", "Coverage status is computed from the registry; a test fails if a listed work unit does not exist", "Where a registered unit proposes a change, the simulated run prepares a real demo proposal with policy check and audit entry", "Layout holds at 320px and 200% text and in right-to-left; no hex colours; labels read from one table (G-036)", "Existing root app tests pass; npm run pmo -- check passes"],
               "onboarding": "none"
+            },
+            {
+              "id": "8.78.7", "title": "Remove the Frozen studio banner from the interactive demo", "summary": "The interactive demo shell (src/app-render.js) shows 'Frozen studio. No new features and not shown to buyers. The suite (ui-suite) is the demo surface.' on every page. The demo is now where the owner reviews proposed work (the Work Floor, 8.78.1), so the banner is untrue. Remove the banner text, its style and its markup. ui-prototype's frozen-studio-banner.test.js asserts the banner exists in src/app-render.js, so that one test file changes with it; no other ui-prototype file is touched. The pilot (ui-prototype) and student-portal keep their own separate banners.",
+              "status": "roadmap", "kind": "build", "modules": ["root-app", "ui-prototype"], "dependsOn": ["8.78.1"],
+              "scope": { "crossModuleReason": "The only test that asserts the banner lives in ui-prototype and must change with the removal." },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Removes one banner element and its constants from the demo shell and flips the test that required it. ui-prototype is frozen (G-013), so the step lists it and edits only frozen-studio-banner.test.js." },
+              "value": { "score": 3, "why": "The banner contradicts the Work Floor and the owner's intent to shape the demo." },
+              "tags": ["ui", "demo-adoption"],
+              "acceptance": ["The interactive demo shows no Frozen studio banner on any route", "The banner constants, style and markup are removed from src/app-render.js and no other source references them", "packages/ui-prototype/src/frozen-studio-banner.test.js now asserts the banner is absent from the demo shell and still absent from the marketing pages; no other ui-prototype file changes", "Existing root and ui-prototype tests pass; npm run pmo -- check passes"],
+              "onboarding": "none"
             }
           ]
         }
