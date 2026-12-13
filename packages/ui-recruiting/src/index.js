@@ -210,6 +210,7 @@ const targetsIntent = { id: 'targets', match: /target|setting|configure|limit|ki
 
 /** Recruiter module: see each target kind's pipeline, build campaigns, and change the settings the rules allow. */
 export const recruitingModule = defineModule({
+  headerLayout: 'rail',
   id: 'recruiter',
   platform: { roles: ['recruiter'], routes: recruitingResources.recruiter, domain: recruitingApi },
   requires: [recruitingPart],
@@ -235,6 +236,7 @@ export const recruitingModule = defineModule({
 })
 
 const approverModule = (id, role, route, who) => defineModule({
+  headerLayout: 'rail',
   id,
   platform: { roles: [role], routes: recruitingResources[role], domain: recruitingApi },
   requires: [recruitingPart],

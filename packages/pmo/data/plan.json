@@ -10081,7 +10081,7 @@
             },
             {
               "id": "8.77.13", "title": "Port the demo's Recruiting surfaces to the role modules", "summary": "Demo module Recruiting proposes: Campaign periods, Prospect cohorts, Recruiter routing. Map (verify at start): Campaign periods: recruiter `campaigns`. Prospect cohorts: recruiter `cohorts`. Recruiter routing: recruiter `targets`; enrollment-manager `targets`; talent-lead `targets`. Each surface becomes a route or section on the rail layout (headerLayout rail), led by the ask box, or is recorded as a gap with a follow-up step. No new wording outside the message catalogue; tokens and shared-ui patterns only. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-recruiting"], "dependsOn": ["8.2.5", "8.1.31"],
+              "status": "complete", "completedAt": "2026-12-13", "evidence": ["packages/ui-recruiting/src/rail.test.js", "packages/ui-recruiting/src/index.js", "docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"], "kind": "build", "modules": ["ui-recruiting"], "dependsOn": ["8.2.5", "8.1.31"],
               "scope": { "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Changes visible screens of existing role modules; modules opt in to rail one at a time and keep their data and policy behavior." },

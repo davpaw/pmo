@@ -78,3 +78,18 @@ Decisions:
 
 - `ui-applicant` and `ui-admissions` opt into `headerLayout: 'rail'`; the ask box leads the rail on every route (tests in each package).
 - The applicant-side Scholarship intake needs an owner and a work unit before any screen; it is a follow-up for the plan, not part of this step.
+## Outcome of 8.77.13 (Recruiting)
+
+Audited 2026-12-13 against the loaded suite. Demo surfaces: Campaign periods, Prospect cohorts, Recruiter routing.
+
+| Demo surface | Present today | Status |
+| --- | --- | --- |
+| Campaign periods | Recruiter `campaigns`. | Present; on the rail layout |
+| Prospect cohorts | Recruiter `cohorts`. | Present; on the rail layout |
+| Recruiter routing | Recruiter, enrollment-manager and talent-lead `targets`; both approvers also keep their decision `inbox`. | Present; on the rail layout |
+| Recruitment funnel (listed under Admissions) | Recruiter `pipeline`. | Present; on the rail layout, closes the 8.77.1 cross-reference |
+
+Decisions:
+
+- `recruiter`, `enrollment-manager` and `talent-lead` opt into `headerLayout: 'rail'`; the ask box leads the rail on every route (`rail.test.js`).
+- No gaps: every demo surface of this module has a route, so no follow-up step is needed.
