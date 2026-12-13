@@ -102,6 +102,7 @@ const rulesIntent = { id: 'rules', match: /rule|threshold|escalat|limit|dean|who
 
 /** Curriculum lead module: open a revision, see how many students it would newly affect, and send it for review. */
 export const curriculumLeadModule = defineModule({
+  headerLayout: 'rail',
   id: 'curriculum-lead',
   // The lead writes the change under review and is not on its panel, so the connected shell draws no committee review here (4.8.20).
   platform: programsPlatform('curriculum-lead'),
@@ -128,6 +129,7 @@ export const curriculumLeadModule = defineModule({
 })
 
 const reviewerModule = (id, role, who, extra = {}) => defineModule({
+  headerLayout: 'rail',
   id,
   // The panel roles draw committee review on their decisions inbox from the platform reads (4.8.19, granted by the platform in 4.8.20).
   platform: reviewPlatform(programsPlatform(role), 'inbox'),

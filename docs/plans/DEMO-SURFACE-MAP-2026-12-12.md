@@ -108,3 +108,17 @@ Decisions:
 - `access-admin` and `department-admin` opt into `headerLayout: 'rail'`; the ask box leads the rail on every route (`rail.test.js`).
 - `support-coach` and `id-office` in the same package stay on their current layout; they belong to the Support and Student ID ports (8.77.7, 8.77.10).
 - The Org chart needs an owner and a data source before a screen; it is a follow-up for a plan branch (G-027).
+## Outcome of 8.77.15 (Programs)
+
+Audited 2026-12-13 against the loaded suite. Demo surfaces: Curriculum design, Accreditation, Program health.
+
+| Demo surface | Present today | Status |
+| --- | --- | --- |
+| Curriculum design | Curriculum-lead `revisions` and `rules`. | Present; on the rail layout |
+| Program health | Curriculum-lead `program-reviews`; dean `inbox`. | Present; on the rail layout |
+| Accreditation | No role module has an accreditation route. | Gap, recorded; no data invented |
+
+Decisions:
+
+- `curriculum-lead`, `curriculum-committee` and `dean` opt into `headerLayout: 'rail'`; the ask box leads the rail on every route (`rail.test.js`).
+- Accreditation needs an owner and a data source before a screen; it is a follow-up for a plan branch (G-027).
