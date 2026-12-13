@@ -60,7 +60,13 @@ test('the Work Floor runs a read and a change end to end and holds its layout', 
   await click('.floor-skeleton [data-floor-action="approve"]')
   await until(() => evaluate('Boolean(document.querySelector(".floor-skeleton .floor-audit"))'), 'the step is sealed')
 
-  // Layout (with the skeleton open).
+  // A where-is question: a map with directions, in the right place.
+  await evaluate(`(() => { const input = document.querySelector('#floor-ask'); input.value = 'Where is Schenley Hall?'; input.form.requestSubmit() })()`)
+  await until(() => evaluate('Boolean(document.querySelector(".floor-where .floor-map svg"))'), 'a where-is question shows a map')
+  assert.match(await evaluate('document.querySelector(".floor-where").textContent'), /Schenley Hall/)
+  assert.ok(await evaluate('document.querySelectorAll(".floor-where .floor-directions li").length') > 0, 'directions are listed')
+
+  // Layout (with the skeleton and the map open).
   const metrics = `(() => { const f = document.querySelector('[data-floor]'); const r = f.getBoundingClientRect(); const small = [...f.querySelectorAll('button, input, summary')].filter(el => el.offsetParent !== null).filter(el => el.getBoundingClientRect().height < 43.5).map(el => (el.textContent || el.id).trim().slice(0, 24)); return { overflow: document.documentElement.scrollWidth - innerWidth, floorRight: Math.round(r.right), floorLeft: Math.round(r.left), width: innerWidth, small } })()`
   for (const width of [320, 390, 1280]) for (const dir of ['ltr', 'rtl']) for (const scale of [1, 2]) {
     await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 })

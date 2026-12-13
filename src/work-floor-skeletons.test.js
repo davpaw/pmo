@@ -11,7 +11,7 @@ const ids = new Set(GW_MCP_WORK_UNIT_REGISTRY.map((unit) => unit.id))
 
 test('every skeleton names a real workspace and every unit it names is in the registry', () => {
   const workspaces = new Set(GW_MCP_DOMAIN_MODULES.map((module) => module.id))
-  assert.equal(SKELETONS.length, 7)
+  assert.equal(SKELETONS.length, 8)
   for (const skeleton of SKELETONS) {
     assert.ok(workspaces.has(skeleton.district), skeleton.id)
     for (const step of skeleton.workflow) {

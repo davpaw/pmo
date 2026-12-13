@@ -7,8 +7,11 @@ import { html, raw, toHtml, askBox } from '@highered/shared-ui'
 import { getAgentForModule } from './contracts/agent.js'
 import { decideDemoProposal, getDemoAuditSummary, prepareDemoProposal } from './demo-proposals.js'
 import {
-  FLOOR_TEXT as T, STAGE_IDS, coverage, districts, fillText, fixtureAnswer, matchUnit, roles, stagesFor, unitsForRole,
+  FLOOR_TEXT as T, STAGE_IDS, coverage, districts, fillText, matchUnit, roles, stagesFor, unitsForRole,
 } from './work-floor-model.js'
+import { answerFor } from './work-floor-answers.js'
+import { renderAnswerView } from './work-floor-answers-view.js'
+import { answerWhere } from './work-floor-campus.js'
 import { SKELETON_TEXT, renderSkeleton, renderSkeletonCard, skeletonsFor } from './work-floor-skeletons.js'
 
 /** Session storage shares the workspace studios' registered key (demo-state/storage-registry.js); the floor keeps to its own entry. */
@@ -23,7 +26,7 @@ const ALL_UNITS = () => districts().flatMap((district) => [...district.units])
 
 /** The page's state. Runs and notes persist for the session; the open run and the filters do not need to. */
 export const floorState = {
-  roleId: 'student-full', districtId: null, showAll: false, openUnitId: null, openSkeletonId: null, runStep: null, peek: {}, message: '',
+  roleId: 'student-full', districtId: null, showAll: false, openUnitId: null, openSkeletonId: null, runStep: null, where: null, peek: {}, message: '',
   runs: {}, notes: {}, ...read(),
 }
 const persist = () => write({ roleId: floorState.roleId, districtId: floorState.districtId, showAll: floorState.showAll, runs: floorState.runs, notes: floorState.notes })
@@ -58,7 +61,7 @@ export const runUnit = async (unitId, utterance = '') => {
   const agent = getAgentForModule(unit.moduleId)
   for (const stage of [1, 2]) { await pause(stageDelay); setRun(unitId, { stage }) }
   if (unit.effect === 'read') {
-    setRun(unitId, { phase: 'done', stage: 2, answer: fixtureAnswer(unit), outcome: 'answered', agent: agent?.label || '' })
+    setRun(unitId, { phase: 'done', stage: 2, answer: answerFor(unit, ask), outcome: 'answered', agent: agent?.label || '' })
     return floorState.runs[unitId]
   }
   const proposal = prepareDemoProposal({ workUnitId: unit.id, question: ask })
@@ -158,7 +161,7 @@ const renderRun = (unit, run) => {
       return html`<li class="floor-stage is-${state}"><span class="floor-node" aria-hidden="true">${index + 1}</span><span class="floor-stage-name">${T.stage[id]}</span><span class="floor-stage-state">${stateWord[state]}</span></li>`
     })}</ol>
     <p>${fillText(T.routedTo, { agent: getAgentForModule(unit.moduleId)?.label || '', workspace: unit.moduleId })}. ${unit.effect === 'read' ? T.autonomy.read : T.autonomy.propose}</p>
-    ${run.phase === 'done' && unit.effect === 'read' ? html`<div class="floor-answer"><p class="floor-eyebrow">${T.fixtureAnswer}</p>${(run.answer || []).map((line) => html`<p>${line}</p>`)}</div>` : ''}
+    ${run.phase === 'done' && unit.effect === 'read' ? renderAnswerView(run.answer) : ''}
     ${run.explanation?.length ? html`<ul class="floor-why">${run.explanation.map((line) => html`<li>${line}</li>`)}</ul>` : ''}
     ${run.phase === 'stopped' && run.outcome === 'deny' ? html`<p class="notice">${T.policyDenied}</p>` : ''}
     ${run.phase === 'waiting' ? html`<div class="floor-decide"><p>${run.outcome === 'require_approval' ? T.policyNeedsApproval : T.policyAllowed}</p>
@@ -189,6 +192,11 @@ const renderProposed = (districtId) => {
     ${open ? renderSkeleton(open, { renderRunFor, stepOpen: peek }) : ''}</section>`
 }
 
+const renderWhere = () => floorState.where ? html`<section class="floor-where" aria-labelledby="floor-where-title" aria-live="polite">
+  <h2 id="floor-where-title" class="floor-h">${T.whereTitle}</h2><p class="floor-asked">“${floorState.where.utterance}”</p>
+  ${renderAnswerView(floorState.where.answer)}<p class="muted">${T.whereProposed}</p>
+  <button type="button" class="secondary-button" data-floor-action="where-close">${T.whereClose}</button></section>` : ''
+
 const renderNotes = () => {
   const entries = Object.entries(floorState.notes).filter(([, note]) => note)
   return html`<section class="floor-notes" aria-labelledby="floor-notes-title"><h2 id="floor-notes-title" class="floor-h">${T.notesTitle}</h2>
@@ -204,7 +212,9 @@ export const renderFloorHtml = () => {
   return toHtml(html`<div class="floor" data-floor>
     <header class="floor-hero"><p class="floor-eyebrow">${T.eyebrow}</p><h1>${T.title}</h1><p>${T.intro}</p>
       ${askBox({ id: 'floor-ask', label: T.askLabel, placeholder: T.askPlaceholder, submitLabel: T.askSubmit, formKind: 'floor-ask' })}
+      <p class="floor-hint">${T.whereHint}</p>
       <p class="floor-score">${fillText(T.scoreRun, { run: all.ran, total: all.total })} · ${fillText(T.scoreSealed, { n: sealed })}</p></header>
+    ${renderWhere()}
     ${renderBadges()}
     ${renderDistricts()}
     ${district ? html`<section class="floor-units" aria-labelledby="floor-units-title"><h2 id="floor-units-title" class="floor-h">${district.label} · ${T.units}</h2>
@@ -229,6 +239,7 @@ export const bindWorkFloor = (root = document) => {
     else if (action === 'district') { floorState.districtId = district; floorState.openUnitId = null; persist(); refresh() }
     else if (action === 'toggle-all') { floorState.showAll = !floorState.showAll; persist(); refresh() }
     else if (action === 'close') { floorState.openUnitId = null; refresh() }
+    else if (action === 'where-close') { floorState.where = null; refresh() }
     else if (action === 'skeleton-open') { floorState.openSkeletonId = el.dataset.skeleton; floorState.openUnitId = null; refresh(); root.querySelector('.floor-skeleton h3')?.focus() }
     else if (action === 'skeleton-close') { floorState.openSkeletonId = null; floorState.openUnitId = null; refresh() }
     else if (action === 'skeleton-peek') { const key = `${el.dataset.skeleton}:${el.dataset.step}`; floorState.peek = { ...floorState.peek, [key]: !floorState.peek[key] }; refresh() }
@@ -251,6 +262,8 @@ export const bindWorkFloor = (root = document) => {
     if (!form) return
     event.preventDefault()
     const text = form.elements.utterance.value
+    const where = answerWhere(text)
+    if (where) { floorState.where = { utterance: text, answer: where }; floorState.message = ''; refresh(); root.querySelector('.floor-where')?.scrollIntoView?.({ block: 'nearest' }); return }
     const unit = matchUnit(text, unitsForRole(floorState.roleId))
     if (!unit) { floorState.message = T.askMiss; refresh(); return }
     floorState.message = ''; floorState.districtId = unit.moduleId

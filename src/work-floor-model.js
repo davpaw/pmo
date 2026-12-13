@@ -65,35 +65,15 @@ export const FLOOR_TEXT = Object.freeze({
   closeRun: 'Close',
   runTitle: 'Running: {label}',
   none: 'None',
-})
-
-/** Two sentences of fixture data per workspace, used to answer a read. Never a real record. */
-export const FIXTURE_FACTS = Object.freeze({
-  admissions: ['Application A-2041 for Biology B.S. is in review.', 'One document is missing: the official transcript.'],
-  recruiting: ['The fall campaign reached 1,240 prospects; 212 replied.', 'Three duplicate profiles are waiting for a person to merge.'],
-  enrollment: ['Your offer expires in 9 days and the deposit is not yet paid.', 'Matriculation readiness is 4 of 6 steps.'],
-  registration: ['Registration opens Monday; your window is 9:00.', 'CS 1100 has 2 seats left in the section that fits your schedule.'],
-  academics: ['You have 96 of 120 credits; 24 remain across 7 courses.', 'Your advisor has a slot Thursday at 2:00.'],
-  people: ['The directory lists 1,812 staff; 14 role requests are open.', 'The quarterly access review is due in 6 days.'],
-  programs: ['Biology B.S. needs a revised capstone rule before the next catalog.', 'Two program reviews are due this term.'],
-  records: ['Your transcript is available; one grade change is pending.', 'Attendance this term: 94 percent.'],
-  finances: ['Your balance is 1,240 dollars, due December 18.', 'A payment plan would split it into 4 payments.'],
-  'student-aid': ['Your aid package totals 9,400 dollars; one document is still needed.', 'The next disbursement is December 18.'],
-  'aid-eligibility': ['You meet renewal rules for next year.', 'One exception request is waiting for review.'],
-  support: ['Your coach replied yesterday and suggested a Friday check-in.', 'One referral to tutoring is open.'],
-  'student-health': ['Your next appointment is January 8 at 10:30.', 'Your immunization record is complete.'],
-  dorms: ['You are assigned to Hawthorn Hall, room 214.', 'One maintenance request is scheduled for Tuesday.'],
-  'food-plans': ['You have 38 meal swipes and 120 dining dollars left.', 'Three dining halls are open now.'],
-  'student-id': ['Your card is active and opens 6 doors.', 'A replacement takes 2 business days.'],
-  parking: ['Permit B is active; Lot C has 41 spaces free.', 'You have no unpaid citations.'],
-  safety: ['No open incident is near you.', 'A campus escort can arrive in about 8 minutes.'],
-  operations: ['Room 204 is free Thursday; 3 work orders are open.', 'The loading dock has a vendor request waiting.'],
-  catalog: ['The catalog lists 1,386 courses this release.', 'MATH 2200 has a prerequisite of MATH 1200.'],
-  'schedule-optimizer': ['The draft schedule places 98 percent of sections with no hard conflicts.', 'Two rooms are over capacity.'],
-  'campus-life': ['14 events this week; the robotics club meets Wednesday.', 'Two announcements wait in moderation.'],
-  compliance: ['3 policies are due for review.', 'No consent has expired this term.'],
-  reports: ['Fall headcount is 24,310, up 1.2 percent.', 'The retention dashboard refreshed this morning.'],
-  'review-workspace': ['6 cases await your score sheet.', 'The committee meets Friday at 1:00.'],
+  mapLabel: 'Campus map',
+  mapYou: 'You are here',
+  directions: 'Directions',
+  needs: 'needs',
+  unlocks: 'unlocks',
+  whereTitle: 'Where is it?',
+  whereProposed: 'Proposed: the registry has no wayfinding unit yet, so this answer comes from demo fixtures. See the Proposed surface in Campus life.',
+  whereHint: 'Try: Where is my next class? · Where is class BS101? · Where is Schenley Hall? · Which building is my friend Ava Chen right now?',
+  whereClose: 'Clear this answer',
 })
 
 /** Workspaces the demo tree does not list ride along with the workspace whose roles use them. */
@@ -152,8 +132,6 @@ export const unitsForRole = (roleId) => {
 
 /** Which stages a unit passes through. A read stops after policy; a change uses all six and ends sealed in the audit log. */
 export const stagesFor = (unit) => STAGE_IDS.map((id) => ({ id, needed: unit.effect !== 'read' || ['ask', 'route', 'policy'].includes(id) }))
-
-export const fixtureAnswer = (unit) => FIXTURE_FACTS[unit.moduleId] || []
 
 export const fillText = (template, values = {}) => String(template).replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? ''))
 

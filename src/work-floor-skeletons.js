@@ -196,6 +196,30 @@ export const SKELETONS = Object.freeze([
     ],
     next: ['Timesheet, supervisor approval and hours-remaining units', 'A work-study compliance rule set', 'Student Money section for work-study'],
   }),
+
+  Object.freeze({
+    id: 'campus-wayfinding', district: 'campus-life', title: 'Find places and people on campus',
+    host: 'Student, Home',
+    summary: 'Ask where your next class, a class by code, a building or an office is, and see it on the map with directions. A friend appears only when they chose to share.',
+    workflow: [
+      { actor: 'student', text: 'Asks: “Where is my next class?”', unitId: 'highered.registration.schedule', ask: 'Show my schedule',
+        result: ['BIO-220 Human Physiology Lab, today 1:00 PM, Langley Lab room 110', 'About 4 minutes north-east of the Cathedral of Learning'] },
+      { actor: 'student', text: 'Asks: “Where is class BS101?” or “Where is Schenley Hall?”', unitId: 'highered.catalog.course-detail', ask: 'What does MATH 0220 cover?',
+        result: ['BS101 Biological Systems I: Langley Lab 105, Mon, Wed, Fri 9:00 AM', 'Schenley Hall: 4100 Forbes Avenue, open until 8:00 PM'] },
+      { actor: 'ai', text: 'Draws the building on the campus map and gives step-by-step directions.', unitId: null,
+        result: ['Head south-west; walk about 3 minutes to Schenley Hall', 'Map marker and a text route for screen readers'] },
+      { actor: 'student', text: 'Asks: “Which building is my friend Ava Chen in right now?”', unitId: 'highered.compliance.consent', ask: 'Authorize my parent to view this record',
+        result: ['Ava shared her class schedule with you (SMS confirmed); her schedule puts her in Langley Lab at 1:00 PM', 'Marcus has not confirmed, so nothing is shown'] },
+    ],
+    needs: [
+      { capability: 'Find my next class and its room', unitId: 'highered.registration.schedule', partial: true, note: 'The schedule read has times; the room and building are not part of its result.' },
+      { capability: 'Find a class by its code', unitId: 'highered.catalog.course-detail', partial: true, note: 'Course detail has no meeting place.' },
+      { capability: 'Find a building or office', unitId: 'highered.operations.facility-status', partial: true, note: 'Facility status says whether a building is open, not where it is.' },
+      { capability: 'Show a campus map and directions', unitId: null, note: 'No unit returns a place or a route.' },
+      { capability: 'Show a friend’s building, only with their consent', unitId: 'highered.compliance.consent', partial: true, note: 'Consent can be recorded; no unit returns a consented friend schedule or location.' },
+    ],
+    next: ['A place read: building, room, hours, coordinates and directions', 'A consented friend schedule read that follows the demo’s sharing rules (opt-in, one-to-one, one-time SMS code, revocable)', 'A map component in shared-ui and a Home entry led by the ask box'],
+  }),
 ])
 
 export const skeletonsFor = (districtId) => SKELETONS.filter((skeleton) => skeleton.district === districtId)

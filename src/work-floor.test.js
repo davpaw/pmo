@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { GW_MCP_DOMAIN_MODULES, GW_MCP_WORK_UNIT_REGISTRY } from './contracts/gw-mcp-work-units.js'
 import { resetDemoProposals } from './demo-proposals.js'
-import { FIXTURE_FACTS, FLOOR_TEXT, coverage, districts, fillText, matchUnit, roles, stagesFor, unitsForRole } from './work-floor-model.js'
+import { FLOOR_TEXT, coverage, districts, fillText, matchUnit, roles, stagesFor, unitsForRole } from './work-floor-model.js'
 import { bindWorkFloor, decideUnit, floorState, renderFloorHtml, runUnit, setStageDelay } from './work-floor.js'
 
 // Step 8.78.1: the Work Floor reads the registry and the demo proposal service; nothing is typed in twice.
@@ -16,7 +16,6 @@ test('every registered unit and workspace is on the floor, exactly once', () => 
   const ids = list.flatMap((district) => district.units.map((unit) => unit.id))
   assert.equal(ids.length, GW_MCP_WORK_UNIT_REGISTRY.length)
   assert.equal(new Set(ids).size, ids.length)
-  for (const district of list) assert.ok(FIXTURE_FACTS[district.id]?.length >= 2, `fixture facts for ${district.id}`)
 })
 
 test('every badge has workspaces and every workspace is reached by some badge', () => {
@@ -44,7 +43,8 @@ test('running a read answers from fixtures and counts toward coverage', async ()
   const unit = GW_MCP_WORK_UNIT_REGISTRY.find((item) => item.moduleId === 'academics' && item.effect === 'read')
   const run = await runUnit(unit.id)
   assert.equal(run.phase, 'done')
-  assert.deepEqual(run.answer, FIXTURE_FACTS.academics)
+  assert.equal(run.answer.kind, 'table')
+  assert.match(JSON.stringify(run.answer), /Quantitative/)
   assert.equal(coverage([unit], floorState.runs).ran, 1)
 })
 

@@ -120,3 +120,35 @@
   .floor-coverage tr { display: grid; gap: var(--space-1); padding-block: var(--space-2); border-block-end: var(--border-width) solid var(--border); }
   .floor-coverage th, .floor-coverage td { border: 0; padding: 0; }
 }
+
+/* Answer shapes and the where-is panel (step 8.78.8). */
+.floor-hint { margin: 0; font-size: var(--size-sm); color: var(--text-muted); }
+.floor-where { display: grid; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-lg); border: var(--border-width) solid var(--accent); background: var(--accent-soft); }
+.floor-answer h6 { margin: 0 0 var(--space-1); font-size: var(--size-md); }
+.floor-answer-table { inline-size: 100%; border-collapse: collapse; font-size: var(--size-sm); }
+.floor-answer-table th, .floor-answer-table td { padding: var(--space-1-5) var(--space-2); border-block-end: var(--border-width) solid var(--border); text-align: start; overflow-wrap: anywhere; }
+.floor-answer-table thead th { font-size: var(--size-xs); text-transform: uppercase; letter-spacing: 0.06em; }
+.floor-person-name { margin: 0; font-size: var(--size-lg); font-weight: var(--weight-bold); }
+.floor-person-role { margin: 0 0 var(--space-2); }
+.floor-person dl { display: grid; gap: var(--space-1); margin: 0; }
+.floor-person dl > div { display: grid; grid-template-columns: minmax(6rem, 30%) 1fr; gap: var(--space-2); }
+.floor-person dt { font-weight: var(--weight-semibold); }
+.floor-person dd { margin: 0; overflow-wrap: anywhere; }
+.floor-sequence { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.floor-sequence > li { padding: var(--space-2) var(--space-3); border-inline-start: 3px solid var(--accent); background: var(--bg-elev); border-radius: var(--radius-sm); }
+.floor-sequence ul { list-style: none; margin: var(--space-1) 0 0; padding: 0; display: grid; gap: var(--space-1); }
+.floor-sequence small { display: block; color: var(--text-muted); }
+.floor-code { font-weight: var(--weight-bold); }
+.floor-map { margin: 0; display: grid; gap: var(--space-1); }
+.floor-map svg { inline-size: 100%; max-inline-size: 28rem; block-size: auto; border-radius: var(--radius-md); border: var(--border-width) solid var(--border-strong); }
+.floor-map-ground { fill: var(--surface-2); }
+.floor-map-building { fill: var(--border-strong); }
+.floor-map-route { stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 2.5 1.8; }
+.floor-map-you { fill: var(--info); stroke: var(--bg-elev); stroke-width: 0.8; }
+.floor-map-place { fill: var(--danger); stroke: var(--bg-elev); stroke-width: 0.8; }
+.floor-map figcaption { font-size: var(--size-sm); color: var(--text-muted); }
+.floor-map-key { display: inline-block; inline-size: 0.75rem; block-size: 0.75rem; border-radius: 50%; vertical-align: middle; }
+.floor-map-key--you { background: var(--info); }
+.floor-map-key--place { background: var(--danger); }
+.floor-directions-title { margin-block-start: var(--space-2); }
+.floor-directions { margin: 0; padding-inline-start: var(--space-5); }
