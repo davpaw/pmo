@@ -37,3 +37,14 @@ The dialog has an accessible name, labeled password field, keyboard submission, 
 - Run affected Atlas, kernel, platform session/authorization and onboarding tests, builds and PMO validation/scope checks. Record existing repository failures separately.
 
 Implementation must start from this merged plan step. This document contains no credential values and creates no access grant.
+
+
+### Admin key challenge delivery (8.80.2)
+
+The current entry supersedes the earlier passwordless simulated-Ian flow: requesting Atlas opens a native, labeled secret-key dialog immediately. Ian Admin is a local presentation default, never an identity claim. Only a person-bound credential verified at POST `/v1/platform/atlas/session` can establish an Atlas session; GET on that path rechecks key proof, expiry, revocation, current institution-admin role and policy integrity. Ordinary demo cookies and frontend development tokens cannot silently open Atlas. Missing service, failed policy checks, cancellation and offline state keep the destination closed.
+
+For a running **local demo** with platform session signing and the seeded Ian person, issue a key with `npm --workspace @highered/platform-server run atlas:key -- --local-demo --data-dir <running platform data directory> --out <new private file>`. The issuer writes an owner-only file and a hash-only registry entry, never prints the value, and rotates previous Ian registry credentials and their Atlas sessions. Read the file locally and enter the key only in the dialog. It expires after eight hours by default. Local credentials are refused in production or off-loopback mode. Never use the file issuer against production or a store protected by production encryption.
+
+For an institution, use its configured person-bound bearer authority and platform session signing. The authority must support revocation and bounded credentials; setup keeps only a vault reference. Rotate at the authority, revoke the person through POST `/v1/platform/auth/revoke` with `credential-rotation`, update the reference, and verify both the old key and old Atlas cookie fail. The setup `atlas-access` adapter and customer-onboarding activation checklist require authority, role, signing, healthy policy, transport and rotation verification before activation. The adapter emits configuration for review and performs no activation or grants.
+
+The registry contains only SHA-256 credential hashes, person identifiers, roles, issuance/expiry and revocation metadata; it uses the existing protected records store. It is authentication infrastructure like access-sessions, rather than a domain entity. Existing record-envelope encryption seals the person identifier outside local mode; no dictionary bypass is added to business data paths. The password field is immediately cleared after submission and is excluded from draft storage; no secret enters URL, public environment, browser storage, UI state or audit payload.

@@ -1,3 +1,6 @@
+import { createAtlasKeys } from './atlas-keys.js'
+import { issueToken } from './auth.js'
+import { credentialHash } from './auth-context.js'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -213,4 +216,15 @@ test('the storage areas are exactly the ones this conformance test knows, so a n
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
   const AREAS = { records: 'sealed with the record key, and its protected columns with the dictionary keys', ledger: 'sealed with the record key (7.10.54)', policy: 'policy documents: rules and versions, no personal data', institution: 'the institution binding: id and name of the college' }
   assert.deepEqual(Object.keys(store.storage).filter((key) => typeof store.storage[key] === 'object' && store.storage[key] !== null).sort(), Object.keys(AREAS).sort())
+})
+
+
+test('Atlas authentication metadata uses the sealed record store and never persists raw credentials', t => {
+  const { dir, store } = sealed()
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  const issued = issueToken({ id: 'atlas-conformance-person', roles: ['institution-admin'] })
+  createAtlasKeys({ storage: store.storage.records }).install({ ...issued.entry, credentialId: credentialHash('bearer', issued.token) })
+  assert.deepEqual(filesHolding(dir, 'atlas-conformance-person'), [])
+  assert.deepEqual(filesHolding(dir, issued.token), [])
+  assert.ok(store.storage.records.getItem('atlas-admin-keys-v1').includes('atlas-conformance-person'), 'the authentication store can reopen its sealed metadata')
 })

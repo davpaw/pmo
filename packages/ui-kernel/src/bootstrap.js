@@ -109,7 +109,7 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
 
     drawerWasOpen = drawerOpen
 
-    const view = state.hostView || `${state.role}/${state.route}`
+    const view = state.atlasChallenge?.id || state.hostView || `${state.role}/${state.route}`
     if (view !== lastView) {
       if (lastView) {
         window.scrollTo(0, 0)
@@ -118,6 +118,12 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
       lastView = view
       const desired = `#/${view}`
       if (location.hash !== desired) history.pushState(null, '', desired)
+    }
+    const challenge = root.querySelector('[data-atlas-challenge]')
+    if (challenge) {
+      challenge.addEventListener('cancel', event => { event.preventDefault(); focusAfter = '[data-action="atlas-auth-retry"]'; store.cancelAtlasKey() })
+      challenge.showModal()
+      root.querySelector('#atlas-secret-key:not(:disabled)')?.focus()
     }
   }
 
@@ -146,6 +152,8 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
   const chooseTheme = id => choosePreferences({ theme: id })
 
   const shellClicks = {
+    'atlas-auth-retry': s => s.requestAtlasKey(),
+    'atlas-auth-cancel': s => { focusAfter = '[data-action="atlas-auth-retry"]'; s.cancelAtlasKey() },
     navigate: (s, el) => s.navigate(el.dataset.route),
     'ask-preset': (s, el) => s.ask(el.dataset.text),
     'copy-runtime-id': async (_s, el) => { await copyToClipboard(el.dataset.text) },
@@ -202,6 +210,7 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     if (!form) return
     event.preventDefault()
     const kind = form.dataset.form
+    if (kind === 'atlas-key') { const field = form.elements.secretKey; const key = field.value; field.value = ''; void store.signInAtlasKey(key); return }
     if (kind === 'ask') {
       const text = form.elements.utterance.value
       clearIntent = text.trim().length > 0
@@ -268,7 +277,10 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
   applyHash()
   render()
   mobile.start()
-  return { stop: () => mobile.stop() }
+  const checkAtlasSession = () => { if (document.visibilityState !== 'hidden') void store.verifyAtlasSession?.() }
+  const atlasSessionTimer = setInterval(checkAtlasSession, 30000)
+  document.addEventListener('visibilitychange', checkAtlasSession)
+  return { stop: () => { mobile.stop(); clearInterval(atlasSessionTimer); document.removeEventListener('visibilitychange', checkAtlasSession) } }
 }
 
 /** Runs a set of modules in the page: one module alone, or the whole pilot. */

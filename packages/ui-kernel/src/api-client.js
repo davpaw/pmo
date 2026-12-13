@@ -8,13 +8,13 @@ export const createApiClient = ({ url, development = false, devToken, fetchImpl 
   const root = base.href.replace(/\/+$/, '').replace(/\/v1\/platform$/, '')
   return Object.freeze({
     loginUrl: `${root}/v1/platform/auth/login?${new URLSearchParams({ returnTo: returnPath })}`,
-    async request(path, { method = 'GET', body } = {}) {
+    async request(path, { method = 'GET', body, bearer, sessionOnly = false } = {}) {
       if (!path.startsWith('/v1/') || path.includes('..') || path.includes('\\') || path.startsWith('//')) throw new Error('Only platform API paths are allowed.')
       const controller = new AbortController()
       const timer = setTimeout(() => controller.abort(), timeoutMs)
       try {
         const response = await fetchImpl(`${root}${path}`, { method, credentials: 'include', redirect: 'error', cache: 'no-store', signal: controller.signal,
-          headers: { accept: 'application/json', ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...(devToken ? { authorization: `Bearer ${devToken}` } : {}) },
+          headers: { accept: 'application/json', ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...((bearer || (!sessionOnly && devToken)) ? { authorization: `Bearer ${bearer || devToken}` } : {}) },
           ...(body === undefined ? {} : { body: JSON.stringify(body) }) })
         const data = await response.json()
         return { status: response.status, body: data }

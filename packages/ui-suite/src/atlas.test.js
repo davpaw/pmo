@@ -12,7 +12,7 @@ import { suiteModules } from './suite.js'
 import { ATLAS_VIEW_ID, atlasHostView, cellDrawer, draftStep, filterAtlas, moduleDrawer, packageDrawer, packageGroups, planCommand, shellQuote } from '@highered/module-atlas'
 
 const clock = () => new Date('2026-10-18T14:00:00Z')
-const suite = () => createHost({ modules: suiteModules, clock, hostViews: [atlasHostView] })
+const suite = () => createHost({ modules: suiteModules, clock, hostViews: [{ ...atlasHostView, keyChallenge: false }] })
 const atlasOf = (store) => { assert.equal(store.openHostView(ATLAS_VIEW_ID).ok, true); return renderAppHtml(store.getState(), store.meta) }
 const count = (text, pattern) => (text.match(pattern) || []).length
 const DEMO = { mode: 'demo' }
@@ -240,4 +240,24 @@ test('with a platform URL there is no Packages layout and no Plan UI work panel'
   assert.doesNotMatch(renderAppHtml({ ...store.getState(), hostView: 'atlas', drawer: { topic: 'atlas-package', ref: 'ui-suite' } }, meta), /atlas-plan|npm run pmo/)
   assert.match(panel.title, /ui-suite/)
   assert.doesNotMatch(renderAppHtml({ ...store.getState(), hostView: 'atlas', drawer: { topic: 'atlas-module', ref: 'registration' } }, meta), /atlas-package/)
+})
+
+test('the actual suite Atlas destination uses the same key challenge and cannot reuse a passwordless session', async () => {
+  let keySession = false
+  const store = createHost({ modules: suiteModules, hostViews: [atlasHostView], platform: { url: 'https://college.example', fetchImpl: async (url, options) => {
+    if (new URL(url).pathname === '/v1/platform/atlas/session') {
+      if (options.method === 'POST') { keySession = true; return { status: 200, json: async () => ({ authenticated: true }) } }
+      return { status: keySession ? 200 : 401, json: async () => keySession ? { authentication: 'atlas-key', actor: { id: 'suite-admin', roles: ['institution-admin'] } } : { error: { code: 'ATLAS_KEY_REQUIRED' } } }
+    }
+    return { status: 200, json: async () => ({ actor: { id: 'suite-admin', roles: ['institution-admin'] } }) }
+  } } })
+  await store.ready
+  const opening = store.openHostView('atlas')
+  assert.match(renderAppHtml(store.getState(), store.meta), /type="password"/)
+  assert.doesNotMatch(renderAppHtml(store.getState(), store.meta), /Your account needs you to sign in again|atlas-matrix/)
+  await opening
+  assert.equal(store.getState().hostView, null)
+  await store.signInAtlasKey('synthetic-ui-test-credential-is-not-a-real-key')
+  assert.equal(store.getState().hostView, 'atlas')
+  assert.match(renderAppHtml(store.getState(), store.meta), /atlas-matrix/)
 })

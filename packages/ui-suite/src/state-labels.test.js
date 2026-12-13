@@ -15,7 +15,7 @@ const BUYER = { 'live-api': 'Live on the platform API', 'pilot-fixture': 'Sample
 // A recorded journey or exclusion is delivery evidence, not plan detail, so a platform URL keeps it (step 8.1.10).
 const RECORDED = ['contextual-journey', 'excluded']
 const clock = () => new Date('2026-10-18T14:00:00Z')
-const store = () => createHost({ modules: suiteModules, clock, hostViews: [atlasHostView] })
+const store = () => createHost({ modules: suiteModules, clock, hostViews: [{ ...atlasHostView, keyChallenge: false }] })
 const view = (layout, meta) => {
   const host = store()
   host.openHostView('atlas')

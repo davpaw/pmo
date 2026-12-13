@@ -1,5 +1,3 @@
-import { LOCAL_LOGIN_PAGE, LOCAL_LOGIN_CSP } from './login-page.js'
-
 /** Keep local browser cookies and callback paths on the Atlas origin. Upstream cookie flags stay intact. */
 export const localPlatformProxy = (platformUrl) => {
   if (!platformUrl) return null
@@ -24,9 +22,6 @@ export const localPlatformProxy = (platformUrl) => {
       })
       proxy.on('proxyRes', (upstream, request, response) => {
         const headers = { ...upstream.headers }
-        const requestUrl = new URL(request.url, target)
-        const providerRedirect = headers.location ? new URL(headers.location, target) : null
-        const simulatedLogin = requestUrl.pathname === '/v1/platform/auth/login' && !requestUrl.searchParams.get('login_hint') && providerRedirect?.pathname.endsWith('/v1/platform/stub-idp/authorize')
         if (headers.location && request.url.startsWith('/v1/platform/auth/login')) {
           const advertised = new URL(headers.location, target).searchParams.get('redirect_uri')
           if (advertised) {
@@ -35,18 +30,6 @@ export const localPlatformProxy = (platformUrl) => {
           }
         }
         if (headers.location) headers.location = localPath(headers.location)
-        const simulatedChooser = requestUrl.pathname === '/v1/platform/stub-idp/authorize' && String(headers['content-type']).startsWith('text/html')
-        if (simulatedLogin || simulatedChooser) {
-          upstream.resume()
-          delete headers.location
-          headers['content-type'] = 'text/html; charset=utf-8'
-          headers['content-security-policy'] = LOCAL_LOGIN_CSP
-          headers['cache-control'] = 'no-store'
-          headers['content-length'] = String(Buffer.byteLength(LOCAL_LOGIN_PAGE))
-          response.writeHead(200, headers)
-          response.end(LOCAL_LOGIN_PAGE)
-          return
-        }
         response.writeHead(upstream.statusCode || 502, headers)
         upstream.pipe(response)
         upstream.on('error', () => { if (!response.writableEnded) response.destroy() })

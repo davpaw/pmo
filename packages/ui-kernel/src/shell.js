@@ -1,3 +1,4 @@
+import { renderKeyChallenge } from './key-challenge.js'
 import { renderApiApp } from './api-view.js'
 import { renderCompactHeader, hasCompactHeader, hasRailHeader } from './compact-header.js'
 import { renderDisplayMenu, renderDisplayControls } from './preferences.js'
@@ -134,6 +135,7 @@ ${renderUatBadge(state)}
 
 /** Renders the whole app for the current role from what the loaded modules declare. */
 export const renderApp = (state, meta, tools = '') => {
+  if (state.atlasChallenge) return renderKeyChallenge(state)
   if (state.remote) return renderApiApp(state, meta, tools)
   const hostView = state.hostView && meta.hostViews.find((view) => view.id === state.hostView)
   if (hostView) return renderHostView(state, meta, hostView)

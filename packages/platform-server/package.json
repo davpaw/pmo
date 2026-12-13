@@ -14,7 +14,9 @@
     "test": "node --test src/*.test.js",
     "migrate": "node scripts/migrate.mjs",
     "migrate:files": "node scripts/migrate-files.mjs",
-    "security:scan": "node scripts/security-scan.mjs"
+    "security:scan": "node scripts/security-scan.mjs",
+    "atlas:key": "node scripts/atlas-key.mjs",
+    "validate:atlas": "node scripts/validate-atlas-access.mjs"
   },
   "dependencies": {
     "@highered/customer-onboarding": "file:../customer-onboarding",

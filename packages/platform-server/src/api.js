@@ -1,3 +1,5 @@
+import { createAtlasKeys } from './atlas-keys.js'
+import { ATLAS_SESSION_PATH, ATLAS_ADMIN_ROLE, atlasKeyHeader } from '../../../src/contracts/atlas-access.js'
 import {createInstitutionAccess} from './institution-access.js'
 import {ACCESS_CONTROL_RESOURCES} from '../../../src/contracts/access-policy.js'
 import {createPolicyAssurance} from './policy-assurance-monitor.js'
@@ -6,7 +8,7 @@ import { WORKFLOW_CONTROL_POLICY } from '../../../src/contracts/workflow.js'
 import { LIFECYCLE_DECISION_UNITS } from '../../../src/contracts/gw-mcp-work-units.js'
 import { createDictionaryApi, DictionaryApiError } from './dictionary-api.js'
 import { createPersonProfileStore, ProfileError } from './person-profile-store.js'
-import { AUTH_CONTEXT, hasRecentStepUp } from './auth-context.js'
+import { AUTH_CONTEXT, withAuthContext, hasRecentStepUp } from './auth-context.js'
 import { HEALTH_READ_CONSENT } from '../../../src/contracts/services-policies.js'
 import { createAccessSessions, sessionLimitsFromEnvironment, REVOCATION_REASONS } from './access-sessions.js'
 import { createApprovedDelivery } from './approved-delivery.js'
@@ -619,6 +621,8 @@ export const createPlatformApi = ({
   // the next run or the operator, so starting never contacts anyone. A ledger that failed verification accepts no change.
   if (ledgerIntact && !storage.failed()) outbox.reconcile()
 
+  const atlasKeys = createAtlasKeys({ storage: storage.records, now })
+  signIn?.setAtlasCredentialVerifier?.(proof => (!proof.registry || atlasKeys.active(proof.key)) && accessSessions.check(proof.actor, withAuthContext({ ...proof.actor }, proof)).allowed)
   const routes = []
   const route = (method, path, authorize, handler, options = {}) => routes.push({ method, matcher: compile(path), authorize, handler, ...options })
 
@@ -677,6 +681,33 @@ export const createPlatformApi = ({
       return respond(200, { signedOut: true }, { 'set-cookie': cookies })
     }, { lti: { action: 'self' } })
   }
+  const atlasChallenge = () => failure(401, 'ATLAS_KEY_REQUIRED', 'Enter an administrator secret key to open Atlas.', undefined, { 'www-authenticate': 'Bearer realm="Atlas"' })
+  route('POST', ATLAS_SESSION_PATH, null, ({ headers, ip }) => {
+    if (overLimit(failedAuth, ip, limits.failedAuthLimit, limits.windowMs)) return failure(429, 'RATE_LIMITED', 'Too many sign-in attempts. Try again later.')
+    if (storage.failed() || !ledgerIntact) return failure(503, 'STORAGE_UNAVAILABLE', 'Authentication is paused until platform integrity is restored.')
+    if (!signIn?.issueSession) return failure(503, 'ATLAS_LOGIN_UNAVAILABLE', 'Configure platform session signing before using Atlas.')
+    const supplied = /^Bearer (.+)$/.exec(String(headers.authorization || ''))
+    if (!atlasKeyHeader(supplied?.[1])) return atlasChallenge()
+    const credentialHeaders = { authorization: headers.authorization }
+    accessSessions.observe(credentialHeaders)
+    const identity = atlasKeys.authenticate(credentialHeaders) || authenticator.authenticate(credentialHeaders)
+    const person = identity ? resolvePerson(identity) : null
+    const actor = person ? currentAccessActor(person) : null
+    if (!actor || identity[AUTH_CONTEXT]?.kind === 'session' || !accessSessions.check(actor, identity).allowed) return atlasChallenge()
+    if (!actor.roles.includes(ATLAS_ADMIN_ROLE)) return failure(403, 'ATLAS_ADMIN_REQUIRED', 'Atlas requires an institution administrator.')
+    policyScopes(actor) // Policy-integrity failures remain a refusal, even for administrators.
+    const { cookies } = signIn.issueSession({ actor, atlasCredential: identity[AUTH_CONTEXT] })
+    auditEvent('platform.atlas_key_sign_in', actor, [], { purpose: 'atlas' })
+    if (storage.failed()) return failure(503, 'STORAGE_UNAVAILABLE', 'Authentication could not be recorded.')
+    return respond(200, { authenticated: true }, { 'set-cookie': cookies, 'cache-control': 'no-store' })
+  }, { public: true })
+  route('GET', ATLAS_SESSION_PATH, requireRole(ATLAS_ADMIN_ROLE), ({ actor, headers }) => {
+    const identity = signIn?.authenticate(headers)
+    if (!identity?.[AUTH_CONTEXT]?.atlasKey || identity.id !== actor.id) return atlasChallenge()
+    const viewer = currentAccessActor(actor)
+    if (!viewer.roles.includes(ATLAS_ADMIN_ROLE)) return failure(403, 'ATLAS_ADMIN_REQUIRED', 'Atlas requires an institution administrator.')
+    return respond(200, { actor: { id: viewer.id, roles: viewer.roles, ...(viewer.person ? { person: viewer.person } : {}) }, scopes: policyScopes(viewer), authentication: 'atlas-key' }, { 'cache-control': 'no-store' })
+  })
   route('GET', '/v1/platform/auth/session', anyone, ({ actor }) => respond(200, { stepUpVerified: hasRecentStepUp(actor, now()), actor: { id: actor.id, roles: actor.roles, ...(actor.person ? { person: actor.person } : {}) }, scopes: actor.lti ? [] : policyScopes(actor), ...(actor.lti ? { lti: { course: actor.lti.contextId, roles: [...actor.lti.ltiRoles] } } : {}) }), { lti: { action: 'self' } })
   if (stubIdentityProvider) {
     // The token endpoint is reached in memory by the platform itself (stubIdentityProvider.fetch), never over HTTP.

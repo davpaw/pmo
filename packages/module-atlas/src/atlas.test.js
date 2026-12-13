@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
 import { atlasHostView, createAtlasHostView } from './atlas.js'
 
-const host = () => createHost({ modules: [], hostViews: [createAtlasHostView({ suiteUrl: 'http://localhost:5180/' })] })
+// Rendering fixtures explicitly omit authentication; gateway refusal is tested separately.
+const host = () => createHost({ modules: [], hostViews: [{ ...createAtlasHostView({ suiteUrl: 'http://localhost:5180/' }), keyChallenge: false }] })
 
 test('Atlas starts directly without a role, supports each layout and returns to Atlas on reset', () => {
   const store = host()
@@ -25,7 +26,7 @@ test('Atlas starts directly without a role, supports each layout and returns to 
 
 test('standalone screen links reach the suite, while embedding keeps suite-relative links', () => {
   for (const [view, expected] of [[createAtlasHostView({ suiteUrl: 'https://example.edu/suite/' }), 'https://example.edu/suite/#/student/'], [atlasHostView, '#/student/']]) {
-    const store = createHost({ hostViews: [view] })
+    const store = createHost({ hostViews: [{ ...view, keyChallenge: false }] })
     store.setAtlasLayout('screens')
     assert.ok(renderAppHtml(store.getState(), store.meta).includes(`href="${expected}`))
     store.openDrawer('atlas-cell', 'dorms|student')
@@ -39,7 +40,7 @@ test('standalone platform entry enforces the same audience on refresh and never 
   const requests = []
   const store = createHost({ modules: [], hostViews: [atlasHostView], platform: {
     url: 'https://college.example',
-    fetchImpl: async url => { requests.push(new URL(url).pathname); return { status: 200, json: async () => ({ actor: { id: 'viewer', roles } }) } },
+    fetchImpl: async url => { requests.push(new URL(url).pathname); return { status: roles.includes('institution-admin') ? 200 : 403, json: async () => ({ actor: { id: 'viewer', roles }, authentication: 'atlas-key' }) } },
   } })
   assert.doesNotMatch(renderAppHtml(store.getState(), store.meta), /Module by role|atlas-matrix/)
   await store.ready
@@ -56,5 +57,5 @@ test('standalone platform entry enforces the same audience on refresh and never 
   assert.equal(store.getState().drawer, null)
   assert.equal(store.openHostView('atlas').ok, false)
   assert.doesNotMatch(renderAppHtml(store.getState(), store.meta), /atlas-matrix|plan steps complete/)
-  assert.deepEqual([...new Set(requests)], ['/v1/platform/auth/session'])
+  assert.deepEqual([...new Set(requests)], ['/v1/platform/atlas/session'])
 })

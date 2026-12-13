@@ -418,6 +418,7 @@ export const atlasHostView = Object.freeze({
   id: ATLAS_VIEW_ID,
   label: 'All roles · Module atlas',
   audience: ATLAS_AUDIENCE,
+  keyChallenge: true,
   part: atlasPart,
   view: atlasView,
 })

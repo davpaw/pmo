@@ -1,3 +1,4 @@
+import { renderKeyChallenge } from './key-challenge.js'
 import { html, raw, createFormatters, lookupInput, toHtml } from '@highered/shared-ui'
 import { renderCompactHeader, hasCompactHeader } from './compact-header.js'
 import { renderDisplayMenu, renderDisplayControls } from './preferences.js'
@@ -146,6 +147,7 @@ export const ownScreen = (config, route) => Boolean(config?.screens && Object.ha
 const sectionOwnsDetail = (config, state) => config.sections?.[state.route]?.ownsDetail?.(state) === true
 
 export const renderApiApp = (state, meta, tools = '') => {
+  if (state.atlasChallenge) return renderKeyChallenge(state)
   const config = meta.platform[state.role] || { readOnly: true }
   const allowed = meta.roles.filter((role) => state.actor && meta.platform[role.id]?.roles?.some((id) => state.actor.roles.includes(id)))
   const views = state.identity.status === 'loaded' && state.actor ? (meta.hostViews || []).filter((view) => view.audience.some((id) => state.actor.roles.includes(id))) : []

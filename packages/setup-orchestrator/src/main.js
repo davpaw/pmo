@@ -1,3 +1,4 @@
+import { atlasAccessSetupAdapter } from './atlas-setup.js'
 import {accessPolicySetupAdapter} from './access-policy-adapter.js'
 import { institutionSetupAdapter } from './institution-adapter.js'
 import { workflowSetupAdapter } from './workflow-adapter.js'
@@ -78,7 +79,7 @@ const renderPlan = () => {
 const render = () => {
   if (location.hash === '#plan') return renderPlan()
   if (location.hash === '#import') return importScreen.render()
-  const adapters = [institutionSetupAdapter, workflowSetupAdapter, accessPolicySetupAdapter, policyCatalogSetupAdapter, retentionSetupAdapter, pmoUpstreamSetupAdapter, solverSetupAdapter, catalogSetupAdapter, schedulerSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, ltiSetupAdapter, stepUpSetupAdapter, aiRouterSetupAdapter, modelAgreementsSetupAdapter, queryRetrievalSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, reportsSetupAdapter, auditKeySetupAdapter, recordEncryptionSetupAdapter, columnProtectionSetupAdapter, auditCheckpointSetupAdapter, policyDataSetupAdapter, edfiSetupAdapter, outboxSetupAdapter, notificationsSetupAdapter, remindersSetupAdapter]
+  const adapters = [institutionSetupAdapter, atlasAccessSetupAdapter, workflowSetupAdapter, accessPolicySetupAdapter, policyCatalogSetupAdapter, retentionSetupAdapter, pmoUpstreamSetupAdapter, solverSetupAdapter, catalogSetupAdapter, schedulerSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, ltiSetupAdapter, stepUpSetupAdapter, aiRouterSetupAdapter, modelAgreementsSetupAdapter, queryRetrievalSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, reportsSetupAdapter, auditKeySetupAdapter, recordEncryptionSetupAdapter, columnProtectionSetupAdapter, auditCheckpointSetupAdapter, policyDataSetupAdapter, edfiSetupAdapter, outboxSetupAdapter, notificationsSetupAdapter, remindersSetupAdapter]
   const prompt = getNextSetupPrompt(run, adapters)
   const catalogReadiness = run.moduleReadiness.catalog
   const selectedModuleLabels = run.selectedModules.map((moduleId) => adapters.find((adapter) => adapter.id === moduleId)?.title || moduleId).join(' + ')
@@ -101,6 +102,7 @@ const render = () => {
       <button type="button" data-action="retention-setup">Configure records retention</button>
       <button type="button" data-action="pmo-upstream-setup">Configure PMO source contribution</button>
       <button type="button" data-action="policy-setup">Configure institution policy rules</button>
+      <button type="button" data-action="atlas-access-setup">Configure Atlas administrator access</button>
       <button type="button" data-action="access-policy-setup">Configure institution access policy</button>
       <button type="button" data-action="policy-catalog-setup">Configure policy inventory and coverage stewardship</button>
       <div class="status-row"><span>${selectedModuleLabels}</span><strong>${readinessLabel()}</strong></div>
@@ -134,6 +136,7 @@ const bindEvents = (prompt, adapters) => {
     if (result.run) run = result.run
     persist(); render()
   })
+  document.querySelector('[data-action="atlas-access-setup"]')?.addEventListener('click', () => { const result = selectSetupModule(run, { moduleId: atlasAccessSetupAdapter.id }); if (!result.run) { notice = result.errors.join(' · '); render(); return }; run = result.run; notice = 'Record only the credential vault reference and verify authority, role and revocation before activation.'; persist(); render() })
   document.querySelector('[data-action="access-policy-setup"]')?.addEventListener('click', () => {const result=selectSetupModule(run,{moduleId:accessPolicySetupAdapter.id});if(!result.run){notice=result.errors.join(' · ');render();return}run=result.run;notice='Setup records a proposal only. Independent authenticated review and administrator publication are required.';persist();render()})
   document.querySelector('[data-action="policy-catalog-setup"]')?.addEventListener('click', () => {
     const result = selectSetupModule(run, { moduleId: policyCatalogSetupAdapter.id })

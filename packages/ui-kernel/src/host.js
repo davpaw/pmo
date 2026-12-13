@@ -12,8 +12,8 @@ import { THEME_IDS } from '@highered/shared-personalization'
 
 const MAX_UTTERANCE = 280
 const RATE_LIMIT = { count: 8, windowMs: 10_000 }
-const CORE_KEYS = Object.freeze(['role', 'route', 'hostView', 'drawer', 'theme', 'preferences', 'locale', 'answer', 'flash', 'runtime'])
-const CORE_ACTIONS = Object.freeze(['getState', 'subscribe', 'setRole', 'navigate', 'setTheme', 'setPreferences', 'setDebugMode', 'setUatMode', 'openDrawer', 'closeDrawer', 'dismissAnswer', 'dismissFlash', 'ask', 'reset', 'interpret', 'can', 'meta', 'openHostView'])
+const CORE_KEYS = Object.freeze(['role', 'route', 'hostView', 'drawer', 'theme', 'preferences', 'locale', 'answer', 'flash', 'runtime', 'atlasChallenge'])
+const CORE_ACTIONS = Object.freeze(['getState', 'subscribe', 'setRole', 'navigate', 'setTheme', 'setPreferences', 'setDebugMode', 'setUatMode', 'openDrawer', 'closeDrawer', 'dismissAnswer', 'dismissFlash', 'ask', 'reset', 'interpret', 'can', 'meta', 'openHostView', 'requestAtlasKey', 'cancelAtlasKey', 'signInAtlasKey'])
 
 const resolveParts = (modules) => {
   const ordered = []
@@ -106,7 +106,7 @@ export const createHost = ({ modules = [], clock = () => new Date(), theme = 'da
   }
 
   const freshState = () => {
-    const core = { role: initialRole, route: byRole.get(initialRole)?.role.landing ?? null, hostView: initialRole ? null : hostViews[0].id, drawer: null, theme: state?.theme ?? themeId, preferences: state?.preferences ?? initialPreferences, locale: state?.preferences?.locale ?? initialPreferences.locale, answer: null, flash: null, runtime: state?.runtime || { debugMode: false, uatMode: false, uatId: pageRuntimeId() } }
+    const core = { role: initialRole, route: byRole.get(initialRole)?.role.landing ?? null, hostView: initialRole || hostViews[0].keyChallenge ? null : hostViews[0].id, atlasChallenge: !initialRole && hostViews[0].keyChallenge ? { id: hostViews[0].id, open: true, status: 'idle', error: 'unavailable' } : null, drawer: null, theme: state?.theme ?? themeId, preferences: state?.preferences ?? initialPreferences, locale: state?.preferences?.locale ?? initialPreferences.locale, answer: null, flash: null, runtime: state?.runtime || { debugMode: false, uatMode: false, uatId: pageRuntimeId() } }
     const slices = parts.map((part) => (part.state ? part.state(ctx) : {}))
     const merged = { ...core }
     parts.forEach((part, index) => {
@@ -165,16 +165,21 @@ export const createHost = ({ modules = [], clock = () => new Date(), theme = 'da
       const module = byRole.get(id)
       if (!module) return { ok: false, code: 'UNKNOWN_ROLE' }
       const reset = parts.reduce((patch, part) => ({ ...patch, ...(part.onRoleChange ? part.onRoleChange(ctx) : {}) }), {})
-      set({ ...reset, role: id, route: module.role.landing, hostView: null, drawer: null, answer: null, flash: null })
+      set({ ...reset, atlasChallenge: null, role: id, route: module.role.landing, hostView: null, drawer: null, answer: null, flash: null })
       return { ok: true }
     },
 
     /** Opens a host view. The current role and its grants stay as they are; choosing a role leaves the view. */
     openHostView(id) {
       if (!hostViewById.has(id)) return { ok: false, code: 'UNKNOWN_VIEW' }
+      if (hostViewById.get(id).keyChallenge) { set({ hostView: null, atlasChallenge: { id, open: true, status: 'idle', error: 'unavailable' } }); return { ok: false, code: 'PLATFORM_REQUIRED' } }
       set({ hostView: id, drawer: null, answer: null, flash: null })
       return { ok: true }
     },
+
+    requestAtlasKey() { set({ atlasChallenge: { id: hostViews.find(view => view.keyChallenge)?.id, open: true, status: 'idle', error: 'unavailable' } }); return { ok: false } },
+    cancelAtlasKey() { set({ atlasChallenge: { ...state.atlasChallenge, open: false } }); return { ok: true } },
+    signInAtlasKey() { return actions.requestAtlasKey() },
 
     navigate(route) {
       if (!moduleFor()?.routes.some((item) => item.id === route)) return { ok: false, code: 'UNKNOWN_ROUTE' }

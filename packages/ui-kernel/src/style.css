@@ -377,3 +377,10 @@ label:has(input[type='checkbox']), label:has(input[type='radio']) { display: blo
   .layout-rail .ds-shell { grid-template-columns: minmax(0, 1fr); }
   .layout-rail.has-drawer .ds-shell { padding-inline-end: 0; }
 }
+
+/* Atlas credential challenge: authentication input stays outside all draft caches. */
+.atlas-access-gate { min-block-size: 80dvh; display: grid; align-content: center; justify-items: center; padding: var(--space-4); }
+.atlas-auth-dialog { inline-size: min(calc(100% - var(--space-4) * 2), 30rem); max-block-size: calc(100dvh - var(--space-4) * 2); overflow: auto; margin: auto; padding: var(--space-5); background: var(--surface-1); color: var(--text); border: var(--border-width) solid var(--border); border-radius: var(--radius-lg); }
+.atlas-auth-dialog::backdrop { background: color-mix(in srgb, var(--text) 40%, transparent); }
+.atlas-auth-dialog form { display: grid; gap: var(--space-3); }
+.atlas-auth-dialog input { inline-size: 100%; min-inline-size: 0; min-block-size: var(--tap-min); font: inherit; padding: var(--space-2); color: var(--text); background: var(--surface-2); border: var(--border-width) solid var(--border); border-radius: var(--radius-sm); }

@@ -123,6 +123,7 @@ export const createSignIn = ({
     for (const [key, value] of map) if (value.expiresAt <= at()) map.delete(key)
     while (map.size >= limit) map.delete(map.keys().next().value)
   }
+  let atlasCredentialVerifier = () => false
   const clearLogin = cookieHeader(LOGIN_COOKIE, '', 0)
   const clearSession = cookieHeader(SESSION_COOKIE, '', 0)
 
@@ -211,13 +212,18 @@ export const createSignIn = ({
      * decided who the person is and what roles they hold; this only keeps the session, the same way `complete` does.
      * @returns {{ cookies: string[] }}
      */
-    issueSession({ actor, embedded = false } = {}) {
+    issueSession({ actor, embedded = false, atlasCredential = null } = {}) {
       if (!actor || typeof actor.id !== 'string' || !Array.isArray(actor.roles)) throw new TypeError('A session needs an actor with an id and roles.')
       bounded(sessions, MAX_SESSIONS)
       const id = randomBytes(32).toString('base64url')
-      sessions.set(sha256(id).toString('hex'), { actor, createdAt: now(), expiresAt: at() + sessionTtlSeconds * 1000 })
-      return { cookies: [cookieHeader(SESSION_COOKIE, `${id}.${sign(id)}`, sessionTtlSeconds, { embedded })] }
+      const sourceExpiry = atlasCredential?.expiresAt == null ? Infinity : Date.parse(atlasCredential.expiresAt)
+      const expiresAt = Math.min(at() + sessionTtlSeconds * 1000, sourceExpiry)
+      if (!Number.isFinite(expiresAt) || expiresAt <= at()) throw new TypeError('The credential is expired.')
+      sessions.set(sha256(id).toString('hex'), { actor, createdAt: now(), expiresAt, ...(atlasCredential ? { atlasCredential: { ...atlasCredential, registry: atlasCredential.atlasRegistry === true, actor: { id: actor.id, roles: [...actor.roles] } } } : {}) })
+      return { cookies: [cookieHeader(SESSION_COOKIE, `${id}.${sign(id)}`, Math.max(1, Math.floor((expiresAt - at()) / 1000)), { embedded })] }
     },
+
+    setAtlasCredentialVerifier(verify) { atlasCredentialVerifier = verify },
 
     /** The origin this platform is served from, as its registered return address says. */
     origin: new URL(redirectUri).origin,
@@ -227,8 +233,9 @@ export const createSignIn = ({
       const key = sessionKey(headers)
       const session = key ? sessions.get(key) : undefined
       if (!session) return null
+      if (session.atlasCredential && !atlasCredentialVerifier(session.atlasCredential)) { sessions.delete(key); return null }
       if (session.expiresAt <= at()) { sessions.delete(key); return null }
-      return withAuthContext({ id: session.actor.id, kind: 'person', roles: [...session.actor.roles], ...(session.actor.provider ? { provider: { ...session.actor.provider } } : {}), ...(session.actor.lti ? { lti: session.actor.lti } : {}) }, { key: credentialHash('cookie', readCookie(headers, SESSION_COOKIE)), kind: 'session', stepUpAt: session.actor[AUTH_CONTEXT]?.stepUpAt ?? null, issuedAt: session.createdAt, expiresAt: new Date(session.expiresAt).toISOString() })
+      return withAuthContext({ id: session.actor.id, kind: 'person', roles: [...session.actor.roles], ...(session.actor.provider ? { provider: { ...session.actor.provider } } : {}), ...(session.actor.lti ? { lti: session.actor.lti } : {}) }, { key: credentialHash('cookie', readCookie(headers, SESSION_COOKIE)), kind: 'session', atlasKey: Boolean(session.atlasCredential), stepUpAt: session.actor[AUTH_CONTEXT]?.stepUpAt ?? null, issuedAt: session.createdAt, expiresAt: new Date(session.expiresAt).toISOString() })
     },
 
     /** Ends the session the request carries, if any. */

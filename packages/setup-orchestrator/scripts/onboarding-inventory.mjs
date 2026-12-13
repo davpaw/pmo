@@ -1,3 +1,4 @@
+import * as atlasAccess from '../src/atlas-access-adapter.js'
 import * as accessPolicy from '../src/access-policy-adapter.js'
 import * as institution from '../src/institution-adapter.js'
 import * as workflow from '../src/workflow-adapter.js'
@@ -32,6 +33,7 @@ import { readdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 const ADAPTER_MODULES = {
+  'atlas-access-adapter.js': atlasAccess,
   'access-policy-adapter.js':accessPolicy,
   'institution-adapter.js': institution,
   'workflow-adapter.js': workflow,

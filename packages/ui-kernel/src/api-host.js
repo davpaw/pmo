@@ -1,3 +1,4 @@
+import { ATLAS_SESSION_PATH } from '../../../src/contracts/atlas-access.js'
 import { headerLayoutOf } from './part.js'
 import { createApiClient } from './api-client.js'
 import { classifyRead } from './reads.js'
@@ -15,7 +16,7 @@ export const AGENT_SERVICES = Object.freeze({ '/v1/schedule-optimizer/scenario-a
 
 /** Configured hosts never construct local state, services, assistants or mutation actions. */
 export const createApiHost = ({ modules = [], platform, theme = 'daylight', preferences, hostViews = [] }) => {
-  const client = createApiClient(platform)
+  const client = createApiClient({ ...platform, ...(!modules.length && hostViews.some(view => view.keyChallenge) ? { devToken: undefined } : {}) })
   const listeners = new Set()
   const eligible = modules.filter((module) => module.role)
   const first = eligible[0]
@@ -33,7 +34,7 @@ export const createApiHost = ({ modules = [], platform, theme = 'daylight', pref
   let saving = Promise.resolve()
   const sync = (status) => emit({ displaySync: { status, at: now() } })
   const loadDisplay = async (actorId) => {
-    const response = await client.request('/v1/platform/profile')
+    const response = await client.request('/v1/platform/profile', { sessionOnly: state.atlasAuthenticated })
     if (state.actor?.id !== actorId) return
     if (response.status !== 200 || !Number.isInteger(response.body?.version)) { profileVersion = null; sync('local'); return }
     profileVersion = response.body.version
@@ -45,10 +46,10 @@ export const createApiHost = ({ modules = [], platform, theme = 'daylight', pref
   const saveDisplay = async () => {
     if (profileVersion === null || !state.actor) return
     for (let attempt = 0; attempt < 2; attempt++) {
-      const response = await client.request('/v1/platform/profile', { method: 'PUT', body: { changes: { display: toProfileDisplay(state.preferences) }, expectedVersion: profileVersion } })
+      const response = await client.request('/v1/platform/profile', { sessionOnly: state.atlasAuthenticated, method: 'PUT', body: { changes: { display: toProfileDisplay(state.preferences) }, expectedVersion: profileVersion } })
       if (response.status === 200) { profileVersion = Number.isInteger(response.body?.version) ? response.body.version : profileVersion; sync('saved'); return }
       if (response.status !== 409) break
-      const fresh = await client.request('/v1/platform/profile')
+      const fresh = await client.request('/v1/platform/profile', { sessionOnly: state.atlasAuthenticated })
       if (fresh.status !== 200 || !Number.isInteger(fresh.body?.version)) break
       profileVersion = fresh.body.version
     }
@@ -59,24 +60,25 @@ export const createApiHost = ({ modules = [], platform, theme = 'daylight', pref
     sync('saving')
     saving = saving.then(saveDisplay, saveDisplay)
   }
-  let state = { viewState: {}, remote: true, role: first?.role.id ?? null, route: first?.role.landing ?? null, hostView: null, theme: initialPreferences.theme, preferences: initialPreferences, drawer: null, flash: null, answer: null, actor: null, identity: { status: 'loading' }, resources: {}, detail: null, suggestion: null, submission: null, platform: { mode: 'normal' }, session: null, busy: false, locale, connection: { online: platform.online !== false, needsRefresh: false, uncertain: false, lastCheckedAt: null }, displaySync: { status: 'local' }, runtime: { debugMode: false, uatMode: false, uatId: pageRuntimeId() } }
+  const initialChallenge = !first && hostViews.find(view => view.keyChallenge)
+  let state = { atlasAuthenticated: false, atlasChallenge: initialChallenge ? { id: initialChallenge.id, open: true, status: 'checking', error: null } : null, viewState: {}, remote: true, role: first?.role.id ?? null, route: first?.role.landing ?? null, hostView: null, theme: initialPreferences.theme, preferences: initialPreferences, drawer: null, flash: null, answer: null, actor: null, identity: { status: 'loading' }, resources: {}, detail: null, suggestion: null, submission: null, platform: { mode: 'normal' }, session: null, busy: false, locale, connection: { online: platform.online !== false, needsRefresh: false, uncertain: false, lastCheckedAt: null }, displaySync: { status: 'local' }, runtime: { debugMode: false, uatMode: false, uatId: pageRuntimeId() } }
   const emit = (patch) => { state = { ...state, ...patch }; listeners.forEach((fn) => fn(state)) }
   const current = () => eligible.find((module) => module.role.id === state.role)
   const permitted = (module) => Boolean(state.actor && module?.platform?.roles?.some((role) => state.actor.roles.includes(role)))
   /** A host view opens only for an actor holding one of its audience roles; with no audience it never opens here. */
-  const viewPermitted = (view) => Boolean(state.actor && (view.audience || []).some((role) => state.actor.roles.includes(role)))
-  const meta = { headerLayouts: Object.fromEntries(eligible.map(module => [module.role.id, headerLayoutOf(module)])), loginUrl: client.loginUrl, roles: eligible.map((module) => module.role), routes: Object.fromEntries(eligible.map((module) => [module.role.id, module.routes])), bindings: { click: {}, change: {}, submit: {}, pointerdown: {}, pointermove: {}, pointerup: {}, keyAttrs: [] }, platform: Object.fromEntries(eligible.map((module) => [module.role.id, module.platform || {}])), views: Object.fromEntries(eligible.map((module) => [module.role.id, module.views || {}])), stateLabels: roleStateLabels(eligible), hostViews: hostViews.map(({ id, label, view, audience = [], stateLabel }) => ({ id, label, view, audience, stateLabel })), drawers: {}, mode: 'platform' }
+  const viewPermitted = (view) => Boolean((!view.keyChallenge || state.atlasAuthenticated) && state.actor && (view.audience || []).some((role) => state.actor.roles.includes(role)))
+  const meta = { headerLayouts: Object.fromEntries(eligible.map(module => [module.role.id, headerLayoutOf(module)])), loginUrl: client.loginUrl, roles: eligible.map((module) => module.role), routes: Object.fromEntries(eligible.map((module) => [module.role.id, module.routes])), bindings: { click: {}, change: {}, submit: {}, pointerdown: {}, pointermove: {}, pointerup: {}, keyAttrs: [] }, platform: Object.fromEntries(eligible.map((module) => [module.role.id, module.platform || {}])), views: Object.fromEntries(eligible.map((module) => [module.role.id, module.views || {}])), stateLabels: roleStateLabels(eligible), hostViews: hostViews.map(({ id, label, view, audience = [], stateLabel, keyChallenge }) => ({ id, label, view, audience, stateLabel, keyChallenge })), drawers: {}, mode: 'platform' }
   const record = (response) => ({ ...classifyRead(response), ...(response.status >= 200 && response.status < 300 ? { data: response.body } : { code: response.body?.error?.code }) })
   const markStale = (uncertain = false) => emit({ connection: { ...state.connection, needsRefresh: true, uncertain: state.connection.uncertain || uncertain }, resources: Object.fromEntries(Object.entries(state.resources).map(([id, read]) => [id, { ...read, stale: true }])), detail: state.detail ? { ...state.detail, stale: true } : null })
   const blocked = () => !state.connection.online ? { ok: false, code: 'OFFLINE' } : state.connection.needsRefresh || state.connection.uncertain ? { ok: false, code: 'RECONCILIATION_REQUIRED' } : null
   const busy = (value) => { pending = value; emit({ busy: value }) }
   const request = async (...args) => {
     const generation = epoch
-    const response = await client.request(...args)
+    const response = await client.request(args[0], { sessionOnly: state.atlasAuthenticated, ...args[1] })
     if (response.status === 0 && generation === epoch) markStale(mutationInFlight)
     if (response.status === 401 && generation === epoch) {
       ++epoch
-      emit({ viewState: {}, actor: null, hostView: null, drawer: null, identity: record(response), resources: {}, detail: null, answer: null, submission: null, suggestion: null, flash: null })
+      emit({ viewState: {}, actor: null, hostView: null, drawer: null, identity: record(response), atlasAuthenticated: false, ...(wantedView && hostViews.find(view => view.id === wantedView)?.keyChallenge ? { atlasChallenge: { id: wantedView, open: true, status: 'idle', error: state.atlasAuthenticated ? 'expired' : null } } : {}), resources: {}, detail: null, answer: null, submission: null, suggestion: null, flash: null })
     }
     return response
   }
@@ -114,7 +116,8 @@ export const createApiHost = ({ modules = [], platform, theme = 'daylight', pref
       if (connected === state.connection.online) return
       if (!connected) {
         ++epoch
-        emit({ connection: { ...state.connection, online: false }, ...(mutationInFlight ? { submission: { status: 'failed', code: 'OUTCOME_UNKNOWN' }, flash: { tone: 'warn', text: mobileMessage('uncertain', state.preferences.language) } } : {}) })
+        const view = hostViews.find(view => view.id === (wantedView || state.hostView) && view.keyChallenge)
+        emit({ ...(view ? { actor: null, hostView: null, atlasAuthenticated: false, atlasChallenge: { id: view.id, open: true, status: 'idle', error: 'unavailable' } } : {}), connection: { ...state.connection, online: false }, ...(mutationInFlight ? { submission: { status: 'failed', code: 'OUTCOME_UNKNOWN' }, flash: { tone: 'warn', text: mobileMessage('uncertain', state.preferences.language) } } : {}) })
         markStale(mutationInFlight)
       } else emit({ connection: { ...state.connection, online: true, needsRefresh: true } })
     },
@@ -129,15 +132,27 @@ export const createApiHost = ({ modules = [], platform, theme = 'daylight', pref
       return { ok: true }
     },
     async refresh() {
-      if (pending) return { ok: false, code: 'BUSY' }
-      if (!state.connection.online) { if (!state.actor) emit({ identity: { status: 'failed', code: 'OFFLINE', message: mobileMessage('offline', state.preferences.language) } }); return { ok: false, code: 'OFFLINE' } }
+      const keyView = hostViews.find(view => view.id === (wantedView || state.hostView) && view.keyChallenge)
+      if (pending && !keyView) return { ok: false, code: 'BUSY' }
+      if (!state.connection.online) { const view = hostViews.find(view => view.id === (wantedView || state.hostView) && view.keyChallenge); if (view) emit({ atlasAuthenticated: false, actor: null, hostView: null, atlasChallenge: { id: view.id, open: true, status: 'idle', error: 'unavailable' } }); if (!state.actor) emit({ identity: { status: 'failed', code: 'OFFLINE', message: mobileMessage('offline', state.preferences.language) } }); return { ok: false, code: 'OFFLINE' } }
+      if (keyView) wantedView = keyView.id
       const generation = ++epoch
-      emit({ viewState: {}, actor: null, hostView: null, drawer: null, answer: null, submission: null, flash: null, identity: { status: 'loading' }, resources: {}, detail: null, suggestion: null })
-      const response = await request('/v1/platform/auth/session')
+      emit({ atlasAuthenticated: false, atlasChallenge: keyView ? { id: keyView.id, open: true, status: 'checking', error: null } : null, viewState: {}, actor: null, hostView: null, drawer: null, answer: null, submission: null, flash: null, identity: { status: 'loading' }, resources: {}, detail: null, suggestion: null })
+      const response = await request(keyView ? ATLAS_SESSION_PATH : '/v1/platform/auth/session', { sessionOnly: Boolean(keyView) })
       if (generation !== epoch) return
       const identity = record(response)
       const actor = response.body?.actor
-      if (identity.status !== 'loaded' || !actor?.id || !Array.isArray(actor.roles)) { emit({ identity: identity.status === 'loaded' ? { status: 'failed' } : identity, actor: null }); return }
+      if (identity.status !== 'loaded' || !actor?.id || !Array.isArray(actor.roles)) { if (keyView) { emit({ identity, actor: null, atlasChallenge: { id: keyView.id, open: true, status: 'idle', error: response.status === 401 ? null : response.status === 403 ? 'invalid' : 'unavailable' } }); return { ok: false } } emit({ identity: identity.status === 'loaded' ? { status: 'failed' } : identity, actor: null }); return }
+      if (keyView) {
+        if (identity.status !== 'loaded' || response.body.authentication !== 'atlas-key' || !keyView.audience?.some(role => actor.roles.includes(role))) {
+          emit({ actor: null, identity, atlasChallenge: { id: keyView.id, open: true, status: 'idle', error: response.status === 401 ? null : response.status === 403 ? 'invalid' : 'unavailable' } })
+          return { ok: false }
+        }
+        lastActorId = actor.id
+        emit({ actor, identity, atlasAuthenticated: true, atlasChallenge: null, hostView: keyView.id, connection: { ...state.connection, needsRefresh: false, lastCheckedAt: now() } })
+        if (platform.displayProfile) loadDisplay(actor.id).catch(() => sync('local'))
+        return { ok: true }
+      }
       if (lastActorId && lastActorId !== actor.id) emit({ connection: { ...state.connection, uncertain: false, needsRefresh: true } })
       lastActorId = actor.id
       emit({ actor, identity })
@@ -180,7 +195,8 @@ export const createApiHost = ({ modules = [], platform, theme = 'daylight', pref
       const module = eligible.find((item) => item.role.id === id)
       if (!module || !permitted(module) || pending) return deny()
       ++epoch
-      emit({ viewState: {}, role: id, route: module.role.landing, hostView: null, drawer: null, resources: {}, detail: null, suggestion: null, submission: null, flash: null })
+      wantedView = null
+      emit({ atlasChallenge: null, atlasAuthenticated: false, viewState: {}, role: id, route: module.role.landing, hostView: null, drawer: null, resources: {}, detail: null, suggestion: null, submission: null, flash: null })
       void store.load()
       return { ok: true }
     },
@@ -293,10 +309,36 @@ export const createApiHost = ({ modules = [], platform, theme = 'daylight', pref
     openHostView(id) {
       const view = hostViews.find((item) => item.id === id)
       if (!view) return { ok: false, code: 'UNKNOWN_VIEW' }
+      if (view.keyChallenge) { if (state.atlasChallenge?.id === id) return { ok: false, code: 'PENDING' }; wantedView = id; return store.refresh() }
       if (!state.actor && state.identity.status === 'loading') { wantedView = id; return { ok: false, code: 'PENDING' } }
       if (!viewPermitted(view)) return deny()
       emit({ hostView: id, drawer: null, flash: null })
       return { ok: true }
+    },
+    async verifyAtlasSession() {
+      if (!state.atlasAuthenticated) return
+      const generation = epoch, id = state.hostView
+      const response = await client.request(ATLAS_SESSION_PATH, { sessionOnly: true })
+      if (generation !== epoch || !state.atlasAuthenticated) return
+      if (response.status !== 200 || response.body?.authentication !== 'atlas-key' || !response.body?.actor?.roles?.includes('institution-admin')) {
+        ++epoch
+        emit({ actor: null, hostView: null, atlasAuthenticated: false, atlasChallenge: { id, open: true, status: 'idle', error: response.status === 401 ? 'expired' : response.status === 403 ? 'invalid' : 'unavailable' } })
+      }
+    },
+    requestAtlasKey() { if (!wantedView) wantedView = hostViews.find(view => view.keyChallenge)?.id; return store.refresh() },
+    cancelAtlasKey() { ++epoch; emit({ atlasChallenge: state.atlasChallenge ? { ...state.atlasChallenge, open: false, status: 'idle', error: null } : null, actor: null, hostView: null, atlasAuthenticated: false }); return { ok: true } },
+    async signInAtlasKey(key) {
+      const id = state.atlasChallenge?.id
+      if (!id || state.atlasChallenge.status === 'submitting') return { ok: false }
+      if (typeof key !== 'string' || !key.trim()) { emit({ atlasChallenge: { ...state.atlasChallenge, error: 'required', status: 'idle' } }); return { ok: false } }
+      if (!state.connection.online) { key = null; return store.refresh() }
+      const generation = ++epoch
+      emit({ atlasChallenge: { id, open: true, status: 'submitting', error: null } })
+      const response = await client.request(ATLAS_SESSION_PATH, { method: 'POST', body: {}, bearer: key.trim(), sessionOnly: true })
+      key = null
+      if (generation !== epoch) return { ok: false }
+      if (response.status !== 200) { emit({ atlasChallenge: { id, open: true, status: 'idle', error: [400,401,403].includes(response.status) ? 'invalid' : 'unavailable' } }); return { ok: false } }
+      return store.refresh()
     },
     openDrawer(topic, ref = null) { if (meta.drawers[topic]) emit({ drawer: { topic, ref } }) },
     closeDrawer() { emit({ drawer: null }) },
