@@ -71,6 +71,13 @@ test('the Work Floor runs a read and a change end to end and holds its layout', 
   await click('.floor-skeleton [data-floor-action="approve"]')
   await until(() => evaluate('Boolean(document.querySelector(".floor-skeleton .floor-audit"))'), 'the drop is sealed')
 
+  // Run after a skeleton was open: a card's Run closes the skeleton and shows its answer.
+  await click('[data-floor-action="district"][data-district="registration"]')
+  await click('[data-floor-action="skeleton-open"][data-skeleton="waitlist"]')
+  await until(() => evaluate('Boolean(document.querySelector(".floor-skeleton"))'), 'a skeleton is open before running a card')
+  await click('.floor-unit--read [data-floor-action="run"]:not(.floor-chip)')
+  await until(() => evaluate('Boolean(document.querySelector(".floor-unit .floor-answer")) && !document.querySelector(".floor-skeleton")'), 'Run on a card shows its answer and closes the skeleton')
+
   // An institution skeleton: Accreditation names the standards the platform lacks, and its last step is a real proposal.
   if (!await evaluate('Boolean(document.querySelector("[data-district=programs]"))')) await click('[data-floor-action="toggle-all"]')
   await click('[data-floor-action="district"][data-district="programs"]')

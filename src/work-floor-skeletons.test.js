@@ -94,3 +94,22 @@ test('the institution skeletons are in the workspaces the plan named and record 
   assert.match(missing('org-chart'), /reporting line/)
   assert.ok(coverageOf(SKELETONS.find((skeleton) => skeleton.id === 'org-chart')).rows.some((row) => row.status === 'partial' && /hierarchy/.test(row.capability)))
 })
+
+test('running a card closes an open skeleton so its answer shows, and a skeleton step still answers inside the skeleton', async () => {
+  const floor = await import('./work-floor.js')
+  const { floorState, runUnit, renderFloorHtml, leaveSkeleton, setStageDelay } = floor
+  setStageDelay(0)
+  Object.assign(floorState, { roleId: 'student-full', districtId: 'registration', showAll: true, runs: {}, openUnitId: null })
+  const unit = 'highered.registration.schedule'
+  const shown = () => /floor-answer/.test(renderFloorHtml())
+  floorState.openSkeletonId = 'course-search'
+  await runUnit(unit)
+  assert.equal(shown(), false, 'with a skeleton open the card keeps its answer hidden')
+  leaveSkeleton()
+  assert.equal(floorState.openSkeletonId, null)
+  assert.equal(floorState.runStep, null)
+  assert.equal(shown(), true, 'after leaving the skeleton the card shows the answer it already has')
+  floorState.openSkeletonId = 'course-search'; floorState.runStep = 'course-search:0'
+  await runUnit(unit)
+  assert.match(renderFloorHtml(), /floor-skeleton/)
+})

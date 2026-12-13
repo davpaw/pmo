@@ -49,6 +49,9 @@ const currentDistrict = () => {
   return list.find((district) => district.id === floorState.districtId) || list[0] || null
 }
 
+/** A card draws its run only when no skeleton is open, so anything that runs a card or moves to another place closes the skeleton first. */
+export const leaveSkeleton = () => { floorState.openSkeletonId = null; floorState.runStep = null }
+
 const setRun = (unitId, patch) => { floorState.runs = { ...floorState.runs, [unitId]: { ...floorState.runs[unitId], ...patch } }; persist(); refresh() }
 
 /** Run one unit: the stages light up in order. A change then waits for the person to approve or decline. */
@@ -235,8 +238,8 @@ export const bindWorkFloor = (root = document) => {
     const el = event.target.closest('[data-floor-action]')
     if (!el) return
     const { floorAction: action, unit, role, district, ask } = { ...el.dataset }
-    if (action === 'role') { floorState.roleId = role; floorState.districtId = null; floorState.openUnitId = null; persist(); refresh() }
-    else if (action === 'district') { floorState.districtId = district; floorState.openUnitId = null; persist(); refresh() }
+    if (action === 'role') { leaveSkeleton(); floorState.roleId = role; floorState.districtId = null; floorState.openUnitId = null; persist(); refresh() }
+    else if (action === 'district') { leaveSkeleton(); floorState.districtId = district; floorState.openUnitId = null; persist(); refresh() }
     else if (action === 'toggle-all') { floorState.showAll = !floorState.showAll; persist(); refresh() }
     else if (action === 'close') { floorState.openUnitId = null; refresh() }
     else if (action === 'where-close') { floorState.where = null; refresh() }
@@ -244,7 +247,7 @@ export const bindWorkFloor = (root = document) => {
     else if (action === 'skeleton-close') { floorState.openSkeletonId = null; floorState.openUnitId = null; refresh() }
     else if (action === 'skeleton-peek') { const key = `${el.dataset.skeleton}:${el.dataset.step}`; floorState.peek = { ...floorState.peek, [key]: !floorState.peek[key] }; refresh() }
     else if (action === 'skeleton-step') { floorState.runStep = `${el.dataset.skeleton}:${el.dataset.step}`; await runUnit(unit, ask || '') }
-    else if (action === 'run') { const pending = runUnit(unit, ask || ''); focusRun(); await pending }
+    else if (action === 'run') { leaveSkeleton(); const pending = runUnit(unit, ask || ''); focusRun(); await pending }
     else if (action === 'approve' || action === 'decline') { await decideUnit(unit, action, root.querySelector(`[data-floor-reason="${unit}"]`)?.value || '') }
     else if (action === 'save-note') { floorState.notes = { ...floorState.notes, [unit]: root.querySelector(`[data-floor-note="${unit}"]`)?.value.trim() || '' }; persist(); refresh() }
     else if (action === 'copy-notes') {
@@ -254,7 +257,7 @@ export const bindWorkFloor = (root = document) => {
     } else if (action === 'surprise') {
       const pool = unitsForRole(floorState.roleId)
       const pick = pool[Math.floor(Math.random() * pool.length)]
-      if (pick) { floorState.districtId = pick.moduleId; floorState.showAll = floorState.showAll; await runUnit(pick.id) }
+      if (pick) { leaveSkeleton(); floorState.districtId = pick.moduleId; floorState.showAll = floorState.showAll; await runUnit(pick.id) }
     }
   })
   host.addEventListener('submit', (event) => {
@@ -266,7 +269,7 @@ export const bindWorkFloor = (root = document) => {
     if (where) { floorState.where = { utterance: text, answer: where }; floorState.message = ''; refresh(); root.querySelector('.floor-where')?.scrollIntoView?.({ block: 'nearest' }); return }
     const unit = matchUnit(text, unitsForRole(floorState.roleId))
     if (!unit) { floorState.message = T.askMiss; refresh(); return }
-    floorState.message = ''; floorState.districtId = unit.moduleId
+    floorState.message = ''; floorState.districtId = unit.moduleId; leaveSkeleton()
     runUnit(unit.id, text)
   })
 }
