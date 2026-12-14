@@ -10720,7 +10720,7 @@
           "steps": [
             {
               "id": "8.82.1", "title": "Review and enrich the ui-educator screens", "summary": "After 8.81.2 builds the Educator classes, roster and class-setup screens, review them against the Teach Portal in the demo (/demo#teacher-portal), the suite's design rules and the locale rules, and record what to enrich.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-educator"], "dependsOn": ["8.81.2"],
+              "status": "complete", "completedAt": "2026-12-14", "evidence": ["docs/plans/EDUCATOR-SCREEN-REVIEW-2026-12-14.md", "packages/ui-educator/src/views.js", "packages/ui-educator/src/educator-browser.test.js"], "notes": "Eight findings recorded with screen, gap and fix. Findings 1 to 3 became 8.82.2 and 8.82.3. Findings 4 to 8 (assignment filter, export, privacy panel, composed screens, registrar grade summary) depend on server-backed grade records and are added as a follow-up step. Code and test review only; no screen-reader or phone session.",  "kind": "build", "modules": ["ui-educator"], "dependsOn": ["8.81.2"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "A screen review; changes are limited to the ui-educator package." },
               "value": { "score": 3, "why": "Keeps the new package on the same review cycle as every other UI package." },
