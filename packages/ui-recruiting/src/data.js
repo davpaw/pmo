@@ -10,6 +10,7 @@ export const RECRUITING_ERRORS = Object.freeze({
   CAMPAIGN_INVALID: { title: 'Campaign needs a name', message: 'A campaign needs a name of 1 to 80 characters.', action: 'Add a name and try again.' },
   COHORT_REJECTED: { title: 'Cohort request not allowed', message: 'The cohort request was refused by policy or is missing required input.', action: 'Revise the prompt and try again.' },
   COHORT_PREVIEW_REQUIRED: { title: 'Preview required', message: 'Publish is available only after a successful preview.', action: 'Preview the cohort request first.' },
+  PACKAGE_REJECTED: { title: 'Package not created', message: 'The package breaks a rule for governed campaigns.', action: 'Change what is listed below and try again.' },
   COHORT_NAME_REQUIRED: { title: 'Cohort name required', message: 'Publishing requires a name for the cohort.', action: 'Add a short cohort name and publish again.' },
 })
 

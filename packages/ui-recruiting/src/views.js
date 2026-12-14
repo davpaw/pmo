@@ -1,6 +1,7 @@
 import { html, lookupInput, statusPill } from '@highered/shared-ui'
 import { bar, pausedNote } from '@highered/ui-kernel'
 import { CHANNELS, POOLS } from '@highered/recruiting'
+import { renderPackageComposer } from './package-view.js'
 import { STATUS_CHIP, audienceOf, campaignStatus, cohortBuilder, pipelineOf } from './data.js'
 
 const list = (text) => String(text ?? '').split(',').map((item) => item.trim()).filter(Boolean)
@@ -144,7 +145,8 @@ export const renderCampaigns = (state) => {
         ${state.campaigns.length === 0 ? html`<p class="muted">No campaigns yet.</p>` : state.campaigns.map((campaign) => campaignCard(state, campaign))}
       </div>
     </div>
-  </section>`
+  </section>
+  ${renderPackageComposer(state)}`
 }
 
 const settingsForm = (kind) => {

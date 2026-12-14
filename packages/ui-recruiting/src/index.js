@@ -1,9 +1,10 @@
-import { definePart, defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
+import { definePart, defineModule, personOf, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
 import {
-  DEFAULT_TARGET_KINDS, addTargetKind, applyKindChange, checkDraft, removeTargetKind,
+  DEFAULT_TARGET_KINDS, addTargetKind, applyKindChange, checkDraft, composePackage, removeTargetKind, sendGate,
 } from '@highered/recruiting'
 import { RECRUITING_ERRORS, audienceOf, campaignProposal, campaignStatus, cohortBuilder } from './data.js'
+import { PACKAGE_ORG, REGISTRY } from './campaign-fixtures.js'
 import { patchFromFields, renderCampaigns, renderCohorts, renderPipeline, renderTargets } from './views.js'
 import { recruitingApi, recruitingResources } from './api.js'
 
@@ -28,12 +29,14 @@ export const recruitingPart = definePart({
     targetKinds: DEFAULT_TARGET_KINDS,
     activeKindId: DEFAULT_TARGET_KINDS[0].id,
     campaigns: [],
+    packages: [],
+    packageProblems: [],
     draftProblems: [],
     targetErrors: [],
     cohortPreview: null,
     publishedCohorts: cohortBuilder().cohorts(),
   }),
-  onRoleChange: () => ({ draftProblems: [], targetErrors: [] }),
+  onRoleChange: () => ({ draftProblems: [], packageProblems: [], targetErrors: [] }),
 
   actions: (ctx) => {
     const kindOf = (id) => ctx.get().targetKinds.find((kind) => kind.id === id)
@@ -130,6 +133,31 @@ export const recruitingPart = definePart({
         return { ok: true, campaignId: campaign.id, proposalId: null, approval: audience.approval }
       },
 
+      /**
+       * Compose a governed package: approved sections and media for a published cohort, checked per channel and frozen.
+       * Nothing is sent and nothing is approved here; approval routing is step 8.52.4 and dispatch is 8.52.5.
+       */
+      composePackage(input = {}) {
+        if (!ctx.can('campaign.create')) return ctx.denied()
+        if (ctx.degraded()) return ctx.paused()
+        const state = ctx.get()
+        const cohort = state.publishedCohorts.find((item) => item.id === input.cohortId)
+        const channels = Array.isArray(input.channels) ? input.channels : []
+        const result = composePackage({
+          id: ctx.newId('pkg'), orgId: PACKAGE_ORG, author: personOf(state.role), cohort, channels,
+          sectionIds: Array.isArray(input.sectionIds) ? input.sectionIds : [], mediaByChannel: input.mediaByChannel ?? {},
+          requiredSectionIds: ['unsubscribe-notice'],
+        }, REGISTRY, Date.parse(ctx.nowIso()))
+        if (!result.ok) return ctx.fail('PACKAGE_REJECTED', { packageProblems: result.problems, ...ctx.flash('The package was not created', 'warn') })
+        const pkg = result.package
+        ctx.set({
+          packageProblems: [], packages: [pkg, ...state.packages],
+          ...ctx.record('campaign.package.frozen', pkg.id, `${pkg.channels.join(', ')} package frozen for ${pkg.cohort.snapshotId}, content ${pkg.contentHash.slice(0, 12)}`),
+          ...ctx.flash('Package frozen. It needs approval before anything can be sent.'),
+        })
+        return { ok: true, packageId: pkg.id, gate: sendGate(pkg, [], Date.parse(ctx.nowIso())) }
+      },
+
       sendCampaign(id) {
         if (!ctx.can('campaign.send')) return ctx.denied()
         const state = ctx.get()
@@ -186,6 +214,12 @@ export const recruitingPart = definePart({
       'remove-target': (store, el) => store.removeTarget(el.dataset.id),
     },
     submit: {
+      'package-compose': (store, form) => {
+        const data = new FormData(form)
+        const channels = data.getAll('channel')
+        const mediaByChannel = Object.fromEntries(channels.map((channel) => [channel, data.getAll(`media-${channel}`)]))
+        return store.composePackage({ cohortId: data.get('cohort'), channels, sectionIds: data.getAll('section'), mediaByChannel })
+      },
       'campaign-create': (store, form) => store.createCampaign(form.dataset.id, Object.fromEntries(new FormData(form))),
       'target-configure': (store, form) => {
         const fields = Object.fromEntries(new FormData(form))

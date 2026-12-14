@@ -4,6 +4,7 @@ import { createCohortBuilderService } from './cohort-builder.js'
 
 export * from './targets.js'
 export * from './cohort-builder.js'
+export * from './campaign-package.js'
 
 export const WORKSPACE_ID = 'recruiting'
 
