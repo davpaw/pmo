@@ -9541,6 +9541,16 @@
               "tags": ["campaign", "reporting", "ui"],
               "acceptance": ["The Campaigns route shows the report with filters for channel, owner, people-type, approval and execution, and totals by state", "A package opens a replay showing versions, approvers, snapshot and delivery outcomes, and lists any inconsistency finding in plain words", "Export downloads CSV and JSON that keep the evidence columns", "The view follows the locale, language and preference rules (G-036) and the data dictionary"],
               "onboarding": "none"
+            },
+            {
+              "id": "8.52.10", "title": "Locale catalogue for the recruiter campaign package views", "summary": "Move the plain-English strings of the campaign package composer, review, dispatch, library and governance report views (package-view.js, report-view.js, campaign-fixtures.js) into locale catalogues with en-US and es-US, following the data dictionary and the user language and preference settings (G-036).",
+              "status": "roadmap", "kind": "build", "modules": ["ui-recruiting"], "dependsOn": ["8.52.9"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Text moves only; the risk is a missing key showing a code, or Spanish text overflowing narrow screens." },
+              "value": { "score": 3, "why": "Campaign governance screens follow the same language and preference rules as the rest of the suite." },
+              "tags": ["campaign", "i18n", "locale"],
+              "acceptance": ["Every user-visible string in the campaign package views and the governance report comes from an en-US and es-US catalogue keyed by message id", "Problem, state and finding codes map to catalogue entries, and a test fails if a code has no entry in either locale", "Dates and numbers follow the locale and the user preferences", "Switching language changes the Campaigns page with no layout overflow at 320px", "Field names follow the data dictionary"],
+              "onboarding": "none"
             }
           ]
         },
