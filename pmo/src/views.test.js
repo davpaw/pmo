@@ -42,7 +42,8 @@ test('data values are escaped, not interpreted', () => {
   const hostile = structuredClone(plan)
   hostile.workstreams[0].epics[0].steps[0].title = '<img src=x onerror=alert(1)>'
   const hostileCtx = { ...ctx, plan: hostile, index: indexPlan(hostile) }
-  const out = render('#/roadmap', hostileCtx)
+  const ui = DEFAULT_UI(); ui.roadmap.status = 'complete'
+  const out = render('#/roadmap', hostileCtx, ui)
   assert.ok(!out.includes('<img src=x'))
   assert.ok(out.includes('&lt;img src=x'))
 })
@@ -126,4 +127,14 @@ test('overview shows the latest verified merge and an unknown fallback', () => {
   const missing = render('#/overview')
   assert.match(missing, /Last merge/)
   assert.match(missing, /No verified merged pull request is available in current PR tracking\./)
+})
+
+test('Roadmap uses only Completed and Roadmap status choices and defaults to Roadmap', () => {
+  const out = render('#/roadmap')
+  const filter = out.match(/<select data-filter="roadmap.status">([\s\S]*?)<\/select>/)?.[1] || out.match(/data-filter="roadmap.status"[^>]*>([\s\S]*?)<\/select>/)?.[1]
+  assert.ok(filter)
+  assert.match(filter, /value="complete"[^>]*>Completed/)
+  assert.match(filter, /value="roadmap"[^>]*selected[^>]*>Roadmap/)
+  assert.doesNotMatch(filter, /value="all"|in_progress|incomplete/)
+  assert.doesNotMatch(out, /Jump to module:/)
 })
