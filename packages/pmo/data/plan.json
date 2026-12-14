@@ -3578,7 +3578,7 @@
               "onboarding": "none"
             },
             {
-              "id": "6.1.85", "title": "Classify standalone Atlas in the GW MCP package registry", "summary": "Implement the reproduced merge failure in docs/plans/PMO-OWNER-REFRESH-REQUIREMENTS.md. Classify @highered/module-atlas as a non-domain utility that describes/navigation-maps modules without owning institutional work units; retain exhaustive package validation and add coverage for the actual workspace package.",
+              "id": "6.1.87", "title": "Classify standalone Atlas in the GW MCP package registry", "summary": "Implement the reproduced merge failure in docs/plans/PMO-OWNER-REFRESH-REQUIREMENTS.md. Classify @highered/module-atlas as a non-domain utility that describes/navigation-maps modules without owning institutional work units; retain exhaustive package validation and add coverage for the actual workspace package.",
               "status": "roadmap", "kind": "build", "modules": ["module-atlas"],
               "scope": { "contracts": ["src/contracts/gw-mcp-work-units.js", "src/contracts/gw-mcp-work-units.test.js"], "docs": ["docs/plans/PMO-OWNER-REFRESH-REQUIREMENTS.md"] },
               "effort": { "size": "XS" },
@@ -3590,7 +3590,7 @@
               "onboarding": "none"
             },
             {
-              "id": "6.1.86", "title": "Adopt upstream PMO refresh and Roadmap decision fixes", "summary": "Implement docs/plans/PMO-OWNER-REFRESH-REQUIREMENTS.md by first delivering the reusable refresh/Roadmap/decision behavior in davpaw/pmo, then importing reviewed changes with exact merged-upstream content receipts. Preserve host filters, public data, archives, renames, scroll and editor/diagram state. Refresh controls must visibly work and decision cards must use current approved plan/PR data.",
+              "id": "6.1.88", "title": "Adopt upstream PMO refresh and Roadmap decision fixes", "summary": "Implement docs/plans/PMO-OWNER-REFRESH-REQUIREMENTS.md by first delivering the reusable refresh/Roadmap/decision behavior in davpaw/pmo, then importing reviewed changes with exact merged-upstream content receipts. Preserve host filters, public data, archives, renames, scroll and editor/diagram state. Refresh controls must visibly work and decision cards must use current approved plan/PR data.",
               "status": "roadmap", "kind": "build", "modules": ["pmo"],
               "scope": { "docs": ["docs/plans/PMO-OWNER-REFRESH-REQUIREMENTS.md"], "onboardingReason": "Existing setup covers the local PMO URL, repository/gh-auth connection and credential reference rotation. This fixes existing local read/refresh UI without new configuration or credentials." },
               "effort": { "size": "M" },
