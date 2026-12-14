@@ -292,3 +292,19 @@ Decisions:
 - `dining-manager` opts into `headerLayout: 'rail'`; the ask box leads the rail on its route (`rail-dining.test.js`).
 - `ui-student` does not opt in: step 8.27.27 owns the student desktop rail. This corrects the map, which listed student-side dining as having no route: plan selection exists on Home.
 - A student dining route (balance, accommodations) and Dining accommodations need an owner, a data source and privacy review (accommodations are health-adjacent); they are follow-ups for a plan branch (G-027).
+
+## Outcome of 8.77.10 (Student ID)
+
+Audited 2026-12-13 against the loaded suite. Demo surfaces: Credential issuance, Access entitlements, Replacement requests.
+
+| Demo surface | Present today | Status |
+| --- | --- | --- |
+| Credential issuance | Id-office `credentials` and `production`. Student Home has an ID card request (photo reference, pickup note) inside the accepted-offer journey (`idSection`). | Present; id-office on the rail layout, student request on Home |
+| Access entitlements | Access-admin `access` (rail since 8.77.14). | Present; on the rail layout |
+| Replacement requests | Nothing in `ui-student` or `ui-services` handles a lost, stolen or damaged card (the student assistant explicitly excludes those words from the ID answer). | Gap, recorded; no data invented |
+
+Decisions:
+
+- `id-office` opts into `headerLayout: 'rail'`; the ask box leads the rail on both routes (`rail-id.test.js`).
+- `ui-student` does not opt in: step 8.27.27 owns the student desktop rail. This corrects the map, which listed no student-side route: the first card request is on Home.
+- Replacement requests need an owner, a work unit and a revoke-and-reissue rule before a screen; they are a follow-up for a plan branch (G-027).

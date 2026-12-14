@@ -240,6 +240,7 @@ export const supportCoachModule = defineModule({
 
 /** ID office: which cards are ready, and which systems must be in sync before one is issued. */
 export const idOfficeModule = defineModule({
+  headerLayout: 'rail',
   id: 'id-office',
   platform: servicePlatform('id-office'),
   requires: [idPart],
