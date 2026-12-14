@@ -4,7 +4,7 @@
     "workUnitRegistry": "2026-10-21.work-units.v2"
   },
   "counts": {
-    "modules": 77,
+    "modules": 78,
     "byKind": {
       "app": 5,
       "domain": 25,
@@ -14,7 +14,7 @@
       "ui-domain": 3,
       "ui-kernel": 1,
       "ui-prototype": 1,
-      "ui-role": 21,
+      "ui-role": 22,
       "ui-suite": 1
     },
     "capabilities": 179,
@@ -1876,6 +1876,7 @@
         "ui-auditor",
         "ui-campus",
         "ui-catalog",
+        "ui-educator",
         "ui-executive",
         "ui-governance",
         "ui-health",
@@ -2858,6 +2859,43 @@
       ]
     },
     {
+      "id": "ui-educator",
+      "name": "@highered/ui-educator",
+      "title": "Pilot module: the educator experience, designed from the Teach Portal in the demo",
+      "summary": "Pilot module: the educator experience, designed from the Teach Portal in the demo. An instructor sees only the classes they teach, with the roster and class setup for each. Runs alone (npm run dev) and plugs into the pilot suite. Imports only the kernel and shared UI.",
+      "kind": "ui-role",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "phase": "post-beta",
+      "path": "packages/ui-educator",
+      "hasTests": true,
+      "dev": {
+        "command": "npm --workspace @highered/ui-educator run dev",
+        "port": 5200,
+        "previewPort": 4200,
+        "base": "/"
+      },
+      "dependsOn": [
+        "shared-ui",
+        "ui-kernel"
+      ],
+      "dependents": [],
+      "policies": [],
+      "excluded": {
+        "classification": "composition",
+        "reason": "Educator role surface: classes, rosters and class setup from the registrar fixture; the registrar owns the records and grade decisions."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null
+    },
+    {
       "id": "ui-executive",
       "name": "@highered/ui-executive",
       "title": "Pilot module: the executive experience",
@@ -3006,6 +3044,7 @@
         "ui-auditor",
         "ui-campus",
         "ui-catalog",
+        "ui-educator",
         "ui-executive",
         "ui-governance",
         "ui-health",
@@ -6463,6 +6502,11 @@
     },
     {
       "module": "module-atlas",
+      "dev": 5200,
+      "preview": 4200
+    },
+    {
+      "module": "ui-educator",
       "dev": 5200,
       "preview": 4200
     }

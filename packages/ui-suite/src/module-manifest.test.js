@@ -129,7 +129,7 @@ test('every UI package is either declared in a manifest or listed as not a role 
   const packagesDir = fileURLToPath(new URL('../../', import.meta.url))
   const declared = new Set(resolveManifests(scanManifestFiles()).entries.map((entry) => entry.package.replace('@highered/', '')))
   const excluded = new Set([...readFileSync(new URL('./module-source.vite.js', import.meta.url), 'utf8').matchAll(/'!\.\.\/\.\.\/(ui-[a-z0-9-]+)\/\*\*'/g)].map((match) => match[1]))
-  assert.deepEqual([...excluded].sort(), ['ui-health', 'ui-kernel', 'ui-workflow'])
+  assert.deepEqual([...excluded].sort(), ['ui-educator', 'ui-health', 'ui-kernel', 'ui-workflow'])
   const loose = readdirSync(packagesDir)
     .filter((name) => /^ui-[a-z0-9-]+$/.test(name) && existsSync(join(packagesDir, name, 'src', 'index.js')))
     .filter((name) => !declared.has(name) && !excluded.has(name) && !DOMAINS.includes(name))
