@@ -244,3 +244,19 @@ Decisions:
 - `student-accounts`, `aid-reviewer`, `aid-director` (`ui-money`) and `aid` (`ui-aid`) opt into `headerLayout: 'rail'`; the ask box leads the rail on every route (`rail.test.js` in each package).
 - `ui-student` does not opt in: step 8.27.27 owns the student desktop rail.
 - Work-study compliance needs an owner, a data source and a policy before a screen; it is a follow-up for a plan branch (G-027).
+
+## Outcome of 8.77.7 (Support)
+
+Audited 2026-12-13 against the loaded suite. Demo surfaces: Success coaching, Disability access, Emergency support.
+
+| Demo surface | Present today | Status |
+| --- | --- | --- |
+| Success coaching | Support-coach `caseload`; student `academic-support`. | Coach side on the rail layout; the student screen follows the student rail (8.27.27) |
+| Disability access | Support-coach `routing`. | Present; on the rail layout. No student-side route of its own |
+| Emergency support | Support-coach `routing`. | Present; on the rail layout. No student-side route of its own |
+
+Decisions:
+
+- `support-coach` opts into `headerLayout: 'rail'`; the ask box leads the rail on both routes (`rail-support.test.js`).
+- `ui-student` does not opt in: step 8.27.27 owns the student desktop rail.
+- The student reaches Disability access and Emergency support only by asking or through `academic-support`; whether they need their own routes (they carry sensitive disclosures) is a decision for the owner, recorded as a follow-up for a plan branch (G-027), not a screen added here.

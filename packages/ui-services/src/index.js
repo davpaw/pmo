@@ -218,6 +218,7 @@ export const SERVICES_ROUTES = Object.freeze({
 
 /** Support coach: how many cases are open and waiting, and how long a case may wait. */
 export const supportCoachModule = defineModule({
+  headerLayout: 'rail',
   id: 'support-coach',
   platform: servicePlatform('support-coach'),
   requires: [supportPart],
