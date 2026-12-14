@@ -192,7 +192,7 @@ The request matrix explicitly enables the local server's deterministic demonstra
 | `student-affairs` | Campus decision inbox | Independent announcement approval | No delivery claim |
 | `institutional-research` | Authorized report library | Design, save and request report publication | Custom metric and schedule editing stay unavailable |
 | `data-steward` | Report decision inbox | Independent publication-request approval | A draft stays unpublished until owning-service execution |
-| `educator` | Classes the instructor teaches | Finalize request for a taught class, decided by the registrar | An instructor cannot read or finalize another instructor's class; no grade changes until the registrar approves |
+| `educator` | Classes, gradebook, assignments, grade intake and LMS import held on the server | Grade entry, then a finalize request for a taught class, decided by the registrar | An instructor cannot read, write or finalize another instructor's class; a class waiting for the registrar refuses a write; no grade is final until the registrar approves |
 
 All 34 standalone roles retain the explicit “Prototype. Fixture data, no network” label without a platform URL. Configured failures are tested in standalone and composed hosts and never construct demonstration records, grants or local mutation methods. The production composition remains only module wiring; boundary tests still enforce package ownership.
 

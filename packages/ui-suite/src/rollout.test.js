@@ -241,8 +241,28 @@ test('all 34 composed roles have a real applicable proposal journey or explicit 
       store.navigate('gradebook'); await store.load()
       const own = store.getState().resources['educator-classes'].data.data.classes
       assert.ok(own.length > 0 && own.every(item => !/chem/i.test(item.id)), 'The server returns only the classes this instructor teaches.')
-      const filed = confirmed(await binding(store, 'educator-finalize', { rationale: reason }, { class: own[0].id }))
-      assert.equal(filed.status, 'awaiting_approval')
+      const classId = own[0].id
+      assert.equal((await store.meta.bindings.click['select-class'](store, { dataset: { id: classId } })).ok, true)
+      await store.load()
+      const roster = (await fixture.call('educator', 'GET', `/v1/records/class-roster?classId=${classId}`)).body.data.roster
+      const entered = new Map([['grade', 'B+'], ['comment', 'Good work']])
+      const priorFormData = globalThis.FormData
+      globalThis.FormData = class { get(name) { return entered.get(name) ?? null } getAll(name) { return [].concat(entered.get(name) ?? []) } }
+      try {
+        const saved = await store.meta.bindings.submit['grade-entry'](store, { dataset: { id: classId, student: roster[0].id } }, {})
+        assert.equal(saved?.status, 200, JSON.stringify(saved))
+        // The rest of the roster is graded in one confirmed batch, which keeps the matrix under the per-IP rate limit.
+        const rest = roster.slice(1).map(student => ({ studentId: student.id, grade: 'B', confirmed: true }))
+        if (rest.length) assert.equal((await fixture.call('educator', 'PUT', `/v1/platform/educator/grades/${classId}`, { entries: rest })).status, 200)
+        await store.load()
+        assert.match(page(store), /B\+/, 'The saved grade is read back from the server.')
+        const filed = confirmed(await store.meta.bindings.click['finalize-class'](store, { dataset: { id: classId } }))
+        assert.equal(filed.status, 'awaiting_approval')
+        await store.load()
+        const locked = await store.meta.bindings.submit['grade-entry'](store, { dataset: { id: classId, student: roster[0].id } }, {})
+        assert.equal(locked?.status, 409, 'A class waiting for the registrar refuses a grade.')
+        assert.equal(locked.body?.error?.code, 'CLASS_LOCKED')
+      } finally { globalThis.FormData = priorFormData }
       const other = await store.change('/v1/records/grade-finalization', { rationale: reason, payload: { classId: 'chem-101-p1' } })
       assert.equal(other.status, 403, "Another instructor's class cannot be finalized.")
     },

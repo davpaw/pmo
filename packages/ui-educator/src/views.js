@@ -4,24 +4,41 @@ import { rosterOf } from './data.js'
 import { GRADES, lockOf, summaryOf } from './gradebook.js'
 import { METHODS, confirmable } from './intake.js'
 
+/** Where a class's gradebook stands: the server's answer in the composed suite, the registrar's decisions in the standalone module. */
+const lockFor = (state, id) => (state.serverLock?.[id] ? { state: state.serverLock[id], reason: null } : lockOf(state.finalRequests[id], state.proposals))
 const classOf = (state, id) => state.classes.find((item) => item.id === id)
 const titleOf = (state, item) => state.classNames[item.id] ?? item.title
 
-const AUDIT_KEYS = { intake: 'audit.intake', setup: 'audit.setup', report: 'audit.report', grade: 'audit.grade', finalize: 'audit.finalize', unlock: 'audit.unlock' }
+const AUDIT_KEYS = { 'lms-grade': 'audit.gradeLms', intake: 'audit.intake', setup: 'audit.setup', report: 'audit.report', grade: 'audit.grade', finalize: 'audit.finalize', unlock: 'audit.unlock' }
 const intakeLine = (state, entry) => (entry.defaultGrade
   ? T(state, 'audit.intakeDefault', { who: entry.who, count: entry.count, grade: entry.defaultGrade, exceptions: entry.exceptions.length ? listOf(state, entry.exceptions.map((item) => `${item.name} ${item.grade}`)) : T(state, 'audit.intakeNoExceptions') })
   : T(state, 'audit.intake', { who: entry.who, count: entry.count, method: T(state, `intake.method.${entry.method}`) }))
-const auditLine = (state, entry) => entry.kind === 'intake' ? intakeLine(state, entry) : T(state, AUDIT_KEYS[entry.kind], { who: entry.who, title: entry.title ?? '', note: entry.note ?? '', grade: entry.note ?? '' })
+const auditLine = (state, entry) => entry.kind === 'intake' ? intakeLine(state, entry) : T(state, AUDIT_KEYS[entry.kind], { who: entry.who, title: entry.title ?? '', note: entry.note ?? '', grade: entry.note ?? '', via: entry.via ? T(state, `lms.via.${entry.via}`) : '' })
 const gradeLabel = (state, grade) => (['P', 'NP', 'I'].includes(grade) ? T(state, `grade.${grade}`) : grade)
 
 /** A class's graded count and lock state, derived from the stored grades and the registrar's decisions. */
 const classStatus = (state, item) => {
+  if (state.composed) {
+    const known = state.classProgress?.[item.id]
+    return known ? html`<p class="small" data-class-status="${item.id}" data-lock="${known.lock}"><span class="ds-pill ds-pill--${LOCK_TONE[known.lock]}">${T(state, `gb.lock.${known.lock}`)}</span> ${T(state, 'classes.progress', { graded: known.summary.graded, total: known.summary.total })}</p>` : ''
+  }
   const read = rosterOf(state.person, item.id)
   if (!read.ok) return ''
   const summary = summaryOf(read.roster, state.grades[item.id] ?? {})
-  const lock = lockOf(state.finalRequests[item.id], state.proposals)
+  const lock = lockFor(state, item.id)
   return html`<p class="small" data-class-status="${item.id}" data-lock="${lock.state}"><span class="ds-pill ds-pill--${LOCK_TONE[lock.state]}">${T(state, `gb.lock.${lock.state}`)}</span> ${T(state, 'classes.progress', { graded: summary.graded, total: summary.total })}</p>`
 }
+
+/** The records privacy panel: the framework that applies to these records and the controls this screen keeps. */
+export const renderPrivacy = (state) => html`<section class="card" aria-labelledby="privacy-h" data-educator-privacy>
+  <h3 id="privacy-h">${T(state, 'privacy.title')}</h3>
+  <p class="small muted">${T(state, 'privacy.intro')}</p>
+  <h4>${T(state, 'privacy.frameworks')}</h4>
+  <ul class="plain small" data-privacy-frameworks><li>${T(state, 'privacy.ferpa')}</li></ul>
+  <h4>${T(state, 'privacy.controls')}</h4>
+  <ul class="plain small" data-privacy-controls>${['access', 'confirm', 'registrar', 'export', 'audit', 'model', 'retention'].map((key) => html`<li data-control="${key}">${T(state, `privacy.control.${key}`)}</li>`)}</ul>
+  <p class="small muted">${T(state, 'privacy.review')}</p>
+</section>`
 
 export const renderClasses = (state) => {
   const active = classOf(state, state.activeClassId)
@@ -44,11 +61,12 @@ export const renderClasses = (state) => {
         <thead><tr><th scope="col">${T(state, 'roster.colName')}</th><th scope="col">${T(state, 'roster.colSection')}</th></tr></thead>
         <tbody>${state.roster.map((student) => html`<tr data-student="${student.id}"><th scope="row">${student.name}</th><td>${student.section}</td></tr>`)}</tbody>
       </table></div>
-      <form class="card" data-form="roster-report">
+      ${state.composed ? '' : html`<form class="card" data-form="roster-report">
         <div class="field" style="min-inline-size:0"><label for="roster-note">${T(state, 'roster.reportLabel')}</label><input id="roster-note" name="note" maxlength="200" style="inline-size:100%;min-inline-size:0" required /></div>
         <button type="submit" class="btn">${T(state, 'roster.reportSend')}</button>
-      </form>
+      </form>`}
     </section>` : html`<p class="muted" data-roster-empty>${T(state, 'roster.empty')}</p>`}
+    ${renderPrivacy(state)}
   </section>`
 }
 
@@ -81,7 +99,7 @@ const gradebookContext = (state) => {
   const active = classOf(state, state.activeClassId)
   if (!active) return null
   const grades = state.grades[active.id] ?? {}
-  const lock = lockOf(state.finalRequests[active.id], state.proposals)
+  const lock = lockFor(state, active.id)
   return { active, grades, lock, open: lock.state === 'open', summary: summaryOf(state.roster, grades) }
 }
 const pickAClass = (state, kind) => html`<section aria-labelledby="gb-h" data-educator-${kind}><h2 id="gb-h">${T(state, kind === 'gradebook' ? 'gb.title' : `gb.title.${kind}`)}</h2><p class="muted" data-gb-none>${T(state, 'gb.pick')}</p></section>`
@@ -137,6 +155,7 @@ export const renderGradebook = (state) => {
       <div class="field" style="min-inline-size:0"><label for="gb-unlock">${T(state, 'gb.unlockReason')}</label><input id="gb-unlock" name="reason" maxlength="300" required style="inline-size:100%;min-inline-size:0" /></div>
       <button type="submit" class="btn">${T(state, 'gb.unlockSend')}</button>
     </form>` : lock.state === 'pending-unlock' ? html`<p class="muted" data-gb-unlock-pending>${T(state, 'gb.unlockPending')}</p>` : ''}
+    ${renderPrivacy(state)}
   </section>`
 }
 
@@ -148,6 +167,7 @@ export const renderIntakeRoute = (state) => {
   return html`<section aria-labelledby="gb-h" data-educator-intake data-lock="${lock.state}">
     ${gradebookHead(state, active, lock, open, 'intake')}
     ${open ? renderIntake(state, active) : html`<p class="muted" data-gb-intake-locked>${T(state, 'gb.intakeLocked')}</p>`}
+    ${renderPrivacy(state)}
   </section>`
 }
 
@@ -156,11 +176,12 @@ export const renderHistory = (state) => {
   const context = gradebookContext(state)
   if (!context) return pickAClass(state, 'history')
   const { active, lock, open } = context
-  const trail = state.changes.filter((item) => item.classId === active.id && ['grade', 'finalize', 'unlock', 'intake'].includes(item.kind))
+  const trail = state.changes.filter((item) => item.classId === active.id && ['grade', 'lms-grade', 'finalize', 'unlock', 'intake'].includes(item.kind))
   return html`<section aria-labelledby="gb-h" data-educator-history data-lock="${lock.state}">
     ${gradebookHead(state, active, lock, open, 'history')}
     <h3>${T(state, 'gb.auditTitle')}</h3>
     ${trail.length === 0 ? html`<p class="muted" data-gb-audit-empty>${T(state, 'gb.auditEmpty')}</p>` : html`<ol class="plain small" data-gb-audit>${trail.map((entry) => html`<li>${auditLine(state, entry)}</li>`)}</ol>`}
+    ${renderPrivacy(state)}
   </section>`
 }
 

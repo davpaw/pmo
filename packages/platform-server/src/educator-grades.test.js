@@ -154,3 +154,10 @@ test('the registrar sees the grade summary and what changed since the last decis
   assert.deepEqual(waiting[0].changes.map((item) => [item.student, item.from, item.to]), [[a.name, 'B', 'A-']], 'only the change since the last decision')
   for (const who of ['student-1', 'educator-1', 'advisor-1']) assert.equal((await h.call(who, 'GET', '/v1/platform/educator/grade-requests')).status, 403, who)
 })
+
+test('a read with no class answers like no class instead of failing', async () => {
+  const h = server()
+  const none = await h.call('educator-1', 'GET', '/v1/records/class-grades')
+  assert.equal(none.status, 200)
+  assert.equal(none.body.data.found, false)
+})

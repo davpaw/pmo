@@ -4126,12 +4126,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "3070044a196a4063d13b1920af2f461b3692b254",
-    "committedAt": "2026-12-14T13:25:35-05:00",
-    "sha256": "a3a1a1f3501298874a2871a18f8ae31dee053be5ec94f56a593fb09feaba400c",
+    "commit": "70321a4d2a9e09caac3da52a9549ec9661d0a4e2",
+    "committedAt": "2026-12-14T17:00:22-05:00",
+    "sha256": "da7d1ff6c4eb71caef91abc3eea0c74c05703db41430f6f5ebc2f26715cc729c",
     "stepCounts": {
-      "complete": 736,
-      "roadmap": 233
+      "complete": 743,
+      "roadmap": 231
     },
     "modules": {
       "admissions": [
@@ -5138,6 +5138,12 @@
           "title": "Add spreadsheet, OCR and voice grade intake to the Educator module as reviewed proposals",
           "status": "complete",
           "completedAt": "2026-12-14"
+        },
+        {
+          "id": "8.81.9",
+          "title": "Add assignments, a reasoned grade export and the registrar grade summary",
+          "status": "complete",
+          "completedAt": "2026-12-14"
         }
       ],
       "academics": [
@@ -5864,6 +5870,12 @@
         {
           "id": "8.81.4",
           "title": "Add spreadsheet, OCR and voice grade intake to the Educator module as reviewed proposals",
+          "status": "complete",
+          "completedAt": "2026-12-14"
+        },
+        {
+          "id": "8.81.9",
+          "title": "Add assignments, a reasoned grade export and the registrar grade summary",
           "status": "complete",
           "completedAt": "2026-12-14"
         }
@@ -9694,8 +9706,20 @@
         {
           "id": "8.80.4",
           "title": "Keep the Atlas key challenge usable after returning to the tab",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
+        },
+        {
+          "id": "8.80.6",
+          "title": "Give local Atlas keys a bounded reusable lifetime",
+          "status": "complete",
+          "completedAt": "2026-12-14"
+        },
+        {
+          "id": "8.80.7",
+          "title": "Align the Atlas hamburger and make its dropdown readable",
+          "status": "complete",
+          "completedAt": "2026-12-14"
         }
       ],
       "parking": [
@@ -10714,8 +10738,8 @@
         {
           "id": "8.82.3",
           "title": "Split the Educator gradebook into Gradebook, Intake and History routes",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
         }
       ],
       "ui-executive": [

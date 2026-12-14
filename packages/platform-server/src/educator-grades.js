@@ -104,7 +104,7 @@ export const createGradeStore = ({ storage, key = GRADES_STORE, audit = null, no
     event: createEvent({ type, entityRefs: [{ type: 'class', id: classId }], actor: { kind: 'person', id: actorId }, at: now(), payload }),
   })
   const refuse = (actorId, classId, code, message, details) => {
-    record('educator.grade.refused', actorId, String(classId).slice(0, 40), { code })
+    record('educator.grade.refused', actorId, (String(classId ?? '').slice(0, 40) || 'none'), { code })
     throw new GradeError(message, code, details)
   }
   const ownClass = (actorId, classId) => {
