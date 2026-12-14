@@ -1,0 +1,12 @@
+{
+  "package": "@highered/ui-educator",
+  "modules": [
+    {
+      "id": "educator",
+      "role": "educator",
+      "entry": "educatorModule",
+      "enabled": true,
+      "order": 340
+    }
+  ]
+}

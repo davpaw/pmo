@@ -58,6 +58,7 @@ import { countHidden, mayView, projectAuditEntry, projectFeedEvent, protectedWor
 import { ImportError, createImportStore } from './data-import.js'
 import { StateError, createStateStore } from './state-store.js'
 import { proposalEffect } from './proposal-effects.js'
+import { isInstructorOf } from './educator-classes.js'
 import { createPersonMatcher } from './person-match.js'
 import { CONTEXTUAL_READ_VERSION, readParametersFor, validateReadQuery } from '../../../src/contracts/contextual-read.js'
 
@@ -1710,6 +1711,7 @@ export const createPlatformApi = ({
    * Drafts a proposal and sends it through policy to approval. A person's request and an agent's draft both end here, so
    * the same gates apply to both: consent, policy, the approver rules and the audit entry.
    */
+  const CLASS_GRADE_UNITS = ['highered.records.grade-finalization', 'highered.records.grade-unlock']
   const draftForReview = async ({ context, unit, resolved, agent, intent, steps, rationale, citations = [], payload }) => {
     const serverFacts = await factsProvider({ unit, subject: resolved.subject, actor: context.actor, requester: context.actor, payload })
     const finalActor = currentAccessActor(context.actor)
@@ -1717,6 +1719,8 @@ export const createPlatformApi = ({
     if (finalAccess.response) return finalAccess.response
     const staffOnly = { 'highered.student-aid.package-release': ['financial_aid_reviewer', 'aid-director'], 'highered.registration.hold-clearance': ['registrar', 'institution-admin'], 'highered.records.grade-finalization': ['educator'], 'highered.records.grade-unlock': ['educator'] }
     if (staffOnly[unit.id] && !hasRole(finalActor, ...staffOnly[unit.id])) return failure(403, 'ROLE_REQUIRED', 'This operation belongs to the owning office.')
+    // An instructor finalizes or unlocks only a class they teach (8.81.7); another instructor's class is refused like a missing one.
+    if (CLASS_GRADE_UNITS.includes(unit.id) && !isInstructorOf(context.actor.id, payload?.classId)) return failure(403, 'NOT_YOUR_CLASS', 'That class is not one you teach.')
     const drafted = proposals.draft({
       intent,
       agentId: agent.id,

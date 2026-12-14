@@ -192,8 +192,9 @@ The request matrix explicitly enables the local server's deterministic demonstra
 | `student-affairs` | Campus decision inbox | Independent announcement approval | No delivery claim |
 | `institutional-research` | Authorized report library | Design, save and request report publication | Custom metric and schedule editing stay unavailable |
 | `data-steward` | Report decision inbox | Independent publication-request approval | A draft stays unpublished until owning-service execution |
+| `educator` | Classes the instructor teaches | Finalize request for a taught class, decided by the registrar | An instructor cannot read or finalize another instructor's class; no grade changes until the registrar approves |
 
-All 33 standalone roles retain the explicit “Prototype. Fixture data, no network” label without a platform URL. Configured failures are tested in standalone and composed hosts and never construct demonstration records, grants or local mutation methods. The production composition remains only module wiring; boundary tests still enforce package ownership.
+All 34 standalone roles retain the explicit “Prototype. Fixture data, no network” label without a platform URL. Configured failures are tested in standalone and composed hosts and never construct demonstration records, grants or local mutation methods. The production composition remains only module wiring; boundary tests still enforce package ownership.
 
 The real-server browser regression in [mobile-browser.test.js](../../packages/ui-suite/src/mobile-browser.test.js) changes from an advisor to a student in the same mounted host. Private decision reasons and typed requests are cleared, cached answers and prior permissions are removed, another student's request disappears, and a delayed prior inbox response cannot restore it. Shared presentation preferences remain preferences rather than authority.
 

@@ -44,10 +44,19 @@ test('only an instructor files a finalize or an unlock; a student, an advisor an
   for (const who of ['student-1', 'advisor-1', 'registrar-1']) for (const path of ['grade-finalization', 'grade-unlock']) assert.equal((await h.call(who, 'POST', `/v1/records/${path}`, { body: { summary: 'Finalize.' } })).status, 403, `${who} ${path}`)
 })
 
+test('an instructor cannot finalize or unlock another instructor\'s class, or one that does not exist', async () => {
+  const h = server()
+  for (const path of ['grade-finalization', 'grade-unlock']) for (const classId of ['chem-101-p1', 'no-such-class', undefined]) {
+    const refused = await h.call('educator-1', 'POST', `/v1/records/${path}`, { body: { summary: 'Finalize.', payload: { classId } } })
+    assert.equal(refused.status, 403, `${path} ${classId}`)
+    assert.equal(refused.body.error.code, 'NOT_YOUR_CLASS')
+  }
+})
+
 test('finalize and unlock are proposals; they wait for a person to approve them and a student cannot file them', async () => {
   const h = server()
   for (const [path, summary] of [['grade-finalization', 'Finalize the Biology 201 grades.'], ['grade-unlock', 'Unlock Biology 201: a grade was entered for the wrong student.']]) {
-    const filed = await h.call('educator-1', 'POST', `/v1/records/${path}`, { body: { summary } })
+    const filed = await h.call('educator-1', 'POST', `/v1/records/${path}`, { body: { summary, payload: { classId: 'bio-201-p2' } } })
     assert.equal(filed.status, 202, path)
     assert.equal(filed.body.proposal.status, 'awaiting_approval')
     assert.equal((await h.call('educator-1', 'POST', `/v1/platform/proposals/${filed.body.proposal.id}/approve`, { body: { rationale: 'Mine.' } })).status, 403, 'a requester cannot approve their own')

@@ -3,10 +3,12 @@ import { requestsPart } from '@highered/ui-requests'
 import { EDUCATOR_ERRORS, INSTRUCTOR, NOTE_MAX, TITLE_MAX, classesTaught, rosterOf } from './data.js'
 import { COMMENT_MAX, REASON_MAX, REASON_MIN, lockOf, summaryOf, validGrade } from './gradebook.js'
 import { confirmable, stageRows } from './intake.js'
+import { educatorPlatform } from './api.js'
 import { renderClasses, renderGradebook, renderSetup } from './views.js'
 
 export * from './data.js'
 export * from './gradebook.js'
+export { educatorApi, educatorPlatform, educatorResources } from './api.js'
 export { METHODS, MAX_CHARS, MAX_ROWS, readGrade, matchStudent, stageRows, parseDelimited, confirmable } from './intake.js'
 
 const ROUTES = Object.freeze({
@@ -228,6 +230,7 @@ export const educatorPart = definePart({
 export const educatorModule = defineModule({
   headerLayout: 'rail',
   id: 'educator',
+  platform: educatorPlatform,
   requires: [educatorPart],
   role: roleOf('educator', 'classes'),
   routes: [ROUTES.classes, ROUTES.gradebook, ROUTES['class-setup']],

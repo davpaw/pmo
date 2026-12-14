@@ -35,8 +35,8 @@ async function asRole(fixture, role) {
   return store
 }
 
-test('all 33 standalone roles retain an explicitly labelled local demonstration without a URL', () => {
-  assert.equal(suiteModules.length, 33)
+test('all 34 standalone roles retain an explicitly labelled local demonstration without a URL', () => {
+  assert.equal(suiteModules.length, 34)
   for (const module of suiteModules) {
     const store = createHost({ modules: [module], platform: { url: '' } })
     assert.equal(store.meta.mode, 'demo', module.role.id)
@@ -44,7 +44,7 @@ test('all 33 standalone roles retain an explicitly labelled local demonstration 
   }
 })
 
-test('all 33 standalone and composed roles keep configured failures distinct from demonstration state', async t => {
+test('all 34 standalone and composed roles keep configured failures distinct from demonstration state', async t => {
   for (const module of suiteModules) await t.test(module.role.id, async () => {
     for (const modules of [[module], suiteModules]) {
       const fetchImpl = async address => new URL(address).pathname.endsWith('/auth/session')
@@ -63,7 +63,7 @@ test('all 33 standalone and composed roles keep configured failures distinct fro
   })
 })
 
-test('all 33 composed roles read the real server as their own verified mapped identity', { timeout: 120000 }, async t => {
+test('all 34 composed roles read the real server as their own verified mapped identity', { timeout: 120000 }, async t => {
   let fixture, index = 0
   for (const module of suiteModules) {
   if (index++ % 12 === 0) { fixture = await rolloutFixture(t); await fixture.seed() }
@@ -97,7 +97,7 @@ test('all 33 composed roles read the real server as their own verified mapped id
   }
 })
 
-test('all 33 composed roles have a real applicable proposal journey or explicit read-only boundary', { timeout: 180000 }, async t => {
+test('all 34 composed roles have a real applicable proposal journey or explicit read-only boundary', { timeout: 180000 }, async t => {
   // Explicit server fixture mode exercises the same modeled program/scheduler inputs as their owner tests.
   // The separate no-demonstration test above proves these are never substituted for missing college inputs.
   let fixture
@@ -237,6 +237,15 @@ test('all 33 composed roles have a real applicable proposal journey or explicit 
     'student-affairs': async store => review(store, made.get('announcement') || await prepare('events-moderator', 'campus-life/campus-message', { summary: 'Review a public rollout announcement.' }), 'campus-decision'),
     'institutional-research': async () => reportRequest(),
     'data-steward': async store => review(store, await reportRequest(), 'reports-decision'),
+    educator: async store => {
+      store.navigate('gradebook'); await store.load()
+      const own = store.getState().resources['educator-classes'].data.data.classes
+      assert.ok(own.length > 0 && own.every(item => !/chem/i.test(item.id)), 'The server returns only the classes this instructor teaches.')
+      const filed = confirmed(await binding(store, 'educator-finalize', { rationale: reason }, { class: own[0].id }))
+      assert.equal(filed.status, 'awaiting_approval')
+      const other = await store.change('/v1/records/grade-finalization', { rationale: reason, payload: { classId: 'chem-101-p1' } })
+      assert.equal(other.status, 403, "Another instructor's class cannot be finalized.")
+    },
   }
   assert.deepEqual(Object.keys(cases), suiteModules.map(module => module.role.id), 'A composed role cannot be added without its proposal acceptance journey.')
   let index = 0

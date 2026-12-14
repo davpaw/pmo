@@ -77,6 +77,7 @@ export const ROUTE_MODULES = Object.freeze({
   dean: Object.freeze({ inbox: 'programs', rules: 'programs' }),
   'catalog-manager': Object.freeze({ releases: 'catalog', 'source-review': 'catalog', 'publication-gate': 'catalog' }),
   scheduler: Object.freeze({ scenario: 'schedule-optimizer', inbox: 'schedule-optimizer', 'scenario-gate': 'schedule-optimizer' }),
+  educator: Object.freeze({ classes: 'records', gradebook: 'records', 'class-setup': 'records' }),
   'aid-reviewer': Object.freeze({ eligibility: 'aid-eligibility', 'aid-exceptions': 'student-aid', 'aid-disbursement': 'student-aid', 'aid-multi-year': 'student-aid', 'aid-terms': 'student-aid', 'impact-gate': 'aid-eligibility' }),
   'aid-director': Object.freeze({ inbox: 'student-aid', 'impact-gate': 'aid-eligibility', eligibility: 'aid-eligibility', 'aid-terms': 'student-aid' }),
   'student-accounts': Object.freeze({ accounts: 'finances', reconciliation: 'finances', 'plan-check': 'finances', 'plan-terms': 'finances' }),
@@ -213,6 +214,7 @@ export const PILOT_API_STEPS = Object.freeze({
   'ui-programs': '5.2.18',
   'ui-catalog': '5.2.19',
   'ui-scheduler': '5.2.20',
+  'ui-educator': '8.81.7',
   'ui-money': '5.2.21',
   'ui-reports': '5.2.22',
 })

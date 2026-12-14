@@ -21,6 +21,7 @@ import { schedulerModule } from '@highered/ui-scheduler'
 import { accountsModule, aidDirectorModule, aidReviewerModule } from '@highered/ui-money'
 import { accessAdminModule, departmentAdminModule, idOfficeModule, supportCoachModule } from '@highered/ui-services'
 import { diningManagerModule, eventsModeratorModule, housingCoordinatorModule, parkingManagerModule, safetyResponderModule, studentAffairsModule } from '@highered/ui-campus'
+import { educatorModule } from '@highered/ui-educator'
 import { dataStewardModule, institutionalResearchModule } from '@highered/ui-reports'
 import { committeeModule, curriculumLeadModule, deanModule } from '@highered/ui-programs'
 import { assembleModules, manifestProblems, moduleContractProblems, modulesFromManifests, resolveManifests } from './module-manifest.js'
@@ -36,11 +37,11 @@ const HAND_WRITTEN = [
   aidReviewerModule, aidDirectorModule, accountsModule,
   supportCoachModule, idOfficeModule, departmentAdminModule, accessAdminModule,
   housingCoordinatorModule, diningManagerModule, parkingManagerModule, safetyResponderModule, eventsModeratorModule, studentAffairsModule,
-  institutionalResearchModule, dataStewardModule,
+  institutionalResearchModule, dataStewardModule, educatorModule,
 ]
 
 test('the manifests discover exactly the modules the hand-written list held, in the same order', () => {
-  assert.equal(suiteModules.length, 33)
+  assert.equal(suiteModules.length, 34)
   assert.deepEqual(suiteModules.map((module) => module.id), HAND_WRITTEN.map((module) => module.id))
   suiteModules.forEach((module, index) => assert.equal(module, HAND_WRITTEN[index], `${module.id} is the same module object`))
 })
@@ -129,7 +130,7 @@ test('every UI package is either declared in a manifest or listed as not a role 
   const packagesDir = fileURLToPath(new URL('../../', import.meta.url))
   const declared = new Set(resolveManifests(scanManifestFiles()).entries.map((entry) => entry.package.replace('@highered/', '')))
   const excluded = new Set([...readFileSync(new URL('./module-source.vite.js', import.meta.url), 'utf8').matchAll(/'!\.\.\/\.\.\/(ui-[a-z0-9-]+)\/\*\*'/g)].map((match) => match[1]))
-  assert.deepEqual([...excluded].sort(), ['ui-educator', 'ui-health', 'ui-kernel', 'ui-workflow'])
+  assert.deepEqual([...excluded].sort(), ['ui-health', 'ui-kernel', 'ui-workflow'])
   const loose = readdirSync(packagesDir)
     .filter((name) => /^ui-[a-z0-9-]+$/.test(name) && existsSync(join(packagesDir, name, 'src', 'index.js')))
     .filter((name) => !declared.has(name) && !excluded.has(name) && !DOMAINS.includes(name))
@@ -232,7 +233,7 @@ test('loading a module that breaks the contract fails the suite, naming the mani
 })
 
 test('every module in the real suite meets the contract', () => {
-  assert.equal(suiteModules.length, 33)
+  assert.equal(suiteModules.length, 34)
   assert.deepEqual(suiteModules.flatMap((module) => moduleContractProblems(module)), [])
 })
 
@@ -241,7 +242,7 @@ test('a replacement stands in for a real module in the real suite and the role i
   const fake = stub('fake-advisor', 'advisor')
   const calls = []
   const modules = await modulesFromManifests(files, (name) => { calls.push(name); return name === '@highered/ui-fake' ? { fakeAdvisor: fake } : importPackage(name) })
-  assert.equal(modules.length, 33)
+  assert.equal(modules.length, 34)
   assert.equal(modules.filter((module) => module.role.id === 'advisor').length, 1)
   assert.equal(modules[1], fake, 'it sits where the advisor did, second')
   assert.ok(!modules.some((module) => module.id === 'advisor'))

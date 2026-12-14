@@ -8,7 +8,7 @@ const student = (id, name, section) => Object.freeze({ id, name, section })
 const section = (id, title, term, instructorId, sections, roster) => Object.freeze({ id, title, term, instructorId, sections: Object.freeze(sections), roster: Object.freeze(roster) })
 
 /** Sign-in identities (the demonstration server's and the test harness's) and the instructor each one is. Nobody else teaches a class. */
-export const INSTRUCTORS = Object.freeze({ 'educator-demo': 'dr-park', 'educator-1': 'dr-park', 'educator-2-demo': 'dr-hale', 'educator-2': 'dr-hale' })
+export const INSTRUCTORS = Object.freeze({ 'educator-demo': 'dr-park', 'educator-1': 'dr-park', 'educator-2-demo': 'dr-hale', 'educator-2': 'dr-hale', 'rollout-educator': 'dr-park' })
 const instructorOf = (actorId) => (Object.hasOwn(INSTRUCTORS, actorId) ? INSTRUCTORS[actorId] : null)
 
 export const SECTIONS = Object.freeze([

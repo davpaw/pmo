@@ -2886,7 +2886,9 @@
         "ui-kernel",
         "ui-requests"
       ],
-      "dependents": [],
+      "dependents": [
+        "ui-suite"
+      ],
       "policies": [],
       "excluded": {
         "classification": "composition",
@@ -3718,6 +3720,7 @@
         "ui-auditor",
         "ui-campus",
         "ui-catalog",
+        "ui-educator",
         "ui-executive",
         "ui-kernel",
         "ui-money",

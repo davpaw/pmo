@@ -87,9 +87,9 @@
       "id": "educator",
       "label": "Educator",
       "family": "academic",
-      "inPilot": false,
+      "inPilot": true,
       "person": "Dr. Elena Park",
-      "pilotPackage": null,
+      "pilotPackage": "ui-educator",
       "platformRoles": [
         "educator"
       ],
@@ -2790,7 +2790,23 @@
     {
       "module": "records",
       "role": "educator",
-      "pilotPages": [],
+      "pilotPages": [
+        {
+          "id": "class-setup",
+          "label": "Class setup",
+          "href": "#/educator/class-setup"
+        },
+        {
+          "id": "classes",
+          "label": "My classes",
+          "href": "#/educator/classes"
+        },
+        {
+          "id": "gradebook",
+          "label": "Gradebook",
+          "href": "#/educator/gradebook"
+        }
+      ],
       "demoRoutes": [
         {
           "persona": "educator",
@@ -4100,12 +4116,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "2cae52df4b70dae7922a8ab5739b7a9b75094c3b",
-    "committedAt": "2026-12-14T10:00:22-05:00",
-    "sha256": "608c5291feab636d07e5793b40d4493d8d26a99e536d1e4bef43d49bf112950d",
+    "commit": "17b0ebf4d12a0badb9c6eca4d2fcc8d7cf26029e",
+    "committedAt": "2026-12-14T11:21:22-05:00",
+    "sha256": "a55f24d45e06b22172da46586cec305b7c8c8912c19186f9f0c6245dd55ffe8e",
     "stepCounts": {
-      "complete": 731,
-      "roadmap": 235
+      "complete": 733,
+      "roadmap": 233
     },
     "modules": {
       "admissions": [
@@ -9257,6 +9273,11 @@
         "status": "complete",
         "completedAt": "2026-11-27"
       },
+      "educator": {
+        "step": "8.81.7",
+        "status": "roadmap",
+        "completedAt": null
+      },
       "registrar": {
         "step": "7.6.1",
         "status": "complete",
@@ -12095,7 +12116,7 @@
       "schedule-optimizer|proxy": "no-screen-open-work",
       "records|student": "demo-only",
       "records|advisor": "no-screen-open-work",
-      "records|educator": "demo-only",
+      "records|educator": "pilot-fixture",
       "records|registrar": "live-api",
       "records|admin": "no-screen-open-work",
       "records|proxy": "no-screen-open-work",
@@ -12368,8 +12389,8 @@
     },
     "summary": {
       "live-api": 44,
-      "pilot-fixture": 0,
-      "demo-only": 33,
+      "pilot-fixture": 1,
+      "demo-only": 32,
       "contextual-journey": 8,
       "excluded": 7,
       "no-screen-open-work": 68,
