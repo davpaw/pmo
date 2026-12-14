@@ -10191,7 +10191,7 @@
             },
             {
               "id": "8.77.21", "title": "Put the executive role on the rail layout", "summary": "After the shared rail overflow is fixed, opt ui-executive (executive: forecast, report-subscriptions) into headerLayout 'rail' with the ask box first, add a rail test, and record the result in docs/plans/DEMO-SURFACE-MAP-2026-12-12.md under 8.77.19. The Forecast browser test must pass in English and Spanish, both directions, at 200% text and 320px.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-executive"], "dependsOn": ["8.77.20"],
+              "status": "complete", "completedAt": "2026-12-14", "evidence": ["packages/ui-executive/src/index.js", "packages/ui-executive/src/rail.test.js", "docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"], "kind": "build", "modules": ["ui-executive"], "dependsOn": ["8.77.20"],
               "scope": { "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "One opt-in; the role keeps its data and policy behaviour." },

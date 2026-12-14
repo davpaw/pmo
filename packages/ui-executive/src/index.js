@@ -31,6 +31,7 @@ export const executiveModule = defineModule({
   platform: executivePlatform,
   requires: [requestsPart],
   role: roleOf('executive', 'forecast'),
+  headerLayout: 'rail',
   routes: [FORECAST_ROUTE, SUBSCRIPTIONS_ROUTE],
   views: { forecast: renderForecast, 'report-subscriptions': renderReportSubscriptions },
   grants: [],
