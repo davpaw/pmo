@@ -85,6 +85,8 @@ export const WORKSPACE_ACCESS_BY_ROLE = Object.freeze({
   registrar: ['registration', 'records', 'academics', 'enrollment', 'programs', 'catalog', 'schedule-optimizer', 'admissions'],
   financial_aid_reviewer: ['student-aid', 'aid-eligibility', 'finances'],
   'student-accounts': ['finances'],
+  // An instructor reaches grades of the classes they teach, never the whole student body (8.81.6 adds the subject check).
+  educator: ['academics', 'records'],
   'aid-director': ['aid-eligibility', 'student-aid'],
   'support-coach': ['support'],
   'id-office': ['student-id'],

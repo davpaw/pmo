@@ -1,4 +1,4 @@
-import { defineModule, definePart, routeAssistant } from '@highered/ui-kernel'
+import { defineModule, definePart, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { requestsPart } from '@highered/ui-requests'
 import { EDUCATOR_ERRORS, INSTRUCTOR, NOTE_MAX, TITLE_MAX, classesTaught, rosterOf } from './data.js'
 import { COMMENT_MAX, REASON_MAX, REASON_MIN, lockOf, summaryOf, validGrade } from './gradebook.js'
@@ -229,8 +229,7 @@ export const educatorModule = defineModule({
   headerLayout: 'rail',
   id: 'educator',
   requires: [educatorPart],
-  // Not in the kernel's role directory yet: a pilot role needs a policy-engine profile and a platform identity (8.81.5).
-  role: Object.freeze({ id: 'educator', label: 'Educator', person: INSTRUCTOR, title: null, landing: 'classes' }),
+  role: roleOf('educator', 'classes'),
   routes: [ROUTES.classes, ROUTES.gradebook, ROUTES['class-setup']],
   views: { classes: renderClasses, gradebook: renderGradebook, 'class-setup': renderSetup },
   grants: ['class.view', 'class.setup', 'roster.report', 'grades.enter', 'grades.finalize', 'grades.unlock'],

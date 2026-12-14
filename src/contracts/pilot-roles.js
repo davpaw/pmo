@@ -22,6 +22,7 @@ export const PILOT_PLATFORM_ROLES = Object.freeze({
   'safety-responder': Object.freeze(['safety-responder']),
   'events-moderator': Object.freeze(['events-moderator']),
   'student-affairs': Object.freeze(['student-affairs']),
+  educator: Object.freeze(['educator']),
 })
 
 /** The platform roles a pilot role acts with; empty when the pilot role has no platform counterpart. */
@@ -128,7 +129,7 @@ const pilot = Object.freeze({
   ...identities(['student', 'advisor', 'auditor', 'executive', 'applicant', 'recruiter', 'enrollment-manager', 'talent-lead',
     'curriculum-lead', 'curriculum-committee', 'dean', 'catalog-manager', 'scheduler', 'aid-director', 'student-accounts',
     'support-coach', 'id-office', 'department-admin', 'access-admin', 'housing-coordinator', 'dining-manager', 'parking-manager',
-    'safety-responder', 'events-moderator', 'student-affairs', 'institutional-research', 'data-steward']),
+    'safety-responder', 'events-moderator', 'student-affairs', 'institutional-research', 'data-steward', 'educator']),
   policy: mapping(['policy-author'], 'experience', 'Policy author experience; reviewer authority is separately assigned.'),
   registrar: mapping(['registrar', 'policy-reviewer'], 'experience', 'The fixture combines two jobs; registrar alone never implies policy-reviewer.'),
   admin: mapping(['operations-manager'], 'experience', 'Operations experience; its current institution-admin runtime mapping is separately governed by 7.4.7.'),
@@ -141,7 +142,7 @@ const platform = Object.freeze(identities(['student', 'proxy', 'advisor', 'regis
   'aid-director', 'support-coach', 'id-office', 'department-admin', 'safety-lead', 'staff', 'admissions-reader', 'admissions-director',
   'recruiter', 'talent-lead', 'enrollment-manager', 'curriculum-lead', 'curriculum-committee', 'dean', 'catalog-manager', 'scheduler',
   'health-staff', 'housing-coordinator', 'dining-manager', 'parking-manager', 'safety-responder', 'events-moderator', 'student-affairs',
-  'institutional-research', 'data-steward', 'executive', 'provost', 'cfo', 'institution-admin', 'service', 'auditor', 'policy-author', 'policy-reviewer']))
+  'institutional-research', 'data-steward', 'educator', 'executive', 'provost', 'cfo', 'institution-admin', 'service', 'auditor', 'policy-author', 'policy-reviewer']))
 
 /** Persona identities are retained; these descriptive mappings grant no runtime roles. */
 const demo = Object.freeze({

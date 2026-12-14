@@ -29,7 +29,6 @@ export const ATLAS_CELL_STATES = Object.freeze([
 /** Roles with no pilot role yet. Each is named by a design, a platform role or a demo persona. */
 export const EXTRA_ATLAS_ROLES = Object.freeze({
   prospect: 'Prospect (guest)',
-  educator: 'Educator',
   'health-staff': 'Health staff',
   'compliance-officer': 'Compliance officer',
   proxy: 'Parent or guardian (proxy)',

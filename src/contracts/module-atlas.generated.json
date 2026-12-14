@@ -88,9 +88,11 @@
       "label": "Educator",
       "family": "academic",
       "inPilot": false,
-      "person": null,
+      "person": "Dr. Elena Park",
       "pilotPackage": null,
-      "platformRoles": [],
+      "platformRoles": [
+        "educator"
+      ],
       "demoPersonas": [
         "educator"
       ]
@@ -2537,7 +2539,7 @@
           "href": "demo.html#student/academics"
         }
       ],
-      "access": null,
+      "access": "propose",
       "designed": null
     },
     {
@@ -2795,7 +2797,7 @@
           "href": "demo.html#student/records"
         }
       ],
-      "access": null,
+      "access": "propose",
       "designed": null
     },
     {
@@ -4098,11 +4100,11 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": null,
-    "committedAt": null,
-    "sha256": "b1de80588eb69ce1abab01ee14bf66d09dce270e747cece3e83bb8a6f03bb5b5",
+    "commit": "2cae52df4b70dae7922a8ab5739b7a9b75094c3b",
+    "committedAt": "2026-12-14T10:00:22-05:00",
+    "sha256": "608c5291feab636d07e5793b40d4493d8d26a99e536d1e4bef43d49bf112950d",
     "stepCounts": {
-      "complete": 729,
+      "complete": 731,
       "roadmap": 235
     },
     "modules": {
@@ -5102,14 +5104,14 @@
         {
           "id": "8.81.3",
           "title": "Add guided grade entry, finalize check and the finalize and unlock audit trail to the Educator module",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "8.81.4",
           "title": "Add spreadsheet, OCR and voice grade intake to the Educator module as reviewed proposals",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
         }
       ],
       "academics": [
@@ -5830,14 +5832,14 @@
         {
           "id": "8.81.3",
           "title": "Add guided grade entry, finalize check and the finalize and unlock audit trail to the Educator module",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "8.81.4",
           "title": "Add spreadsheet, OCR and voice grade intake to the Educator module as reviewed proposals",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
         }
       ],
       "finances": [

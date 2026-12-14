@@ -13,6 +13,7 @@ const seeded = (personaId, title) => {
 }
 
 export const ROLE_DIRECTORY = Object.freeze({
+  educator: Object.freeze({ id: 'educator', label: 'Educator', ...seeded('educator', null) }),
   student: Object.freeze({ id: 'student', label: 'Student', ...seeded('student-full', 'Biology B.S. · Fall 2026') }),
   advisor: Object.freeze({ id: 'advisor', label: 'Advisor', ...seeded('advisor') }),
   policy: Object.freeze({ id: 'policy', label: 'Policy author', ...seeded('policy') }),
