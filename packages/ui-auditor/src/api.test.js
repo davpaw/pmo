@@ -19,7 +19,10 @@ test('audit shows server redaction and incomplete history and refuses every writ
   assert.match(markup, /Incomplete history/)
   assert.match(markup, /Protected counts/)
   assert.match(markup, /redacted by the server/)
-  assert.doesNotMatch(markup, /data-form="ask"|data-action="api-submit"|Preview retention|Alex Rivera/)
+  // 8.77.22: the auditor has the shell's ask box, which only finds and explains; it offers no write, propose or approve control.
+  assert.match(markup, /data-form="ask"/)
+  assert.doesNotMatch(markup, /data-action="api-submit"|Preview retention|Alex Rivera/)
+  assert.doesNotMatch(markup, /data-action="(?:approve|propose|submit-suggestion|decide)[^"]*"/)
   const count = calls.length
   for (const result of [await store.ask('change it'), await store.submitSuggestion(), await store.change('/v1/platform/retention/disposal', {})]) assert.equal(result.code, 'READ_ONLY')
   assert.equal(calls.length, count)
@@ -51,4 +54,14 @@ test('audit restricts detail paths and escapes evidence; bounded records report 
   assert.match(markup, /Showing 100 of 101 items/)
   assert.match(markup, /Incomplete history/)
   assert.doesNotMatch(markup, /<script>/)
+})
+
+test('the auditor ask box never proposes or writes (8.77.22)', async () => {
+  const { store, calls } = rig(() => response({ entries: [], head: 'h', protectedCounts: {} }))
+  await store.ready
+  const count = calls.length
+  const write = await store.ask('approve the retention disposal')
+  assert.equal(write.code, 'READ_ONLY')
+  assert.equal(calls.length, count, 'asking sends no request')
+  assert.ok(calls.every(call => !call.method || call.method === 'GET'))
 })
