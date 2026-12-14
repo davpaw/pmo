@@ -1,7 +1,8 @@
 import { html, imageFileToDataUrl, preferencesFeedback, preferencesPanel, preferencesFromForm, checkPreferences } from '@highered/shared-ui'
 import { GLOBAL_THEME_STORAGE_KEY, PREFERENCES_STORAGE_KEY, applyPreferences, preferenceStorage, readPreferences, storePreferences } from '@highered/shared-personalization'
 import { pronounSummary } from './profile.js'
-import { acceptanceText } from './acceptance-copy.js'
+import { acceptanceText, acceptanceView } from './acceptance-copy.js'
+import { NEED_MAX, deviceRegion, needChanges, regionExample, zoneCity } from './preferences-need.js'
 import { OFFER_UNIT, dataOf } from './connected-actions.js'
 import { acceptanceFromRead } from './connected-offer.js'
 
@@ -20,7 +21,48 @@ export const renderPreferences = shown => { const state = connectedView(shown); 
   status: state.prefsStatus ?? '',
   stored: state.prefsStored !== false,
   pronouns: { summary: pronounSummary(state), route: 'profile' },
-})}</section>${renderReminderSettings(state)}</div>` }
+})}</section>${renderNeed(state)}${renderRegion(state)}${renderReminderSettings(state)}</div>` }
+
+const view = (state, id, values) => acceptanceView(state, id, values)
+const prefsOf = (state) => state.preferences ?? readPreferences()
+
+/** The words of the region example for a choice of formats and zone, as plain text, in the chosen language. */
+export const regionLines = (state, choice) => {
+  const base = prefsOf(state), shown = { ...base, ...choice }
+  const lang = { ...state, preferences: { ...base, language: shown.language, locale: shown.locale } }
+  const example = regionExample({ locale: shown.locale, language: shown.language, timeZone: shown.timeZone }, state.scheduleNow)
+  return {
+    date: acceptanceText(lang, 'prefs.region.date', { value: example.date }), time: acceptanceText(lang, 'prefs.region.time', { value: example.time }),
+    number: acceptanceText(lang, 'prefs.region.number', { value: example.number }), money: acceptanceText(lang, 'prefs.region.money', { value: example.money }),
+    zone: acceptanceText(lang, 'prefs.region.zone', { city: example.city, name: example.zoneName }),
+  }
+}
+
+const renderNeed = (state) => html`<section class="card stack" aria-labelledby="prefs-need-title" data-prefs-need>
+  <h2 id="prefs-need-title">${view(state, 'prefs.need.title')}</h2>
+  <p>${view(state, 'prefs.need.intro')}</p>
+  <form data-form="preferences-need" class="stack" novalidate>
+    <label for="prefs-need-input">${view(state, 'prefs.need.label')}</label>
+    <textarea id="prefs-need-input" name="need" rows="3" maxlength="${NEED_MAX}" aria-describedby="prefs-need-hint"></textarea>
+    <p class="muted" id="prefs-need-hint">${view(state, 'prefs.need.hint', { max: NEED_MAX })}</p>
+    <div class="row"><button type="submit" class="btn btn--primary">${acceptanceText(state, 'prefs.need.button')}</button></div>
+    <p id="prefs-need-status" role="status" aria-live="polite"></p>
+    <ul class="plain" id="prefs-need-result"></ul>
+  </form>
+</section>`
+
+const renderRegion = (state) => {
+  const prefs = prefsOf(state), lines = regionLines(state, {}), device = deviceRegion()
+  const same = device && device.timeZone === prefs.timeZone && device.locale === prefs.locale
+  return html`<section class="card stack" aria-labelledby="prefs-region-title" data-prefs-region>
+    <h2 id="prefs-region-title">${view(state, 'prefs.region.title')}</h2>
+    <p class="muted">${view(state, 'prefs.region.intro')}</p>
+    <ul class="plain" aria-live="polite">${['date', 'time', 'number', 'money', 'zone'].map((id) => html`<li data-region="${id}">${lines[id]}</li>`)}</ul>
+    ${device ? html`<p data-region-device>${same ? view(state, 'prefs.region.deviceSame') : view(state, 'prefs.region.device', { locale: device.locale, city: zoneCity(device.timeZone) })}</p>
+      ${same ? '' : html`<div class="row"><button type="button" class="btn" data-action="preferences-use-device">${acceptanceText(state, 'prefs.region.useDevice')}</button></div>`}` : ''}
+    <p id="prefs-region-status" role="status" aria-live="polite"></p>
+  </section>`
+}
 
 // Saving and resetting go through the store: the screen then re-renders from what was saved.
 const note = (store, status, issues = [], stored = true) => store.notePreferences ? store.notePreferences({ status, issues, stored }) : store.setViewState?.({ prefsStatus: status, prefsIssues: issues, prefsStored: stored })
@@ -89,9 +131,41 @@ const renderReminderSettings = state => {
     </form></section>`
 }
 
+const panelOf = (el) => el.ownerDocument.getElementById('preferences-form')
+const valueOf = (form, name) => form.elements.namedItem(name)
+const currentOf = (form) => ({ theme: valueOf(form, 'theme').value, textSize: Number(valueOf(form, 'textSize').value), reducedMotion: valueOf(form, 'reducedMotion').checked, density: valueOf(form, 'density').value, language: valueOf(form, 'language').value })
+const setStatus = (el, text, id = 'prefs-need-status') => { const line = el.ownerDocument.getElementById(id); if (line) line.textContent = text }
+const stateWith = (store, form) => ({ ...store.getState(), preferences: { ...prefsOf(store.getState()), language: valueOf(form, 'language').value, locale: valueOf(form, 'locale').value } })
+/** Redraws the region example in place from the form, so typing and choosing never reset the form. */
+const updateRegion = (store, form) => {
+  const lines = regionLines(store.getState(), { language: valueOf(form, 'language').value, locale: valueOf(form, 'locale').value, timeZone: valueOf(form, 'timeZone').value })
+  for (const [id, line] of Object.entries(lines)) { const item = form.ownerDocument.querySelector(`[data-region="${id}"]`); if (item) item.textContent = line }
+}
+const previewAndShow = async (store, form) => { await previewChange(store, form); updateRegion(store, form) }
+const choose = (form, name, value) => {
+  const field = valueOf(form, name)
+  if (!field) return
+  if (field.type === 'checkbox') field.checked = value === true
+  else { if (field.tagName === 'SELECT' && ![...field.options].some((option) => option.value === String(value))) field.add(new Option(String(value), String(value))); field.value = String(value) }
+}
+const changeLine = (state, change) => acceptanceText(state, `prefs.need.${change.field}`, { value: change.field === 'textSize' ? new Intl.NumberFormat(state.preferences?.locale ?? 'en-US', { style: 'percent' }).format(change.value) : change.field === 'theme' ? acceptanceText(state, `prefs.theme.${change.value}`) : change.field === 'density' ? acceptanceText(state, `prefs.density.${change.value}`) : change.field === 'language' ? acceptanceText(state, `prefs.language.${change.value}`) : '' })
+
 export const preferencesBindings = {
-  change: { 'preferences-preview': previewChange },
+  change: { 'preferences-preview': previewAndShow },
   submit: {
+    'preferences-need': async (store, form) => {
+      const panel = panelOf(form)
+      if (!panel) return { ok: false, code: 'NOT_READY' }
+      const changes = needChanges(new FormData(form).get('need'), currentOf(panel)), list = form.ownerDocument.getElementById('prefs-need-result')
+      list?.replaceChildren()
+      if (changes.length === 0) { setStatus(form, acceptanceText(store.getState(), 'prefs.need.none')); return { ok: true, changes: 0 } }
+      for (const change of changes) choose(panel, change.field, change.value)
+      await previewAndShow(store, panel)
+      const shown = stateWith(store, panel)
+      list?.replaceChildren(...changes.map((change) => Object.assign(form.ownerDocument.createElement('li'), { textContent: changeLine(shown, change) })))
+      setStatus(form, acceptanceText(shown, 'prefs.need.review', { count: changes.length }))
+      return { ok: true, changes: changes.length }
+    },
     preferences: (store, form) => {
       const { patch, issues } = check(store, form)
       if (issues.length) { show(store, form, 'blocked', issues); return { ok: false } }
@@ -103,6 +177,14 @@ export const preferencesBindings = {
     },
   },
   click: {
+    'preferences-use-device': async (store, el) => {
+      const panel = panelOf(el), device = deviceRegion()
+      if (!panel || !device) return { ok: false, code: 'NOT_READY' }
+      choose(panel, 'locale', device.locale); choose(panel, 'timeZone', device.timeZone)
+      await previewAndShow(store, panel)
+      setStatus(el, acceptanceText(stateWith(store, panel), 'prefs.region.deviceApplied'), 'prefs-region-status')
+      return { ok: true }
+    },
     'preferences-reset-colors': (store, el) => { const form = el.closest('form'); form.elements.namedItem('customOn').checked = false; preview(store, form) },
     'preferences-remove-image': (store, el) => {
       const form = el.closest('form'); form.elements.namedItem('backgroundImage').value = ''
