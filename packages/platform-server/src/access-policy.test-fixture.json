@@ -155,6 +155,32 @@
       }
     },
     {
+      "id": "fixture-educator",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "educator"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [],
+        "workUnits": [
+          "highered.records.class-roster",
+          "highered.records.grade-finalization",
+          "highered.records.grade-unlock"
+        ]
+      },
+      "operations": [
+        "read",
+        "inspect",
+        "propose"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
       "id": "fixture-financial_aid_reviewer",
       "effect": "allow",
       "principals": {

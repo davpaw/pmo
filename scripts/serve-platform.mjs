@@ -3,6 +3,7 @@ import { createEvent } from '../src/contracts/event.js'
 import { createComplianceRecords, createComplianceService, createComplianceActionRecords, createComplianceActionHandlers } from '../packages/compliance/src/index.js'
 import { createCampusConnections } from '../packages/platform-server/src/campus-connections.js'
 import { createOwnerDecisionStore } from '../packages/platform-server/src/owner-decision-store.js'
+import { createEducatorReadHandlers } from '../packages/platform-server/src/educator-classes.js'
 import { createSupportDecisionOwner, createSupportService } from '../packages/student-support/src/index.js'
 import { createIdDecisionOwner, idTablesFromPublished, createStudentIdService, createIdReadHandlers } from '../packages/student-id/src/index.js'
 import { createPeopleActionRecords, createPeopleActionHandlers, createPeopleDecisionOwner, recordAccessCertification } from '../packages/people/src/index.js'
@@ -218,6 +219,8 @@ const actors = [
   { id: 'dean-demo', roles: ['dean'] },
   { id: 'catalog-demo', roles: ['catalog-manager'] },
   { id: 'scheduler-demo', roles: ['scheduler'] },
+  { id: 'educator-demo', roles: ['educator'] },
+  { id: 'educator-2-demo', roles: ['educator'] },
   { id: 'accounts-demo', roles: ['student-accounts'] },
   { id: 'aid-director-demo', roles: ['aid-director'] },
   { id: 'coach-demo', roles: ['support-coach'] },
@@ -480,6 +483,8 @@ const readHandlers = {
   ...liveCatalog,
   ...demonstrationOnly(createScheduleReadHandlers()),
   ...liveRecords,
+  // 8.81.6: an instructor's classes and rosters, from a synthetic registrar fixture until a college publishes its own.
+  ...demonstrationOnly(createEducatorReadHandlers()),
   ...liveFinance,
   ...liveAid,
   ...liveEligibility,

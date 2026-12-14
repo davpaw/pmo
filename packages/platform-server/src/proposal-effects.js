@@ -43,6 +43,8 @@ export const PROPOSAL_EFFECTS = Object.freeze({
   'highered.people.role-decision': record('The People owner must run the governed decision to persist a role-table outcome here; approval alone grants no role.'),
   'highered.people.access-certification': record('The department owner must run the certification to persist its role-table outcome here; approval alone grants no role.'),
   'highered.records.certificate-conferral': outbox('the registrar', 'the student information system', "the student's academic record"),
+  'highered.records.grade-finalization': record('The registrar decides here; approval makes the class grades the official record and locks the gradebook.'),
+  'highered.records.grade-unlock': record('The registrar decides here; approval reopens the final gradebook so the instructor can change a grade.'),
   'highered.records.disclosure': record('The release consent takes effect here from the next request.'),
   'highered.records.record-correction': outbox('the registrar', 'the student information system', "the student's academic record"),
   'highered.records.record-request': outbox('the registrar', 'the student information system', 'the official record', 'none'),

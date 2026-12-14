@@ -17,9 +17,9 @@
       "ui-role": 22,
       "ui-suite": 1
     },
-    "capabilities": 179,
-    "read": 76,
-    "propose": 103,
+    "capabilities": 182,
+    "read": 77,
+    "propose": 105,
     "agents": 14,
     "agentsDefined": 13,
     "designs": 25
@@ -5213,6 +5213,19 @@
       "agentDefined": true
     },
     {
+      "id": "highered.records.class-roster",
+      "module": "student-records",
+      "phase": "beta",
+      "label": "Read the roster of a class you teach",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/records/class-roster",
+      "proposalPath": null,
+      "agent": "registrar-agent",
+      "agentDefined": true
+    },
+    {
       "id": "highered.records.directory",
       "module": "student-records",
       "phase": "beta",
@@ -5235,6 +5248,32 @@
       "method": "POST",
       "path": "/v1/records/disclosure",
       "proposalPath": "/v1/records/disclosure/proposals",
+      "agent": "registrar-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.records.grade-finalization",
+      "module": "student-records",
+      "phase": "beta",
+      "label": "Ask the registrar to finalize a class's grades",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/records/grade-finalization",
+      "proposalPath": "/v1/records/grade-finalization/proposals",
+      "agent": "registrar-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.records.grade-unlock",
+      "module": "student-records",
+      "phase": "beta",
+      "label": "Ask the registrar to unlock final grades",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/records/grade-unlock",
+      "proposalPath": "/v1/records/grade-unlock/proposals",
       "agent": "registrar-agent",
       "agentDefined": true
     },

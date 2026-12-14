@@ -47,6 +47,8 @@ export const ACTORS = [
   { id: 'talent-1', roles: ['talent-lead'] },
   { id: 'catalog-1', roles: ['catalog-manager'] },
   { id: 'scheduler-1', roles: ['scheduler'] },
+  { id: 'educator-1', roles: ['educator'] },
+  { id: 'educator-2', roles: ['educator'] },
   { id: 'aid-1', roles: ['financial_aid_reviewer'] },
   { id: 'accounts-1', roles: ['student-accounts'] },
   { id: 'aid-director-1', roles: ['aid-director'] },

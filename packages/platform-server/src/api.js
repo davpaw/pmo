@@ -1715,7 +1715,7 @@ export const createPlatformApi = ({
     const finalActor = currentAccessActor(context.actor)
     const finalAccess = resolveSubject(finalActor, resolved.subject, unit, context.body?.accessReason ?? context.query?.accessReason, false)
     if (finalAccess.response) return finalAccess.response
-    const staffOnly = { 'highered.student-aid.package-release': ['financial_aid_reviewer', 'aid-director'], 'highered.registration.hold-clearance': ['registrar', 'institution-admin'] }
+    const staffOnly = { 'highered.student-aid.package-release': ['financial_aid_reviewer', 'aid-director'], 'highered.registration.hold-clearance': ['registrar', 'institution-admin'], 'highered.records.grade-finalization': ['educator'], 'highered.records.grade-unlock': ['educator'] }
     if (staffOnly[unit.id] && !hasRole(finalActor, ...staffOnly[unit.id])) return failure(403, 'ROLE_REQUIRED', 'This operation belongs to the owning office.')
     const drafted = proposals.draft({
       intent,

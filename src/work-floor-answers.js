@@ -115,6 +115,10 @@ export const UNIT_ANSWERS = Object.freeze({
     T('Students found by name', ['Name', 'Program', 'Year'], [['Elena Cruz', 'Biology', '2'], ['Noah Kim', 'Statistics', '3']], 'Only students who have not opted out appear.'),
     L('The public student directory', 'Lists name, program and year for students who have not opted out; 96 percent are listed.'),
   ],
+  'highered.records.class-roster': [
+    T('The roster for your biology class', ['Student', 'Section'], [['Mateo Santos', 'A'], ['Riya Patel', 'A'], ['Noah Green', 'B']], 'You see only the classes you teach.'),
+    L('Who is enrolled in your section', 'Five students are enrolled in Biology 201, period 2; the roster lists only classes you teach.'),
+  ],
   'highered.finances.account-balance': [
     T('What you owe', ['Item', 'Amount'], [['Tuition', '6,400 dollars'], ['Fees', '420 dollars'], ['Aid applied', '-5,580 dollars'], ['Balance due December 18', '1,240 dollars']]),
     L('This charge is the technology fee', 'The 120 dollar technology fee is charged each term to all full-time students.'),
