@@ -385,3 +385,29 @@ label:has(input[type='checkbox']), label:has(input[type='radio']) { display: blo
 .atlas-auth-dialog form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .atlas-auth-dialog :is(h1, p, label, button) { min-inline-size: 0; overflow-wrap: anywhere; }
 .atlas-auth-dialog input { inline-size: 100%; min-inline-size: 0; min-block-size: var(--tap-min); font: inherit; padding: var(--space-2); color: var(--text); background: var(--surface-2); border: var(--border-width) solid var(--border); border-radius: var(--radius-sm); }
+
+/* Host views such as Atlas keep the menu at the header edge, independent of its panel width. */
+.topbar--host { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; inline-size: 100%; }
+.topbar--host > .brand { grid-column: 1; grid-row: 1; min-inline-size: 0; }
+.topbar--host > p { grid-column: 2; grid-row: 1; margin: 0; min-inline-size: 0; overflow-wrap: anywhere; }
+.topbar--host > [data-action="api-refresh"] { grid-column: 3; grid-row: 1; }
+.topbar--host > label { grid-column: 1 / -1; min-inline-size: 0; }
+.topbar--host > .display-menu,
+.topbar--host > .display-menu[open] { grid-column: 4; grid-row: 1; justify-self: end; position: static; flex: none; }
+.topbar--host .display-menu__panel {
+  position: absolute; inset-inline-start: auto; inset-inline-end: var(--space-3);
+  inset-block-start: calc(max(var(--tap-min), 2.75rem) + var(--space-3) + var(--space-2));
+  inline-size: min(24rem, calc(100% - 2 * var(--space-3))); min-inline-size: 0;
+  max-inline-size: calc(100% - 2 * var(--space-3));
+  max-block-size: calc(100dvh - max(var(--tap-min), 2.75rem) - 2 * var(--space-3) - var(--space-2));
+  margin: 0; padding: var(--space-2); overflow: auto; grid-template-columns: minmax(0, 1fr);
+}
+.topbar--host .display-menu__panel select { inline-size: 100%; min-inline-size: 0; max-inline-size: 100%; padding-inline: var(--space-1); }
+@media (max-width: 52rem) {
+  .topbar--host { grid-template-columns: minmax(0, 1fr) auto; }
+  .topbar--host > .brand { flex-wrap: wrap; }
+  .topbar--host > .display-menu,
+  .topbar--host > .display-menu[open] { grid-column: 2; grid-row: 1; }
+  .topbar--host > p,
+  .topbar--host > [data-action="api-refresh"] { grid-column: 1 / -1; grid-row: auto; justify-self: start; }
+}

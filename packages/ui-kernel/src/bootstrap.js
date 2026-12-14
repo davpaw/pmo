@@ -244,7 +244,7 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
   })
 
   document.addEventListener('pointerdown', (event) => {
-    const menu = root.querySelector('#header-menu')
+    const menu = root.querySelector('#header-menu[open], #theme-menu[open]')
     if (menu?.open && !menu.contains(event.target)) {
       menu.open = false
       menu.querySelector('summary').focus({ preventScroll: true })
@@ -252,7 +252,7 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
   })
 
   document.addEventListener('keydown', (event) => {
-    const menu = root.querySelector('#header-menu')
+    const menu = root.querySelector('#header-menu[open], #theme-menu[open]')
     if (event.key === 'Escape' && menu?.open) {
       menu.open = false
       menu.querySelector('summary').focus({ preventScroll: true })

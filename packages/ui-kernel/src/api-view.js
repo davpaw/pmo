@@ -171,7 +171,7 @@ export const renderApiApp = (state, meta, tools = '') => {
         <button type="button" class="btn" data-action="api-refresh">${t(state, 'refresh')}</button>
         <div class="compact-menu-settings">${renderDisplayControls(state)}</div>
         ${renderConnectionStatus(state)}${tools}`,
-    }) : html`<header class="topbar"><div class="brand"><span>HigherEd</span>${renderStateLabel(state, activeStateLabel(state, meta, hostView))}</div><p>${state.actor?.id || t(state, 'signInContinue')}</p>
+    }) : html`<header class="${hostView ? 'topbar topbar--host' : 'topbar'}"><div class="brand"><span>HigherEd</span>${renderStateLabel(state, activeStateLabel(state, meta, hostView))}</div><p>${state.actor?.id || t(state, 'signInContinue')}</p>
       ${shouldShowWorkspaceSwitch(state, meta, allowed, views) ? html`<label>${t(state, 'workspace')} <select id="role-select" data-change="role">${views.map((view) => html`<option value="view:${view.id}" ${hostView?.id === view.id ? raw('selected') : ''}>${hostViewEntryText(state, view)}</option>`)}${allowed.map((role) => html`<option value="${role.id}" ${!hostView && state.role === role.id ? raw('selected') : ''}>${roleEntryText(state, meta, role)}</option>`)}</select></label>` : ''}
       <button class="btn" data-action="api-refresh">${t(state, 'refresh')}</button>
       ${renderDisplayMenu(state)}

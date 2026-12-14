@@ -140,6 +140,48 @@ test('Atlas challenges directly, protects the credential and restores its destin
     await evaluate(`document.querySelector('[data-action="atlas-layout"][data-mode="${mode}"]').click()`)
     assert.equal(await evaluate(`document.querySelector('[data-mode="${mode}"]').getAttribute('aria-pressed')`), 'true')
   }
+  // The host-view menu stays at inline end, with a panel sized by the viewport rather than its icon.
+  const keypress = async (key, code, number) => {
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: number, ...(key === 'Enter' ? { text: '\r' } : {}) })
+    await call('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: number })
+  }
+  for (const language of ['en-US', 'es-US']) {
+    await evaluate(`document.querySelector('#language-select').value='${language}'; document.querySelector('#language-select').dispatchEvent(new Event('change',{bubbles:true}))`)
+  for (const width of [320, 469, 938, 1280]) for (const dir of ['ltr', 'rtl']) for (const scale of [1, 2]) {
+    await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false })
+    await evaluate(`document.documentElement.dir = '${dir}'; document.documentElement.style.fontSize = '${scale * 100}%'; document.querySelector('#theme-menu-toggle').focus()`)
+    await keypress('Enter', 'Enter', 13)
+    await until(() => evaluate('document.querySelector("#theme-menu").open'))
+    await evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
+    const geometry = await evaluate(`(() => {
+      const header = document.querySelector('.topbar--host'), toggle = document.querySelector('#theme-menu-toggle'), panel = document.querySelector('.display-menu__panel')
+      const h = header.getBoundingClientRect(), b = toggle.getBoundingClientRect(), p = panel.getBoundingClientRect(), style = getComputedStyle(header)
+      return { viewport: document.documentElement.clientWidth, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        buttonEnd: '${dir}' === 'rtl' ? b.left : b.right, headerEnd: '${dir}' === 'rtl' ? h.left + parseFloat(style.paddingInlineEnd) : h.right - parseFloat(style.paddingInlineEnd),
+        left: p.left, right: p.right, top: p.top, bottom: p.bottom, width: p.width,
+        clipped: panel.scrollWidth > panel.clientWidth + 1,
+        controls: [...panel.querySelectorAll('select')].every(el => el.getBoundingClientRect().width >= p.width - 4 * parseFloat(getComputedStyle(panel).paddingInlineStart)) }
+    })()`)
+    const label = `${language} ${width}px ${dir} x${scale}`
+    assert.ok(Math.abs(geometry.buttonEnd - geometry.headerEnd) <= 2, `${label}: hamburger at inline end ${JSON.stringify(geometry)}`)
+    assert.ok(geometry.left >= -1 && geometry.right <= geometry.viewport + 1, `${label}: panel inside viewport ${JSON.stringify(geometry)}`)
+    assert.ok(geometry.width >= Math.min(280, geometry.viewport - 50), `${label}: readable panel width ${geometry.width}`)
+    assert.ok(geometry.bottom <= 901 && geometry.top >= 0 && !geometry.clipped && geometry.controls, `${label}: reachable controls ${JSON.stringify(geometry)}`)
+    assert.ok(geometry.overflow <= 1, `${label}: no horizontal document overflow`)
+    await keypress('Escape', 'Escape', 27)
+    assert.equal(await evaluate('document.querySelector("#theme-menu").open'), false)
+    assert.equal(await evaluate('document.activeElement.id'), 'theme-menu-toggle')
+  }
+  }
+  await evaluate("document.querySelector('#language-select').value='en-US'; document.querySelector('#language-select').dispatchEvent(new Event('change',{bubbles:true})); document.documentElement.dir = 'ltr'; document.documentElement.style.fontSize = ''; document.querySelector('#theme-menu-toggle').click()")
+  await evaluate("document.querySelector('#theme-select').value='midnight'; document.querySelector('#theme-select').dispatchEvent(new Event('change',{bubbles:true}))")
+  assert.equal(await evaluate('document.documentElement.dataset.theme'), 'midnight')
+  assert.equal(await evaluate('document.querySelector("#theme-menu").open'), true, 'changing a setting keeps the menu open')
+  await evaluate("document.querySelector('#text-size-select').value='2'; document.querySelector('#text-size-select').dispatchEvent(new Event('change',{bubbles:true}))")
+  assert.equal(await evaluate('getComputedStyle(document.documentElement).fontSize'), '32px')
+  await evaluate("document.querySelector('#text-size-select').value='1'; document.querySelector('#text-size-select').dispatchEvent(new Event('change',{bubbles:true}))")
+  await evaluate("document.querySelector('#theme-select').value='daylight'; document.querySelector('#theme-select').dispatchEvent(new Event('change',{bubbles:true})); document.querySelector('#theme-menu-toggle').focus()")
+  await keypress('Escape', 'Escape', 27)
   accepted = false
   await call('Page.reload')
   await dialogReady()

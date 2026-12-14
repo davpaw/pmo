@@ -10688,14 +10688,52 @@
               "onboarding": "config"
             },
             {
-              "id": "8.80.7", "title": "Align the Atlas hamburger and make its dropdown readable", "summary": "Implement docs/plans/ATLAS-MENU-LAYOUT.md from the owner screenshot. The host header menu needs inline-end alignment and a viewport-bounded width independent of the icon, preserving accessible controls and existing role-header layouts.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "module-atlas"], "dependsOn": ["8.80.4"],
-              "scope": { "docs": ["docs/plans/ATLAS-MENU-LAYOUT.md"], "crossModuleReason": "ui-kernel owns the host-view header and display-menu layout; module-atlas supplies its authenticated real-browser regression.", "onboardingReason": "This is layout of existing display controls, with no configuration, credential or endpoint changes." },
-              "effort": { "size": "S" },
-              "risk": { "level": "low", "notes": "Scope styles to host-view chrome; preserve disclosure keyboard behavior and standard/compact/rail role layouts." },
-              "value": { "score": 4, "why": "The existing settings must be readable and usable instead of clipped beside the hamburger." },
-              "acceptance": ["The authenticated Atlas hamburger is at the header inline end, right in LTR and mirrored in RTL.", "Its dropdown and theme/language/text-size controls have usable viewport-bounded width, remain inside the viewport and support vertical scrolling without clipping labels.", "Real-browser checks cover keyboard open/dismiss/focus, 320px, screenshot-like narrow and desktop widths, 100%/200% text and LTR/RTL without horizontal document overflow.", "Existing standard, compact and rail header regressions and Atlas authentication checks remain passing."],
-              "onboarding": "none"
+              "id": "8.80.7",
+              "title": "Align the Atlas hamburger and make its dropdown readable",
+              "summary": "Implement docs/plans/ATLAS-MENU-LAYOUT.md from the owner screenshot. The host header menu needs inline-end alignment and a viewport-bounded width independent of the icon, preserving accessible controls and existing role-header layouts.",
+              "status": "complete",
+              "kind": "build",
+              "modules": [
+                "ui-kernel",
+                "module-atlas"
+              ],
+              "dependsOn": [
+                "8.80.4"
+              ],
+              "scope": {
+                "docs": [
+                  "docs/plans/ATLAS-MENU-LAYOUT.md"
+                ],
+                "crossModuleReason": "ui-kernel owns the host-view header and display-menu layout; module-atlas supplies its authenticated real-browser regression.",
+                "onboardingReason": "This is layout of existing display controls, with no configuration, credential or endpoint changes."
+              },
+              "effort": {
+                "size": "S"
+              },
+              "risk": {
+                "level": "low",
+                "notes": "Scope styles to host-view chrome; preserve disclosure keyboard behavior and standard/compact/rail role layouts."
+              },
+              "value": {
+                "score": 4,
+                "why": "The existing settings must be readable and usable instead of clipped beside the hamburger."
+              },
+              "acceptance": [
+                "The authenticated Atlas hamburger is at the header inline end, right in LTR and mirrored in RTL.",
+                "Its dropdown and theme/language/text-size controls have usable viewport-bounded width, remain inside the viewport and support vertical scrolling without clipping labels.",
+                "Real-browser checks cover keyboard open/dismiss/focus, 320px, screenshot-like narrow and desktop widths, 100%/200% text and LTR/RTL without horizontal document overflow.",
+                "Existing standard, compact and rail header regressions and Atlas authentication checks remain passing."
+              ],
+              "onboarding": "none",
+              "completedAt": "2026-12-14",
+              "evidence": [
+                "packages/ui-kernel/src/api-view.js",
+                "packages/ui-kernel/src/style.css",
+                "packages/ui-kernel/src/bootstrap.js",
+                "packages/module-atlas/src/browser.test.js",
+                "docs/plans/ATLAS-MENU-LAYOUT.md"
+              ],
+              "notes": "Host-view-only grid keeps the hamburger at inline end and gives its dropdown viewport-bounded width using the full header as containing block. Narrow viewports preserve a top-row menu while identity/refresh wrap below. Popup height remains bounded and settings remain full width. Escape/outside dismissal also covers the existing Display menu. Real authenticated Chrome regression passes 32 English/Spanish, LTR/RTL, 100%/200% text cases at 320/469/938/1280px, plus theme/text-size changes, focus return and no document overflow. Kernel 145/145, Atlas 5/5, Atlas build and module attachment validation pass. Implementation delivery requires exact-head CI and main merge verification."
             }
           ]
         },
