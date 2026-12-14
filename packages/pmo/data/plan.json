@@ -10569,13 +10569,13 @@
             },
             {
               "id": "8.81.2", "title": "Add the ui-educator role module with the Teach Portal roster and class setup on the rail layout", "summary": "Create the ui-educator package from the Educator decision: a role module on the rail layout with the ask box first, a class list, a roster per class (names, section) and class setup (teacher, class, roster), following the Teach Portal at /demo#teacher-portal. Reads come from the registrar fixture chosen in 8.81.1; nothing is stored in browser state as the source of truth. Register the module in the suite and the Atlas.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "ui-suite", "shared-ui", "ui-registrar"], "dependsOn": ["8.81.1"],
-              "scope": { "crossModuleReason": "The new ui-educator package is created in this step (listed under scope.extra) and reads records owned by the registrar; shared-ui, ui-kernel and ui-requests supply the rail layout, messages and requests.", "extra": ["packages/ui-educator/**"] },
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "ui-suite", "shared-ui", "ui-registrar", "module-atlas"], "dependsOn": ["8.81.1"],
+              "scope": { "crossModuleReason": "The new ui-educator package is created in this step (listed under scope.extra) and reads records owned by the registrar; shared-ui and ui-kernel supply the rail layout and messages. Registering a new role package also touches the Atlas contracts (pilot role, UI epic, work-unit classification), which every new package must satisfy.", "extra": ["packages/ui-educator/**", "test/module-atlas.test.js", "package-lock.json"], "contracts": ["src/contracts/module-atlas.js", "src/contracts/gw-mcp-work-units.js"], "docs": ["docs/plans/MODULE-ATLAS-DESIGN.md"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "A new role must not inherit advisor or staff access; the roster is a protected education record." },
               "value": { "score": 4, "why": "Gives instructors a real entry point and removes the demo-only roster state." },
               "tags": ["educator", "teach-portal"],
-              "acceptance": ["ui-educator is a new package opted into headerLayout rail; a rail test renders every route with the ask box first", "An instructor sees only the classes they teach and only those rosters; another role gets POLICY_DENIED", "Every string comes from en-US and es-US catalogues and the page fits at 320px in both, at 200% text", "Roster and class setup are changed only through actions that record an audit entry", "The role is added to the suite and the Atlas without a new shell"],
+              "acceptance": ["ui-educator is a new package opted into headerLayout rail; a rail test renders every route with the ask box first", "An instructor sees only the classes they teach and only those rosters; another role gets POLICY_DENIED", "Every string comes from en-US and es-US catalogues and the page fits at 320px in both, at 200% text", "Roster and class setup are changed only through actions that record an audit entry", "The package is registered where every new UI package must be: educator becomes a pilot role in the Atlas contracts, the package is a UI rendering package with its own UI epic, and it is classified in the work-unit registry; the Atlas tests this adds or changes pass", "The role is not yet loaded into the suite (that needs a platform identity binding, follow-up 8.81.5); the suite's manifest test lists the package as left out"],
               "onboarding": "none"
             },
             {
@@ -10598,6 +10598,34 @@
               "value": { "score": 4, "why": "Cuts grading time for paper and spreadsheet workflows while keeping the teacher accountable." },
               "tags": ["educator", "teach-portal"],
               "acceptance": ["A CSV import maps rows to the roster, shows unmatched names and invalid grades, and applies only the rows the teacher confirms", "OCR and voice text are shown as proposals with ambiguous values marked; nothing is saved until confirmed", "Default-with-exceptions records the starting grade and each named exception in the audit trail", "Uploaded content is escaped and size limited (G-010); restricted data never reaches a model (G-006)", "Tests cover the import, an unmatched name, an invalid grade, an ambiguous scan and a refusal to save unconfirmed rows"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.81.5", "title": "Load the Educator role into the suite with a verified platform identity", "summary": "Give the Educator a real binding in platform-server (role, workspaces, subject checks that scope an instructor to their own classes), enable the ui-educator manifest, add its rollout-matrix row, its proposal journey (finalize and unlock as registrar proposals) and its Atlas entry, and remove the browser-build exclusion added in 8.81.2.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-educator", "ui-suite", "platform-server"], "dependsOn": ["8.81.3"],
+              "scope": { "crossModuleReason": "The suite requires every composed role to read the real server as its own verified identity and to have a rollout-matrix row and a real proposal journey; platform-server owns identities and subject checks." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Identity and subject-scoping for protected education records: a wrong subject check would let an instructor read another instructor's roster." },
+              "value": { "score": 4, "why": "Makes the Educator a real, verified role in the composed suite instead of a standalone module." },
+              "tags": ["educator", "identity", "suite", "ferpa"],
+              "acceptance": ["platform-server knows the educator role, its workspaces and a subject check that returns only classes the instructor teaches", "The ui-educator manifest is enabled and the browser-build exclusion is removed; the suite loads the role once", "The rollout matrix has an educator row and the educator has a real proposal journey (finalize and unlock go to the registrar)", "The composed-role tests, including the verified-identity test, pass for the educator", "A test shows an instructor cannot read another instructor's class through the server"],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.82",
+          "title": "ui-educator UI",
+          "summary": "The UI development epic for the ui-educator package, as every UI rendering package has: reviews and enrichments of its screens after they are built.",
+          "steps": [
+            {
+              "id": "8.82.1", "title": "Review and enrich the ui-educator screens", "summary": "After 8.81.2 builds the Educator classes, roster and class-setup screens, review them against the Teach Portal in the demo (/demo#teacher-portal), the suite's design rules and the locale rules, and record what to enrich.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-educator"], "dependsOn": ["8.81.2"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "A screen review; changes are limited to the ui-educator package." },
+              "value": { "score": 3, "why": "Keeps the new package on the same review cycle as every other UI package." },
+              "tags": ["educator", "ui-review"],
+              "acceptance": ["Each ui-educator screen is reviewed against the Teach Portal and the findings are recorded as plan steps", "Every finding names the screen, what is missing and the fix"],
               "onboarding": "none"
             }
           ]
