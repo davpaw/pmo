@@ -2,6 +2,10 @@ import { personField, PERSON_VOCABULARIES } from '../../../src/contracts/person-
 
 // Whole messages; profile values are never sent to a translation/model service.
 const en = {
+  section: 'Name and pronouns', previewLegend: 'A dash means the detail is not shown there.',
+  visibilityExamples: 'For example, Staff who need it is your advisor or the registrar when they work on your request. Everyone who can see the surface is anyone who can open that page, such as a classmate looking you up in the campus directory.',
+  noticeStale: 'Your profile was changed somewhere else, so nothing was saved. The newer details are shown below. Review them and save again if you still want to change them.',
+  noticeSaved: 'Your profile was saved.', noticeFailed: 'Your profile could not be saved. Nothing was changed. Try again later.',
   previewScroll: 'Focus the preview and use the arrow keys, or scroll sideways, to compare all columns.',
   title: 'My profile', intro: 'Choose how you are addressed and who can see each detail. These choices do not change your legal record.',
   legal: 'Legal name on file', chosen: 'Chosen name', pronunciation: 'Name pronunciation', pronunciationHelp: 'Write how to say your name. Leave blank to remove the pronunciation and any saved recording reference.',
@@ -28,6 +32,10 @@ const en = {
   'classroom-roster': 'Class roster · your instructors', 'lms-roster': 'LMS roster · your instructors', email: 'Messages addressed to you', advising: 'Advising · staff who need it', 'id-card': 'ID card · anyone who sees it', directory: 'Directory · permitted viewers', 'proxy-portal': 'Proxy portal · authorized proxy',
 }
 const es = {
+  section: 'Nombre y pronombres', previewLegend: 'Un guion significa que el dato no se muestra allí.',
+  visibilityExamples: 'Por ejemplo, Personal que lo necesita es tu asesor o el registro académico cuando trabajan en tu solicitud. Todos los que pueden ver la página son cualquiera que pueda abrirla, como un compañero que te busca en el directorio del campus.',
+  noticeStale: 'Tu perfil cambió en otro lugar, así que no se guardó nada. Abajo aparecen los datos más recientes. Revísalos y guarda de nuevo si todavía quieres cambiarlos.',
+  noticeSaved: 'Se guardó tu perfil.', noticeFailed: 'No se pudo guardar tu perfil. No se cambió nada. Inténtalo más tarde.',
   previewScroll: 'Enfoca la vista previa y usa las flechas, o desplázate horizontalmente, para comparar todas las columnas.',
   title: 'Mi perfil', intro: 'Elige cómo quieres que se dirijan a ti y quién puede ver cada dato. Estas opciones no cambian tu registro legal.',
   legal: 'Nombre legal registrado', chosen: 'Nombre elegido', pronunciation: 'Pronunciación del nombre', pronunciationHelp: 'Escribe cómo se pronuncia tu nombre. Deja el campo vacío para quitar la pronunciación y la referencia a cualquier grabación guardada.', chosenHelp: 'Deja el campo vacío para usar tu nombre legal. Los documentos oficiales siguen usando el nombre legal.',

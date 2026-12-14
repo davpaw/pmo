@@ -26,8 +26,18 @@ export const pronounSummary = state => {
   const field = profileRecord(state)?.profile?.pronouns
   return field?.state === 'provided' ? pronounText(field, state) : ''
 }
+const shownPronouns = (field, state) => (field?.state === 'provided' ? pronounText(field, state) : '')
 export const audiencePreview = profile => Object.keys(NAME_USE_RULES).map(context => resolveDisplayName({ profile, context }))
-const previewTable = (profile, state, draft = false) => html`<p>${t(state, 'previewHelp')}</p><p>${t(state, 'previewScroll')}</p><div tabindex="0" role="region" aria-label="${t(state, 'previewTitle')}" style="overflow-x:auto"><table aria-label="${t(state, 'previewTitle')}" style="min-inline-size:42rem"><thead><tr><th scope="col">${t(state, 'surface')}</th><th scope="col">${t(state, 'name')}</th><th scope="col">${t(state, 'pronounsShown')}</th><th scope="col">${t(state, 'pronunciationShown')}</th></tr></thead><tbody>${audiencePreview(profile).map(row => html`<tr><th scope="row">${t(state, row.context)}</th><td><span ${draft ? html`data-preview-name="${row.context}"` : ''}>${row.displayName}</span></td><td><span ${draft ? html`data-preview-pronouns="${row.context}"` : ''}>${pronounText(row.pronouns, state)}</span></td><td><span ${draft ? html`data-preview-pronunciation="${row.context}"` : ''}>${heldValue(row.pronunciation)?.text || t(state, 'hidden')}</span></td></tr>`)}</tbody></table></div>`
+// A detail that is not shown is a dash for the eye and its words for a screen reader, so the words are not repeated down the table.
+
+const cell = (text, state, attributes) => html`<span ${attributes}>${text ? text : html`<span aria-hidden="true" class="muted">—</span><span class="sr-only">${t(state, 'hidden')}</span>`}</span>`
+export const fillCell = (span, text, state) => {
+  span.replaceChildren()
+  if (text) { span.textContent = text; return }
+  const dash = Object.assign(span.ownerDocument.createElement('span'), { textContent: '—', className: 'muted' }), words = Object.assign(span.ownerDocument.createElement('span'), { textContent: t(state, 'hidden'), className: 'sr-only' })
+  dash.setAttribute('aria-hidden', 'true'); span.append(dash, words)
+}
+const previewTable = (profile, state, draft = false) => html`<p>${t(state, 'previewHelp')}</p><p>${t(state, 'previewLegend')}</p><p>${t(state, 'previewScroll')}</p><div tabindex="0" role="region" aria-label="${t(state, 'previewTitle')}" style="overflow-x:auto"><table aria-label="${t(state, 'previewTitle')}" style="min-inline-size:42rem"><thead><tr><th scope="col">${t(state, 'surface')}</th><th scope="col">${t(state, 'name')}</th><th scope="col">${t(state, 'pronounsShown')}</th><th scope="col">${t(state, 'pronunciationShown')}</th></tr></thead><tbody>${audiencePreview(profile).map(row => html`<tr><th scope="row">${t(state, row.context)}</th><td>${cell(row.displayName, state, draft ? html`data-preview-name="${row.context}"` : '')}</td><td>${cell(shownPronouns(row.pronouns, state), state, draft ? html`data-preview-pronouns="${row.context}"` : '')}</td><td>${cell(heldValue(row.pronunciation)?.text, state, draft ? html`data-preview-pronunciation="${row.context}"` : '')}</td></tr>`)}</tbody></table></div>`
 
 export const renderProfile = (record, state) => {
   if (!record?.profile || !Number.isSafeInteger(record.version) || !validatePersonProfile(record.profile).ok) return html`<p role="status">${t(state, 'unavailable')}</p>`
@@ -35,23 +45,24 @@ export const renderProfile = (record, state) => {
   const disabled = !editable(state)
   const visibility = (key, label) => html`<label for="profile-visibility-${key}">${t(state, label)}</label><select id="profile-visibility-${key}" name="${key === 'pronunciation' ? 'pronunciationVisibility' : key}">${VISIBILITY_LEVELS.map((id, index) => option(id, t(state, visibilityLabels[index]), profile.visibility?.[key] || DEFAULT_VISIBILITY))}</select>`
   const choice = profile.pronouns?.state === 'provided' ? profile.pronouns.value.kind : profile.pronouns?.state || 'not-asked'
-  return html`<div class="stack"><p>${t(state, 'intro')}</p>${!state.remote ? html`<p class="notice">${t(state, 'demo')}</p>` : ''}
+  const notice = state.remote ? state.viewState?.profileNotice : null
+  return html`<div class="stack" style="overflow-wrap:anywhere">${notice ? html`<p role="${notice === 'saved' ? 'status' : 'alert'}" data-profile-notice="${notice}"><strong>${t(state, notice === 'stale' ? 'noticeStale' : notice === 'saved' ? 'noticeSaved' : 'noticeFailed')}</strong></p>` : ''}<p>${t(state, 'intro')}</p>${!state.remote ? html`<p class="notice">${t(state, 'demo')}</p>` : ''}
     <p>${t(state, 'legal')}: <strong>${profile.names.legal.full}</strong></p><p>${t(state, 'version')}</p>
     ${disabled ? html`<p role="status">${t(state, 'readOnly')}</p>` : ''}
-    <form data-form="student-profile" data-version="${record.version}" autocomplete="off"><fieldset class="stack field" style="min-inline-size:0" ${disabled ? raw('disabled') : ''}><legend>${t(state, 'title')}</legend>
+    <form data-form="student-profile" data-version="${record.version}" autocomplete="off"><fieldset class="stack field" style="min-inline-size:0" ${disabled ? raw('disabled') : ''}><legend>${t(state, 'section')}</legend>
       <label for="profile-chosen">${t(state, 'chosen')}</label><input id="profile-chosen" name="chosen" value="${heldValue(profile.names.chosen)}" maxlength="${LIMITS.namePart}" aria-describedby="profile-chosen-help" autocomplete="off"><p id="profile-chosen-help">${t(state, 'chosenHelp')}</p>
       <label for="profile-pronunciation">${t(state, 'pronunciation')}</label><input id="profile-pronunciation" name="pronunciation" value="${heldValue(profile.names.pronunciation)?.text || ''}" maxlength="${LIMITS.pronunciation}" aria-describedby="profile-pronunciation-help" autocomplete="off"><p id="profile-pronunciation-help">${t(state, 'pronunciationHelp')}</p>
       <fieldset style="min-inline-size:0"><legend>${t(state, 'pronouns')}</legend><label for="profile-pronoun-choice">${t(state, 'choice')}</label><select id="profile-pronoun-choice" name="pronounChoice">${[['not-asked', 'notAsked'], ['listed', 'listed'], ['free-text', 'free'], ['name-only', 'nameOnly'], ['declined', 'declined'], ['unknown', 'unknown']].map(([id, label]) => option(id, t(state, label), choice))}</select>
         <fieldset><legend>${t(state, 'sets')}</legend>${PERSON_VOCABULARIES['pronoun-set'].values.map(item => html`<label><input type="checkbox" name="pronounSet" value="${item.id}" ${profile.pronouns?.value?.sets?.includes(item.id) ? raw('checked') : ''}>${item.label}</label>`)}</fieldset>
         <label for="profile-pronoun-text">${t(state, 'own')}</label><input id="profile-pronoun-text" name="pronounText" value="${profile.pronouns?.value?.text || ''}" maxlength="${LIMITS.pronounText}" aria-describedby="profile-pronoun-help" autocomplete="off"><p id="profile-pronoun-help">${t(state, 'ownHelp')}</p>
       </fieldset>
-      <fieldset class="stack" style="min-inline-size:0"><legend>${t(state, 'visibility')}</legend><p>${t(state, 'visibilityHelp')}</p>${visibility('chosenName', 'chosenVisibility')}${visibility('pronouns', 'pronounVisibility')}${visibility('pronunciation', 'pronunciationVisibility')}
+      <fieldset class="stack" style="min-inline-size:0"><legend>${t(state, 'visibility')}</legend><p>${t(state, 'visibilityHelp')}</p><p>${t(state, 'visibilityExamples')}</p>${visibility('chosenName', 'chosenVisibility')}${visibility('pronouns', 'pronounVisibility')}${visibility('pronunciation', 'pronunciationVisibility')}
         <label><input id="profile-proxy" name="proxy" type="checkbox" ${profile.visibility?.shareWithProxy === true ? raw('checked') : ''} aria-describedby="profile-proxy-help">${t(state, 'proxy')}</label><p id="profile-proxy-help">${t(state, 'proxyHelp')}</p>
       </fieldset><p id="profile-error" role="alert"></p><button class="btn btn--primary" type="submit">${t(state, 'preview')}</button>
       <dialog id="profile-preview" class="card" style="max-inline-size:min(90vw,60rem);max-block-size:80dvh;overflow:auto;color:var(--text)" aria-labelledby="profile-preview-title" aria-describedby="profile-sharing-warning">
         <h2 id="profile-preview-title">${t(state, 'previewTitle')}</h2><button class="btn" type="button" data-action="profile-cancel" autofocus>${t(state, 'cancel')}</button><p id="profile-sharing-warning"></p>${previewTable(profile, state, true)}<button class="btn btn--primary" type="button" data-action="profile-save">${t(state, 'save')}</button>
       </dialog>
-    </fieldset></form><section aria-labelledby="profile-saved-preview"><h3 id="profile-saved-preview">${t(state, 'savedPreview')}</h3>${previewTable(profile, state)}</section></div>`
+    </fieldset></form><details data-profile-saved-preview><summary>${t(state, 'savedPreview')}</summary>${previewTable(profile, state)}</details></div>`
 }
 
 export const renderProfileAccess = (data, state) => {
@@ -84,15 +95,23 @@ const draftFor = (store, form) => {
   if (!validatePersonProfile(profile).ok) return null
   return { actor: state.remote ? state.actor.id : 'local-prototype', version: record.version, changes, profile, wider: requiresSharingReview(record.profile, profile) }
 }
+// A save the server refuses as stale is never retried or forced: the newer record is read, shown, and the student decides again.
+const saveRemote = async (store, draft) => {
+  const response = await store.change(profileResource.path, { changes: draft.changes, expectedVersion: draft.version }, 'PUT')
+  if (response?.status === 200) store.setViewState({ profileNotice: 'saved' })
+  else if (response?.status === 409) { await store.load(); store.setViewState({ profileNotice: 'stale' }) }
+  else if (response?.status >= 400) store.setViewState({ profileNotice: 'failed' })
+  return response
+}
 export const profileBindings = {
   submit: { 'student-profile': (store, form) => {
     const state = store.getState(), draft = draftFor(store, form), error = form.querySelector('#profile-error')
     if (!draft) { error.textContent = t(state, 'invalid'); error.tabIndex = -1; error.focus(); return { ok: false } }
     error.textContent = ''
     for (const row of audiencePreview(draft.profile)) {
-      form.querySelector(`[data-preview-name="${row.context}"]`).textContent = row.displayName
-      form.querySelector(`[data-preview-pronouns="${row.context}"]`).textContent = pronounText(row.pronouns, state)
-      form.querySelector(`[data-preview-pronunciation="${row.context}"]`).textContent = heldValue(row.pronunciation)?.text || t(state, 'hidden')
+      fillCell(form.querySelector(`[data-preview-name="${row.context}"]`), row.displayName, state)
+      fillCell(form.querySelector(`[data-preview-pronouns="${row.context}"]`), shownPronouns(row.pronouns, state), state)
+      fillCell(form.querySelector(`[data-preview-pronunciation="${row.context}"]`), heldValue(row.pronunciation)?.text, state)
     }
     form.querySelector('#profile-sharing-warning').textContent = t(state, draft.wider ? 'wider' : 'unchanged')
     form.querySelector('[data-action=profile-save]').textContent = t(state, draft.wider ? 'confirmWider' : 'save')
@@ -106,7 +125,7 @@ export const profileBindings = {
       const form = el.closest('form'), preview = previews.get(form), draft = draftFor(store, form)
       if (!form.isConnected || !form.querySelector('dialog').open || !preview || !draft || JSON.stringify(preview) !== JSON.stringify(draft)) return { ok: false }
       previews.delete(form); form.querySelector('dialog').close()
-      return store.getState().remote ? store.change(profileResource.path, { changes: draft.changes, expectedVersion: draft.version }, 'PUT') : store.saveLocalProfile(draft.changes)
+      return store.getState().remote ? saveRemote(store, draft) : store.saveLocalProfile(draft.changes)
     },
   },
 }
