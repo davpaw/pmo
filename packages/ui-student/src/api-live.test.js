@@ -64,4 +64,10 @@ test('student experience uses the real launcher and server authorization with no
   } finally { globalThis.FormData = priorFormData }
   support = renderAppHtml(store.getState(), store.meta)
   assert.match(support, /data-support-request=/); assert.match(support, /Waiting for a decision/); assert.match(support, /data-support-notice="sent"/)
+  // Step 8.27.11: the Money screen draws from the real server. The launcher holds no account for this identity, so it says so
+  // plainly and offers no pay or plan; the figures and the requests are covered with the platform's own shapes in money.test.js.
+  store.navigate('money'); await store.load()
+  const money = renderAppHtml(store.getState(), store.meta)
+  assert.match(money, /data-money-status="none"/); assert.match(money, /No bill is on file for you/)
+  assert.doesNotMatch(money, /Alex Rivera|Fixture data|not yet connected|data-money-actions/)
 })

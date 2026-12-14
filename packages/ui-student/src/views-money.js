@@ -14,41 +14,6 @@ export const progressTotals = (groups = DEGREE_PROGRESS.groups) => {
 }
 
 
-export const renderMoney = (state) => {
-  const charges = sum(BILL.charges)
-  const aid = BILL.credits.filter((item) => item.kind === 'aid')
-  const payments = BILL.credits.filter((item) => item.kind === 'payment')
-  return html`<div class="stack">
-    <header><h1>Money</h1><p class="muted">${STUDENT.term} bill for ${STUDENT.name}. Only you and the assistant, if you allow Financial, can see this.</p></header>
-    <section class="card" aria-labelledby="owe-title">
-      <h2 id="owe-title">What you owe</h2>
-      <dl class="stats">
-        <div class="stat stat--warn"><dt>Balance</dt><dd>${money(billBalance())}</dd><small>Due ${BILL.dueDate}</small></div>
-        <div class="stat"><dt>Charges</dt><dd>${money(charges)}</dd></div>
-        <div class="stat stat--ok"><dt>Aid</dt><dd>${money(sum(aid))}</dd><small>${aid.length} awards disbursed</small></div>
-        <div class="stat"><dt>Paid</dt><dd>${money(sum(payments))}</dd></div>
-      </dl>
-      <p class="notice">${BILL.late}</p>
-      <div class="row">
-        <button type="button" class="btn btn--primary" data-action="ask-preset" data-text="What do I owe?">Ask: What do I owe?</button>
-        ${!state.consent['ai-context:financial'] && chip('Assistant needs Financial permission', 'warn')}
-      </div>
-    </section>
-    ${renderGovernmentAidCard(state)}
-    <div class="grid">
-      <section class="card" aria-labelledby="charges-title">
-        <h2 id="charges-title">Charges</h2>
-        <ul class="plain">${BILL.charges.map((item) => html`<li class="request-row"><span>${item.label}</span><strong>${money(item.amount)}</strong></li>`)}</ul>
-      </section>
-      <section class="card" aria-labelledby="credits-title">
-        <h2 id="credits-title">Aid and payments</h2>
-        <ul class="plain">${BILL.credits.map((item) => html`<li class="request-row"><span>${item.label}</span><strong>-${money(item.amount)}</strong></li>`)}</ul>
-      </section>
-    </div>
-    <p class="muted">${FINANCE.aid}. Bank details and household income are never shown to the assistant.</p>
-  </div>`
-}
-
 export const renderProgress = (state) => {
   const degree = degreeFor(state)
   const totals = progressTotals(degree.groups)
@@ -99,7 +64,7 @@ export const governmentAidCardModel = (state) => {
   return { status: 'demo', postedCents: GOVERNMENT_AID_CARD.postedCents, nextDepositCents: GOVERNMENT_AID_CARD.nextDepositCents, nextDepositOn: GOVERNMENT_AID_CARD.nextDepositOn }
 }
 
-const renderGovernmentAidCard = (state) => {
+export const renderGovernmentAidCard = (state) => {
   const model = governmentAidCardModel(state)
   const format = createFormatters(state.preferences)
   const amount = (cents) => cents === null ? '' : toHtml(format.currency(cents / 100, 'USD', { minimumFractionDigits: 0, maximumFractionDigits: 2 }))

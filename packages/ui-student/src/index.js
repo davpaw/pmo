@@ -7,7 +7,10 @@ import { STUDENT, STUDENT_AID_DISBURSEMENT_READ, scheduleGroupFor } from './data
 import { nextMoveFor, studentAssistant } from './logic.js'
 import { renderHome, renderRegistrationRoute, renderRequests, renderSchedule, renderTrust } from './views.js'
 import { addDays, shownDay } from './schedule-model.js'
-import { renderMoney, renderProgress } from './views-money.js'
+import { renderProgress } from './views-money.js'
+import { renderMoney } from './money-view.js'
+import { moneyBindings } from './money-actions.js'
+import { PLAN_CHECK_UNIT } from './money-model.js'
 import { acceptanceText } from './acceptance-copy.js'
 import { SAMPLE_PHOTO_REF, checkSms, choosePlan, housingValues, initialAcceptance, offerState, requestIdCard, respond, saveHousing, setSms, skipHousing } from './acceptance-model.js'
 import { emptyUi } from './acceptance-view.js'
@@ -125,7 +128,7 @@ const smsOf = (form) => ({ smsOn: form.elements.smsOn?.checked === true, smsNumb
 const connectedDomain = Object.freeze({
   ...studentProfileDomain,
   bindings: {
-    click: { ...studentProfileDomain.bindings.click, ...preferencesBindings.click, ...supportBindings.click },
+    click: { ...studentProfileDomain.bindings.click, ...preferencesBindings.click, ...supportBindings.click, ...moneyBindings.click },
     submit: { ...studentProfileDomain.bindings.submit, ...preferencesBindings.submit, ...supportBindings.submit },
     change: { ...studentProfileDomain.bindings.change, ...preferencesBindings.change },
   },
@@ -140,6 +143,8 @@ export const studentModule = defineModule({
       preferences: { reads: [apiRead('highered.enrollment.offer')] },
       // The dorm screen draws its own view: which residences exist and how open they are, where the student lives, and their own request.
       // The Support screen draws its own view: the kinds of support, a draft the student confirms, and their support requests (the proposals the platform holds).
+      // The Money screen draws its own view from the account, the aid summary and the plan check, and offers pay or a plan as requests.
+      money: { reads: [apiRead(STUDENT_READS.balance), apiRead(STUDENT_READS.aid), apiRead(PLAN_CHECK_UNIT), apiRead(STUDENT_READS.aidDisbursement)] },
       'academic-support': { reads: [requestResources.proposals, apiRead('highered.support.case-status')] },
       housing: { reads: [apiRead('highered.enrollment.offer'), apiRead(AVAILABLE_UNIT), apiRead(ASSIGNMENT_UNIT), { ...apiRead('highered.housing.housing-request'), label: 'Your housing request' }] },
     },
@@ -148,7 +153,6 @@ export const studentModule = defineModule({
       schedule: [apiRead('highered.registration.schedule')],
       requests: [requestResources.proposals],
       progress: [apiRead(STUDENT_READS.progress)],
-      money: [apiRead(STUDENT_READS.balance), apiRead(STUDENT_READS.aid), apiRead(STUDENT_READS.aidDisbursement)],
       trust: [requestResources.consent, requestResources.access],
       profile: [profileResource, profileAccessResource],
     },
