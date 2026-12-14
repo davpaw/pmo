@@ -4,7 +4,7 @@
   "mainBranch": "main",
   "packagePath": "packages/pmo",
   "sourcePath": "pmo",
-  "revision": "ff75335764bb6d527468117b8bbcffcab3bc05e3",
+  "revision": "6c78beb124d2fd59c43d28d1c26e814746060215",
   "contributions": [
     {
       "kind": "generic",
@@ -1175,6 +1175,76 @@
           "path": "src/views.test.js",
           "sha256": "fbf04581a3fbd4ff17c573bfa9b1d430acecaa293a48ec98925e92af3902c2dd",
           "upstreamPath": "pmo/src/views.test.js"
+        }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 73,
+        "commit": "6c78beb124d2fd59c43d28d1c26e814746060215"
+      },
+      "files": [
+        {
+          "path": "src/refresh-client.js",
+          "sha256": "9fb6d78380a93cbd2a6eee8c3c4e3376b69980d32cc8f5734ad67daae68e09c3",
+          "upstreamPath": "pmo/src/refresh-client.js"
+        },
+        {
+          "path": "src/refresh-client.test.js",
+          "sha256": "2a5fe7e63a6df7c8a10d59bdf0feea1a977a5a1cd33c6daac310a39ffc4a4320",
+          "upstreamPath": "pmo/src/refresh-client.test.js"
+        },
+        {
+          "path": "src/human-decisions.js",
+          "sha256": "de2d422421f52052870b0e1119de67b104bf4d2208e7473915efc3b83c675943",
+          "upstreamPath": "pmo/src/human-decisions.js"
+        },
+        {
+          "path": "src/node/pr-sync-runner.js",
+          "sha256": "272283655b5d45c29b1943bab0a02e9a9a782292095dea55acb4f058fe0064c3",
+          "upstreamPath": "pmo/src/node/pr-sync-runner.js"
+        },
+        {
+          "path": "src/node/pr-sync-runner.test.js",
+          "sha256": "939c8c90ed636b78753b49c38e87ae72488584126239dcf13db358e1e9537da7",
+          "upstreamPath": "pmo/src/node/pr-sync-runner.test.js"
+        },
+        {
+          "path": "src/node/pr-http.js",
+          "sha256": "212e92715f43233ea95a967a24a81945738cab90a01793db84efe9d6ae75be7a",
+          "upstreamPath": "pmo/src/node/pr-http.js"
+        },
+        {
+          "path": "src/node/pr-http.test.js",
+          "sha256": "f87a449f439828e5d0fa3a051715cc09ee0fa91788fe21e98117bfd03d19e202",
+          "upstreamPath": "pmo/src/node/pr-http.test.js"
+        },
+        {
+          "path": "src/node/refresh-browser.test.js",
+          "sha256": "035e12db550e4e640f13bd0832a0755fcb5b31d15c64b34f5ad3ecb61cfde78a",
+          "upstreamPath": "pmo/src/node/refresh-browser.test.js"
+        },
+        {
+          "path": "src/main.js",
+          "sha256": "390816c94b7fc8145be5868bc315bd9951c7a085a9271a915eab422d6317a14e",
+          "upstreamPath": "pmo/src/main.js"
+        },
+        {
+          "path": "src/views.js",
+          "sha256": "5264304416a499bddcf09389111d47c61f3ad28955dfbc1aa252eb5affe46e27",
+          "upstreamPath": "pmo/src/views.js"
+        },
+        {
+          "path": "src/views.test.js",
+          "sha256": "2cda510262dddf61def8e890c9d6fd1c9567f53815f646ead6931c039475878b",
+          "upstreamPath": "pmo/src/views.test.js"
+        },
+        {
+          "path": "src/node/snapshot-http.js",
+          "sha256": "9fe24e1de5726fa523d6a9a92cfff45ef53c95775da8d793b9d51ede0b0a1643",
+          "upstreamPath": "pmo/src/node/snapshot-http.js"
         }
       ]
     }

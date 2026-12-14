@@ -43,7 +43,8 @@ test('data values are escaped, not interpreted', () => {
   const hostile = structuredClone(plan)
   hostile.workstreams[0].epics[0].steps[0].title = '<img src=x onerror=alert(1)>'
   const hostileCtx = { ...ctx, plan: hostile, index: indexPlan(hostile) }
-  const out = render('#/roadmap', hostileCtx)
+  const ui = DEFAULT_UI(); ui.roadmap.status = 'complete'
+  const out = render('#/roadmap', hostileCtx, ui)
   assert.ok(!out.includes('<img src=x'))
   assert.ok(out.includes('&lt;img src=x'))
 })
@@ -57,13 +58,13 @@ test('filters narrow the lists', () => {
   assert.ok(caps.includes('highered.admissions.'))
   assert.ok(!caps.includes('highered.academics.'))
 
-  const withAdmissions = [...ctx.index.steps.values()].find(({ step }) => (step.modules || []).includes('admissions'))
-  const withoutAdmissions = [...ctx.index.steps.values()].find(({ step }) => !(step.modules || []).includes('admissions'))
+  const withAdmissions = [...ctx.index.steps.values()].find(({ step }) => step.status === 'roadmap' && (step.modules || []).includes('admissions'))
+  const withoutAdmissions = [...ctx.index.steps.values()].find(({ step }) => step.status === 'roadmap' && !(step.modules || []).includes('admissions'))
   assert.ok(withAdmissions && withoutAdmissions, 'fixture must contain admissions and non-admissions steps')
   ui.roadmap.module = 'admissions'
   const roadmap = render('#/roadmap', ctx, ui)
-  assert.match(roadmap, /Jump to module:/)
-  assert.match(roadmap, /href="#\/modules\/admissions"/)
+  assert.doesNotMatch(roadmap, /Jump to module:/)
+  assert.doesNotMatch(roadmap, /class="muted roadmap-jump"/)
   assert.match(roadmap, new RegExp(`href="#/steps/${withAdmissions.id.replaceAll('.', '\\.')}`))
   assert.doesNotMatch(roadmap, new RegExp(`href="#/steps/${withoutAdmissions.id.replaceAll('.', '\\.')}`))
 })
@@ -313,8 +314,19 @@ test('the Decisions tab lists answers still needed, excludes the rest, and says 
   assert.ok(section.includes(`href="#/steps/${open[0].id}"`), 'links to the step')
   for (const absent of ['Colour of the badge', 'Only a style choice', 'Asked after completion']) assert.ok(!section.includes(absent), absent)
 
-  for (const s of steps) delete s.questions
+  // The empty human-decision fixture clears both questions and decision-kind steps.
+  for (const s of steps) { delete s.questions; if (s.kind === 'decision') s.kind = 'build' }
   const empty = render('#/decisions', { ...ctx, plan: withQuestions, index: indexPlan(withQuestions) })
   assert.match(empty, /Answers needed/)
   assert.match(empty, /No open step is waiting on an answer\./)
+})
+
+test('Roadmap uses only Completed and Roadmap status choices and defaults to Roadmap', () => {
+  const out = render('#/roadmap')
+  const filter = out.match(/<select data-filter="roadmap.status">([\s\S]*?)<\/select>/)?.[1] || out.match(/data-filter="roadmap.status"[^>]*>([\s\S]*?)<\/select>/)?.[1]
+  assert.ok(filter)
+  assert.match(filter, /value="complete"[^>]*>Completed/)
+  assert.match(filter, /value="roadmap"[^>]*selected[^>]*>Roadmap/)
+  assert.doesNotMatch(filter, /value="all"|in_progress|incomplete/)
+  assert.doesNotMatch(out, /Jump to module:/)
 })

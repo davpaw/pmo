@@ -1,3 +1,4 @@
+import { humanDecisions } from './human-decisions.js'
 import { groupedClaims, repositoryFresh } from './repository-state.js'
 import { prResolved, prStatus, prStateFresh } from './pull-requests.js'
 /**
@@ -90,7 +91,6 @@ const overview = (ctx) => {
   const o = roll.overall
   const latestMerge = lastMergedPullRequest(index.pullRequests)
   const next = nextSteps(index, 5)
-  const blockingQuestions = [...index.steps.values()].filter(({ step }) => isOpen(step) && (step.questions ?? []).some((q) => q.blocking))
   const agentsMissing = catalog.agents.filter((a) => !a.defined)
   return html`
     ${awaitingMergeQueue(ctx)}
@@ -109,9 +109,7 @@ const overview = (ctx) => {
     ${section('Do next (plan prerequisites satisfied; verify machine preflight)', table(['Step', 'Status', 'Effort', 'Risk', 'Value', 'Score'], next.map((r) => html`<tr>
       <td>${stepLink(r.id, r.title)}</td><td>${statusChip(r.status)}</td><td>${r.effort?.size}</td><td>${riskChip(r.risk)}</td><td>${r.value?.score}/5</td><td>${r.score}</td></tr>`)),
       html`<p class="muted">Score = value x 10 / effort points, discounted by risk. See Decisions for the full ranked list including blocked work.</p>`)}
-    ${section('Needs a human decision', blockingQuestions.length
-      ? html`<ul>${blockingQuestions.map(({ id, step }) => html`<li>${stepLink(id, step.title)}: ${step.questions.filter((q) => q.blocking).map((q) => q.ask).join(' / ')}</li>`)}</ul>`
-      : html`<p class="muted">No open step has a blocking question.</p>`)}
+    ${humanDecisionSection(index, 'Needs a human decision')}
     ${section('Known gaps', html`<ul>
       <li>Registry agents without a definition: ${agentsMissing.length ? agentsMissing.map((a) => a.id).join(', ') : 'none'}.</li>
       <li>Work units whose registry status is still "planned": ${catalog.capabilities.filter((c) => c.registryStatus === 'planned').length} of ${catalog.capabilities.length}.</li>
@@ -194,7 +192,7 @@ const capabilitiesView = (ctx, ui) => {
 const roadmapView = (ctx, ui) => {
   const { plan } = ctx
   const f = ui.roadmap
-  const statusOptions = [['all', 'all'], ['complete', STATUS_LABEL.complete], ['in_progress', STATUS_LABEL.in_progress]]
+  const statusOptions = [['complete', 'Completed'], ['roadmap', 'Roadmap']]
   const workstreamOptions = [['all', 'all'], ...plan.workstreams.map((ws) => [ws.id, `${ws.id}. ${ws.title}`])]
   const modules = [...new Set(plan.workstreams
     .flatMap((ws) => ws.epics)
@@ -203,7 +201,6 @@ const roadmapView = (ctx, ui) => {
   const moduleOptions = [['all', 'all modules'], ...modules.map((id) => [id, id])]
   const visibleWorkstreams = plan.workstreams.filter((ws) => f.workstream === 'all' || ws.id === f.workstream)
   return html`<div class="filters">${select('roadmap.status', f.status, statusOptions, 'Status')}${select('roadmap.workstream', f.workstream, workstreamOptions, 'Workstream')}${select('roadmap.module', f.module, moduleOptions, 'Module')}</div>
-    ${modules.length ? html`<p class="muted roadmap-jump">Jump to module: ${modules.map((id, i) => html`${i > 0 ? ', ' : ''}<a href="#/modules/${id}">${id}</a>`)}</p>` : ''}
     ${visibleWorkstreams.map((ws) => html`<section class="panel"><h2>${ws.id}. ${ws.title}</h2><p class="muted">${ws.summary}</p>
       ${ws.epics.map((epic) => {
         const steps = epic.steps.filter((s) => (f.status === 'all' || s.status === f.status) && (f.module === 'all' || (s.modules || []).includes(f.module)))
@@ -257,19 +254,16 @@ const prTracking = (ctx, stepId = null) => {
 // --------------------------------------------------------------- decisions
 // ---------------------------------------------------------------- decisions
 /** Open steps whose blocking questions must be answered before work can start, with why and the default. */
-export const answersNeeded = (index) => [...index.steps.values()]
-  .filter(({ step }) => isOpen(step))
-  .map(({ id, step }) => ({ id, title: step.title, questions: (step.questions ?? []).filter((q) => q.blocking) }))
-  .filter((entry) => entry.questions.length)
+export const answersNeeded = index => humanDecisions(index).steps.filter(entry => entry.questions.length)
 
-const answersNeededSection = (index) => {
-  const waiting = answersNeeded(index)
-  return section('Answers needed', waiting.length
-    ? html`<ul class="answers-needed">${waiting.map(({ id, title, questions }) => html`<li>${stepLink(id, title)}<ul>${questions.map((q) => html`<li><strong>${q.ask}</strong>
-      ${q.why ? html`<div class="muted">Why it matters: ${q.why}</div>` : ''}
-      <div class="muted">Default: ${q.default ? q.default : 'none, an answer is required'}</div></li>`)}</ul></li>`)}</ul>`
-    : html`<p class="muted">No open step is waiting on an answer.</p>`)
+const humanDecisionSection = (index, title = 'Answers needed') => {
+  const current = humanDecisions(index)
+  return section(title, html`
+    ${current.steps.length ? html`<ul class="answers-needed">${current.steps.map(({ id, title, questions }) => html`<li>${stepLink(id, title)}${questions.length ? html`<ul>${questions.map(q => html`<li><strong>${q.ask}</strong>${q.why ? html`<div class="muted">Why it matters: ${q.why}</div>` : ''}<div class="muted">Default: ${q.default || 'none, an answer is required'}</div></li>`)}</ul>` : html`<p class="muted">An open decision step needs review.</p>`}</li>`)}</ul>` : html`<p class="muted">No open step is waiting on an answer.</p>`}
+    ${current.pullRequests.length ? html`<h3>Plan and scope decisions</h3><ul>${current.pullRequests.map(pr => html`<li><a href="${pr.url}">#${pr.number} ${pr.title}</a> · ${prStatus(pr, index.pullRequests, index.prNow)}</li>`)}</ul>` : ''}
+    <p class="muted">${current.trackingFresh ? 'PR decisions verified' : 'PR decision tracking is stale or unavailable; refresh before acting.'}${current.checkedAt ? ` Checked ${current.checkedAt}.` : ''}</p>`)
 }
+const answersNeededSection = index => humanDecisionSection(index)
 
 const decisionsView = (ctx, ui) => {
   const { index, plan } = ctx
@@ -398,7 +392,7 @@ const gitView = (ctx) => {
 export const DEFAULT_UI = () => ({
   modules: { q: '', kind: 'all', phase: 'all' },
   capabilities: { q: '', module: 'all', effect: 'all', phase: 'all' },
-  roadmap: { status: 'all', workstream: 'all', module: 'all' },
+  roadmap: { status: 'roadmap', workstream: 'all', module: 'all' },
   decisions: { status: 'all', workstream: 'all', blocked: 'hide', phase: 'all' },
   guardrails: { q: '', source: 'all' },
 })

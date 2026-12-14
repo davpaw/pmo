@@ -1,5 +1,5 @@
 import { createRepositoryRefresher } from './repository-client.js'
-import { normalizedPrState } from './pull-requests.js'
+import { createFactsRefresher, createPrRefresher, refreshMessage, updateRefreshControls } from './refresh-client.js'
 /**
  * HigherEd PMO: a read-only view of the plan, the module catalog, the
  * guardrails and the agent brief for every step. Data files are bundled;
@@ -58,13 +58,14 @@ const ctx = { plan, index: indexPlan(plan), catalog, guardrails, project, live: 
 
 const frame = (route) => html`<div class="shell">
   <header class="topbar" id="top"><h1>HigherEd program management</h1>
-    <span class="sub">Plan updated ${ctx.plan.updated}. Local checkout facts are shown under Git and rules. ${snapshotState(ctx.live, plan, Date.now(), catalog).detail} ${ctx.snapshotError ?? ''}</span><button type="button" class="button" data-refresh>Refresh facts</button></header>
+    <span class="sub">Plan updated ${ctx.plan.updated}. Local checkout facts are shown under Git and rules. ${snapshotState(ctx.live, ctx.plan, Date.now(), catalog).detail} ${ctx.snapshotError ?? ''}</span><button type="button" class="button" data-refresh>Refresh facts</button><span role="status" aria-live="polite" data-refresh-status="facts">${refreshMessage(ctx.refresh?.facts)}</span><span role="status" aria-live="polite" data-refresh-status="prs">${refreshMessage(ctx.refresh?.prs)}</span></header>
   <nav class="nav" aria-label="Sections">${NAV.map(([key, label]) => html`<a href="#/${key}" ${route.name === key ? html`aria-current="page"` : ''}>${label}</a>`)}</nav>
   <main><h2 class="visually-hidden">${pageTitle(route)}</h2>${renderRoute(route, ctx, ui)}</main>
   <button type="button" class="back-to-top" data-back-top aria-label="Back to top">Top</button>
 </div>`
 
 const render = ({ preserveScroll = false } = {}) => {
+  updateRefreshControls(app, ctx)
   ctx.index.prNow = Date.now()
   const hash = routeHash()
   const previousY = window.scrollY
@@ -73,7 +74,7 @@ const render = ({ preserveScroll = false } = {}) => {
   const caret = active?.selectionStart
   const route = parseRoute(hash)
   // Background facts must not discard a draft or reviewed confirmation.
-  if ((route.name === 'edit' && unmountEditor) || (route.name === 'entities' && unmountEntities)) return
+  if ((route.name === 'edit' && unmountEditor) || (route.name === 'entities' && unmountEntities) || (route.name === 'architecture' && unmountArchitecture)) return
   unmountEntities?.()
   unmountEntities = null
   unmountArchitecture?.()
@@ -81,6 +82,7 @@ const render = ({ preserveScroll = false } = {}) => {
   unmountEditor = null
   unmountArchitecture = null
   app.innerHTML = toHtml(frame(route))
+  updateRefreshControls(app, ctx)
   const version = ++renderVersion
   if (route.name === 'entities') {
     const host = app.querySelector('#entities-view')
@@ -156,27 +158,9 @@ const agentPanel = agentHost ? mountAgentPanel(agentHost, { onArchitecture: asyn
   await entities.load(command === 'refresh')
 } }) : null
 
-// A failed or stale request never grants start eligibility. Static hosts remain read-only.
-let snapshotRequest = 0
-async function refreshFacts() {
-  const request = ++snapshotRequest
-  const route = parseRoute(window.location.hash)
-  const query = route.name === 'steps' && /^\d+\.\d+\.\d+$/.test(route.arg) ? `?step=${encodeURIComponent(route.arg)}` : ''
-  try {
-    const response = await fetch(`/api/pmo/snapshot${query}`, { cache: 'no-store', signal: AbortSignal.timeout(10000) })
-    if (!response.ok) throw new Error('unavailable')
-    const live = await response.json()
-    if (request !== snapshotRequest) return
-    ctx.live = { ...ctx.live, ...live, facts: live.facts, stepId: live.stepId }
-    ctx.snapshotError = ''
-  } catch {
-    if (request !== snapshotRequest) return
-    ctx.live = null
-    ctx.snapshotError = 'Refresh failed. Static plan only; reload after rebuilding to update it.'
-  }
-  // Redrawing would remount the diagram and reset its pan and zoom.
-  if (!['architecture', 'entities'].includes(parseRoute(window.location.hash).name)) render({ preserveScroll: true })
-}
+const notifyRefresh = () => render({ preserveScroll: true })
+const normalizeApproved = value => resolvePlanRenames(value, project.moduleRenames)
+const refreshFacts = createFactsRefresher({ ctx, fetcher: (...args) => fetch(...args), render: notifyRefresh, normalizePlan: normalizeApproved, stepId: () => { const route = parseRoute(window.location.hash); return route.name === 'steps' ? route.arg : undefined } })
 refreshFacts()
 setInterval(refreshFacts, 30000)
 // Live facts are optional; the app is fully usable without them.
@@ -184,9 +168,9 @@ fetch('/data/live.json', { cache: 'no-store' })
   .then((response) => (response.ok ? response.json() : null))
   .then((live) => {
     if (live && typeof live === 'object') {
-      ctx.live = { ...live, ...ctx.live }
-      if (!ctx.index.pullRequests || Date.parse(live.pullRequests?.checkedAt) > Date.parse(ctx.index.pullRequests.checkedAt)) {
-        ctx.plan = live.pullRequests?.approvedPlan ? resolvePlanRenames(live.pullRequests.approvedPlan, project.moduleRenames) : plan
+      if (ctx.refresh?.facts?.status !== 'success') ctx.live = { ...live, ...ctx.live }
+      if ((!ctx.index.pullRequests && ctx.refresh?.facts?.status !== 'success') || Date.parse(live.pullRequests?.checkedAt) > Date.parse(ctx.index.pullRequests?.checkedAt)) {
+        ctx.plan = live.pullRequests?.approvedPlan ? resolvePlanRenames(live.pullRequests.approvedPlan, project.moduleRenames) : ctx.plan
         ctx.index = indexPlan(ctx.plan, { pullRequests: live.pullRequests })
       }
       render({ preserveScroll: true })
@@ -194,27 +178,9 @@ fetch('/data/live.json', { cache: 'no-store' })
   })
   .catch(() => {})
 
-let prRefresh = null
-async function refreshPrs(force = false) {
-  if (prRefresh) return prRefresh
-  prRefresh = (async () => {
-    try {
-      const response = await fetch('/api/pmo/prs', { method: force ? 'POST' : 'GET', ...(force ? { headers: { 'content-type': 'application/json' }, body: '{}' } : {}), cache: 'no-store' })
-      if (!response.ok) throw Error('unavailable')
-      const state = normalizedPrState((await response.json()).pullRequests)
-      if (!state) throw Error('state')
-      ctx.plan = state.approvedPlan ? resolvePlanRenames(state.approvedPlan, project.moduleRenames) : plan
-      ctx.index = indexPlan(ctx.plan, { pullRequests: state })
-      ctx.prMessage = state.ok ? 'PR tracking refreshed.' : state.error
-    } catch { ctx.prMessage = 'Local PR sync unavailable. Run npm run pmo -- prs sync and rebuild/refresh the PMO.' }
-    render({ preserveScroll: true })
-  })()
-  try { await prRefresh } finally { prRefresh = null }
-}
+const refreshPrs = createPrRefresher({ ctx, fetcher: (...args) => fetch(...args), render: notifyRefresh, normalizePlan: normalizeApproved })
 refreshPrs()
-// Re-evaluate freshness even on a static site; local PMO instances also discover newly opened PRs.
-setInterval(() => { ctx.index.prNow = Date.now(); refreshPrs() }, 60_000)
-
-const refreshRepository = createRepositoryRefresher({ ctx, fetcher: (...args) => fetch(...args), render })
+setInterval(() => { ctx.index.prNow = Date.now(); refreshPrs() }, 60000)
+const refreshRepository = createRepositoryRefresher({ ctx, fetcher: (...args) => fetch(...args), render: notifyRefresh })
 refreshRepository()
-setInterval(refreshRepository, 60_000)
+setInterval(refreshRepository, 60000)
