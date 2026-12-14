@@ -10692,7 +10692,7 @@
             {
               "id": "8.81.6", "title": "Add the educator work units and an instructor subject check to platform-server", "summary": "Give the Educator real server operations: read the classes the instructor teaches and a class roster, and propose finalize and unlock as registrar proposals. A subject check returns only the classes the asking instructor teaches. Registers the work units, access policy, authorization matrix rows and owner executor, with tests that one instructor cannot read another instructor's class.",
               "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["8.81.5"],
-              "scope": { "crossModuleReason": "Work units are registered in the root contracts and enforced by platform-server access policy, the authorization matrix and the owner executors.", "contracts": ["src/contracts/gw-mcp-work-units.js"], "extra": ["test/domain-policy-thresholds.test.js"] },
+              "scope": { "crossModuleReason": "Work units are registered in the root contracts and enforced by platform-server access policy, the authorization matrix and the owner executors. The server launcher scripts/serve-platform.mjs wires each read handler and each development identity, and a read with no handler there answers 501.", "contracts": ["src/contracts/gw-mcp-work-units.js"], "extra": ["test/domain-policy-thresholds.test.js", "scripts/serve-platform.mjs"] },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Subject scoping for protected education records: a wrong check would let an instructor read another instructor's roster." },
               "value": { "score": 4, "why": "Makes the Educator's reads and proposals real and checked on the server." },
