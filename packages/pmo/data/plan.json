@@ -10689,8 +10689,7 @@
             },
             {
               "id": "8.80.7", "title": "Align the Atlas hamburger and make its dropdown readable", "summary": "Implement docs/plans/ATLAS-MENU-LAYOUT.md from the owner screenshot. The host header menu needs inline-end alignment and a viewport-bounded width independent of the icon, preserving accessible controls and existing role-header layouts.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "module-atlas"], "dependsOn": ["8.80.2"],
-              "requiresPullRequests": [{ "number": 1157 }],
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "module-atlas"], "dependsOn": ["8.80.4"],
               "scope": { "docs": ["docs/plans/ATLAS-MENU-LAYOUT.md"], "crossModuleReason": "ui-kernel owns the host-view header and display-menu layout; module-atlas supplies its authenticated real-browser regression.", "onboardingReason": "This is layout of existing display controls, with no configuration, credential or endpoint changes." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Scope styles to host-view chrome; preserve disclosure keyboard behavior and standard/compact/rail role layouts." },
