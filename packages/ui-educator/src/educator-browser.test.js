@@ -26,6 +26,17 @@ const probe = async () => {
     store.reportRosterProblem({ id: 'bio-201-p2', note: 'Mateo Santos dropped the class this week' }); await frame()
     check(store.saveGrade({ id: 'bio-201-p2', studentId: store.getState().roster[0].id, grade: 'B+', comment: 'Strong lab write-up with a long comment that must wrap inside the narrow screen', advance: true }).ok, 'The grade did not save')
     check(store.stageIntake({ id: 'bio-201-p2', method: 'csv', text: 'Name,Grade\nMateo Santos,A\nSomeone Unknown With A Very Long Name,B/B+\nRiya Patel,banana' }).ok, 'The text did not stage')
+    store.navigate('gradebook'); await frame()
+    const before = document.querySelector('[data-form="grade-entry"]').dataset.student
+    document.querySelector('#gb-grade').value = 'A'
+    document.querySelector('[data-form="grade-entry"] button[value="next"]').click(); await frame()
+    check(document.activeElement?.id === 'gb-grade', `Focus did not move to the grade field after save and next (on ${document.activeElement?.tagName}.${document.activeElement?.id})`)
+    check(document.querySelector('[data-form="grade-entry"]').dataset.student !== before, 'Save and next did not move to the next student')
+    document.querySelector('[data-action="prev-student"]').click(); await frame()
+    check(document.activeElement?.id === 'gb-grade', 'Focus did not move to the grade field after Previous')
+    check(document.querySelector('[data-form="grade-entry"]').dataset.student === before, 'Previous did not return to the earlier student')
+    store.navigate('classes'); await frame()
+    check(document.querySelector('[data-class-status="bio-201-p2"]'), 'The class status is missing')
     for (const [language, dir, textSize] of [['en-US', 'ltr', 1], ['es-US', 'ltr', 2], ['es-US', 'rtl', 2]]) {
       store.setPreferences({ language, locale: language, dir, textSize }); await frame()
       for (const route of ['classes', 'gradebook', 'class-setup']) {

@@ -1,5 +1,6 @@
 import { html } from '@highered/shared-ui'
 import { educatorText as T, errorText, listOf, numberOf } from './educator-copy.js'
+import { rosterOf } from './data.js'
 import { GRADES, lockOf, summaryOf } from './gradebook.js'
 import { METHODS, confirmable } from './intake.js'
 
@@ -13,6 +14,15 @@ const intakeLine = (state, entry) => (entry.defaultGrade
 const auditLine = (state, entry) => entry.kind === 'intake' ? intakeLine(state, entry) : T(state, AUDIT_KEYS[entry.kind], { who: entry.who, title: entry.title ?? '', note: entry.note ?? '', grade: entry.note ?? '' })
 const gradeLabel = (state, grade) => (['P', 'NP', 'I'].includes(grade) ? T(state, `grade.${grade}`) : grade)
 
+/** A class's graded count and lock state, derived from the stored grades and the registrar's decisions. */
+const classStatus = (state, item) => {
+  const read = rosterOf(state.person, item.id)
+  if (!read.ok) return ''
+  const summary = summaryOf(read.roster, state.grades[item.id] ?? {})
+  const lock = lockOf(state.finalRequests[item.id], state.proposals)
+  return html`<p class="small" data-class-status="${item.id}" data-lock="${lock.state}"><span class="ds-pill ds-pill--${LOCK_TONE[lock.state]}">${T(state, `gb.lock.${lock.state}`)}</span> ${T(state, 'classes.progress', { graded: summary.graded, total: summary.total })}</p>`
+}
+
 export const renderClasses = (state) => {
   const active = classOf(state, state.activeClassId)
   return html`<section aria-labelledby="classes-h" data-educator-classes>
@@ -23,6 +33,7 @@ export const renderClasses = (state) => {
     ${state.classes.length === 0 ? html`<p class="muted" data-classes-empty>${T(state, 'classes.none')}</p>` : state.classes.map((item) => html`<article class="card" data-class="${item.id}" data-selected="${item.id === state.activeClassId ? 'yes' : 'no'}">
       <h3>${titleOf(state, item)}</h3>
       <p class="small muted">${T(state, 'classes.card', { term: item.term, sections: item.sections.length, size: item.size })}</p>
+      ${classStatus(state, item)}
       <button type="button" class="btn ${item.id === state.activeClassId ? 'btn--primary' : ''}" data-action="select-class" data-id="${item.id}" aria-pressed="${item.id === state.activeClassId ? 'true' : 'false'}">${item.id === state.activeClassId ? T(state, 'classes.selected') : T(state, 'classes.open', { title: titleOf(state, item) })}</button>
     </article>`)}
     ${active ? html`<section aria-labelledby="roster-h" data-roster="${active.id}">
@@ -71,6 +82,7 @@ export const renderGradebook = (state) => {
   const shown = state.roster.filter((student) => (!filter.section || student.section === filter.section) && (!search || student.name.toLowerCase().includes(search)))
   const current = shown.find((student) => student.id === state.activeStudentId) ?? shown[0] ?? null
   const entry = current ? grades[current.id] : null
+  const previous = current ? shown[shown.findIndex((student) => student.id === current.id) - 1] ?? null : null
   const missing = state.missingNames.length ? state.missingNames : summary.missing
   const trail = state.changes.filter((item) => item.classId === active.id && ['grade', 'finalize', 'unlock', 'intake'].includes(item.kind))
   return html`<section aria-labelledby="gb-h" data-educator-gradebook data-lock="${lock.state}">
@@ -98,7 +110,7 @@ export const renderGradebook = (state) => {
         <p data-gb-current><strong>${T(state, 'gb.current')}</strong> ${current.name}</p>
         <div class="field" style="min-inline-size:0"><label for="gb-grade">${T(state, 'gb.grade')}</label><select id="gb-grade" name="grade" ${open ? '' : 'disabled'} style="inline-size:100%;min-inline-size:0"><option value="">${T(state, 'gb.chooseGrade')}</option>${GRADES.map((grade) => html`<option value="${grade}" ${entry?.grade === grade ? 'selected' : ''}>${gradeLabel(state, grade)}</option>`)}</select></div>
         <div class="field" style="min-inline-size:0"><label for="gb-comment">${T(state, 'gb.comment')}</label><input id="gb-comment" name="comment" maxlength="200" value="${entry?.comment ?? ''}" ${open ? '' : 'disabled'} style="inline-size:100%;min-inline-size:0" /></div>
-        <div class="row"><button type="submit" class="btn" name="advance" value="stay" ${open ? '' : 'disabled'}>${T(state, 'gb.save')}</button><button type="submit" class="btn btn--primary" name="advance" value="next" ${open ? '' : 'disabled'}>${T(state, 'gb.saveNext')}</button></div>
+        <div class="row"><button type="button" class="btn" data-action="prev-student" data-id="${previous?.id ?? ''}" ${previous ? '' : 'disabled'}>${T(state, 'gb.previous')}</button><button type="submit" class="btn" name="advance" value="stay" ${open ? '' : 'disabled'}>${T(state, 'gb.save')}</button><button type="submit" class="btn btn--primary" name="advance" value="next" ${open ? '' : 'disabled'}>${T(state, 'gb.saveNext')}</button></div>
       </form>` : html`<p class="muted" data-gb-no-student>${T(state, 'gb.noStudent')}</p>`}
     </section>
     ${open ? renderIntake(state, active) : ''}

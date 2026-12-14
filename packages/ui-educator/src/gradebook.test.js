@@ -106,3 +106,34 @@ test('the gradebook speaks Spanish when asked and has no English left', () => {
   assert.match(out, new RegExp(CATALOGS['es-US']['gb.save']))
   assert.doesNotMatch(out, /Save grade|Gradebook for|Finalize/)
 })
+
+test('Previous steps back, is disabled at the first student, and each action asks for focus on the grade field', () => {
+  const store = host(); store.selectClass(ID)
+  const [first, second] = store.getState().roster
+  assert.match(page(store), /data-action="prev-student" data-id="" disabled/)
+  store.saveGrade({ id: ID, studentId: first.id, grade: 'A', advance: true })
+  assert.match(page(store), new RegExp(`data-action="prev-student" data-id="${first.id}"`))
+  assert.equal(store.getState().activeStudentId, second.id)
+  const asked = []; const ui = { focusAfter: (selector) => asked.push(selector) }
+  store.meta.bindings.click['prev-student'](store, { dataset: { id: first.id } }, ui)
+  assert.equal(store.getState().activeStudentId, first.id)
+  store.meta.bindings.click['select-student'](store, { dataset: { id: second.id } }, ui)
+  const form = { dataset: { id: ID, student: second.id }, elements: {} }
+  globalThis.FormData = class { constructor() { this.map = new Map([['grade', 'B'], ['comment', '']]) } get(key) { return this.map.get(key) } }
+  store.meta.bindings.submit['grade-entry'](store, form, { submitter: { value: 'next' } }, ui)
+  assert.deepEqual(asked, ['#gb-grade', '#gb-grade', '#gb-grade'])
+})
+
+test('each class shows its graded count and lock state, derived from the stored grades and requests', () => {
+  const store = host(); store.navigate('classes')
+  assert.match(page(store), /data-class-status="bio-201-p2" data-lock="open"[^]*?0 of 5 graded/)
+  store.selectClass(ID); fill(store)
+  store.navigate('classes'); assert.match(page(store), /5 of 5 graded/)
+  const sent = store.finalizeClass(ID); store.navigate('classes')
+  assert.match(page(store), /data-class-status="bio-201-p2" data-lock="pending-finalize"/)
+  store.setRole('registrar'); store.decide(sent.proposalId, 'approve', 'Checked'); store.setRole('educator'); store.navigate('classes')
+  assert.match(page(store), /data-class-status="bio-201-p2" data-lock="final"/)
+  assert.match(page(store), /data-class-status="bio-110-p4" data-lock="open"[^]*?0 of 3 graded/)
+  const es = host({ language: 'es-US', locale: 'es-US', textSize: 1, dir: 'ltr' }); es.navigate('classes')
+  assert.match(page(es), /0 de 5 calificados/)
+})

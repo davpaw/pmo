@@ -210,14 +210,15 @@ export const educatorPart = definePart({
   bindings: {
     click: {
       'select-class': (store, el) => store.selectClass(el.dataset.id),
-      'select-student': (store, el) => store.selectStudent(el.dataset.id),
+      'select-student': (store, el, ui) => { ui?.focusAfter('#gb-grade'); return store.selectStudent(el.dataset.id) },
+      'prev-student': (store, el, ui) => { ui?.focusAfter('#gb-grade'); return store.selectStudent(el.dataset.id) },
       'finalize-class': (store, el) => store.finalizeClass(el.dataset.id),
       'intake-row': (store, el) => store.toggleIntakeRow(el.dataset.key),
       'apply-intake': (store, el) => store.applyIntake(el.dataset.id),
       'discard-intake': (store) => store.discardIntake(),
     },
     submit: {
-      'grade-entry': (store, form, event) => { const data = new FormData(form); return store.saveGrade({ id: form.dataset.id, studentId: form.dataset.student, grade: data.get('grade'), comment: data.get('comment'), advance: event?.submitter?.value === 'next' }) },
+      'grade-entry': (store, form, event, ui) => { ui?.focusAfter('#gb-grade'); const data = new FormData(form); return store.saveGrade({ id: form.dataset.id, studentId: form.dataset.student, grade: data.get('grade'), comment: data.get('comment'), advance: event?.submitter?.value === 'next' }) },
       'intake-stage': (store, form) => { const data = new FormData(form); return store.stageIntake({ id: form.dataset.id, method: data.get('method'), text: data.get('text'), defaultGrade: data.get('defaultGrade') }) },
       'grade-filter': (store, form) => store.filterGrades(Object.fromEntries(new FormData(form))),
       'unlock-request': (store, form) => store.requestUnlock({ id: form.dataset.id, reason: new FormData(form).get('reason') }),

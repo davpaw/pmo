@@ -10742,7 +10742,7 @@
             },
             {
               "id": "8.82.2", "title": "Add Previous, focus handling and class status to the Educator guided entry and class list", "summary": "Finding 1 and 2 of the 8.82.1 review. Add a Previous button to guided entry; move focus to the grade field after save, previous and next so a keyboard user does not have to tab back; show a graded count and a lock badge on each class in My classes, derived from stored grades and requests.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-educator"], "dependsOn": ["8.82.1"],
+              "status": "complete", "completedAt": "2026-12-14", "evidence": ["packages/ui-educator/src/views.js", "packages/ui-educator/src/index.js", "packages/ui-educator/src/gradebook.test.js", "packages/ui-educator/src/educator-browser.test.js", "packages/ui-educator/src/educator-copy.js"], "notes": "Guided entry has Previous (disabled at the first student). Save, Save and next, Previous and choosing a student from the table ask the kernel to move focus to the grade field; a real-Chrome test checks it. Each class card shows a graded count and a lock badge derived from stored grades and requests.",  "kind": "build", "modules": ["ui-educator"], "dependsOn": ["8.82.1"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "View changes inside one package; no data or rule changes." },
               "value": { "score": 3, "why": "Faster, keyboard-friendly grade entry and a class list that shows what still needs attention." },
