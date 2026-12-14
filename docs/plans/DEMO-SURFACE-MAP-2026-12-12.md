@@ -276,3 +276,19 @@ Decisions:
 - `housing-coordinator` opts into `headerLayout: 'rail'`; the ask box leads the rail on its route (`rail-housing.test.js`). Other `ui-campus` roles are ported with their own demo modules (8.77.9 Cafeteria, 8.77.11 Parking; the safety responder was done in 8.77.17).
 - `ui-student` does not opt in: step 8.27.27 owns the student desktop rail.
 - A Resident support case view needs an owner, a case model and privacy review before a screen; it is a follow-up for a plan branch (G-027).
+
+## Outcome of 8.77.9 (Cafeteria / Food Plans)
+
+Audited 2026-12-13 against the loaded suite. Demo surfaces: Plan selection, Balance tracking, Dining accommodations.
+
+| Demo surface | Present today | Status |
+| --- | --- | --- |
+| Plan selection | Student Home carries a meal-plan choice inside the accepted-offer journey (`mealSection`); student-accounts `plan-check` and `plan-terms` (rail since 8.77.6). | Present for an accepted student on Home and for staff; there is no student dining route of its own |
+| Balance tracking | Dining-manager `dining` shows how plans are pacing against the term and the pace tolerance (the food-plans rule). | Present; on the rail layout. Per-student balance is not shown there |
+| Dining accommodations | No route or text in `ui-campus` or `ui-student` covers dietary or access accommodations. | Gap, recorded; no data invented |
+
+Decisions:
+
+- `dining-manager` opts into `headerLayout: 'rail'`; the ask box leads the rail on its route (`rail-dining.test.js`).
+- `ui-student` does not opt in: step 8.27.27 owns the student desktop rail. This corrects the map, which listed student-side dining as having no route: plan selection exists on Home.
+- A student dining route (balance, accommodations) and Dining accommodations need an owner, a data source and privacy review (accommodations are health-adjacent); they are follow-ups for a plan branch (G-027).

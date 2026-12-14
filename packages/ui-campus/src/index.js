@@ -192,6 +192,7 @@ export const housingCoordinatorModule = defineModule({
 
 /** Dining manager: how plans are pacing against the term, and the tolerance. */
 export const diningManagerModule = defineModule({
+  headerLayout: 'rail',
   id: 'dining-manager',
   platform: { roles: ['dining-manager'], routes: campusResources['dining-manager'], domain: campusApi },
   requires: [diningPart, diningExtrasPart],

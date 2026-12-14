@@ -10032,7 +10032,7 @@
             },
             {
               "id": "8.77.9", "title": "Port the demo's Cafeteria / Food Plans surfaces to the role modules", "summary": "Demo module Cafeteria / Food Plans proposes: Plan selection, Balance tracking, Dining accommodations. Map (verify at start): Plan selection, Balance tracking, Dining accommodations: dining-manager `dining`; student-accounts `plan-check` and `plan-terms`. Gap: no student-side dining route; add to student `housing` or a new route. Each surface becomes a route or section on the rail layout (headerLayout rail), led by the ask box, or is recorded as a gap with a follow-up step. No new wording outside the message catalogue; tokens and shared-ui patterns only. Source: docs/plans/DEMO-SURFACE-MAP-2026-12-12.md.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-student", "ui-campus"], "dependsOn": ["8.2.5", "8.1.31"],
+              "status": "complete", "completedAt": "2026-12-13", "evidence": ["packages/ui-campus/src/rail-dining.test.js", "packages/ui-campus/src/index.js", "docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"], "kind": "build", "modules": ["ui-student", "ui-campus"], "dependsOn": ["8.2.5", "8.1.31"],
               "scope": { "crossModuleReason": "The demo module's surfaces are split across these role modules; each surface lives in the module whose role owns the work.", "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Changes visible screens of existing role modules; modules opt in to rail one at a time and keep their data and policy behavior." },
