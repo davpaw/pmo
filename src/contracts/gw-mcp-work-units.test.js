@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync, existsSync } from 'node:fs'
 import test from 'node:test'
 import { OWNER_DECISION_UNITS, OWNER_INTAKE_UNITS } from './gw-mcp-work-units.js'
 import assert from 'node:assert/strict'
@@ -70,4 +71,18 @@ test('the review workspace has five reads and five request work units, owned by 
   ])
   assert.ok(units.every((unit) => unit.workspaceId === 'review-workspace'))
   assert.deepEqual(validateGatewayMcpWorkUnits({ packageNames: ['@highered/review-workspace'] }), [])
+})
+
+
+test('actual workspace manifests, including standalone Atlas, are exhaustively classified without inventing domain work', () => {
+  const directory = new URL('../../packages/', import.meta.url)
+  const packageNames = readdirSync(directory, { withFileTypes: true }).filter(entry => entry.isDirectory()).flatMap(entry => {
+    const manifest = new URL(`${entry.name}/package.json`, directory)
+    return existsSync(manifest) ? [JSON.parse(readFileSync(manifest, 'utf8')).name] : []
+  }).filter(Boolean)
+  assert.ok(packageNames.includes('@highered/module-atlas'))
+  assert.deepEqual(validateGatewayMcpWorkUnits({ packageNames }), [])
+  assert.equal(GW_MCP_EXCLUDED_PACKAGES.find(entry => entry.packageName === '@highered/module-atlas').classification, 'utility')
+  assert.equal(GW_MCP_DOMAIN_PACKAGE_NAMES.includes('@highered/module-atlas'), false)
+  assert.ok(validateGatewayMcpWorkUnits({ packageNames: [...packageNames, '@highered/unclassified-fixture'] }).some(error => error.includes('@highered/unclassified-fixture')))
 })

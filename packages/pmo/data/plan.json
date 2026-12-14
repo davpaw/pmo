@@ -3579,7 +3579,10 @@
             },
             {
               "id": "6.1.87", "title": "Classify standalone Atlas in the GW MCP package registry", "summary": "Implement the reproduced merge failure in docs/plans/PMO-OWNER-REFRESH-REQUIREMENTS.md. Classify @highered/module-atlas as a non-domain utility that describes/navigation-maps modules without owning institutional work units; retain exhaustive package validation and add coverage for the actual workspace package.",
-              "status": "roadmap", "kind": "build", "modules": ["module-atlas"],
+              "status": "complete",
+              "evidence": ["src/contracts/gw-mcp-work-units.js", "src/contracts/gw-mcp-work-units.test.js", "docs/plans/PMO-OWNER-REFRESH-REQUIREMENTS.md"],
+              "completedAt": "2026-12-14",
+              "notes": "Classified standalone Atlas as a utility that owns no institutional work unit. Added regression coverage against real workspace manifests, not a synthesized list, and verified unknown packages still fail. Contract tests pass 7/7 and the actual GW MCP registry validator passes for 76 packages. The generated catalog now reflects the utility classification and all six catalog regressions pass. No work unit, grant or validator suppression was added. Awaiting implementation PR review/merge.", "kind": "build", "modules": ["module-atlas"],
               "scope": { "contracts": ["src/contracts/gw-mcp-work-units.js", "src/contracts/gw-mcp-work-units.test.js"], "docs": ["docs/plans/PMO-OWNER-REFRESH-REQUIREMENTS.md"] },
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Add an explicit honest classification only. Never suppress unknown package errors or invent domain work units." },

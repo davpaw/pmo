@@ -1065,7 +1065,10 @@
       "policies": [
         "Reads the generated contract without granting roles or domain access; configured platform entry requires the existing Atlas audience."
       ],
-      "excluded": null,
+      "excluded": {
+        "classification": "utility",
+        "reason": "Read-only role and module map, also embedded in the suite; describes access and navigation and owns no institutional work unit."
+      },
       "gateway": null,
       "design": null,
       "pilot": null
