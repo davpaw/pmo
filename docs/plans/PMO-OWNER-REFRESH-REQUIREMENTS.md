@@ -1,0 +1,13 @@
+# PMO owner feedback: registry, refresh and Roadmap
+
+The owner reported merge failure #2400 with `workspace package @highered/module-atlas is not classified as a domain, composition, or utility package`, unresponsive-looking Refresh Facts and Refresh PR tracking controls, an outdated Needs a human decision section, and Roadmap simplification (Completed/Roadmap Status choices and removal of the all-module jump-link paragraph).
+
+The registry failure reproduces on the current checkout with `node scripts/validate-gw-mcp-work-units.mjs`. PR #2400 is not resolvable in this repository; the supplied stack trace and reproduced failure are the implementation source. Add module-atlas to the explicit non-domain utility classification, with a reason that it describes/navigation-maps modules and owns no institutional work unit. Preserve the requirement that every workspace package is classified, and add a regression that the actual new package is covered. Do not hide unknown packages or invent domain services.
+
+Reusable PMO UI/refresh behavior must be implemented first in davpaw/pmo against docs/PMO-REFRESH-AND-ROADMAP-REQUIREMENTS.md there, merged, then imported using exact content-bound contribution receipts. Keep HigherEd project data here. Existing host workstream/module filters, archive expansion, renames, public-plan loading, editor/diagram state and scroll behavior must survive the import.
+
+Refresh must acknowledge clicks immediately, expose busy/success/check-time/failure on the current route, perform a forced sync even when a background cached fetch was pending, and keep the server responsive during long GitHub reads. Refresh Facts works outside step briefs and labels local versus approved/canonical data accurately. An unavailable/static host remains explicit and does not claim freshness. Decision sections use the current approved plan/PR index, include open blocking questions/decision-kind steps and pending plan/scope PRs, and remove resolved/completed items after refresh.
+
+Roadmap Status offers exactly Completed and Roadmap, default Roadmap, without changing persisted machine statuses. Keep workstream/module filters, remove the all-module Jump to module paragraph, and retain detail links elsewhere.
+
+Verify the registry script and classification tests, PMO refresh lifecycle/concurrency/HTTP guards, dynamic approved decision state, Roadmap view tests, real browser clicks/loading/errors/navigation, a PMO build, the content-bound upstream receipt and PMO scope/finish checks. Existing broader quality failures are recorded separately, not bypassed by weakening validators. No deployment or new credential/configuration is required; existing setup covers local PMO and gh-auth references/rotation.

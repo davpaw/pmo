@@ -3576,6 +3576,30 @@
               "evidence": ["packages/pmo/src/views.js", "packages/pmo/src/views.test.js"],
               "completedAt": "2026-12-12",
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.85", "title": "Classify standalone Atlas in the GW MCP package registry", "summary": "Implement the reproduced merge failure in docs/plans/PMO-OWNER-REFRESH-REQUIREMENTS.md. Classify @highered/module-atlas as a non-domain utility that describes/navigation-maps modules without owning institutional work units; retain exhaustive package validation and add coverage for the actual workspace package.",
+              "status": "roadmap", "kind": "build", "modules": ["module-atlas"],
+              "scope": { "contracts": ["src/contracts/gw-mcp-work-units.js", "src/contracts/gw-mcp-work-units.test.js"], "docs": ["docs/plans/PMO-OWNER-REFRESH-REQUIREMENTS.md"] },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Add an explicit honest classification only. Never suppress unknown package errors or invent domain work units." },
+              "value": { "score": 5, "why": "The missing Atlas classification blocks merge-time repository validation." },
+              "tags": ["registry", "atlas", "quality"],
+              "tasks": ["Add Atlas to the explicit utility classification and cover the actual package", "Run the registry validator and relevant contract tests", "Record PMO evidence and open the implementation PR"],
+              "acceptance": ["The real workspace package @highered/module-atlas has a justified non-domain classification and no invented work unit", "The existing GW MCP registry validator and classification regression pass, while an unknown package still fails", "PMO scope/validation passes and no unrelated source or validator weakening is included"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.86", "title": "Adopt upstream PMO refresh and Roadmap decision fixes", "summary": "Implement docs/plans/PMO-OWNER-REFRESH-REQUIREMENTS.md by first delivering the reusable refresh/Roadmap/decision behavior in davpaw/pmo, then importing reviewed changes with exact merged-upstream content receipts. Preserve host filters, public data, archives, renames, scroll and editor/diagram state. Refresh controls must visibly work and decision cards must use current approved plan/PR data.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "scope": { "docs": ["docs/plans/PMO-OWNER-REFRESH-REQUIREMENTS.md"], "onboardingReason": "Existing setup covers the local PMO URL, repository/gh-auth connection and credential reference rotation. This fixes existing local read/refresh UI without new configuration or credentials." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Generic code must merge upstream first with exact receipts; do not export project data. Preserve approved versus local provenance, stale/unavailable guards and read-only GitHub behavior." },
+              "value": { "score": 5, "why": "The owner needs visible refresh progress and current decisions rather than stale-looking PMO controls." },
+              "tags": ["pmo", "upstream", "ui", "refresh"],
+              "tasks": ["Deliver the generic product fix through the PMO source plan/step/PR workflow", "Import only reviewed generic changes and record exact content-bound contribution receipts", "Verify local controls, lifecycle/HTTP guards, current decisions and requested Roadmap changes in tests and browser", "Update PMO evidence, push and open the host integration PR"],
+              "acceptance": ["Refresh Facts and Refresh PR tracking show immediate progress and current-route success/check-time or failure; long sync does not block other local PMO reads", "A forced refresh is not lost behind a background read, and decision cards update from the newest approved plan/PR index with resolved entries removed", "Roadmap uses exactly Completed/Roadmap and defaults Roadmap; module/workstream filters remain and the all-module jump section is removed", "Generic source changes carry verified merged-upstream receipts; browser/PMO regressions, build and scope checks pass with broader failures reported separately"],
+              "onboarding": "none"
             }
           ]
         },
