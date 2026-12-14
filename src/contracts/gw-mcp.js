@@ -49,6 +49,7 @@ export const GW_MCP_TOOLS = Object.freeze([
 // Every service remains independently authorized by its workspace contract.
 export const GW_MCP_SERVICE_REGISTRY_VERSION = '2026-09-23.work-units.v1'
 export const GW_MCP_WORKSPACE_SERVICE_REGISTRY = Object.freeze([
+  { id: 'highered.review.workspace.answer', workspaceId: 'review-workspace', liveData: false, label: 'Review workspace answer', path: '/v1/review/workspace/answer', operation: 'read' },
   { id: 'highered.admissions.application.answer', workspaceId: 'admissions', label: 'Application answer', path: '/v1/admissions/applications/answer', operation: 'read' },
   { id: 'highered.recruiting.cohort.answer', workspaceId: 'recruiting', label: 'Recruiting cohort answer', path: '/v1/recruiting/cohorts/answer', operation: 'read' },
   { id: 'highered.enrollment.offer.answer', workspaceId: 'enrollment', label: 'Offer strategy answer', path: '/v1/enrollment/offers/answer', operation: 'read' },

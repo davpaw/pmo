@@ -6,7 +6,7 @@ import { getPersona } from '@highered/demo-state/personas'
 import { DEMO_LOGINS, JOURNEYS } from './provost-journeys.js'
 import { runJourneys, sessionRoles, signIn } from './provost-run.js'
 import { renderLeaveBehind, renderPresenterGuide } from './provost-render.js'
-import { startDemoServer } from './live-server.js'
+import { startDemoServer, authorizeDemoJourneys } from './live-server.js'
 import { FILES, figuresFromRun } from '../scripts/provost-pack.mjs'
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
@@ -84,12 +84,7 @@ test('the committed guide and leave-behind match the committed figures', () => {
 test('against a live demo server every journey passes, the sign-ins act in the roles named, and the leave-behind shows the live figures', { timeout: 120000 }, async () => {
   const server = await startDemoServer()
   try {
-    const author = await signIn(server.base, 'admin'), reviewer = await signIn(server.base, 'reviewer-1')
-    const policy = JSON.parse(read(`${ROOT}packages/platform-server/src/access-policy.test-fixture.json`))
-    const made = await author.call('/v1/platform/access-policy/drafts', {method:'POST',body:{policy,changeNote:'Explicit synthetic provost showcase journey test policy.'}})
-    assert.equal(made.status, 201, JSON.stringify(made.body));const {draft} = made.body
-    assert.equal((await reviewer.call(`/v1/platform/access-policy/drafts/${draft.id}/review`, {method:'POST',body:{expectedRevision:draft.revision,rationale:'Independently reviewed the synthetic provost journey policy.'}})).status, 200)
-    assert.equal((await author.call(`/v1/platform/access-policy/drafts/${draft.id}/publish`, {method:'POST',body:{expectedRevision:draft.revision}})).status, 200)
+    await authorizeDemoJourneys(server.base)
     const run = await runJourneys(server.base)
     const failures = run.journeys.flatMap((j) => j.steps.filter((s) => !s.ok).map((s) => `${j.id}/${s.id}: ${s.failures.join('; ')}`))
     assert.deepEqual(failures, [])
@@ -97,4 +92,12 @@ test('against a live demo server every journey passes, the sign-ins act in the r
     const roles = await sessionRoles(server.base)
     for (const [login, who] of Object.entries(DEMO_LOGINS)) assert.ok(roles[login].includes(who.role), `${login} should act as ${who.role}, the server says ${roles[login]}`)
   } finally { await server.stop() }
+})
+
+test('journey figures distinguish undisclosed document evidence from an empty office file', () => {
+  const step = JOURNEYS.flatMap(j => j.steps).find(s => s.id === 'applicant-file')
+  const figure = data => step.figure({ body: { data } })
+  assert.equal(figure({ term: '2027-fall', stage: 'admitted', decision: 'admit' }).documents, null)
+  assert.equal(figure({ documents: [] }).documents, 0)
+  assert.equal(figure({ documents: [{}, {}] }).documents, 2)
 })

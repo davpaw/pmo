@@ -42,10 +42,15 @@ test('HTTP adapter publishes the registry and resolves registered service paths 
   assert.equal(handleShowcaseServiceRequest({ pathname: '/v1/not-a-showcase-service' }), null)
 })
 
-test('every showcase service also returns a live answer computed from the Pitt-grounded dataset', () => {
+test('showcase services return computed live data or explicitly declare the unavailable review dataset', () => {
   for (const service of GW_MCP_WORKSPACE_SERVICE_REGISTRY) {
     const reply = invokeShowcaseService({ serviceId: service.id, session })
     assert.equal(reply.status, 200, service.id)
+    if (service.liveData === false) {
+      assert.equal(service.workspaceId, 'review-workspace', 'only the explicitly unseeded review workspace lacks a live dataset')
+      assert.equal(reply.body.live, null, 'never fabricate live review cases from fixture prose')
+      continue
+    }
     assert.ok(reply.body.live.answer && reply.body.live.records.length > 0 && reply.body.live.citations.length > 0, service.id)
     assert.match(reply.body.live.dataset, /^highered-synthetic-/)
   }

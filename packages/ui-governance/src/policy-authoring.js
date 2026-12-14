@@ -135,7 +135,9 @@ export const policyAuthoringBindings={click:{
   const parsedConditions=built.condition?[built.condition]:json(form,'conditions')
   const parsedMetadata=json(form,'metadata')
   const original=records(store).find(d=>d.id===form.dataset.id)?.policy||(store.getState().detail?.data?.rows||[]).find(p=>p.id===form.dataset.policyId&&p.version===Number(form.dataset.policyVersion))||{}
-  const policy={...original,...Object.fromEntries(['id','title','objective','explanation','kind','effect','authority','effectiveFrom','consentScope','approverRole'].map(key=>[key,values[key]])),effectiveUntil:values.effectiveUntil||null,consentScope:values.consentScope||null,approverRole:values.approverRole||null,metadata:json(form,'metadata'),conditions:parsedConditions,appliesTo:json(form,'appliesTo')}
+  const policy={...original,...Object.fromEntries(['id','title','objective','explanation','kind','effect','authority','effectiveFrom','consentScope','approverRole'].map(key=>[key,values[key]])),effectiveUntil:values.effectiveUntil||null,consentScope:values.consentScope||null,approverRole:values.approverRole||null,metadata:parsedMetadata,conditions:parsedConditions,appliesTo:json(form,'appliesTo')}
+    // A blank optional metadata editor represents absence, not an invalid null metadata object.
+    if(parsedMetadata===null)delete policy.metadata
     const validationErrors=validatePolicy({
      schemaVersion: policy.schemaVersion || POLICY_CONTRACT_VERSION,
      version: policy.version || Number(form.dataset.policyVersion) || 1,

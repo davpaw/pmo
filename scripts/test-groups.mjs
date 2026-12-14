@@ -11,7 +11,7 @@
 //
 // Groups (a test file belongs to the first that matches):
 //   e2e             needs a browser or PostgreSQL (the file mentions Chrome, a test database, the browser fixtures or the smoke runner). Slow and
-//                   timing-sensitive, so it has its own CI job (with Chrome and PostgreSQL) and each file retries once, loudly.
+//                   timing-sensitive, so it has its own CI job (with Chrome and PostgreSQL) and each failed file retries once for diagnosis, but the first failure keeps the group red.
 //   pmo-entity      test/pmo-entity-*.test.mjs: starts loopback servers; retries once per file, loudly (E06 has failed with ECONNRESET).
 //   release-tools   .github/workflows/release-tools/*.test.mjs
 //   root            everything else under test/, src/ and scripts/ (the root app, contracts and the tooling)
@@ -82,22 +82,24 @@ export function planRuns(group, files) {
 
 const node = (run) => spawnSync(process.execPath, run.args, { cwd: run.dir, stdio: 'inherit', env: process.env }).status === 0
 
-function runGroup(group, files, { log = console.log } = {}) {
+export function runGroup(group, files, { log = console.log, run = node } = {}) {
   if (!files.length) { log(`[${group}] no test files`); return true }
   log(`[${group}] ${files.length} test files`)
   let ok = true
+  const execute = run
   if (RETRY_GROUPS.has(group)) {
     // One file at a time, so a retry re-runs only that file and the report names it.
     for (const file of files) {
       const run = planRuns(group, [file])[0]
-      if (node(run)) continue
-      log(`::warning::[${group}] ${file} failed and is being retried once`)
-      if (node(run)) log(`::warning::[${group}] ${file} passed on retry: a flaky result, not a pass on the first run`)
+      if (execute(run)) continue
+      ok = false
+      log(`::error::[${group}] ${file} failed; retrying once for diagnosis (the group remains failed)`)
+      if (execute(run)) log(`::warning::[${group}] ${file} passed on retry; the first failure still fails quality`)
       else { log(`::error::[${group}] ${file} failed twice`); ok = false }
     }
     return ok
   }
-  for (const run of planRuns(group, files)) if (!node(run)) ok = false
+  for (const run of planRuns(group, files)) if (!execute(run)) ok = false
   return ok
 }
 

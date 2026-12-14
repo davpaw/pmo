@@ -23,7 +23,7 @@ const probe = async () => {
     mountHost({ root: document.querySelector('#app'), store })
     const W = innerWidth
     const text = () => document.querySelector('#app').innerText
-    const fits = label => check(innerWidth === W && document.documentElement.scrollWidth <= W + 1, `${label}: horizontal overflow at ${W}px (content ${document.documentElement.scrollWidth})`)
+    const fits = label => check(innerWidth === W && document.documentElement.scrollWidth <= W + 1, `${label}: horizontal overflow at ${W}px (content ${document.documentElement.scrollWidth}; wide: ${[...document.querySelectorAll("body *")].filter(el => { const r = el.getBoundingClientRect(); return r.right > W + 1 || r.left < -1 }).slice(-8).map(el => el.tagName + "." + el.className + ":" + Math.round(el.getBoundingClientRect().width)).join(" | ")})`)
     const COPY = {
       'en-US': { ready: '2 applications ready to decide', total: '5 applications in total', scale: 'Grade average 3.9 on a 4.0 scale', group: 'Ready to decide', admit: 'Admit', evidence: 'Evidence used:', notSeen: 'Not available to the assistant:', only: 'Nothing is recorded until you choose a button below.' },
       'es-US': { ready: '2 solicitudes listas para decidir', total: '5 solicitudes en total', scale: 'Promedio de calificaciones 3.9 en una escala de 4.0', group: 'Listas para decidir', admit: 'Admitir', evidence: 'Evidencia usada:', notSeen: 'No disponible para el asistente:', only: 'No se registra nada hasta que elijas un botón de abajo.' },

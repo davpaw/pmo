@@ -152,9 +152,10 @@ test('manifest export names follow one convention', async () => {
   assert.deepEqual(problems, [], problems.join('\n'))
 })
 
-test('scopes partition the packages sensibly', async () => {
+test('scopes partition the package manifests, excluding pilot definitions with their own scope contract', async () => {
   const byScope = Object.fromEntries(MODULE_SCOPES.map((scope) => [scope, []]))
   for (const dir of packageDirs) {
+    if (isPilot(dir)) continue // ui-domain is a pilot part scope, not a module manifest scope.
     const pkg = readPackageJson(dir)
     if (!pkg.exports && !pkg.main) continue
     const mod = await import(`@highered/${dir}`)

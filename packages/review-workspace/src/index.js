@@ -3,7 +3,7 @@ export { REVIEW_UNIT_IDS, createReviewHandlers } from './handlers.js'
 
 export const reviewWorkspacePackage = {
   name: '@highered/review-workspace',
-  scope: 'domain',
+  scope: 'institution',
   title: 'Review workspace',
   summary: 'Dockets and review cases for committee work: panels and rubrics, blind scoring, recusal, quorum, discussion and decisions, every step in a ledger.',
   approach: {

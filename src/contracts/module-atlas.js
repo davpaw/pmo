@@ -347,6 +347,11 @@ export const isLocalOnlyPackage = (pkg) => pkg.kind === 'tooling' && !pkg.dev
  * The package each UI development epic belongs to: the single module of the epic's first step.
  * `epics` is [{ id, title, steps: [{ modules }] }] from the UI development workstream.
  */
+// Cross-package delivery initiatives supplement the canonical per-package UI epics.
+// Their steps still contribute to package status and the plan overlay.
+export const CROSS_PACKAGE_UI_EPICS = Object.freeze(['8.77', '8.78', '8.79', '8.81'])
+export const isPackageUiEpic = (epic) => !CROSS_PACKAGE_UI_EPICS.includes(epic.id)
+
 export const uiEpicPackage = (epic) => {
   const modules = epic.steps?.[0]?.modules || []
   return modules.length === 1 ? modules[0] : null
@@ -363,7 +368,7 @@ export const atlasPackageErrors = ({ packageIds, epics, pendingPackageIds = [] }
   const known = new Set(packageIds)
   const pending = new Set(pendingPackageIds.filter((pkg) => !known.has(pkg)))
   const epicsOf = {}
-  for (const epic of epics) {
+  for (const epic of epics.filter(isPackageUiEpic)) {
     const pkg = uiEpicPackage(epic)
     if (!pkg) { errors.push(`UI epic ${epic.id} does not name exactly one package in its first step`); continue }
     if (!known.has(pkg) && !pending.has(pkg)) errors.push(`UI epic ${epic.id} names unknown package ${pkg}`)

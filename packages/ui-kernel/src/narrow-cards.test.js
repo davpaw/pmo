@@ -10,5 +10,5 @@ test('a card and a nested card use smaller padding below 52rem, with tokens only
   assert.ok(block, 'the narrow card rule is present')
   assert.match(block, /\.card \.card \{ padding: var\(--space-2\);/)
   assert.doesNotMatch(block, /#[0-9a-f]{3,8}\b|\d+px/i, 'tokens and rem only')
-  assert.match(block, /overflow-wrap: break-word/, 'a word too long for any line still wraps instead of overflowing')
+  assert.match(block, /overflow-wrap: anywhere/, 'a word too long for any line still wraps instead of overflowing')
 })

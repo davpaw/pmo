@@ -3462,16 +3462,84 @@
               "evidence": ["AGENTS.md"]
             },
             {
-              "id": "6.1.74", "title": "Restore a green main: ui header default, policy simulation, then the remaining groups", "summary": "Evaluation 2026-12-10: main's quality run has failed since 12-08 (153 of the last 200 runs), and about 156 merges landed while it was red. Known causes: (a) 8.52.8 (#887) made the compact header the default for every role (headerLayout || 'compact' in ui-kernel api-host.js) while packages/ui-student header.test.js, header-browser.test.js and the footer and shell-settings e2e tests still say only the student opts in; decide the intended behaviour and make code and tests agree. (b) platform-server policy-simulation.test.js 'a permitted finite exception shadows only in its window' returns deny where recommend_only is expected, with the test unchanged since #535, so find the source change that broke it. (c) the domain and root groups failed from 12-09 01:31 and are not yet diagnosed. Fix by group, each with the commit that introduced it named in the pull request. Follow-up audit 2026-12-14: docs/reports/QUALITY-FAILURES-2026-12-14.md records recurring registry/manifest, Atlas plan mapping, metadata provenance, policy, demo-figure and browser failures, with CI evidence and corrective sequence. Build/validation and PMO now pass after #1177/#1179; restoration remains incomplete. Repair implementation source: merged PR #1181 and its audit report. Owner requested repair and admin merge on 2026-12-14. Preserve existing owned 6.1.74 commits; rebase onto current main before continuing. CI must fail visibly if any file fails its first run, even if the diagnostic retry succeeds. The agent registry declares ownership separately from shipped demo runtimes: review-agent has ownership but no implemented runtime. Repair the false all-runtimes-complete assertion with an explicit pending-runtime inventory, preserving definition and ownership validation; do not fabricate an executable review agent.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "ui-student", "platform-server", "ui-auditor", "suite-showcase", "review-workspace", "compliance", "module-atlas", "customer-onboarding", "ui-admissions", "ui-policy", "agent-runtime", "ui-governance"],
-              "scope": { "crossModuleReason": "Repair the root/domain/UI/platform/browser failures documented in merged audit PR #1181: module/agent registry and manifests, Atlas plan mapping and generated snapshot, onboarding metadata provenance, policy simulation and assurance, shared layout and demo figures. Tighten the host CI runner so retries cannot silently green a failing first attempt; generic PMO enforcement remains step 6.1.75.", "extra": ["src/contracts/**", "src/services/**", "scripts/build-module-atlas.mjs", "scripts/test-groups.mjs", "scripts/test-groups.test.mjs", ".github/workflows/ci.yml", "test/**"], "docs": ["docs/reports/QUALITY-FAILURES-2026-12-14.md"] },
-              "effort": { "size": "L" },
-              "risk": { "level": "medium", "notes": "A wrong fix could hide a real regression; choose code or test by the intended behaviour, not by which is easier to edit. If the domain or root failures need a package outside these modules, amend the scope on a plan branch first." },
-              "value": { "score": 5, "why": "Every merge since 12-08 has been made without a trustworthy test signal, and each new change adds to the damage." },
-              "tags": ["quality", "ci", "evaluation"],
-              "questions": [{ "id": "header-default", "ask": "Which shared header behavior is intended?", "why": "The compact shared header was delivered by 8.52.8; subsequent rail layout work retains that default. Older role tests predate it.", "blocking": false, "default": "Preserve the delivered shared compact header default and explicit opt-out; update stale assertions only where supported by the delivered design, and test both paths." }],
-              "acceptance": ["The latest quality run on main passes on Node 24 and the Node 24.0.0 PMO minimum check, including the ui, platform-server, domain, root and e2e groups.", "Each fixed failure names the commit that introduced it, and the fix changes the code or the test for a stated reason.", "The header default decision is recorded in the ui-kernel or ui-student tests so the two packages cannot disagree again.", "No test is skipped, deleted or loosened to turn the run green without a recorded reason."],
-              "onboarding": "none"
+              "id": "6.1.74",
+              "title": "Restore a green main: ui header default, policy simulation, then the remaining groups",
+              "summary": "Evaluation 2026-12-10: main's quality run has failed since 12-08 (153 of the last 200 runs), and about 156 merges landed while it was red. Known causes: (a) 8.52.8 (#887) made the compact header the default for every role (headerLayout || 'compact' in ui-kernel api-host.js) while packages/ui-student header.test.js, header-browser.test.js and the footer and shell-settings e2e tests still say only the student opts in; decide the intended behaviour and make code and tests agree. (b) platform-server policy-simulation.test.js 'a permitted finite exception shadows only in its window' returns deny where recommend_only is expected, with the test unchanged since #535, so find the source change that broke it. (c) the domain and root groups failed from 12-09 01:31 and are not yet diagnosed. Fix by group, each with the commit that introduced it named in the pull request. Follow-up audit 2026-12-14: docs/reports/QUALITY-FAILURES-2026-12-14.md records recurring registry/manifest, Atlas plan mapping, metadata provenance, policy, demo-figure and browser failures, with CI evidence and corrective sequence. Build/validation and PMO now pass after #1177/#1179; restoration remains incomplete. Repair implementation source: merged PR #1181 and its audit report. Owner requested repair and admin merge on 2026-12-14. Preserve existing owned 6.1.74 commits; rebase onto current main before continuing. CI must fail visibly if any file fails its first run, even if the diagnostic retry succeeds. The agent registry declares ownership separately from shipped demo runtimes: review-agent has ownership but no implemented runtime. Repair the false all-runtimes-complete assertion with an explicit pending-runtime inventory, preserving definition and ownership validation; do not fabricate an executable review agent.",
+              "status": "complete",
+              "kind": "build",
+              "modules": [
+                "ui-kernel",
+                "ui-student",
+                "platform-server",
+                "ui-auditor",
+                "suite-showcase",
+                "review-workspace",
+                "compliance",
+                "module-atlas",
+                "customer-onboarding",
+                "ui-admissions",
+                "ui-policy",
+                "agent-runtime",
+                "ui-governance"
+              ],
+              "scope": {
+                "crossModuleReason": "Repair the root/domain/UI/platform/browser failures documented in merged audit PR #1181: module/agent registry and manifests, Atlas plan mapping and generated snapshot, onboarding metadata provenance, policy simulation and assurance, shared layout and demo figures. Tighten the host CI runner so retries cannot silently green a failing first attempt; generic PMO enforcement remains step 6.1.75.",
+                "extra": [
+                  "src/contracts/**",
+                  "src/services/**",
+                  "scripts/build-module-atlas.mjs",
+                  "scripts/test-groups.mjs",
+                  "scripts/test-groups.test.mjs",
+                  ".github/workflows/ci.yml",
+                  "test/**"
+                ],
+                "docs": [
+                  "docs/reports/QUALITY-FAILURES-2026-12-14.md"
+                ]
+              },
+              "effort": {
+                "size": "L"
+              },
+              "risk": {
+                "level": "medium",
+                "notes": "A wrong fix could hide a real regression; choose code or test by the intended behaviour, not by which is easier to edit. If the domain or root failures need a package outside these modules, amend the scope on a plan branch first."
+              },
+              "value": {
+                "score": 5,
+                "why": "Every merge since 12-08 has been made without a trustworthy test signal, and each new change adds to the damage."
+              },
+              "tags": [
+                "quality",
+                "ci",
+                "evaluation"
+              ],
+              "questions": [
+                {
+                  "id": "header-default",
+                  "ask": "Which shared header behavior is intended?",
+                  "why": "The compact shared header was delivered by 8.52.8; subsequent rail layout work retains that default. Older role tests predate it.",
+                  "blocking": false,
+                  "default": "Preserve the delivered shared compact header default and explicit opt-out; update stale assertions only where supported by the delivered design, and test both paths."
+                }
+              ],
+              "acceptance": [
+                "The latest quality run on main passes on Node 24 and the Node 24.0.0 PMO minimum check, including the ui, platform-server, domain, root and e2e groups.",
+                "Each fixed failure names the commit that introduced it, and the fix changes the code or the test for a stated reason.",
+                "The header default decision is recorded in the ui-kernel or ui-student tests so the two packages cannot disagree again.",
+                "No test is skipped, deleted or loosened to turn the run green without a recorded reason."
+              ],
+              "onboarding": "none",
+              "completedAt": "2026-12-14",
+              "evidence": [
+                "docs/reports/QUALITY-FAILURES-2026-12-14.md",
+                "scripts/test-groups.test.mjs",
+                "test/module-atlas.test.js",
+                "packages/platform-server/src/policy-simulation.test.js",
+                "packages/ui-governance/src/policy-authoring.test.js",
+                "packages/ui-kernel/src/rail-header-browser.test.js",
+                "packages/suite-showcase/src/provost-pack.test.js"
+              ],
+              "notes": "Repair source: merged audit #1181 and approved scopes #1182/#1183. Preserve shared compact header default delivered by 8.52.8. Explicit pending review-agent runtime is tracked in 1.5.8; computed review live data remains unavailable. First-attempt CI failures remain red despite diagnostic retries. Implementation claimed on PR #1184; delivery requires passing exact-head quality and verified main merge. Introducing changes and correction rationale are recorded in the evidence report."
             },
             {
               "id": "6.1.75", "title": "Block new work and merges while main's quality run is red", "summary": "Evaluation 2026-12-10: pmo start hands out steps, and pull requests merge, while main's latest quality run has failed for days, because pmo-guard checks scope and plan integrity but never test results, and the owner merges with --admin. Make pmo start and pmo finish read the latest completed quality run on the configured main branch with the existing gh session and refuse when it failed, unless the step is the one that repairs it (its brief names the failing groups). Make pmo check --for-pr report the red state. The merge rule stays the owner's decision but is no longer silent: the finish report says the required check is failing. PMO is an attached copy of the upstream source, so build the generic part in the upstream repo and record a contribution receipt (G-033).",

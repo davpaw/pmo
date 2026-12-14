@@ -92,7 +92,7 @@ The provost asks for a standing report; the request is a proposal that waits for
 ### 2.6 applicant file
 
 - **Who:** sign in as `admin` (Institution administrator).
-- **Say:** Open one applicant, with a stated reason: the file is complete and the decision is an admit.
+- **Say:** Open one applicant, with a stated reason: the status is admitted and the decision is an admit.
 - **Show:** stay on the same screen and use the action shown.
 - **If it goes wrong:** If the read asks for a reason, state one of at least a few words; the access is audited.
 

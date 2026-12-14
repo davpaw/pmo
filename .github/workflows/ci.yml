@@ -35,7 +35,7 @@ jobs:
       - name: Tests (${{ matrix.group }})
         run: node scripts/test-groups.mjs run ${{ matrix.group }}
   e2e:
-    # Browser and PostgreSQL tests: slow and timing-sensitive, so they run alone, each file retries once, and a retry is a visible warning.
+    # Browser and PostgreSQL tests run alone. A retry is diagnostic; any first-attempt failure keeps quality red.
     name: tests (e2e)
     runs-on: ubuntu-latest
     timeout-minutes: 30

@@ -195,7 +195,7 @@ export const JOURNEYS = Object.freeze([
       },
       {
         id: 'applicant-file', actor: 'admin',
-        say: 'Open one applicant, with a stated reason: the file is complete and the decision is an admit.',
+        say: 'Open one applicant, with a stated reason: the status is admitted and the decision is an admit.',
         screen: null, ask: null,
         request: () => ({ path: `/v1/admissions/application-status?subject=${APPLICANT}&accessReason=${encodeURIComponent(ACCESS_REASON)}` }),
         check: (response) => [
@@ -203,7 +203,7 @@ export const JOURNEYS = Object.freeze([
           ...is(body(response).stage === 'admitted', `expected admitted, got ${body(response).stage}`),
           ...is(body(response).decision === 'admit', 'the decision should be admit'),
         ],
-        figure: (response) => ({ term: body(response).term, stage: body(response).stage, documents: (body(response).documents || []).length, decision: body(response).decision }),
+        figure: (response) => ({ term: body(response).term, stage: body(response).stage, documents: Array.isArray(body(response).documents) ? body(response).documents.length : null, decision: body(response).decision }),
         recovery: 'If the read asks for a reason, state one of at least a few words; the access is audited.',
       },
       {

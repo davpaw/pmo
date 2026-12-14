@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ATLAS_CELL_STATES, ATLAS_COVERAGE, CROSS_MODULE, ROUTE_MODULES, UI_RENDERING_PACKAGES, atlasCellState, atlasCoverageErrors, atlasMappingErrors, atlasPackageErrors, atlasRoleIds, isLocalOnlyPackage } from '../src/contracts/module-atlas.js'
+import { ATLAS_CELL_STATES, ATLAS_COVERAGE, CROSS_MODULE, ROUTE_MODULES, UI_RENDERING_PACKAGES, atlasCellState, atlasCoverageErrors, atlasMappingErrors, atlasPackageErrors, atlasRoleIds, isLocalOnlyPackage, CROSS_PACKAGE_UI_EPICS } from '../src/contracts/module-atlas.js'
 import { ATLAS_PATH, atlasDrift, buildAtlas, expandedPlanText } from '../scripts/build-module-atlas.mjs'
 import { suiteModules } from '../packages/ui-suite/src/suite.js'
 import { READ_ONLY_ROLES } from '../packages/platform-server/src/auth.js'
@@ -345,4 +345,11 @@ test('the atlas shows each covered cell as its own state, never as a screen, and
   assert.equal(states['enrollment|student'], 'demo-only')
   // Cells outside these three modules keep what the plan gives them.
   assert.ok(Object.entries(states).filter(([key]) => !/^(admissions|enrollment|programs)\|/.test(key)).every(([key, state]) => state === built.atlas.plan.states[key]))
+})
+
+test('cross-package initiatives retain the canonical package epic invariant', () => {
+  const epics = UI_RENDERING_PACKAGES.map((pkg, i) => ({ id: `8.${i + 1000}`, title: `${pkg} UI`, steps: [{ modules: [pkg] }] }))
+  const cross = CROSS_PACKAGE_UI_EPICS.map(id => ({ id, title: 'Cross-package delivery', steps: [{ modules: ['ui-suite', 'ui-kernel'] }] }))
+  assert.deepEqual(atlasPackageErrors({ packageIds: UI_RENDERING_PACKAGES, epics: [...epics, ...cross] }), [])
+  assert.ok(atlasPackageErrors({ packageIds: UI_RENDERING_PACKAGES, epics: [...epics.slice(1), ...cross] }).some(e => e.includes('has no UI development epic')))
 })

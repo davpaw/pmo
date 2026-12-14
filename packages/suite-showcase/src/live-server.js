@@ -1,9 +1,11 @@
 import { spawn } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, readFileSync } from 'node:fs'
 import net from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import { signIn } from './provost-run.js'
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 
@@ -47,4 +49,17 @@ export const startDemoServer = async ({ timeoutMs = 30000 } = {}) => {
     if (Date.now() > deadline) { await stop(); throw new Error(`the demo server did not start in ${timeoutMs} ms:\n${tail.join('\n')}`) }
     await new Promise((resolve) => setTimeout(resolve, 200))
   }
+}
+
+/** Explicit synthetic fixture approval for local journey capture; never used by normal server startup. */
+export const authorizeDemoJourneys = async (base) => {
+  const author = await signIn(base, 'admin'), reviewer = await signIn(base, 'reviewer-1')
+  const policy = JSON.parse(readFileSync(join(ROOT, 'packages/platform-server/src/access-policy.test-fixture.json'), 'utf8'))
+  const made = await author.call('/v1/platform/access-policy/drafts', { method: 'POST', body: { policy, changeNote: 'Explicit synthetic provost journey capture policy.' } })
+  if (made.status !== 201) throw Error('Could not create the synthetic journey access policy.')
+  const { draft } = made.body
+  const reviewed = await reviewer.call(`/v1/platform/access-policy/drafts/${draft.id}/review`, { method: 'POST', body: { expectedRevision: draft.revision, rationale: 'Independently reviewed the synthetic journey fixture.' } })
+  if (reviewed.status !== 200) throw Error('Could not independently review the synthetic journey access policy.')
+  const published = await author.call(`/v1/platform/access-policy/drafts/${draft.id}/publish`, { method: 'POST', body: { expectedRevision: draft.revision } })
+  if (published.status !== 200) throw Error('Could not publish the reviewed synthetic journey access policy.')
 }

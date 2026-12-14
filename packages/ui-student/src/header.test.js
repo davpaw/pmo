@@ -30,6 +30,7 @@ test('the student header is compact, its navigation/settings live in the menu, a
   const regular = view(store)
   assert.match(regular, /compact-topbar/)
   assert.match(regular.slice(0, regular.indexOf('</header>')), /id="header-menu"/)
+  assert.equal((regular.match(/id="intent-input"/g) || []).length, 1)
 })
 
 test('connected, signed-out and read-only student states keep one gated header field', async () => {

@@ -322,3 +322,13 @@ test('policy source editor supports nested group logic in visual builder', async
 		] },
 	] }])
 })
+
+test('a blank optional metadata editor omits metadata instead of sending invalid null', async () => {
+  const values = { id: 'optional', title: 'Optional metadata', objective: 'Govern work', explanation: 'Allow reviewed work', kind: 'autonomy', effect: 'allow', authority: 'institution', effectiveFrom: '2030-01-01', changeNote: 'Create draft', conditions: '[]', appliesTo: '{}', metadata: 'null' }
+  const form = { dataset: {}, elements: { namedItem: key => ({ value: values[key] || '' }) }, querySelector: () => ({ textContent: '', focus() {} }) }
+  let sent
+  const store = { getState: () => ({ preferences: {}, resources: {}, detail: {} }), setViewState: () => ({ ok: true }), change: async (path, body) => { sent = body; return { status: 201 } } }
+  const result = await policyAuthoringBindings.submit['policy-source-editor'](store, form)
+  assert.equal(result.status, 201)
+  assert.equal(Object.hasOwn(sent.policy, 'metadata'), false)
+})

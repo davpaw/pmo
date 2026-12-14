@@ -96,3 +96,14 @@ test('a changed file selects its package, its dependents, and root tests only wh
     assert.equal(all.files.length, 5, file)
   }
 })
+
+test('diagnostic retries never turn a first-attempt failure green and later files still run', async () => {
+  const { runGroup } = await import('./test-groups.mjs')
+  for (const group of ['e2e', 'pmo-entity']) {
+    const outcomes = [false, true, true], logs = [], calls = []
+    assert.equal(runGroup(group, ['test/first.test.mjs', 'test/second.test.mjs'], { run: r => { calls.push(r); return outcomes.shift() }, log: s => logs.push(s) }), false)
+    assert.equal(calls.length, 3)
+    assert.match(logs.join(' '), /first failure still fails quality/)
+    assert.equal(runGroup(group, ['test/first.test.mjs'], { run: () => true, log: () => {} }), true)
+  }
+})

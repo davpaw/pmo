@@ -7,6 +7,8 @@ import {
   AgentRuntimeError, DEMO_AGENTS, complianceAgent, createAgentRuntime, createDemoServices, defineAgent, readTool, validateAgentDefinitions,
 } from './index.js'
 
+import { PENDING_AGENT_RUNTIMES } from './agents/index.js'
+
 const staff = { subject: 'staff-1', roles: ['staff'] }
 const auditor = { subject: 'aud-1', roles: ['auditor'] }
 
@@ -29,10 +31,12 @@ const CAPABILITIES = {
   'evidence-package': { who: auditor, args: { kind: 'accreditation-review', range: { from: '2026-10-01', to: '2026-10-31' } } },
 }
 
-test('the compliance agent is defined, bound only to compliance work units, and completes the registry', () => {
+test('the compliance agent is defined, bound only to compliance work units, and accounts for delivered and pending registry runtimes', () => {
   assert.deepEqual(validateAgentDefinitions(DEMO_AGENTS), [])
   assert.equal(DEMO_AGENTS.length, 13)
-  assert.deepEqual(DEMO_AGENTS.map((definition) => definition.id).sort(), AGENT_REGISTRY.map((agent) => agent.id).sort())
+  assert.deepEqual([...DEMO_AGENTS.map(d => d.id), ...PENDING_AGENT_RUNTIMES.map(d => d.id)].sort(), AGENT_REGISTRY.map(agent => agent.id).sort())
+  assert.deepEqual(PENDING_AGENT_RUNTIMES, [{ id: 'review-agent', stepId: '1.5.8' }])
+  assert.ok(PENDING_AGENT_RUNTIMES.every(p => !DEMO_AGENTS.some(d => d.id === p.id)))
 
   const owned = GW_MCP_WORK_UNIT_REGISTRY.filter((unit) => unit.moduleId === 'compliance').map((unit) => unit.id).sort()
   assert.deepEqual(complianceAgent.tools.map((tool) => tool.workUnitId).sort(), owned)

@@ -150,7 +150,7 @@
       "applicant-file": {
         "term": "2027-fall",
         "stage": "admitted",
-        "documents": 2,
+        "documents": null,
         "decision": "admit"
       },
       "applicant-offer": {

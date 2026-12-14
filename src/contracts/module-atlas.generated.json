@@ -1262,6 +1262,17 @@
       }
     },
     {
+      "id": "module-atlas",
+      "title": "Module Atlas",
+      "kind": "platform",
+      "rendersUi": true,
+      "modules": [],
+      "uiEpic": {
+        "id": "8.80",
+        "title": "Module Atlas as a directly runnable package"
+      }
+    },
+    {
       "id": "parking",
       "title": "Parking",
       "kind": "domain",
@@ -1390,8 +1401,8 @@
       "rendersUi": true,
       "modules": [],
       "uiEpic": {
-        "id": "8.78",
-        "title": "Show the gaps as proposed skeleton UIs in the demo"
+        "id": "8.4",
+        "title": "root-app UI"
       }
     },
     {
@@ -1689,6 +1700,17 @@
       "uiEpic": {
         "id": "8.15",
         "title": "ui-catalog UI"
+      }
+    },
+    {
+      "id": "ui-educator",
+      "title": "Pilot module: the educator experience, designed from the Teach Portal in the demo",
+      "kind": "ui-role",
+      "rendersUi": true,
+      "modules": [],
+      "uiEpic": {
+        "id": "8.82",
+        "title": "ui-educator UI"
       }
     },
     {
@@ -4076,12 +4098,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "3c36626be00b9ea32de2fdee488640ea900ec40e",
-    "committedAt": "2026-12-13T11:59:26-05:00",
-    "sha256": "42f99e93105792cbcef4be1f67a21878bb6de642676dc22285f4d6fe611ac04e",
+    "commit": null,
+    "committedAt": null,
+    "sha256": "b1de80588eb69ce1abab01ee14bf66d09dce270e747cece3e83bb8a6f03bb5b5",
     "stepCounts": {
-      "complete": 692,
-      "roadmap": 251
+      "complete": 729,
+      "roadmap": 235
     },
     "modules": {
       "admissions": [
@@ -4132,6 +4154,12 @@
           "title": "Admissions pilot on the platform API",
           "status": "complete",
           "completedAt": "2026-11-28"
+        },
+        {
+          "id": "6.1.74",
+          "title": "Restore a green main: ui header default, policy simulation, then the remaining groups",
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "7.3.10",
@@ -4280,8 +4308,8 @@
         {
           "id": "8.77.1",
           "title": "Port the demo's Admissions surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         }
       ],
       "recruiting": [
@@ -4414,38 +4442,50 @@
         {
           "id": "8.52.3",
           "title": "Governed multi-channel campaign assembly from approved sections and media",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "8.52.4",
           "title": "Campaign approval routing, expiry controls, and separation of duties",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "8.52.5",
           "title": "Channel dispatch adapters and preflight validation for email, SMS, and Instagram",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "8.52.6",
           "title": "Reusable campaign package library with clone and governed edits",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "8.52.7",
           "title": "Campaign governance reporting and send reconstruction",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "8.52.8",
           "title": "Connected lookup UX, policy workspace revisions table, and UAT annotation intake guidance",
           "status": "complete",
           "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.52.9",
+          "title": "Campaign governance report view and export in the recruiter workspace",
+          "status": "complete",
+          "completedAt": "2026-12-14"
+        },
+        {
+          "id": "8.52.10",
+          "title": "Locale catalogue for the recruiter campaign package views",
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "8.73.2",
@@ -4456,8 +4496,8 @@
         {
           "id": "8.77.13",
           "title": "Port the demo's Recruiting surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         }
       ],
       "enrollment": [
@@ -4508,6 +4548,12 @@
           "title": "Admissions pilot on the platform API",
           "status": "complete",
           "completedAt": "2026-11-28"
+        },
+        {
+          "id": "6.1.74",
+          "title": "Restore a green main: ui header default, policy simulation, then the remaining groups",
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "7.3.10",
@@ -4668,8 +4714,8 @@
         {
           "id": "8.77.1",
           "title": "Port the demo's Admissions surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         }
       ],
       "programs": [
@@ -4862,8 +4908,8 @@
         {
           "id": "8.77.15",
           "title": "Port the demo's Programs surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         }
       ],
       "registration": [
@@ -5026,8 +5072,8 @@
         {
           "id": "8.77.2",
           "title": "Port the demo's Enrollment surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         },
         {
           "id": "8.77.3",
@@ -5038,6 +5084,30 @@
         {
           "id": "8.77.5",
           "title": "Port the demo's Student Records surfaces to the role modules",
+          "status": "complete",
+          "completedAt": "2026-12-13"
+        },
+        {
+          "id": "8.81.1",
+          "title": "Decide the Educator module's owner, data source and grade authority",
+          "status": "complete",
+          "completedAt": "2026-12-14"
+        },
+        {
+          "id": "8.81.2",
+          "title": "Add the ui-educator role module with the Teach Portal roster and class setup on the rail layout",
+          "status": "complete",
+          "completedAt": "2026-12-14"
+        },
+        {
+          "id": "8.81.3",
+          "title": "Add guided grade entry, finalize check and the finalize and unlock audit trail to the Educator module",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.81.4",
+          "title": "Add spreadsheet, OCR and voice grade intake to the Educator module as reviewed proposals",
           "status": "roadmap",
           "completedAt": null
         }
@@ -5178,8 +5248,8 @@
         {
           "id": "8.77.4",
           "title": "Port the demo's Academics surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         }
       ],
       "catalog": [
@@ -5396,8 +5466,8 @@
         {
           "id": "8.77.4",
           "title": "Port the demo's Academics surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         }
       ],
       "schedule-optimizer": [
@@ -5566,8 +5636,8 @@
         {
           "id": "8.77.16",
           "title": "Port the demo's Operations surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         }
       ],
       "records": [
@@ -5730,8 +5800,8 @@
         {
           "id": "8.77.2",
           "title": "Port the demo's Enrollment surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         },
         {
           "id": "8.77.3",
@@ -5742,6 +5812,30 @@
         {
           "id": "8.77.5",
           "title": "Port the demo's Student Records surfaces to the role modules",
+          "status": "complete",
+          "completedAt": "2026-12-13"
+        },
+        {
+          "id": "8.81.1",
+          "title": "Decide the Educator module's owner, data source and grade authority",
+          "status": "complete",
+          "completedAt": "2026-12-14"
+        },
+        {
+          "id": "8.81.2",
+          "title": "Add the ui-educator role module with the Teach Portal roster and class setup on the rail layout",
+          "status": "complete",
+          "completedAt": "2026-12-14"
+        },
+        {
+          "id": "8.81.3",
+          "title": "Add guided grade entry, finalize check and the finalize and unlock audit trail to the Educator module",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.81.4",
+          "title": "Add spreadsheet, OCR and voice grade intake to the Educator module as reviewed proposals",
           "status": "roadmap",
           "completedAt": null
         }
@@ -5942,8 +6036,8 @@
         {
           "id": "8.77.6",
           "title": "Port the demo's Finances surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         }
       ],
       "student-aid": [
@@ -6154,8 +6248,8 @@
         {
           "id": "8.77.6",
           "title": "Port the demo's Finances surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         }
       ],
       "aid-eligibility": [
@@ -6414,8 +6508,8 @@
         {
           "id": "8.77.6",
           "title": "Port the demo's Finances surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         }
       ],
       "support": [
@@ -6590,20 +6684,20 @@
         {
           "id": "8.77.7",
           "title": "Port the demo's Support surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         },
         {
           "id": "8.77.10",
           "title": "Port the demo's Student ID surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         },
         {
           "id": "8.77.14",
           "title": "Port the demo's People & Roles surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         }
       ],
       "student-health": [
@@ -6906,20 +7000,20 @@
         {
           "id": "8.77.7",
           "title": "Port the demo's Support surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         },
         {
           "id": "8.77.10",
           "title": "Port the demo's Student ID surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         },
         {
           "id": "8.77.14",
           "title": "Port the demo's People & Roles surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         }
       ],
       "people": [
@@ -7190,20 +7284,20 @@
         {
           "id": "8.77.7",
           "title": "Port the demo's Support surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         },
         {
           "id": "8.77.10",
           "title": "Port the demo's Student ID surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         },
         {
           "id": "8.77.14",
           "title": "Port the demo's People & Roles surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         }
       ],
       "dorms": [
@@ -7486,26 +7580,26 @@
         {
           "id": "8.77.8",
           "title": "Port the demo's Dorm Management surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         },
         {
           "id": "8.77.9",
           "title": "Port the demo's Cafeteria / Food Plans surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         },
         {
           "id": "8.77.11",
           "title": "Port the demo's Parking surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         },
         {
           "id": "8.77.17",
           "title": "Port the demo's Campus Safety & Security surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         }
       ],
       "food-plans": [
@@ -7806,26 +7900,26 @@
         {
           "id": "8.77.8",
           "title": "Port the demo's Dorm Management surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         },
         {
           "id": "8.77.9",
           "title": "Port the demo's Cafeteria / Food Plans surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         },
         {
           "id": "8.77.11",
           "title": "Port the demo's Parking surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         },
         {
           "id": "8.77.17",
           "title": "Port the demo's Campus Safety & Security surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         }
       ],
       "parking": [
@@ -8090,26 +8184,26 @@
         {
           "id": "8.77.8",
           "title": "Port the demo's Dorm Management surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         },
         {
           "id": "8.77.9",
           "title": "Port the demo's Cafeteria / Food Plans surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         },
         {
           "id": "8.77.11",
           "title": "Port the demo's Parking surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         },
         {
           "id": "8.77.17",
           "title": "Port the demo's Campus Safety & Security surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         }
       ],
       "safety": [
@@ -8362,26 +8456,26 @@
         {
           "id": "8.77.8",
           "title": "Port the demo's Dorm Management surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         },
         {
           "id": "8.77.9",
           "title": "Port the demo's Cafeteria / Food Plans surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         },
         {
           "id": "8.77.11",
           "title": "Port the demo's Parking surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         },
         {
           "id": "8.77.17",
           "title": "Port the demo's Campus Safety & Security surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         }
       ],
       "campus-life": [
@@ -8682,26 +8776,26 @@
         {
           "id": "8.77.8",
           "title": "Port the demo's Dorm Management surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         },
         {
           "id": "8.77.9",
           "title": "Port the demo's Cafeteria / Food Plans surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         },
         {
           "id": "8.77.11",
           "title": "Port the demo's Parking surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         },
         {
           "id": "8.77.17",
           "title": "Port the demo's Campus Safety & Security surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         }
       ],
       "reports": [
@@ -8882,8 +8976,8 @@
         {
           "id": "8.52.7",
           "title": "Campaign governance reporting and send reconstruction",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "8.52.8",
@@ -8900,8 +8994,8 @@
         {
           "id": "8.77.19",
           "title": "Port the demo's Reports & Analytics surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         }
       ],
       "operations": [
@@ -8986,8 +9080,8 @@
         {
           "id": "8.77.16",
           "title": "Port the demo's Operations surfaces to the role modules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         }
       ],
       "compliance": [
@@ -9046,6 +9140,12 @@
           "completedAt": "2026-11-05"
         },
         {
+          "id": "6.1.74",
+          "title": "Restore a green main: ui header default, policy simulation, then the remaining groups",
+          "status": "complete",
+          "completedAt": "2026-12-14"
+        },
+        {
           "id": "7.2.3",
           "title": "Published-data readers for academics, people, compliance and reports",
           "status": "complete",
@@ -9084,6 +9184,12 @@
       ],
       "review-workspace": [
         {
+          "id": "1.5.8",
+          "title": "Implement the declared review agent runtime",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "4.8.4",
           "title": "Review workspace work units, authorization matrix and audit",
           "status": "complete",
@@ -9118,6 +9224,12 @@
           "title": "Give the platform case read the docket detail a screen needs, and add an artifact read",
           "status": "complete",
           "completedAt": "2026-12-12"
+        },
+        {
+          "id": "6.1.74",
+          "title": "Restore a green main: ui header default, policy simulation, then the remaining groups",
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "8.76.1",
@@ -9527,6 +9639,32 @@
           "completedAt": "2026-12-03"
         }
       ],
+      "module-atlas": [
+        {
+          "id": "8.80.1",
+          "title": "Extract Module Atlas into a directly runnable workspace package",
+          "status": "complete",
+          "completedAt": "2026-12-13"
+        },
+        {
+          "id": "8.80.2",
+          "title": "Challenge Atlas access with an admin secret-key dialog",
+          "status": "complete",
+          "completedAt": "2026-12-13"
+        },
+        {
+          "id": "8.80.3",
+          "title": "Keep Atlas development runtime on an explicitly owned checkout",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.80.4",
+          "title": "Keep the Atlas key challenge usable after returning to the tab",
+          "status": "roadmap",
+          "completedAt": null
+        }
+      ],
       "parking": [
         {
           "id": "8.49.1",
@@ -9605,38 +9743,50 @@
         {
           "id": "8.52.3",
           "title": "Governed multi-channel campaign assembly from approved sections and media",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "8.52.4",
           "title": "Campaign approval routing, expiry controls, and separation of duties",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "8.52.5",
           "title": "Channel dispatch adapters and preflight validation for email, SMS, and Instagram",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "8.52.6",
           "title": "Reusable campaign package library with clone and governed edits",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "8.52.7",
           "title": "Campaign governance reporting and send reconstruction",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "8.52.8",
           "title": "Connected lookup UX, policy workspace revisions table, and UAT annotation intake guidance",
           "status": "complete",
           "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.52.9",
+          "title": "Campaign governance report view and export in the recruiter workspace",
+          "status": "complete",
+          "completedAt": "2026-12-14"
+        },
+        {
+          "id": "8.52.10",
+          "title": "Locale catalogue for the recruiter campaign package views",
+          "status": "complete",
+          "completedAt": "2026-12-14"
         }
       ],
       "reports": [
@@ -9657,70 +9807,52 @@
       ],
       "root-app": [
         {
-          "id": "8.78.1",
-          "title": "Build the Work Floor: click through every role's and workspace's units of work",
+          "id": "8.4.1",
+          "title": "UI review and backlog for root-app",
           "status": "complete",
-          "completedAt": "2026-12-12"
+          "completedAt": "2026-12-03"
         },
         {
-          "id": "8.78.2",
-          "title": "Add skeletons for Scholarship intake, Deposit and intent, Attendance records and Work-study compliance",
+          "id": "8.4.2",
+          "title": "Module atlas packages: every package with its UI workstream epic and steps",
           "status": "complete",
-          "completedAt": "2026-12-13"
+          "completedAt": "2026-12-03"
         },
         {
-          "id": "8.78.3",
-          "title": "Add skeletons for Resident support, student Dining, Student ID, Parking and Student Health",
+          "id": "8.4.3",
+          "title": "Resolve Atlas demo navigation gap: catalog",
           "status": "complete",
-          "completedAt": "2026-12-13"
+          "completedAt": "2026-12-04"
         },
         {
-          "id": "8.78.4",
-          "title": "Add skeletons for Org chart, Accreditation and Faculty workload",
+          "id": "8.4.4",
+          "title": "Resolve Atlas demo navigation gap: schedule-optimizer",
           "status": "complete",
-          "completedAt": "2026-12-13"
+          "completedAt": "2026-12-04"
         },
         {
-          "id": "8.78.5",
-          "title": "Review the skeletons and decide which become real screens",
-          "status": "roadmap",
-          "completedAt": null
+          "id": "8.4.5",
+          "title": "Resolve Atlas demo navigation gap: student-aid",
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
-          "id": "8.78.6",
-          "title": "Add the proposed-surface skeleton framework to the demo with the Registration skeletons",
+          "id": "8.4.6",
+          "title": "Resolve Atlas demo navigation gap: aid-eligibility",
           "status": "complete",
-          "completedAt": "2026-12-13"
+          "completedAt": "2026-12-04"
         },
         {
-          "id": "8.78.7",
-          "title": "Remove the Frozen studio banner from the interactive demo",
+          "id": "8.4.7",
+          "title": "Resolve Atlas demo navigation gap: campus-life",
           "status": "complete",
-          "completedAt": "2026-12-12"
+          "completedAt": "2026-12-04"
         },
         {
-          "id": "8.78.8",
-          "title": "Give every read unit on the Work Floor its own answer, and answer where-is questions with maps",
+          "id": "8.4.8",
+          "title": "Refresh the Atlas plan snapshot after the gap backlog merges",
           "status": "complete",
-          "completedAt": "2026-12-13"
-        },
-        {
-          "id": "8.78.9",
-          "title": "Add a Proposed skeleton for adding or dropping a class, showing policy, academic-progress and financial-aid impact before the change",
-          "status": "complete",
-          "completedAt": "2026-12-13"
-        },
-        {
-          "id": "8.78.10",
-          "title": "Fix Run on Work Floor workspace cards showing no answer while a Proposed skeleton is open",
-          "status": "complete",
-          "completedAt": "2026-12-13"
-        },
-        {
-          "id": "8.78.11",
-          "title": "Make each Work Floor skeleton step answer the question it shows, and make people's names open an About card",
-          "status": "complete",
-          "completedAt": "2026-12-13"
+          "completedAt": "2026-12-04"
         }
       ],
       "safety": [
@@ -10529,6 +10661,14 @@
         {
           "id": "8.15.18",
           "title": "Check the catalog Publication gate screen in real Chrome at 200% text and right to left",
+          "status": "roadmap",
+          "completedAt": null
+        }
+      ],
+      "ui-educator": [
+        {
+          "id": "8.82.1",
+          "title": "Review and enrich the ui-educator screens",
           "status": "roadmap",
           "completedAt": null
         }
@@ -11555,8 +11695,8 @@
         {
           "id": "8.27.10",
           "title": "Review and enrich the student Home screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-13"
         },
         {
           "id": "8.27.11",
@@ -11905,8 +12045,8 @@
       "enrollment|aid": "excluded",
       "enrollment|aid-reviewer": "excluded",
       "enrollment|admin": "excluded",
-      "enrollment|executive": "no-screen-open-work",
-      "enrollment|provost": "no-screen-open-work",
+      "enrollment|executive": "gap",
+      "enrollment|provost": "gap",
       "enrollment|proxy": "excluded",
       "programs|student": "contextual-journey",
       "programs|advisor": "contextual-journey",
@@ -12230,8 +12370,8 @@
       "demo-only": 33,
       "contextual-journey": 8,
       "excluded": 7,
-      "no-screen-open-work": 70,
-      "gap": 1
+      "no-screen-open-work": 68,
+      "gap": 3
     }
   }
 }

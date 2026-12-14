@@ -12,7 +12,10 @@ import { studentAccountsAgent } from './student-accounts.js'
 import { studentHealthAgent } from './student-health.js'
 import { studentSuccessAgent } from './student-success.js'
 
-/** The agents with runtime definitions: every agent in the registry. */
+/** Declared domain ownership without a delivered runtime. Tracked explicitly, never executable. */
+export const PENDING_AGENT_RUNTIMES = Object.freeze([{ id: 'review-agent', stepId: '1.5.8' }])
+
+/** Delivered runtime definitions; registry ownership alone does not implement an agent. */
 export const DEMO_AGENTS = Object.freeze([
   studentSuccessAgent, advisingAgent, registrarAgent, schedulingAgent, financialAidAgent, studentAccountsAgent,
   recruitingAgent, admissionsAgent, enrollmentAgent, campusServicesAgent, operationsAgent, studentHealthAgent, complianceAgent,

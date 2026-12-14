@@ -1543,7 +1543,7 @@
       "title": "Review workspace",
       "summary": "Dockets and review cases for committee work: panels and rubrics, blind scoring, recusal, quorum, discussion and decisions, every step in a ledger.",
       "kind": "domain",
-      "scope": "domain",
+      "scope": "institution",
       "version": "0.0.0",
       "maturity": "prototype",
       "tags": [],

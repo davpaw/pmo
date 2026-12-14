@@ -17,7 +17,7 @@ import { PILOT_PLATFORM_ROLES } from '../src/contracts/pilot-roles.js'
 import {
   ATLAS_MODULE_LABELS, ATLAS_PLATFORM_ROLE_ALIASES, ATLAS_ROLE_FAMILIES, CROSS_MODULE, DEMO_ROLE_ALIASES, DESIGN_PERSONA_ALIASES,
   EXTRA_ATLAS_ROLES, NON_PERSON_PLATFORM_ROLES, PILOT_API_STEPS, ROUTE_MODULES, UI_DEVELOPMENT_WORKSTREAM_TITLE, UI_RENDERING_PACKAGES,
-  ATLAS_CELL_STATES, ATLAS_COVERAGE, atlasCellState, atlasCoverageErrors, atlasMappingErrors, atlasPackageErrors, atlasRoleIds, isLocalOnlyPackage, uiEpicPackage,
+  ATLAS_CELL_STATES, ATLAS_COVERAGE, atlasCellState, atlasCoverageErrors, atlasMappingErrors, atlasPackageErrors, atlasRoleIds, isLocalOnlyPackage, isPackageUiEpic, uiEpicPackage,
 } from '../src/contracts/module-atlas.js'
 import { pendingPackages } from '../packages/pmo/src/pending-packages.js'
 import { expandPlanFromDisk } from '../packages/pmo/src/node/archive.js'
@@ -151,7 +151,7 @@ export const buildAtlas = async ({ planText = expandedPlanText(), catalogText = 
   })
 
   // Every catalog package with the designed modules it serves and its UI development epic.
-  const epicOf = Object.fromEntries(epics.map((epic) => [uiEpicPackage(epic), epic]))
+  const epicOf = Object.fromEntries(epics.filter(isPackageUiEpic).map((epic) => [uiEpicPackage(epic), epic]))
   const rendersUi = new Set(UI_RENDERING_PACKAGES)
   const packages = catalog.filter((pkg) => !isLocalOnlyPackage(pkg)).map((pkg) => ({
     id: pkg.id,

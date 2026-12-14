@@ -20,7 +20,7 @@ const inspect = `(() => {
   const rail = document.querySelector('.ds-rail')
   const focusable = [...document.querySelectorAll('a, button, input, select')].filter(el => el.offsetParent !== null || el.matches('a.skip'))
   return {
-    width: innerWidth, overflow: document.documentElement.scrollWidth - innerWidth,
+    width: innerWidth, viewport: document.documentElement.clientWidth, overflow: document.documentElement.scrollWidth - innerWidth,
     railShown: shown('.ds-rail'), railWidth: rail ? Math.round(rail.getBoundingClientRect().width) : 0, railStart: rail ? Math.round(rail.getBoundingClientRect().left) : 0,
     demoBar: shown('.ds-demo-bar'), ask: shown('.ds-rail .ds-ask'), compact: shown('.compact-topbar'),
     order: focusable.map(el => el.closest('.ds-ask') ? 'ask' : el.closest('.ds-rail') ? 'rail-nav' : el.closest('.ds-demo-bar') ? 'demo-bar' : el.closest('.compact-topbar') ? 'compact' : el.className || el.tagName),
@@ -56,7 +56,7 @@ test('the rail layout shows at 768px and wider and the compact header below, in 
       const got = await look(width, dir, scale), label = `${width}px ${dir} x${scale}`
       assert.deepEqual([got.railShown, got.demoBar, got.ask, got.compact], [true, true, true, false], label)
       assert.equal(got.railWidth, 340, label)
-      assert.equal(dir === 'rtl' ? got.railStart + got.railWidth : got.railStart, dir === 'rtl' ? width : 0, `${label}: rail at the start edge`)
+      assert.equal(dir === 'rtl' ? got.railStart + got.railWidth : got.railStart, dir === 'rtl' ? got.viewport : 0, `${label}: rail at the layout viewport start edge (excluding the vertical scrollbar)`)
       assert.ok(got.overflow <= 1, `${label}: horizontal overflow ${got.overflow}`)
       assert.ok(got.labelled, `${label}: controls have labels`)
       const firstRail = got.order.indexOf('ask')

@@ -15,7 +15,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { JOURNEYS } from '../src/provost-journeys.js'
 import { runJourneys } from '../src/provost-run.js'
-import { startDemoServer } from '../src/live-server.js'
+import { startDemoServer, authorizeDemoJourneys } from '../src/live-server.js'
 import { renderLeaveBehind, renderPresenterGuide } from '../src/provost-render.js'
 
 const PACKAGE = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -48,6 +48,7 @@ const main = async (argv) => {
   if (command === 'build') {
     const server = await startDemoServer()
     try {
+      await authorizeDemoJourneys(server.base)
       const run = await runJourneys(server.base)
       print(run)
       if (!run.journeys.every((j) => j.ok)) { console.error('A journey failed, so nothing was written.'); return 1 }

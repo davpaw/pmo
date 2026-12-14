@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "metadataSha256": "0026b076e877188ca7bdcc2b0fd72fc5038ff401a1a66ca06e9d1456544f61b2",
+  "metadataSha256": "1f90cd895cffd69dcbbcdd9db09f6b83559bcf4f088674d0eb82e5471bebc46d",
   "entities": 33,
   "sources": [
     {
@@ -26,7 +26,7 @@
     },
     {
       "path": "src/contracts/gw-mcp-work-units.js",
-      "sha256": "c3d1a1ba5b1295164b1c95d83966435bac86aa4ba3bfffe3d5e9c8e66e8bc5ad",
+      "sha256": "129ed369810cfb59023b2f0cbbc165bcb9a9563900db4d2a6f5a9d87627a2c19",
       "revision": null,
       "schemaVersion": null,
       "status": "supported"
@@ -40,7 +40,7 @@
     },
     {
       "path": "src/contracts/module-designs.js",
-      "sha256": "58ac94db454834661d8c9c85d9c84ce96c6587e38aad77385869dd54f0b35842",
+      "sha256": "315621451f48d9394bb0665327125d1a2d36c1092135cd0757145435bef34f03",
       "revision": null,
       "schemaVersion": null,
       "status": "scoped-non-field"
