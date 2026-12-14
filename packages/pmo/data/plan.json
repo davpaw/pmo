@@ -9486,7 +9486,7 @@
             },
             {
               "id": "8.52.5", "title": "Channel dispatch adapters and preflight validation for email, SMS, and Instagram", "summary": "Implement channel dispatch adapters that consume frozen campaign packages and emit normalized per-channel outcomes. Add preflight validation for payload compatibility, required metadata, and refusal reasons before approval and send.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server", "recruiting", "ui-recruiting", "shared-personalization"], "dependsOn": ["8.52.3", "8.52.4"],
+              "status": "complete", "completedAt": "2026-12-14", "evidence": ["packages/recruiting/src/campaign-dispatch.js", "packages/recruiting/src/campaign-dispatch.test.js", "packages/ui-recruiting/src/package-view.js", "packages/ui-recruiting/src/package-dispatch.test.js"], "kind": "build", "modules": ["platform-server", "recruiting", "ui-recruiting", "shared-personalization"], "dependsOn": ["8.52.3", "8.52.4"],
               "scope": { "crossModuleReason": "Platform-server owns adapter dispatch and validations, recruiting owns campaign invocation context, ui-recruiting exposes preflight outcomes, and shared-personalization ensures governed content rendering for channel variants.", "docs": ["docs/plans"] },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Channel compatibility and external publish constraints can cause failed or misrouted communications if preflight checks are incomplete." },

@@ -2,7 +2,7 @@ import { html } from '@highered/shared-ui'
 import { definePart, defineModule, personOf, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
 import {
-  DEFAULT_TARGET_KINDS, addTargetKind, applyKindChange, checkDraft, composePackage, decidePackage, removeTargetKind, revisePackage, routeApproval, sendGate,
+  DEFAULT_TARGET_KINDS, addTargetKind, applyKindChange, checkDraft, composePackage, decidePackage, dispatchPackage, removeTargetKind, revisePackage, routeApproval, sendGate,
 } from '@highered/recruiting'
 import { RECRUITING_ERRORS, audienceOf, campaignProposal, campaignStatus, cohortBuilder } from './data.js'
 import { APPROVER_ORGS, PACKAGE_ORG, REGISTRY } from './campaign-fixtures.js'
@@ -35,8 +35,10 @@ export const recruitingPart = definePart({
     packages: [],
     submittedPackages: [],
     packageDecisions: [],
+    deliveries: [],
     packageProblems: [],
     reviewProblem: null,
+    dispatchProblems: [],
     draftProblems: [],
     targetErrors: [],
     cohortPreview: null,
@@ -221,6 +223,27 @@ export const recruitingPart = definePart({
         return { ok: true, changed: result.changed, invalidatedApprovals: result.invalidatedApprovals }
       },
 
+      /**
+       * Send an approved package through the channel adapters. The email and SMS adapters here are simulated and Instagram is
+       * dry-run: nothing leaves the system, and every outcome says so. The result is kept as delivery records.
+       */
+      dispatchPackage(id) {
+        if (!ctx.can('campaign.send')) return ctx.denied()
+        if (ctx.degraded()) return ctx.paused()
+        const state = ctx.get()
+        const pkg = state.packages.find((item) => item.id === id)
+        if (!pkg) return { ok: false, code: 'NOT_FOUND' }
+        if (state.deliveries.some((item) => item.packageId === id && item.contentHash === pkg.contentHash)) return ctx.refuse('ALREADY_DISPATCHED')
+        const result = dispatchPackage(pkg, state.packageDecisions, REGISTRY, { now: Date.parse(ctx.nowIso()) })
+        if (!result.ok) return ctx.fail('PACKAGE_DISPATCH_BLOCKED', { dispatchProblems: result.problems, now: ctx.nowIso(), ...ctx.flash('The package cannot be sent yet', 'warn') })
+        ctx.set({
+          now: ctx.nowIso(), dispatchProblems: [], deliveries: [...result.deliveries, ...state.deliveries],
+          ...ctx.record('campaign.package.dispatched', id, result.deliveries.map((item) => `${item.channel}: ${item.status}`).join(', ')),
+          ...ctx.flash('Run through the channels. Nothing was really sent.'),
+        })
+        return { ok: true, deliveries: result.deliveries }
+      },
+
       sendCampaign(id) {
         if (!ctx.can('campaign.send')) return ctx.denied()
         const state = ctx.get()
@@ -275,6 +298,7 @@ export const recruitingPart = definePart({
       'select-target': (store, el) => store.selectTarget(el.dataset.id),
       'send-campaign': (store, el) => store.sendCampaign(el.dataset.id),
       'package-submit': (store, el) => store.submitPackage(el.dataset.id),
+      'package-dispatch': (store, el) => store.dispatchPackage(el.dataset.id),
       'remove-target': (store, el) => store.removeTarget(el.dataset.id),
     },
     submit: {

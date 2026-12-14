@@ -1,6 +1,6 @@
 import { html, statusPill } from '@highered/shared-ui'
-import { CAMPAIGN_CHANNELS, approvalState, auditTrail, isRestricted, reconstructSend, routeApproval, sendGate } from '@highered/recruiting'
-import { APPROVER_ORGS, CHANNEL_LABEL, MEDIA, ORG_LABEL, PACKAGE_PROBLEM_TEXT, ROUTE_REASON_TEXT, SECTIONS } from './campaign-fixtures.js'
+import { CAMPAIGN_CHANNELS, approvalState, auditTrail, deliveryTrail, isRestricted, preflightPackage, reconstructSend, routeApproval, sendGate } from '@highered/recruiting'
+import { APPROVER_ORGS, CHANNEL_LABEL, MEDIA, ORG_LABEL, PACKAGE_PROBLEM_TEXT, REGISTRY, ROUTE_REASON_TEXT, SECTIONS } from './campaign-fixtures.js'
 
 /**
  * The governed package composer (step 8.52.3). Text comes only from approved sections and media from approved assets;
@@ -19,6 +19,18 @@ const gateLine = (problem) => ({
   PACKAGE_CHANGED: 'The content no longer matches what was frozen.',
   COHORT_SNAPSHOT_STALE: 'The cohort snapshot is too old to send.',
 }[problem.code] ?? problem.code)
+
+const preflightBlock = (pkg) => {
+  const result = preflightPackage(pkg, REGISTRY)
+  const problems = Object.values(result.byChannel).flat()
+  return html`<p class="small ${result.ok ? 'muted' : ''}" data-preflight="${result.ok ? 'ok' : 'failed'}">${result.ok ? 'Channel checks pass.' : html`Channel checks fail: ${problems.map(preflightLine).join(' ')}`}</p>`
+}
+
+const deliveryBlock = (state, pkg, gate) => {
+  const mine = state.deliveries.filter((item) => item.packageId === pkg.id && item.contentHash === pkg.contentHash)
+  if (mine.length === 0) return gate.ok ? html`<button type="button" class="btn btn--primary" data-action="package-dispatch" data-id="${pkg.id}">Run through the channels (simulated)</button>` : ''
+  return html`<ul class="plain small" data-deliveries>${deliveryTrail(mine).map((item) => html`<li data-delivery="${item.channel}" data-status="${item.status}"><strong>${CHANNEL_LABEL[item.channel]}</strong>: ${DELIVERY_TEXT[item.status]}${item.reason ? ` ${DELIVERY_REASON[item.reason] ?? item.reason}` : ''} <span class="muted">(version ${item.version}, cohort ${item.cohortSnapshotId}, approved by ${item.approvers.join(', ')})</span></li>`)}</ul>`
+}
 
 const STATE_CHIP = Object.freeze({
   draft: ['Not submitted', 'neutral'], 'in-review': ['In review', 'warn'], approved: ['Approved', 'ok'],
@@ -44,6 +56,15 @@ const trailList = (pkg, decisions) => {
   return trail.length === 0 ? '' : html`<ol class="plain small" data-audit-trail>${trail.map((item) => html`<li>${item.reviewer} (${ownerOf(item.orgId)}) ${item.decision === 'approve' ? 'approved' : 'declined'} version ${item.version}${item.onCurrentContent ? '' : ' (replaced since)'}: ${item.rationale}</li>`)}</ol>`
 }
 
+const DELIVERY_TEXT = Object.freeze({
+  simulated: 'Run in simulation. Nothing was sent.', 'dry-run': 'Checked only. Not published.', sent: 'Sent.', refused: 'Not run.', failed: 'Failed.',
+})
+const DELIVERY_REASON = Object.freeze({
+  LIVE_PUBLISH_UNAVAILABLE: 'Publishing to Instagram is not switched on yet.', PREFLIGHT_FAILED: 'It did not pass the channel checks.',
+  NO_ADAPTER: 'No sender is set up for this channel.', ADAPTER_ERROR: 'The sender reported an error. It can be tried again.', ADAPTER_RESULT_INVALID: 'The sender gave an answer that could not be used.',
+})
+const preflightLine = (problem) => `${CHANNEL_LABEL[problem.channel]}: ${PACKAGE_PROBLEM_TEXT[problem.code] ?? problem.code}${problem.id ? ` (${problem.id})` : ''}`
+
 const packageCard = (state, pkg) => {
   const current = stateOf(state, pkg)
   const gate = sendGate(pkg, state.packageDecisions, nowOf(state))
@@ -61,8 +82,10 @@ const packageCard = (state, pkg) => {
     </dl>
     ${pkg.channels.map((channel) => html`<details><summary>${CHANNEL_LABEL[channel]} version</summary><p data-variant="${channel}">${pkg.variants[channel].body}</p></details>`)}
     ${current === 'draft' && html`<button type="button" class="btn btn--primary" data-action="package-submit" data-id="${pkg.id}">Send for review</button>`}
+    ${preflightBlock(pkg)}
+    ${deliveryBlock(state, pkg, gate)}
     ${trailList(pkg, state.packageDecisions)}
-    <p class="small muted" data-gate="${gate.ok ? 'open' : 'blocked'}">${gate.ok ? 'Approved. Sending is built in a later step.' : `Cannot be sent yet: ${gate.problems.map(gateLine).join(' ')}`}</p>
+    <p class="small muted" data-gate="${gate.ok ? 'open' : 'blocked'}">${gate.ok ? 'Approved.' : `Cannot be sent yet: ${gate.problems.map(gateLine).join(' ')}`}</p>
     <p class="small muted" data-trace>Reconstructable from package version ${trace.version}, ${trace.sections.length} section versions, ${trace.media.length} media versions and cohort ${trace.cohort.snapshotId}.</p>
   </article>`
 }

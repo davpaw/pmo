@@ -12,6 +12,8 @@ export const RECRUITING_ERRORS = Object.freeze({
   COHORT_PREVIEW_REQUIRED: { title: 'Preview required', message: 'Publish is available only after a successful preview.', action: 'Preview the cohort request first.' },
   ALREADY_SUBMITTED: { title: 'Already sent for review', message: 'This package is already with its reviewers.', action: 'Wait for the decision, or change the package to make a new version.' },
   PACKAGE_DECISION_REFUSED: { title: 'Decision not recorded', message: 'The decision breaks a rule for governed campaigns.', action: 'Read the reason shown and try again.' },
+  ALREADY_DISPATCHED: { title: 'Already run', message: 'This version of the package has already been run through its channels.', action: 'Change the package to make a new version.' },
+  PACKAGE_DISPATCH_BLOCKED: { title: 'Cannot be sent yet', message: 'The package is not approved, has expired or has changed.', action: 'Read what is listed on the package and fix it first.' },
   PACKAGE_REJECTED: { title: 'Package not created', message: 'The package breaks a rule for governed campaigns.', action: 'Change what is listed below and try again.' },
   COHORT_NAME_REQUIRED: { title: 'Cohort name required', message: 'Publishing requires a name for the cohort.', action: 'Add a short cohort name and publish again.' },
 })
