@@ -234,3 +234,9 @@ test('no component carries copy of its own', () => {
   const strings = [...source.matchAll(/(?<![\w.$-])'([A-Z][a-z]+(?: [a-z]+)+[^']*)'/g)].map(match => match[1])
   assert.deepEqual(strings, [], 'sentences belong to the caller\'s catalogue (G-036)')
 })
+
+test('the main column is one shrinkable track, so a long answer card cannot widen the page (8.77.20)', () => {
+  const main = css.match(/^\.ds-main\s*\{([^}]*)\}/m)?.[1] ?? ''
+  assert.match(main, /grid-template-columns:\s*minmax\(0,\s*1fr\)/)
+  assert.match(main, /min-width:\s*0/)
+})

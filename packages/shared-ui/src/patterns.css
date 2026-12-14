@@ -3,7 +3,7 @@
 /* Rail layout: 340px rail, fluid main. */
 .ds-shell { display: grid; grid-template-columns: 340px minmax(0, 1fr); min-height: 100vh; }
 .ds-rail { padding: var(--space-6) var(--space-5); border-inline-end: 1px solid var(--border); background: var(--bg-elev); display: grid; gap: var(--space-5); align-content: start; }
-.ds-main { padding: var(--space-6); min-width: 0; display: grid; gap: var(--space-5); align-content: start; }
+.ds-main { padding: var(--space-6); min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); align-content: start; }
 .ds-main:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 @media (max-width: 768px) {
   .ds-shell { grid-template-columns: minmax(0, 1fr); }

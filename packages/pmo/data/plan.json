@@ -10180,7 +10180,7 @@
             },
             {
               "id": "8.77.20", "title": "Fix the shared rail layout so a long answer cannot widen the page", "summary": "With the rail layout, .ds-main (shared-ui patterns.css) is a grid with an implicit auto column, so a long unbreakable answer card widens the page past the viewport. 8.77.19 kept the executive role off the rail because its Spanish Forecast browser test overflowed at 320px for this reason. Give the .ds-main grid a single minmax(0, 1fr) column (and check the rail layout in ui-kernel style.css) so content shrinks instead of overflowing. Presentation only.",
-              "status": "roadmap", "kind": "build", "modules": ["shared-ui"], "dependsOn": ["8.77.19"],
+              "status": "complete", "completedAt": "2026-12-14", "evidence": ["packages/shared-ui/src/patterns.css", "packages/shared-ui/src/patterns.test.js"], "kind": "build", "modules": ["shared-ui"], "dependsOn": ["8.77.19"],
               "scope": { "extra": ["packages/ui-kernel/src/style.css"], "crossModuleReason": "The rail layout is styled in shared-ui patterns.css and in ui-kernel style.css; the overflow comes from the pair." },
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "shared-ui is used by every module; the change is one grid column but every layout using .ds-main is affected and must be re-checked." },
