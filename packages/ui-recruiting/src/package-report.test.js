@@ -93,8 +93,3 @@ test('the report is only for roles that create or review packages', () => {
   assert.equal(store.exportGovernance('csv').ok, true, 'a reviewer may read the report')
   assert.equal(store.filterReport({ channel: 'sms' }).ok, true)
 })
-
-test('the plain-words text covers every finding the replay can give', async () => {
-  const { FINDING_TEXT } = await import('./report-view.js')
-  for (const code of ['PACKAGE_CHANGED', 'DELIVERY_CONTENT_MISMATCH', 'DELIVERY_SNAPSHOT_MISMATCH', 'DELIVERY_CHANNEL_NOT_IN_PACKAGE', 'DELIVERY_APPROVAL_NOT_RECORDED', 'GATE_FAILED_AT_SEND']) assert.ok(FINDING_TEXT[code], code)
-})

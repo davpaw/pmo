@@ -44,7 +44,7 @@ test('a package needs a published cohort, then freezes with its cohort snapshot 
   assert.match(out, new RegExp(pkg.contentHash))
   assert.match(out, /Needs approval from Admissions/)
   assert.match(out, /data-gate="blocked"/)
-  assert.match(out, /Reconstructable from package version 1, 3 section versions, 1 media versions/)
+  assert.match(out, /Reconstructable from package version 1, 3 section versions, 1 media version/)
 })
 
 test('the opt-out notice is required, unapproved and expired sections and another department\'s sections are refused', () => {

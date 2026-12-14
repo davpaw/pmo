@@ -59,7 +59,7 @@ export const patchFromFields = (kind, fields, scope = 'settings') => {
 const activeKind = (state) => state.targetKinds.find((kind) => kind.id === state.activeKindId) ?? state.targetKinds[0]
 
 const kindTabs = (state) => html`<nav class="row" aria-label="Target kind">
-  ${state.targetKinds.map((kind) => html`<button type="button" class="btn ${kind.id === state.activeKindId ? 'btn--primary' : 'btn--quiet'}" data-action="select-target" data-id="${kind.id}" aria-pressed="${kind.id === state.activeKindId}">${kind.label}</button>`)}
+  ${state.targetKinds.map((kind) => html`<button type="button" style="max-inline-size:100%;white-space:normal" class="btn ${kind.id === state.activeKindId ? 'btn--primary' : 'btn--quiet'}" data-action="select-target" data-id="${kind.id}" aria-pressed="${kind.id === state.activeKindId}">${kind.label}</button>`)}
 </nav>`
 
 const filterSummary = (kind) => {

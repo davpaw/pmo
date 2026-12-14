@@ -9544,7 +9544,7 @@
             },
             {
               "id": "8.52.10", "title": "Locale catalogue for the recruiter campaign package views", "summary": "Move the plain-English strings of the campaign package composer, review, dispatch, library and governance report views (package-view.js, report-view.js, campaign-fixtures.js) into locale catalogues with en-US and es-US, following the data dictionary and the user language and preference settings (G-036).",
-              "status": "roadmap", "kind": "build", "modules": ["ui-recruiting"], "dependsOn": ["8.52.9"],
+              "status": "complete", "completedAt": "2026-12-14", "evidence": ["packages/ui-recruiting/src/campaign-copy.js", "packages/ui-recruiting/src/campaign-copy.test.js", "packages/ui-recruiting/src/campaigns-browser.test.js", "packages/ui-recruiting/src/package-view.js", "packages/ui-recruiting/src/report-view.js"], "kind": "build", "modules": ["ui-recruiting"], "dependsOn": ["8.52.9"],
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Text moves only; the risk is a missing key showing a code, or Spanish text overflowing narrow screens." },
               "value": { "score": 3, "why": "Campaign governance screens follow the same language and preference rules as the rest of the suite." },
