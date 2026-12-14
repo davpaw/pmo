@@ -1,10 +1,12 @@
+import { html } from '@highered/shared-ui'
 import { definePart, defineModule, personOf, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
 import {
-  DEFAULT_TARGET_KINDS, addTargetKind, applyKindChange, checkDraft, composePackage, removeTargetKind, sendGate,
+  DEFAULT_TARGET_KINDS, addTargetKind, applyKindChange, checkDraft, composePackage, decidePackage, removeTargetKind, revisePackage, routeApproval, sendGate,
 } from '@highered/recruiting'
 import { RECRUITING_ERRORS, audienceOf, campaignProposal, campaignStatus, cohortBuilder } from './data.js'
-import { PACKAGE_ORG, REGISTRY } from './campaign-fixtures.js'
+import { APPROVER_ORGS, PACKAGE_ORG, REGISTRY } from './campaign-fixtures.js'
+import { renderPackageReview } from './package-view.js'
 import { patchFromFields, renderCampaigns, renderCohorts, renderPipeline, renderTargets } from './views.js'
 import { recruitingApi, recruitingResources } from './api.js'
 
@@ -25,18 +27,22 @@ export const recruitingPart = definePart({
   requires: [requestsPart],
   errors: RECRUITING_ERRORS,
 
-  state: () => ({
+  state: (ctx) => ({
+    now: ctx.nowIso(),
     targetKinds: DEFAULT_TARGET_KINDS,
     activeKindId: DEFAULT_TARGET_KINDS[0].id,
     campaigns: [],
     packages: [],
+    submittedPackages: [],
+    packageDecisions: [],
     packageProblems: [],
+    reviewProblem: null,
     draftProblems: [],
     targetErrors: [],
     cohortPreview: null,
     publishedCohorts: cohortBuilder().cohorts(),
   }),
-  onRoleChange: () => ({ draftProblems: [], packageProblems: [], targetErrors: [] }),
+  onRoleChange: (ctx) => ({ now: ctx.nowIso(), draftProblems: [], packageProblems: [], reviewProblem: null, targetErrors: [] }),
 
   actions: (ctx) => {
     const kindOf = (id) => ctx.get().targetKinds.find((kind) => kind.id === id)
@@ -151,11 +157,68 @@ export const recruitingPart = definePart({
         if (!result.ok) return ctx.fail('PACKAGE_REJECTED', { packageProblems: result.problems, ...ctx.flash('The package was not created', 'warn') })
         const pkg = result.package
         ctx.set({
+          now: ctx.nowIso(),
           packageProblems: [], packages: [pkg, ...state.packages],
           ...ctx.record('campaign.package.frozen', pkg.id, `${pkg.channels.join(', ')} package frozen for ${pkg.cohort.snapshotId}, content ${pkg.contentHash.slice(0, 12)}`),
           ...ctx.flash('Package frozen. It needs approval before anything can be sent.'),
         })
         return { ok: true, packageId: pkg.id, gate: sendGate(pkg, [], Date.parse(ctx.nowIso())) }
+      },
+
+      /** Submit a frozen package for review. The reviewers are computed from ownership, channel risk and people types first. */
+      submitPackage(id) {
+        if (!ctx.can('campaign.create')) return ctx.denied()
+        if (ctx.degraded()) return ctx.paused()
+        const state = ctx.get()
+        const pkg = state.packages.find((item) => item.id === id)
+        if (!pkg) return { ok: false, code: 'NOT_FOUND' }
+        if (state.submittedPackages.includes(id)) return ctx.refuse('ALREADY_SUBMITTED')
+        const route = routeApproval(pkg)
+        ctx.set({
+          now: ctx.nowIso(),
+          submittedPackages: [id, ...state.submittedPackages],
+          ...ctx.record('campaign.package.submitted', id, `Sent for review to ${route.orgs.join(', ')}${route.independentReview ? ', independent review required' : ''}`),
+          ...ctx.flash('Sent for review'),
+        })
+        return { ok: true, route }
+      },
+
+      /** An approver decides for one organization, with a reason. The package's own author cannot decide when independent review is required. */
+      decidePackage(id, input = {}) {
+        if (!ctx.can('package.review')) return ctx.denied()
+        if (ctx.degraded()) return ctx.paused()
+        const state = ctx.get()
+        const pkg = state.packages.find((item) => item.id === id)
+        if (!pkg || !state.submittedPackages.includes(id)) return { ok: false, code: 'NOT_FOUND' }
+        if (!(APPROVER_ORGS[state.role] ?? []).includes(input.orgId)) return ctx.denied()
+        const result = decidePackage(pkg, state.packageDecisions, { reviewer: personOf(state.role), orgId: input.orgId, decision: input.decision, rationale: input.rationale }, Date.parse(ctx.nowIso()))
+        if (!result.ok) return ctx.fail('PACKAGE_DECISION_REFUSED', { reviewProblem: { id, code: result.code }, ...ctx.flash('The decision was not recorded', 'warn') })
+        ctx.set({
+          now: ctx.nowIso(),
+          reviewProblem: null, packageDecisions: result.decisions,
+          ...ctx.record(`campaign.package.${result.record.decision}d`, id, `${result.record.reviewer} for ${result.record.orgId}: ${result.record.rationale}`),
+          ...ctx.flash(result.record.decision === 'approve' ? 'Approved' : 'Declined'),
+        })
+        return { ok: true, record: result.record }
+      },
+
+      /** Change a package. It becomes the next version and earlier approvals stop counting. */
+      revisePackage(id, changes = {}) {
+        if (!ctx.can('campaign.create')) return ctx.denied()
+        if (ctx.degraded()) return ctx.paused()
+        const state = ctx.get()
+        const pkg = state.packages.find((item) => item.id === id)
+        if (!pkg) return { ok: false, code: 'NOT_FOUND' }
+        const result = revisePackage(pkg, state.packageDecisions, changes, REGISTRY, Date.parse(ctx.nowIso()))
+        if (!result.ok) return ctx.fail('PACKAGE_REJECTED', { packageProblems: result.problems, ...ctx.flash('The change was not accepted', 'warn') })
+        ctx.set({
+          now: ctx.nowIso(),
+          packageProblems: [], packages: [result.package, ...state.packages.filter((item) => item.id !== id)],
+          submittedPackages: state.submittedPackages.filter((item) => item !== id),
+          ...ctx.record('campaign.package.revised', id, `Version ${result.package.version}: ${result.changed.join(', ')} changed, ${result.invalidatedApprovals} approvals no longer count`),
+          ...ctx.flash('New version created. It needs review again.'),
+        })
+        return { ok: true, changed: result.changed, invalidatedApprovals: result.invalidatedApprovals }
       },
 
       sendCampaign(id) {
@@ -211,9 +274,15 @@ export const recruitingPart = definePart({
     click: {
       'select-target': (store, el) => store.selectTarget(el.dataset.id),
       'send-campaign': (store, el) => store.sendCampaign(el.dataset.id),
+      'package-submit': (store, el) => store.submitPackage(el.dataset.id),
       'remove-target': (store, el) => store.removeTarget(el.dataset.id),
     },
     submit: {
+      'package-decide': (store, form, event) => {
+        const data = new FormData(form)
+        const decision = event?.submitter?.value ?? data.get('decision')
+        return store.decidePackage(form.dataset.id, { orgId: form.dataset.org, decision, rationale: data.get('rationale') })
+      },
       'package-compose': (store, form) => {
         const data = new FormData(form)
         const channels = data.getAll('channel')
@@ -276,8 +345,8 @@ const approverModule = (id, role, route, who) => defineModule({
   requires: [recruitingPart],
   role: roleOf(role, route),
   routes: [decisionInboxRoute, ROUTES.targets],
-  views: { inbox: renderDecisionInbox, targets: renderTargets },
-  grants: ['target.limits'],
+  views: { inbox: (state, meta) => html`${renderDecisionInbox(state, meta)}${renderPackageReview(state)}`, targets: renderTargets },
+  grants: ['target.limits', 'package.review'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “What needs my decision?”',
     hint: 'For example: what needs my decision, or change an approval limit.',

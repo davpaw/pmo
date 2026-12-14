@@ -199,18 +199,99 @@ export const requiredApproverOrgs = (pkg) => [...new Set([pkg.orgId, ...[...pkg.
 /** A restricted campaign has more than one organization, more than one people type or a public channel. */
 export const isRestricted = (pkg) => requiredApproverOrgs(pkg).length > 1 || pkg.peopleTypes.length > 1 || pkg.channels.includes('instagram')
 
+/** Channels that reach the public, or many people at once, carry more risk than a direct message to one person. */
+export const CHANNEL_RISK = Object.freeze({ email: 'medium', sms: 'medium', instagram: 'high' })
+const RISK_ORDER = Object.freeze(['low', 'medium', 'high'])
+
 /**
- * Record one approval of the frozen package. The approver must be a different person from the author, belong to an
- * organization the package needs (and has not already approved), and the content must still match its fingerprint.
+ * Who must review a package, and why, computed before it can be submitted. Every required organization reviews (all of
+ * them, not a quorum: the 8.52.4 default). Independent review is required whenever the package is restricted, the
+ * channel risk is high, or it reaches more than one people type; a low-risk package from one organization to one people
+ * type does not need a reviewer other than the author's own organization.
  */
-export const approvePackage = (pkg, approvals, { approver, orgId }, now = Date.now()) => {
-  if (!verifyPackage(pkg)) return { ok: false, code: 'PACKAGE_CHANGED' }
-  if (!text(approver) || approver === pkg.author) return { ok: false, code: 'SEPARATION_OF_DUTIES' }
-  if (!requiredApproverOrgs(pkg).includes(orgId)) return { ok: false, code: 'APPROVER_ORG_NOT_REQUIRED' }
-  if (approvals.some((item) => item.orgId === orgId && time(item.expiresAt) > now)) return { ok: false, code: 'ALREADY_APPROVED' }
-  const approval = { approver, orgId, packageId: pkg.id, version: pkg.version, contentHash: pkg.contentHash, approvedAt: new Date(now).toISOString(), expiresAt: new Date(now + APPROVAL_TTL_HOURS * 3_600_000).toISOString() }
-  return { ok: true, approvals: [...approvals, approval], approval }
+export const routeApproval = (pkg) => {
+  const orgs = requiredApproverOrgs(pkg)
+  const risk = pkg.channels.reduce((worst, channel) => (RISK_ORDER.indexOf(CHANNEL_RISK[channel]) > RISK_ORDER.indexOf(worst) ? CHANNEL_RISK[channel] : worst), 'low')
+  const reasons = []
+  if (orgs.length > 1) reasons.push('OWNERSHIP_SPANS_ORGS')
+  if (pkg.peopleTypes.length > 1) reasons.push('MULTIPLE_PEOPLE_TYPES')
+  if (risk === 'high') reasons.push('HIGH_RISK_CHANNEL')
+  return { packageId: pkg.id, version: pkg.version, contentHash: pkg.contentHash, orgs, risk, independentReview: reasons.length > 0, reasons, ttlHours: APPROVAL_TTL_HOURS }
 }
+
+/**
+ * Record one decision on the frozen package, approve or reject. A rationale is always required: it is the audit record.
+ * An approver who authored the package may decide only when no independent review is required. The content must still
+ * match its fingerprint, the reviewer's organization must be one the package needs, and an organization already holding a
+ * live approval cannot approve twice.
+ */
+export const decidePackage = (pkg, decisions, { reviewer, orgId, decision, rationale }, now = Date.now()) => {
+  if (!['approve', 'reject'].includes(decision)) return { ok: false, code: 'DECISION_INVALID' }
+  if (!verifyPackage(pkg)) return { ok: false, code: 'PACKAGE_CHANGED' }
+  if (!text(reviewer)) return { ok: false, code: 'REVIEWER_REQUIRED' }
+  if (!text(rationale)) return { ok: false, code: 'RATIONALE_REQUIRED' }
+  const route = routeApproval(pkg)
+  if (reviewer === pkg.author && route.independentReview) return { ok: false, code: 'SEPARATION_OF_DUTIES' }
+  if (!route.orgs.includes(orgId)) return { ok: false, code: 'APPROVER_ORG_NOT_REQUIRED' }
+  if (decision === 'approve' && decisions.some((item) => item.decision === 'approve' && item.orgId === orgId && item.contentHash === pkg.contentHash && time(item.expiresAt) > now)) return { ok: false, code: 'ALREADY_APPROVED' }
+  const record = {
+    reviewer, orgId, decision, rationale: text(rationale), packageId: pkg.id, version: pkg.version, contentHash: pkg.contentHash,
+    decidedAt: new Date(now).toISOString(), ...(decision === 'approve' ? { expiresAt: new Date(now + APPROVAL_TTL_HOURS * 3_600_000).toISOString() } : {}),
+  }
+  return { ok: true, decisions: [...decisions, record], record }
+}
+
+/** The first approval API kept for the 8.52.3 callers: an approval with a rationale. */
+export const approvePackage = (pkg, approvals, { approver, orgId, rationale = 'Approved' }, now = Date.now()) => {
+  const result = decidePackage(pkg, approvals, { reviewer: approver, orgId, decision: 'approve', rationale }, now)
+  return result.ok ? { ok: true, approvals: result.decisions, approval: { ...result.record, approver, approvedAt: result.record.decidedAt } } : result
+}
+
+/**
+ * Where a package stands: `draft` (nobody has decided), `in-review`, `rejected` (a live rejection for this content),
+ * `approved` (every required organization holds a live approval for this exact content) or `expired` (every
+ * organization approved but at least one approval has lapsed). Decisions on other content never count.
+ */
+export const approvalState = (pkg, decisions, now = Date.now()) => {
+  const mine = decisions.filter((item) => item.packageId === pkg.id && item.contentHash === pkg.contentHash)
+  if (mine.some((item) => item.decision === 'reject')) return 'rejected'
+  const orgs = requiredApproverOrgs(pkg)
+  const approved = orgs.filter((orgId) => mine.some((item) => item.decision === 'approve' && item.orgId === orgId))
+  if (!mine.length) return decisions.some((item) => item.packageId === pkg.id) ? 'invalidated' : 'draft'
+  if (approved.length < orgs.length) return 'in-review'
+  return orgs.every((orgId) => mine.some((item) => item.decision === 'approve' && item.orgId === orgId && time(item.expiresAt) > now)) ? 'approved' : 'expired'
+}
+
+const inputOf = (pkg) => ({
+  id: pkg.id, version: pkg.version, orgId: pkg.orgId, author: pkg.author, peopleTypes: pkg.peopleTypes, channels: pkg.channels,
+  cohort: { id: pkg.cohort.cohortId, version: pkg.cohort.version, count: pkg.cohort.count, domain: pkg.cohort.domain, publishedAt: pkg.cohort.publishedAt, freshness: { asOf: pkg.cohort.asOf } },
+  sectionIds: pkg.sections.map((item) => item.id),
+  mediaByChannel: pkg.channels.reduce((map, channel) => ({ ...map, [channel]: pkg.media.filter((item) => item.channel === channel).map((item) => item.id) }), {}),
+})
+
+/**
+ * Change a frozen package. The result is the next version, composed and checked again from scratch, and every decision
+ * given to an earlier version stops counting: a changed section, media item, channel or cohort needs approval again.
+ * `changes` may replace channels, sectionIds, mediaByChannel, cohort and peopleTypes. Returns what changed.
+ */
+export const revisePackage = (pkg, decisions, changes, registry, now = Date.now()) => {
+  const next = composePackage({ ...inputOf(pkg), ...changes, version: pkg.version + 1 }, registry, now)
+  if (!next.ok) return next
+  const changed = []
+  if (canonical(next.package.sections) !== canonical(pkg.sections)) changed.push('sections')
+  if (canonical(next.package.media) !== canonical(pkg.media)) changed.push('media')
+  if (canonical(next.package.channels) !== canonical(pkg.channels)) changed.push('channels')
+  if (canonical(next.package.cohort) !== canonical(pkg.cohort)) changed.push('cohort')
+  if (!changed.length) return { ok: false, problems: [{ code: 'NO_CHANGE' }] }
+  const invalidated = decisions.filter((item) => item.packageId === pkg.id && item.decision === 'approve' && time(item.expiresAt) > now).length
+  return { ok: true, package: next.package, changed, invalidatedApprovals: invalidated, supersedes: { version: pkg.version, contentHash: pkg.contentHash } }
+}
+
+/** One line per decision, oldest first: who, what they decided, why, when, and on which exact content. */
+export const auditTrail = (pkg, decisions) => decisions
+  .filter((item) => item.packageId === pkg.id)
+  .map((item) => ({ reviewer: item.reviewer, orgId: item.orgId, decision: item.decision, rationale: item.rationale, at: item.decidedAt, version: item.version, onCurrentContent: item.contentHash === pkg.contentHash }))
+  .sort((a, b) => a.at.localeCompare(b.at))
 
 /**
  * Whether a send may go ahead now. Blocks on changed content, a stale cohort snapshot, a missing or expired approval
@@ -221,7 +302,8 @@ export const sendGate = (pkg, approvals, now = Date.now()) => {
   if (!verifyPackage(pkg)) problems.push({ code: 'PACKAGE_CHANGED' })
   if (hours(now - time(pkg.cohort.asOf)) > SNAPSHOT_MAX_AGE_HOURS) problems.push({ code: 'COHORT_SNAPSHOT_STALE' })
   for (const orgId of requiredApproverOrgs(pkg)) {
-    const given = approvals.filter((item) => item.orgId === orgId && item.packageId === pkg.id)
+    if (approvals.some((item) => item.decision === 'reject' && item.packageId === pkg.id && item.contentHash === pkg.contentHash && item.orgId === orgId)) { problems.push({ code: 'APPROVAL_REJECTED', orgId }); continue }
+    const given = approvals.filter((item) => item.orgId === orgId && item.packageId === pkg.id && item.decision !== 'reject')
     if (!given.length) { problems.push({ code: 'APPROVAL_MISSING', orgId }); continue }
     const current = given.filter((item) => item.contentHash === pkg.contentHash)
     if (!current.length) problems.push({ code: 'APPROVAL_FOR_OTHER_CONTENT', orgId })
@@ -235,6 +317,6 @@ export const reconstructSend = (pkg, approvals) => ({
   packageId: pkg.id, version: pkg.version, contentHash: pkg.contentHash, frozenAt: pkg.frozenAt, author: pkg.author, orgId: pkg.orgId,
   cohort: { ...pkg.cohort }, channels: [...pkg.channels],
   sections: pkg.sections.map((item) => ({ ...item })), media: pkg.media.map((item) => ({ ...item })),
-  approvers: approvals.filter((item) => item.packageId === pkg.id && item.contentHash === pkg.contentHash).map(({ approver, orgId, approvedAt, expiresAt }) => ({ approver, orgId, approvedAt, expiresAt })),
+  approvers: approvals.filter((item) => item.packageId === pkg.id && item.contentHash === pkg.contentHash && item.decision !== 'reject').map(({ reviewer, approver, orgId, decidedAt, approvedAt, expiresAt, rationale }) => ({ approver: reviewer ?? approver, orgId, approvedAt: decidedAt ?? approvedAt, expiresAt, rationale })),
   intact: verifyPackage(pkg),
 })

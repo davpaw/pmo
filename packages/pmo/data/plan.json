@@ -9474,7 +9474,7 @@
             },
             {
               "id": "8.52.4", "title": "Campaign approval routing, expiry controls, and separation of duties", "summary": "Implement approval routing for recruiting campaigns based on ownership scope, people-type impact, and channel risk. Enforce independent-review requirements, approval expiry, and re-approval on package changes before dispatch.",
-              "status": "roadmap", "kind": "build", "modules": ["recruiting", "platform-server", "policy-engine", "ui-recruiting"], "dependsOn": ["8.52.3"],
+              "status": "complete", "completedAt": "2026-12-14", "evidence": ["packages/recruiting/src/campaign-package.js", "packages/recruiting/src/campaign-approval.test.js", "packages/ui-recruiting/src/package-view.js", "packages/ui-recruiting/src/package-approval.test.js"], "kind": "build", "modules": ["recruiting", "platform-server", "policy-engine", "ui-recruiting"], "dependsOn": ["8.52.3"],
               "scope": { "crossModuleReason": "Routing policy is defined and evaluated in policy-engine and platform-server, while recruiting and ui-recruiting must expose review packets, approval state, and refusal reasons to operators.", "docs": ["docs/plans"] },
               "effort": { "size": "M" },
               "risk": { "level": "high", "notes": "Incorrect routing or weak separation-of-duties controls could allow unauthorized or non-compliant outbound campaigns." },

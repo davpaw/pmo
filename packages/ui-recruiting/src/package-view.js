@@ -1,6 +1,6 @@
 import { html, statusPill } from '@highered/shared-ui'
-import { CAMPAIGN_CHANNELS, isRestricted, reconstructSend, requiredApproverOrgs, sendGate } from '@highered/recruiting'
-import { CHANNEL_LABEL, MEDIA, ORG_LABEL, PACKAGE_PROBLEM_TEXT, SECTIONS } from './campaign-fixtures.js'
+import { CAMPAIGN_CHANNELS, approvalState, auditTrail, isRestricted, reconstructSend, routeApproval, sendGate } from '@highered/recruiting'
+import { APPROVER_ORGS, CHANNEL_LABEL, MEDIA, ORG_LABEL, PACKAGE_PROBLEM_TEXT, ROUTE_REASON_TEXT, SECTIONS } from './campaign-fixtures.js'
 
 /**
  * The governed package composer (step 8.52.3). Text comes only from approved sections and media from approved assets;
@@ -13,28 +13,83 @@ const nowOf = (state) => Date.parse(state.now ?? new Date().toISOString())
 
 const gateLine = (problem) => ({
   APPROVAL_MISSING: `Needs approval from ${ownerOf(problem.orgId)}.`,
+  APPROVAL_REJECTED: `${ownerOf(problem.orgId)} declined it.`,
   APPROVAL_EXPIRED: `${ownerOf(problem.orgId)}'s approval has expired.`,
   APPROVAL_FOR_OTHER_CONTENT: `${ownerOf(problem.orgId)} approved a different version.`,
   PACKAGE_CHANGED: 'The content no longer matches what was frozen.',
   COHORT_SNAPSHOT_STALE: 'The cohort snapshot is too old to send.',
 }[problem.code] ?? problem.code)
 
+const STATE_CHIP = Object.freeze({
+  draft: ['Not submitted', 'neutral'], 'in-review': ['In review', 'warn'], approved: ['Approved', 'ok'],
+  rejected: ['Declined', 'danger'], expired: ['Approval expired', 'danger'], invalidated: ['Changed, needs review again', 'warn'],
+})
+const REVIEW_PROBLEM_TEXT = Object.freeze({
+  SEPARATION_OF_DUTIES: 'You wrote this package, so someone else must decide it.',
+  RATIONALE_REQUIRED: 'Write a reason. It is kept with your decision.',
+  ALREADY_APPROVED: 'This organization has already approved it.',
+  PACKAGE_CHANGED: 'The package no longer matches what was frozen.',
+  APPROVER_ORG_NOT_REQUIRED: 'That organization does not review this package.',
+  DECISION_INVALID: 'Choose approve or decline.',
+})
+/** Submitted and undecided is in review; the domain's `draft` means nobody has decided, which is not the same as not submitted. */
+const stateOf = (state, pkg) => {
+  if (!state.submittedPackages.includes(pkg.id)) return 'draft'
+  const found = approvalState(pkg, state.packageDecisions, nowOf(state))
+  return found === 'draft' ? 'in-review' : found
+}
+
+const trailList = (pkg, decisions) => {
+  const trail = auditTrail(pkg, decisions)
+  return trail.length === 0 ? '' : html`<ol class="plain small" data-audit-trail>${trail.map((item) => html`<li>${item.reviewer} (${ownerOf(item.orgId)}) ${item.decision === 'approve' ? 'approved' : 'declined'} version ${item.version}${item.onCurrentContent ? '' : ' (replaced since)'}: ${item.rationale}</li>`)}</ol>`
+}
+
 const packageCard = (state, pkg) => {
-  const gate = sendGate(pkg, [], nowOf(state))
-  const trace = reconstructSend(pkg, [])
-  return html`<article class="card" data-package="${pkg.id}">
-    <div class="row row--between"><h3>Package ${pkg.id}</h3>${statusPill({ label: 'Needs approval', tone: 'warn' })}</div>
+  const current = stateOf(state, pkg)
+  const gate = sendGate(pkg, state.packageDecisions, nowOf(state))
+  const route = routeApproval(pkg)
+  const trace = reconstructSend(pkg, state.packageDecisions)
+  const [label, tone] = STATE_CHIP[current]
+  return html`<article class="card" data-package="${pkg.id}" data-approval="${current}">
+    <div class="row row--between"><h3>Package ${pkg.id} v${pkg.version}</h3>${statusPill({ label, tone })}</div>
     <p class="small muted">${pkg.channels.map((channel) => CHANNEL_LABEL[channel]).join(', ')} · cohort ${pkg.cohort.snapshotId} (${pkg.cohort.count} people) · ${isRestricted(pkg) ? 'restricted' : 'standard'} campaign</p>
     <dl class="small">
       <dt>Content fingerprint</dt><dd class="mono" data-package-hash>${pkg.contentHash}</dd>
       <dt>Sections</dt><dd>${pkg.sections.map((item) => `${SECTIONS[item.id]?.title ?? item.id} v${item.version}`).join(', ')}</dd>
       <dt>Media</dt><dd>${pkg.media.length ? pkg.media.map((item) => `${MEDIA[item.id]?.title ?? item.id} v${item.version} (${CHANNEL_LABEL[item.channel]})`).join(', ') : 'None'}</dd>
-      <dt>Needs approval from</dt><dd>${requiredApproverOrgs(pkg).map(ownerOf).join(', ')}. The author cannot approve.</dd>
+      <dt>Needs approval from</dt><dd data-route>${route.orgs.map(ownerOf).join(', ')}. ${route.independentReview ? `Someone other than the author must decide. ${route.reasons.map((reason) => ROUTE_REASON_TEXT[reason]).join(' ')}` : 'The author may decide this one.'}</dd>
     </dl>
     ${pkg.channels.map((channel) => html`<details><summary>${CHANNEL_LABEL[channel]} version</summary><p data-variant="${channel}">${pkg.variants[channel].body}</p></details>`)}
-    <p class="small muted" data-gate="${gate.ok ? 'open' : 'blocked'}">Cannot be sent yet: ${gate.problems.map(gateLine).join(' ')}</p>
+    ${current === 'draft' && html`<button type="button" class="btn btn--primary" data-action="package-submit" data-id="${pkg.id}">Send for review</button>`}
+    ${trailList(pkg, state.packageDecisions)}
+    <p class="small muted" data-gate="${gate.ok ? 'open' : 'blocked'}">${gate.ok ? 'Approved. Sending is built in a later step.' : `Cannot be sent yet: ${gate.problems.map(gateLine).join(' ')}`}</p>
     <p class="small muted" data-trace>Reconstructable from package version ${trace.version}, ${trace.sections.length} section versions, ${trace.media.length} media versions and cohort ${trace.cohort.snapshotId}.</p>
   </article>`
+}
+
+/** The approver's side: each submitted package that needs this role's organizations, with a reason box and two buttons. */
+export const renderPackageReview = (state) => {
+  const orgs = APPROVER_ORGS[state.role] ?? []
+  const waiting = state.packages.filter((pkg) => state.submittedPackages.includes(pkg.id) && routeApproval(pkg).orgs.some((orgId) => orgs.includes(orgId)))
+  return html`<section aria-labelledby="package-review-h" data-package-review>
+    <h2 id="package-review-h">Campaign packages to review</h2>
+    ${state.reviewProblem && html`<div class="notice notice--warn" role="alert" data-review-problem>${REVIEW_PROBLEM_TEXT[state.reviewProblem.code] ?? state.reviewProblem.code}</div>`}
+    ${waiting.length === 0 ? html`<p class="muted">Nothing waiting for you.</p>` : waiting.map((pkg) => {
+      const route = routeApproval(pkg)
+      const current = stateOf(state, pkg)
+      return html`<article class="card" data-review="${pkg.id}" data-approval="${current}">
+        <div class="row row--between"><h3>Package ${pkg.id} v${pkg.version}</h3>${statusPill({ label: STATE_CHIP[current][0], tone: STATE_CHIP[current][1] })}</div>
+        <p class="small muted">${pkg.channels.map((channel) => CHANNEL_LABEL[channel]).join(', ')} · by ${pkg.author} · cohort ${pkg.cohort.snapshotId} (${pkg.cohort.count} people) · risk ${route.risk}</p>
+        <p class="small">${pkg.sections.map((item) => SECTIONS[item.id]?.title ?? item.id).join(', ')}</p>
+        ${pkg.channels.map((channel) => html`<details><summary>${CHANNEL_LABEL[channel]} version</summary><p>${pkg.variants[channel].body}</p></details>`)}
+        ${trailList(pkg, state.packageDecisions)}
+        ${route.orgs.filter((orgId) => orgs.includes(orgId)).map((orgId) => html`<form class="stack" data-form="package-decide" data-id="${pkg.id}" data-org="${orgId}">
+          <div class="field"><label for="why-${pkg.id}-${orgId}">Your reason for ${ownerOf(orgId)}</label><input id="why-${pkg.id}-${orgId}" name="rationale" maxlength="300" required /></div>
+          <div class="row"><button type="submit" class="btn btn--primary" name="decision" value="approve">Approve</button><button type="submit" class="btn" name="decision" value="reject">Decline</button></div>
+        </form>`)}
+      </article>`
+    })}
+  </section>`
 }
 
 export const renderPackageComposer = (state) => html`<section aria-labelledby="package-h" data-package-composer>

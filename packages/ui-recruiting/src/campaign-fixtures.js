@@ -15,6 +15,7 @@ export const SECTIONS = Object.freeze({
   welcome: section('welcome', 'Welcome from the college', 'institution', { text: { default: 'Thank you for your interest in our college. We would like to tell you about studying here.', sms: 'Thanks for your interest in our college.' } }),
   deadlines: section('deadlines', 'Application dates', 'admissions', { text: { default: 'Applications for the fall term close on March 1. Start early so we can help.', sms: 'Applications close March 1.' } }),
   'nursing-tour': section('nursing-tour', 'Nursing open house', 'nursing', { text: { default: 'Join the nursing open house to meet faculty and see the skills lab.', sms: 'Nursing open house: ask us how to join.' } }),
+  'nursing-scholarship': section('nursing-scholarship', 'Nursing scholarship note (shared with Admissions)', 'nursing', { sharedWith: ['admissions'], text: { default: 'Nursing applicants may also apply for a nursing scholarship.', sms: 'Ask about nursing scholarships.' } }),
   'unsubscribe-notice': section('unsubscribe-notice', 'How to opt out', 'institution', { text: { default: 'You can stop these messages at any time using the link in this message.', sms: 'Reply STOP to opt out.' } }),
   'old-offer': section('old-offer', 'Early-bird offer (ended)', 'institution', { validUntil: '2026-01-01T00:00:00Z', text: { default: 'Apply by January for a fee waiver.' } }),
   'draft-claim': section('draft-claim', 'Ranking claim (draft)', 'institution', { status: 'draft', text: { default: 'Ranked first in the region.' } }),
@@ -61,3 +62,12 @@ export const PACKAGE_PROBLEM_TEXT = Object.freeze({
 })
 
 export const CHANNEL_LABEL = Object.freeze({ email: 'Email', sms: 'Text message', instagram: 'Instagram' })
+
+/** Which organizations each approver role decides for in this fixture tree. A role never decides for an organization it is not listed for. */
+export const APPROVER_ORGS = Object.freeze({ 'enrollment-manager': ['admissions'], 'talent-lead': ['institution', 'nursing'] })
+
+export const ROUTE_REASON_TEXT = Object.freeze({
+  OWNERSHIP_SPANS_ORGS: 'It uses content from more than one department.',
+  MULTIPLE_PEOPLE_TYPES: 'It reaches more than one kind of person.',
+  HIGH_RISK_CHANNEL: 'It goes out on a public channel.',
+})
