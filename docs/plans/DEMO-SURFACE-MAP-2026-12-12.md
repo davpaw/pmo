@@ -213,3 +213,18 @@ Decisions:
 - No code change: `applicant` (8.77.1) and `registrar` (8.77.3) are already on `headerLayout: 'rail'`, with the ask box first, and their `rail.test.js` files cover every route including `journey` and `enrollment`.
 - This corrects the surface map, which listed Deposit and intent as having no route: the deposit is shown on the offer card, so only the separate intent-to-enroll step is missing.
 - The intent-to-enroll step needs an owner and a work unit before any screen; it is a follow-up for a plan branch (G-027).
+## Outcome of 8.77.5 (Student Records)
+
+Audited 2026-12-13 against the loaded suite. Demo surfaces: Transcript access, Attendance records, Grade review.
+
+| Demo surface | Present today | Status |
+| --- | --- | --- |
+| Transcript access | No student route shows or requests a transcript. Student `progress` is degree progress and `profile` is the person's profile. The registrar's access-reason suggestions include "Transcript correction review", but there is no transcript screen. | Student-side UI gap, recorded; no data invented |
+| Grade review | Registrar `record-corrections` handles correction requests (wrong grade, legal name). Student `progress` shows degree progress, not grades. | Staff side present and on the rail layout since 8.77.3; a student-side grade review is a gap, recorded |
+| Attendance records | Nothing in `ui-student` or `ui-registrar` mentions attendance. | Gap, recorded; no data invented |
+
+Decisions:
+
+- No code change: the registrar is already on `headerLayout: 'rail'` (8.77.3), and `ui-student` does not opt in here because step 8.27.27 owns the student desktop rail.
+- Transcript access, a student-side Grade review and Attendance records each need an owner, a data source and a privacy classification before a screen (student records are consent-bound); they are follow-ups for a plan branch (G-027).
+- Student records are also visible to the Educator persona in the demo; the Educator design reference is the Teach Portal (`/demo#teacher-portal`).
