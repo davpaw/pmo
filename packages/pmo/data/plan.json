@@ -10676,6 +10676,27 @@
                 "Real-browser pointer submission, failed-connection recovery, visibility return and security regressions pass; secret values remain absent from drafts/state/storage/errors"
               ],
               "onboarding": "none"
+            },
+            {
+              "id": "8.80.6", "title": "Give local Atlas keys a bounded reusable lifetime", "summary": "Implement docs/plans/ATLAS-LOCAL-KEY-LIFETIME.md. Owner found the local eight-hour secret key too short for a reusable development login. Default newly issued explicitly local Atlas keys to 30 days, allow a bounded 1–90 day override, and explain expiry independently from browser session limits. Preserve the currently working credential until a deliberate rotation.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["8.80.2"],
+              "scope": { "contracts": ["src/contracts/atlas-access.js", "src/contracts/atlas-access.test.js"], "docs": ["docs/plans/ATLAS-LOCAL-KEY-LIFETIME.md", "docs/plans/ATLAS-ADMIN-KEY-CHALLENGE.md"], "crossModuleReason": "Platform-server owns local credential issuance and validity; setup and onboarding document its bounded lifetime, private references and rotation." },
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Change only the explicitly local Atlas issuer, never generic platform token or browser session defaults. Never mutate the working credential or write invalid TTL requests." },
+              "value": { "score": 4, "why": "A local administrator can return across development days without an unexpectedly expired key." },
+              "acceptance": ["New local Atlas keys default to 30 days; an integer --ttl-days of 1–90 is honored and invalid values create no credential file or registry mutation.", "The issuer prints expiry and a private file reference without printing credential values; file permissions, hash-only storage, production refusal and revocation remain verified.", "Generic bearer-token and browser session expiry defaults remain unchanged.", "Setup and onboarding explain key validity versus session lifetime, the bounded override, references and rotation; the existing working key is not automatically rotated."],
+              "onboarding": "config"
+            },
+            {
+              "id": "8.80.7", "title": "Align the Atlas hamburger and make its dropdown readable", "summary": "Implement docs/plans/ATLAS-MENU-LAYOUT.md from the owner screenshot. The host header menu needs inline-end alignment and a viewport-bounded width independent of the icon, preserving accessible controls and existing role-header layouts.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "module-atlas"], "dependsOn": ["8.80.2"],
+              "requiresPullRequests": [{ "number": 1157 }],
+              "scope": { "docs": ["docs/plans/ATLAS-MENU-LAYOUT.md"], "crossModuleReason": "ui-kernel owns the host-view header and display-menu layout; module-atlas supplies its authenticated real-browser regression.", "onboardingReason": "This is layout of existing display controls, with no configuration, credential or endpoint changes." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Scope styles to host-view chrome; preserve disclosure keyboard behavior and standard/compact/rail role layouts." },
+              "value": { "score": 4, "why": "The existing settings must be readable and usable instead of clipped beside the hamburger." },
+              "acceptance": ["The authenticated Atlas hamburger is at the header inline end, right in LTR and mirrored in RTL.", "Its dropdown and theme/language/text-size controls have usable viewport-bounded width, remain inside the viewport and support vertical scrolling without clipping labels.", "Real-browser checks cover keyboard open/dismiss/focus, 320px, screenshot-like narrow and desktop widths, 100%/200% text and LTR/RTL without horizontal document overflow.", "Existing standard, compact and rail header regressions and Atlas authentication checks remain passing."],
+              "onboarding": "none"
             }
           ]
         },
