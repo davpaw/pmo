@@ -11,6 +11,9 @@ export const createMobileController = ({ store, onChange, windowObject = globalT
   const listen = (target, event, handler) => { target?.addEventListener?.(event, handler); subscriptions.push(() => target?.removeEventListener?.(event, handler)) }
   const update = (patch) => { Object.assign(state, patch); onChange() }
   const connection = () => { const online = navigator.onLine !== false; state.online = online; store.setConnection?.(online); onChange() }
+  // Authentication recovers access; stale record and decision guards must not disable its own controls.
+  const authAction = element => ['atlas-auth-cancel', 'atlas-auth-retry'].includes(element.closest?.('[data-action]')?.dataset.action)
+  const authForm = (element, current) => current.atlasChallenge?.open && element.closest?.('form[data-form="atlas-key"]')
   return {
     state,
     start() {
@@ -45,6 +48,7 @@ export const createMobileController = ({ store, onChange, windowObject = globalT
       const available = state.online && (!current.remote || (!current.connection?.needsRefresh && !current.connection?.uncertain && !current.busy))
       if (available) return
       for (const button of root.querySelectorAll('button')) {
+        if (authAction(button) || (state.online && authForm(button, current))) continue
         const action = button.dataset.action
         if (['navigate', 'open-drawer', 'close-drawer', 'dismiss-answer', ...(state.online && !current.busy ? ['api-refresh', 'api-reconcile'] : [])].includes(action)) continue
         if (button.closest('form[data-form]') || action) button.disabled = true
@@ -52,6 +56,11 @@ export const createMobileController = ({ store, onChange, windowObject = globalT
     },
     allowEvent(event) {
       const current = store.getState()
+      if (authAction(event.target)) return true
+      if (authForm(event.target, current)) {
+        if (state.online && current.atlasChallenge.status === 'idle') return true
+        event.preventDefault(); event.stopImmediatePropagation(); return false
+      }
       if (state.online && (!current.remote || (!current.connection?.needsRefresh && !current.connection?.uncertain && !current.busy))) return true
       const action = event.target.closest?.('[data-action]')?.dataset.action
       const change = event.target.closest?.('[data-change]')?.dataset.change

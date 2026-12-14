@@ -186,3 +186,49 @@ test('restoring a frozen or backgrounded page makes its records stale until sess
   assert.equal(store.getState().connection.needsRefresh, true)
   mobile.stop()
 })
+
+test('Atlas authentication recovery stays usable after visibility return while domain writes stay blocked', async () => {
+  const window = new EventTarget(), document = new EventTarget()
+  window.navigator = { onLine: true, language: 'en' }
+  document.documentElement = { lang: 'en' }; document.visibilityState = 'visible'
+  const store = createHost({ hostViews: [{ id: 'atlas', label: 'Atlas', keyChallenge: true, audience: ['institution-admin'], view: () => '' }], platform: { url: 'https://college.example', fetchImpl: async () => response({ error: { code: 'ATLAS_KEY_REQUIRED' } }, 401) } })
+  await store.ready
+  const controller = createMobileController({ store, onChange() {}, windowObject: window, documentObject: document })
+  controller.start()
+  document.visibilityState = 'hidden'; document.dispatchEvent(new Event('visibilitychange'))
+  document.visibilityState = 'visible'; document.dispatchEvent(new Event('visibilitychange'))
+  assert.equal(store.getState().connection.needsRefresh, true)
+  const authForm = { dataset: { form: 'atlas-key' } }
+  const target = (form, action) => ({ dataset: action ? { action } : {}, disabled: false, closest(selector) { if (selector === '[data-action]') return action ? this : null; if (selector === '[data-change]') return null; if (selector === 'form[data-form="atlas-key"]') return form?.dataset.form === 'atlas-key' ? form : null; return selector === 'form[data-form]' ? form : null } })
+  const submit = target(authForm), cancel = target(authForm, 'atlas-auth-cancel'), retry = target(null, 'atlas-auth-retry'), domain = target({ dataset: { form: 'change-record' } })
+  const allowed = (el, type = 'click') => controller.allowEvent({ type, target: el, preventDefault() {}, stopImmediatePropagation() {} })
+  controller.updateControls({ querySelectorAll: () => [submit, cancel, retry, domain] })
+  assert.equal(submit.disabled, false)
+  assert.equal(allowed(submit, 'submit'), true)
+  assert.equal(cancel.disabled, false)
+  assert.equal(retry.disabled, false)
+  assert.equal(domain.disabled, true)
+  assert.equal(allowed(domain, 'submit'), false)
+  window.navigator.onLine = false; window.dispatchEvent(new Event('offline'))
+  submit.disabled = false
+  controller.updateControls({ querySelectorAll: () => [submit, cancel, retry] })
+  assert.equal(submit.disabled, true)
+  assert.equal(allowed(submit, 'submit'), false)
+  assert.equal(allowed(cancel), true)
+  assert.equal(allowed(retry), true)
+  controller.stop()
+})
+
+test('only authentication controls bypass stale, uncertain or unrelated busy guards; duplicate key submits stay blocked', () => {
+  const form = { dataset: { form: 'atlas-key' } }
+  const authTarget = { closest: selector => selector === 'form[data-form="atlas-key"]' || selector === 'form[data-form]' ? form : null }
+  for (const patch of [{ needsRefresh: true }, { uncertain: true }, { busy: true }]) {
+    const state = { remote: true, busy: patch.busy, connection: patch, atlasChallenge: { open: true, status: 'idle' } }
+    const controller = createMobileController({ store: { getState: () => state }, onChange() {}, windowObject: { navigator: { onLine: true } }, documentObject: {} })
+    const event = { type: 'submit', target: authTarget, preventDefault() {}, stopImmediatePropagation() {} }
+    assert.equal(controller.allowEvent(event), true)
+    assert.equal(controller.allowEvent({ ...event, target: { closest: () => null } }), false)
+    for (const status of ['checking', 'submitting']) { state.atlasChallenge.status = status; assert.equal(controller.allowEvent(event), false) }
+    assert.equal(state.connection.uncertain, patch.uncertain, 'authentication does not reconcile a domain decision')
+  }
+})

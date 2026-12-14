@@ -16,7 +16,7 @@ const until = async fn => { for (let n = 0; n < 400; n++) { const value = await 
 test('Atlas challenges directly, protects the credential and restores its destination with secure cookies', { skip: !chrome, timeout: 90000 }, async t => {
   const root = fileURLToPath(new URL('../', import.meta.url))
   const secret = randomBytes(32).toString('base64url')
-  let accepted = false, unavailable = false
+  let accepted = false, unavailable = false, retainSession = true
   const paths = []
   const api = createHttpServer((request, response) => {
     paths.push(request.url)
@@ -30,7 +30,7 @@ test('Atlas challenges directly, protects the credential and restores its destin
       else if (request.method === 'POST' && request.headers.authorization === `Bearer ${secret}`) {
         accepted = true; status = 200; body = { authenticated: true }
         response.setHeader('set-cookie', '__Host-atlas_test_session=confirmed; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=60')
-      } else if (request.method === 'GET' && accepted && request.headers.cookie?.includes('__Host-atlas_test_session=confirmed')) {
+      } else if (request.method === 'GET' && accepted && retainSession && request.headers.cookie?.includes('__Host-atlas_test_session=confirmed')) {
         status = 200; body = { actor: { id: 'fixture-admin', roles: ['institution-admin'] }, authentication: 'atlas-key' }
       }
     } else if (request.url === '/v1/platform/profile') { status = 200; body = { version: 1, profile: {} } }
@@ -53,7 +53,8 @@ test('Atlas challenges directly, protects the credential and restores its destin
   })
   const port = await until(() => { try { return readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0] } catch { return null } })
   const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()
-  socket = new WebSocket(pages.find(page => page.type === 'page').webSocketDebuggerUrl)
+  const primaryPage = pages.find(page => page.type === 'page')
+  socket = new WebSocket(primaryPage.webSocketDebuggerUrl)
   await new Promise(resolve => socket.addEventListener('open', resolve, { once: true }))
   let sequence = 0
   const pending = new Map(), requests = [], errors = [], responses = []
@@ -88,9 +89,25 @@ test('Atlas challenges directly, protects the credential and restores its destin
   assert.equal(await evaluate('/session ended|connection changed|Choose an account|Sign in with your college/i.test(document.body.innerText)'), false)
   assert.equal(paths.includes('/v1/platform/auth/session'), false)
   assert.equal(await evaluate('document.querySelectorAll("select, #login-account").length'), 0)
-  const submit = key => evaluate(`(() => { const input = document.querySelector('#atlas-secret-key'); input.value = ${JSON.stringify(key)}; input.form.requestSubmit() })()`)
+  const leaveAndReturn = async () => {
+    const other = await call('Target.createTarget', { url: 'about:blank' })
+    await call('Target.activateTarget', { targetId: other.targetId })
+    await until(() => evaluate('document.visibilityState === "hidden"'))
+    await call('Target.activateTarget', { targetId: primaryPage.id })
+    await until(() => evaluate('document.visibilityState === "visible"'))
+    await call('Target.closeTarget', { targetId: other.targetId })
+  }
+  const submit = async key => {
+    await evaluate('document.querySelector("#atlas-secret-key").focus()')
+    await call('Input.insertText', { text: key })
+    const button = await evaluate(`(() => { const b = document.querySelector('form[data-form="atlas-key"] button[type="submit"]'); const r = b.getBoundingClientRect(); return { disabled: b.disabled, x: r.x + r.width / 2, y: r.y + r.height / 2 } })()`)
+    assert.equal(button.disabled, false, 'visible Sign in button remains usable after returning to the tab')
+    await call('Input.dispatchMouseEvent', { type: 'mousePressed', x: button.x, y: button.y, button: 'left', clickCount: 1 })
+    await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x: button.x, y: button.y, button: 'left', clickCount: 1 })
+  }
   await submit(randomBytes(32).toString('base64url'))
   await until(() => evaluate('Boolean(document.querySelector("[role=alert]"))'))
+  assert.equal(await evaluate('document.activeElement.id'), 'atlas-auth-error', 'a rejected sign-in moves focus to its visible error')
   assert.equal(await evaluate('document.querySelector("#atlas-secret-key").value'), '')
   assert.equal(await evaluate('Boolean(document.querySelector(".atlas-matrix"))'), false)
   await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
@@ -106,6 +123,7 @@ test('Atlas challenges directly, protects the credential and restores its destin
     assert.ok(await evaluate('document.querySelector("dialog").scrollWidth <= document.querySelector("dialog").clientWidth + 1'), 'dialog content fits without horizontal scrolling')
   }
   await evaluate("document.documentElement.style.fontSize = ''; document.documentElement.dir = 'ltr'")
+  await leaveAndReturn()
   await submit(secret)
   await until(() => evaluate('Boolean(document.querySelector(".atlas-matrix"))'))
   assert.equal(await evaluate('location.hash'), '#/atlas')
@@ -132,12 +150,21 @@ test('Atlas challenges directly, protects the credential and restores its destin
   assert.equal(await evaluate('Boolean(document.querySelector(".atlas-matrix"))'), false)
   assert.equal(await evaluate('document.querySelector("[role=alert]").innerText.includes("could not verify")'), true)
 
+  unavailable = false
+  retainSession = false
+  await submit(secret)
+  await until(() => evaluate('Boolean(document.querySelector("[role=alert]"))'))
+  assert.equal(await evaluate('document.querySelector("[role=alert]").innerText.includes("key was accepted")'), true)
+  assert.equal(await evaluate('Boolean(document.querySelector(".atlas-matrix"))'), false)
+  assert.equal(await evaluate('document.querySelector("#atlas-secret-key").value'), '')
+
   // Optional verification against a real locally running platform; only a private file reference enters the test environment.
   if (process.env.ATLAS_TEST_KEY_FILE && process.env.ATLAS_TEST_URL) {
     const liveKey = readFileSync(process.env.ATLAS_TEST_KEY_FILE, 'utf8').trim()
     await call('Network.clearBrowserCookies')
     await call('Page.navigate', { url: process.env.ATLAS_TEST_URL })
     await dialogReady()
+    await leaveAndReturn()
     await submit(liveKey)
     await until(() => evaluate('Boolean(document.querySelector(".atlas-matrix"))'))
     assert.equal(await evaluate('Boolean(document.querySelector("dialog"))'), false)

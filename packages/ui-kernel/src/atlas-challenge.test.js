@@ -74,3 +74,37 @@ test('requesting suite Atlas challenges immediately while an unrelated request i
   assert.equal(store.getState().hostView, null)
   assert.equal(store.getState().answer, null)
 })
+
+
+test('an accepted key whose session is not retained produces a visible error rather than an empty challenge', async () => {
+  const key = randomBytes(32).toString('base64url')
+  const store = createHost({ hostViews: [view], platform: { url: 'https://college.example', fetchImpl: async (_url, options) => ({ status: options.method === 'POST' ? 200 : 401, json: async () => options.method === 'POST' ? { authenticated: true } : { error: { code: 'ATLAS_KEY_REQUIRED' } } }) } })
+  await store.ready
+  assert.equal(store.getState().atlasChallenge.error, null)
+  assert.equal((await store.signInAtlasKey(key)).ok, false)
+  assert.equal(store.getState().atlasChallenge.error, 'session')
+  assert.match(renderAppHtml(store.getState(), store.meta), /role="alert"/)
+  assert.match(renderAppHtml(store.getState(), store.meta), /key was accepted/)
+  assert.ok(!JSON.stringify(store.getState()).includes(key))
+})
+
+test('rechecking an unauthenticated session keeps the rejected-key error visible until a new attempt', async () => {
+  const store = createHost({ hostViews: [view], platform: { url: 'https://college.example', fetchImpl: async () => ({ status: 401, json: async () => ({ error: { code: 'ATLAS_KEY_REQUIRED' } }) }) } })
+  await store.ready
+  await store.signInAtlasKey(randomBytes(32).toString('base64url'))
+  await store.refresh()
+  assert.equal(store.getState().atlasChallenge.error, 'invalid')
+  const page = renderAppHtml(store.getState(), store.meta)
+  assert.match(page, /expired or revoked/)
+  assert.match(page, /id="atlas-auth-error" role="alert" tabindex="-1"/)
+  assert.doesNotMatch(page, /Protected Atlas matrix/)
+})
+
+test('an unconfigured browser origin explains the address setup instead of blaming the key', async () => {
+  const store = createHost({ hostViews: [view], platform: { url: 'https://college.example', fetchImpl: async (_url, options) => ({ status: options.method === 'POST' ? 403 : 401, json: async () => ({ error: { code: options.method === 'POST' ? 'ORIGIN_NOT_ALLOWED' : 'ATLAS_KEY_REQUIRED' } }) }) } })
+  await store.ready
+  await store.signInAtlasKey(randomBytes(32).toString('base64url'))
+  await store.refresh()
+  assert.equal(store.getState().atlasChallenge.error, 'origin')
+  assert.match(renderAppHtml(store.getState(), store.meta), /configured secure Atlas address/)
+})

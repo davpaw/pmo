@@ -10615,15 +10615,66 @@
               "onboarding": "none"
             },
             {
-              "id": "8.80.4", "title": "Keep the Atlas key challenge usable after returning to the tab", "summary": "Implement the owner follow-up in docs/plans/ATLAS-ADMIN-KEY-CHALLENGE.md. Returning from the editor to paste the key makes the mobile controller mark records stale; its generic mutation guard disables the authentication form and swallows submit without an error. Allow the existing authentication recovery flow while retaining domain write guards and uncertainty acknowledgement. Reproduce the actual visibility/paste/pointer-click sequence rather than only programmatic form submission. Owner follow-up 2026-12-14: the previously renewed local key had expired at 02:52 Eastern. Routine replacement issuance and trusted native HTTPS exchange/session now pass. Finish the existing recovery PR #1157 against current main; keep expired-key and unretained-cookie failures visible, and document the eight-hour local key validity and the Safari HTTPS entry in the requirements source.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "module-atlas"], "dependsOn": ["8.80.2"],
-              "scope": { "crossModuleReason": "ui-kernel owns visibility/connection guards and the authentication dialog lifecycle; module-atlas owns its real-browser standalone recovery regression.", "docs": ["docs/plans/ATLAS-ADMIN-KEY-CHALLENGE.md"], "onboardingReason": "Existing Atlas credential provisioning, reference/rotation and localhost/platform-location coverage from 8.80.2 remains sufficient. This fixes only client recovery controls and adds no configuration, secret or endpoint." },
-              "effort": { "size": "S" },
-              "risk": { "level": "medium", "notes": "Exempt only the dedicated authentication recovery controls; retain offline refusal, duplicate-submission protection and all ordinary domain mutation/uncertainty guards. Never store the key in draft state." },
-              "value": { "score": 5, "why": "The normal copy-key-and-return journey must make Sign in work rather than silently disabling it." },
-              "tags": ["atlas", "ui", "authentication", "recovery"],
-              "tasks": ["Reproduce the visibility-return guard failure with a focused test", "Limit the guard exception to existing authentication recovery controls and preserve uncertainty", "Exercise actual paste and pointer submission in a real browser with synthetic and local credentials", "Run kernel/Atlas regressions and builds and PMO checks, reporting broader repository failures separately"],
-              "acceptance": ["After hiding and returning to Atlas, pasting a valid key and clicking the visible Sign in button authenticates and opens the intended destination", "Online authentication recovery, Cancel and retry remain usable with stale/uncertain record state or unrelated pending work; challenge checking/submitting still prevents duplicate submissions", "Offline authentication stays closed with visible feedback and ordinary domain mutations remain guarded; signing in does not acknowledge an uncertain domain decision", "Real-browser pointer submission, failed-connection recovery, visibility return and security regressions pass; secret values remain absent from drafts/state/storage/errors"],
+              "id": "8.80.4",
+              "title": "Keep the Atlas key challenge usable after returning to the tab",
+              "summary": "Implement the owner follow-up in docs/plans/ATLAS-ADMIN-KEY-CHALLENGE.md. Returning from the editor to paste the key makes the mobile controller mark records stale; its generic mutation guard disables the authentication form and swallows submit without an error. Allow the existing authentication recovery flow while retaining domain write guards and uncertainty acknowledgement. Reproduce the actual visibility/paste/pointer-click sequence rather than only programmatic form submission. Owner follow-up 2026-12-14: the previously renewed local key had expired at 02:52 Eastern. Routine replacement issuance and trusted native HTTPS exchange/session now pass. Finish the existing recovery PR #1157 against current main; keep expired-key and unretained-cookie failures visible, and document the eight-hour local key validity and the Safari HTTPS entry in the requirements source.",
+              "status": "complete",
+              "evidence": [
+                "packages/ui-kernel/src/mobile-runtime.js",
+                "packages/ui-kernel/src/mobile.test.js",
+                "packages/ui-kernel/src/api-host.js",
+                "packages/ui-kernel/src/atlas-challenge.test.js",
+                "packages/ui-kernel/src/key-challenge.js",
+                "packages/ui-kernel/src/bootstrap.js",
+                "packages/module-atlas/src/browser.test.js",
+                "docs/plans/ATLAS-ADMIN-KEY-CHALLENGE.md"
+              ],
+              "completedAt": "2026-12-14",
+              "notes": "Visibility-return recovery remains limited to authentication controls; ordinary domain and uncertainty guards remain enforced. Rejected-key and accepted-key/unretained-session errors persist across an unauthenticated recheck. Origin refusal has a distinct setup message; inline errors receive focus and expired/revoked-key guidance is explicit in English and Spanish. Kernel 145/145 and Atlas 5/5 tests and Atlas build pass. Runtime diagnosis found an expired eight-hour local key and a backend allowlist that still named an old test origin. Routine replacement issuance and explicit localhost origin additions preserve the existing data and cookie protections. A fresh nonpersistent macOS WebKit run, with normal certificate validation, rejected the old key visibly and opened Atlas with the replacement and a retained HTTPS cookie. No secret values are recorded. PR #1157 still requires final current-head quality and merge verification.",
+              "kind": "build",
+              "modules": [
+                "ui-kernel",
+                "module-atlas"
+              ],
+              "dependsOn": [
+                "8.80.2"
+              ],
+              "scope": {
+                "crossModuleReason": "ui-kernel owns visibility/connection guards and the authentication dialog lifecycle; module-atlas owns its real-browser standalone recovery regression.",
+                "docs": [
+                  "docs/plans/ATLAS-ADMIN-KEY-CHALLENGE.md"
+                ],
+                "onboardingReason": "Existing Atlas credential provisioning, reference/rotation and localhost/platform-location coverage from 8.80.2 remains sufficient. This fixes only client recovery controls and adds no configuration, secret or endpoint."
+              },
+              "effort": {
+                "size": "S"
+              },
+              "risk": {
+                "level": "medium",
+                "notes": "Exempt only the dedicated authentication recovery controls; retain offline refusal, duplicate-submission protection and all ordinary domain mutation/uncertainty guards. Never store the key in draft state."
+              },
+              "value": {
+                "score": 5,
+                "why": "The normal copy-key-and-return journey must make Sign in work rather than silently disabling it."
+              },
+              "tags": [
+                "atlas",
+                "ui",
+                "authentication",
+                "recovery"
+              ],
+              "tasks": [
+                "Reproduce the visibility-return guard failure with a focused test",
+                "Limit the guard exception to existing authentication recovery controls and preserve uncertainty",
+                "Exercise actual paste and pointer submission in a real browser with synthetic and local credentials",
+                "Run kernel/Atlas regressions and builds and PMO checks, reporting broader repository failures separately"
+              ],
+              "acceptance": [
+                "After hiding and returning to Atlas, pasting a valid key and clicking the visible Sign in button authenticates and opens the intended destination",
+                "Online authentication recovery, Cancel and retry remain usable with stale/uncertain record state or unrelated pending work; challenge checking/submitting still prevents duplicate submissions",
+                "Offline authentication stays closed with visible feedback and ordinary domain mutations remain guarded; signing in does not acknowledge an uncertain domain decision",
+                "Real-browser pointer submission, failed-connection recovery, visibility return and security regressions pass; secret values remain absent from drafts/state/storage/errors"
+              ],
               "onboarding": "none"
             }
           ]

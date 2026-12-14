@@ -131,21 +131,23 @@ export const createApiHost = ({ modules = [], platform, theme = 'daylight', pref
       emit({ connection: { ...state.connection, uncertain: false }, flash: { tone: 'warn', text: mobileMessage('acknowledged', state.preferences.language) } })
       return { ok: true }
     },
-    async refresh() {
+    async refresh({ fromKeyExchange = false } = {}) {
+      const previousKeyError = ['invalid', 'session', 'expired', 'origin'].includes(state.atlasChallenge?.error) ? state.atlasChallenge.error : null
       const keyView = hostViews.find(view => view.id === (wantedView || state.hostView) && view.keyChallenge)
       if (pending && !keyView) return { ok: false, code: 'BUSY' }
       if (!state.connection.online) { const view = hostViews.find(view => view.id === (wantedView || state.hostView) && view.keyChallenge); if (view) emit({ atlasAuthenticated: false, actor: null, hostView: null, atlasChallenge: { id: view.id, open: true, status: 'idle', error: 'unavailable' } }); if (!state.actor) emit({ identity: { status: 'failed', code: 'OFFLINE', message: mobileMessage('offline', state.preferences.language) } }); return { ok: false, code: 'OFFLINE' } }
       if (keyView) wantedView = keyView.id
       const generation = ++epoch
       emit({ atlasAuthenticated: false, atlasChallenge: keyView ? { id: keyView.id, open: true, status: 'checking', error: null } : null, viewState: {}, actor: null, hostView: null, drawer: null, answer: null, submission: null, flash: null, identity: { status: 'loading' }, resources: {}, detail: null, suggestion: null })
-      const response = await request(keyView ? ATLAS_SESSION_PATH : '/v1/platform/auth/session', { sessionOnly: Boolean(keyView) })
+      const response = keyView ? await client.request(ATLAS_SESSION_PATH, { sessionOnly: true }) : await request('/v1/platform/auth/session')
+      if (keyView && response.status === 0 && generation === epoch) markStale(mutationInFlight)
       if (generation !== epoch) return
       const identity = record(response)
       const actor = response.body?.actor
-      if (identity.status !== 'loaded' || !actor?.id || !Array.isArray(actor.roles)) { if (keyView) { emit({ identity, actor: null, atlasChallenge: { id: keyView.id, open: true, status: 'idle', error: response.status === 401 ? null : response.status === 403 ? 'invalid' : 'unavailable' } }); return { ok: false } } emit({ identity: identity.status === 'loaded' ? { status: 'failed' } : identity, actor: null }); return }
+      if (identity.status !== 'loaded' || !actor?.id || !Array.isArray(actor.roles)) { if (keyView) { emit({ identity, actor: null, atlasChallenge: { id: keyView.id, open: true, status: 'idle', error: response.status === 401 ? (fromKeyExchange ? 'session' : previousKeyError) : response.status === 403 ? 'invalid' : 'unavailable' } }); return { ok: false } } emit({ identity: identity.status === 'loaded' ? { status: 'failed' } : identity, actor: null }); return }
       if (keyView) {
         if (identity.status !== 'loaded' || response.body.authentication !== 'atlas-key' || !keyView.audience?.some(role => actor.roles.includes(role))) {
-          emit({ actor: null, identity, atlasChallenge: { id: keyView.id, open: true, status: 'idle', error: response.status === 401 ? null : response.status === 403 ? 'invalid' : 'unavailable' } })
+          emit({ actor: null, identity, atlasChallenge: { id: keyView.id, open: true, status: 'idle', error: response.status === 401 ? (fromKeyExchange ? 'session' : previousKeyError) : response.status === 403 ? 'invalid' : 'unavailable' } })
           return { ok: false }
         }
         lastActorId = actor.id
@@ -337,8 +339,8 @@ export const createApiHost = ({ modules = [], platform, theme = 'daylight', pref
       const response = await client.request(ATLAS_SESSION_PATH, { method: 'POST', body: {}, bearer: key.trim(), sessionOnly: true })
       key = null
       if (generation !== epoch) return { ok: false }
-      if (response.status !== 200) { emit({ atlasChallenge: { id, open: true, status: 'idle', error: [400,401,403].includes(response.status) ? 'invalid' : 'unavailable' } }); return { ok: false } }
-      return store.refresh()
+      if (response.status !== 200) { emit({ atlasChallenge: { id, open: true, status: 'idle', error: response.body?.error?.code === 'ORIGIN_NOT_ALLOWED' ? 'origin' : [400,401,403].includes(response.status) ? 'invalid' : 'unavailable' } }); return { ok: false } }
+      return store.refresh({ fromKeyExchange: true })
     },
     openDrawer(topic, ref = null) { if (meta.drawers[topic]) emit({ drawer: { topic, ref } }) },
     closeDrawer() { emit({ drawer: null }) },

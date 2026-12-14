@@ -123,7 +123,7 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     if (challenge) {
       challenge.addEventListener('cancel', event => { event.preventDefault(); focusAfter = '[data-action="atlas-auth-retry"]'; store.cancelAtlasKey() })
       challenge.showModal()
-      root.querySelector('#atlas-secret-key:not(:disabled)')?.focus()
+      ;(root.querySelector('#atlas-auth-error') || root.querySelector('#atlas-secret-key:not(:disabled)'))?.focus()
     }
   }
 
