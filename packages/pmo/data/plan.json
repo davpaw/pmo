@@ -9530,6 +9530,17 @@
               "onboarding": "none",
               "completedAt": "2026-12-09",
               "evidence": ["README.md", "docs/DEMO-DESIGN-REFERENCE.md", "docs/UAT-ANNOTATION-JIRA-PMO-SOP.md", "docs/plans/UAT-SCREEN-STEP-TEMPLATE.json", "packages/shared-ui/src/patterns.js", "packages/shared-ui/src/patterns.test.js", "packages/ui-kernel/src/api-view.js", "packages/ui-kernel/src/style.css", "packages/ui-governance/src/policy-workspace.js", "packages/ui-governance/src/policy-authoring.js", "packages/ui-governance/src/policy-authoring.test.js", "packages/ui-recruiting/src/views.js", "src/contracts/policy.js", "src/contracts/policy.test.js"]
+            },
+            {
+              "id": "8.52.9", "title": "Campaign governance report view and export in the recruiter workspace", "summary": "Show the 8.52.7 campaign governance report, send replay and CSV/JSON export on the recruiter Campaigns route, fed by the packages, decisions and deliveries held in ui-recruiting state.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-recruiting", "recruiting"], "dependsOn": ["8.52.7"],
+              "scope": { "crossModuleReason": "ui-recruiting holds the package, decision and delivery state; recruiting owns the report functions." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Display only over existing pure functions; the risk is a view that disagrees with the replay." },
+              "value": { "score": 4, "why": "Makes the governance report usable: the domain functions from 8.52.7 have no screen yet." },
+              "tags": ["campaign", "reporting", "ui"],
+              "acceptance": ["The Campaigns route shows the report with filters for channel, owner, people-type, approval and execution, and totals by state", "A package opens a replay showing versions, approvers, snapshot and delivery outcomes, and lists any inconsistency finding in plain words", "Export downloads CSV and JSON that keep the evidence columns", "The view follows the locale, language and preference rules (G-036) and the data dictionary"],
+              "onboarding": "none"
             }
           ]
         },
