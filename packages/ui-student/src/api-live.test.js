@@ -50,4 +50,18 @@ test('student experience uses the real launcher and server authorization with no
   assert.equal(denial.status, 403)
   const proposals = await fetch(`http://127.0.0.1:${port}/v1/platform/inbox`, { headers: { authorization: `Bearer ${token}` } }).then(r => r.json())
   assert.deepEqual(proposals.queue, [])
+  // Step 8.27.9: the Support screen draws from the real server and sends a request through the governed appointment path.
+  store.navigate('academic-support'); await store.load()
+  let support = renderAppHtml(store.getState(), store.meta)
+  assert.match(support, /data-support/); assert.doesNotMatch(support, /Fixture data|not yet connected/)
+  assert.match(support, /You have no support requests/)
+  const priorFormData = globalThis.FormData
+  globalThis.FormData = class { get(name) { return { type: 'tutoring', need: 'I am failing calculus', share: 'on' }[name] ?? null } }
+  try {
+    await store.meta.bindings.submit['support-request'](store, {}, { submitter: { value: 'review' } })
+    assert.match(renderAppHtml(store.getState(), store.meta), /data-support-review/)
+    assert.deepEqual(await store.meta.bindings.click['support-send'](store), { ok: true })
+  } finally { globalThis.FormData = priorFormData }
+  support = renderAppHtml(store.getState(), store.meta)
+  assert.match(support, /data-support-request=/); assert.match(support, /Waiting for a decision/); assert.match(support, /data-support-notice="sent"/)
 })
