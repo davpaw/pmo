@@ -9509,7 +9509,7 @@
             },
             {
               "id": "8.52.7", "title": "Campaign governance reporting and send reconstruction", "summary": "Add campaign governance reporting across channel, ownership, people-type, and approval status, including replay-grade reconstruction of what was approved and sent for a specific package and cohort snapshot.",
-              "status": "roadmap", "kind": "build", "modules": ["reports", "ui-reports", "recruiting", "platform-server"], "dependsOn": ["8.52.4", "8.52.5", "8.52.6"],
+              "status": "complete", "completedAt": "2026-12-14", "evidence": ["packages/recruiting/src/campaign-report.js", "packages/recruiting/src/campaign-report.test.js"], "kind": "build", "modules": ["reports", "ui-reports", "recruiting", "platform-server"], "dependsOn": ["8.52.4", "8.52.5", "8.52.6"],
               "scope": { "crossModuleReason": "Reporting surfaces live in reports/ui-reports while recruiting and platform-server provide campaign governance facts, event outcomes, and reconstruction inputs.", "docs": ["docs/plans"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Incomplete report joins can produce inconsistent compliance evidence or irreproducible send history." },
