@@ -213,6 +213,7 @@ export const diningManagerModule = defineModule({
 
 /** Parking manager: which lots are crowded, and what crowded means. */
 export const parkingManagerModule = defineModule({
+  headerLayout: 'rail',
   id: 'parking-manager',
   platform: { roles: ['parking-manager'], routes: campusResources['parking-manager'], domain: campusApi },
   requires: [parkingPart, finePart],

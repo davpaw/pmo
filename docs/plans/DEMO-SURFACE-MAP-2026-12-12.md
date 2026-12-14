@@ -308,3 +308,19 @@ Decisions:
 - `id-office` opts into `headerLayout: 'rail'`; the ask box leads the rail on both routes (`rail-id.test.js`).
 - `ui-student` does not opt in: step 8.27.27 owns the student desktop rail. This corrects the map, which listed no student-side route: the first card request is on Home.
 - Replacement requests need an owner, a work unit and a revoke-and-reissue rule before a screen; they are a follow-up for a plan branch (G-027).
+
+## Outcome of 8.77.11 (Parking)
+
+Audited 2026-12-13 against the loaded suite. Demo surfaces: Permit selection, Lot access, Citation appeals.
+
+| Demo surface | Present today | Status |
+| --- | --- | --- |
+| Permit selection | Parking-manager `parking` lists lots with their permit types and occupancy. No student route lets someone choose or buy a permit. | Staff view present; student-side permit selection is a gap, recorded |
+| Lot access | Parking-manager `parking`: lots, permit type, how full each is (a sample reading, not a live count) and the crowded threshold rule. | Present; on the rail layout |
+| Citation appeals | The same screen shows fines and the late-fine rule; nothing handles an appeal. | Gap, recorded; no data invented |
+
+Decisions:
+
+- `parking-manager` opts into `headerLayout: 'rail'`; the ask box leads the rail on its route (`rail-parking.test.js`).
+- `ui-student` does not opt in: step 8.27.27 owns the student desktop rail.
+- Student permit selection and Citation appeals need an owner, a work unit and an appeal rule (a person decides each appeal) before any screen; they are follow-ups for a plan branch (G-027).
