@@ -6,6 +6,7 @@ export * from './targets.js'
 export * from './cohort-builder.js'
 export * from './campaign-package.js'
 export * from './campaign-dispatch.js'
+export * from './campaign-library.js'
 
 export const WORKSPACE_ID = 'recruiting'
 

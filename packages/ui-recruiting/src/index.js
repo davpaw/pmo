@@ -2,7 +2,7 @@ import { html } from '@highered/shared-ui'
 import { definePart, defineModule, personOf, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
 import {
-  DEFAULT_TARGET_KINDS, addTargetKind, applyKindChange, checkDraft, composePackage, decidePackage, dispatchPackage, removeTargetKind, revisePackage, routeApproval, sendGate,
+  DEFAULT_TARGET_KINDS, addTargetKind, applyKindChange, checkDraft, clonePackage, composePackage, decidePackage, dispatchPackage, removeTargetKind, revisePackage, routeApproval, sendGate,
 } from '@highered/recruiting'
 import { RECRUITING_ERRORS, audienceOf, campaignProposal, campaignStatus, cohortBuilder } from './data.js'
 import { APPROVER_ORGS, PACKAGE_ORG, REGISTRY } from './campaign-fixtures.js'
@@ -36,6 +36,9 @@ export const recruitingPart = definePart({
     submittedPackages: [],
     packageDecisions: [],
     deliveries: [],
+    libraryFilter: {},
+    cloneDiffs: {},
+    cloneProblems: [],
     packageProblems: [],
     reviewProblem: null,
     dispatchProblems: [],
@@ -44,7 +47,7 @@ export const recruitingPart = definePart({
     cohortPreview: null,
     publishedCohorts: cohortBuilder().cohorts(),
   }),
-  onRoleChange: (ctx) => ({ now: ctx.nowIso(), draftProblems: [], packageProblems: [], reviewProblem: null, targetErrors: [] }),
+  onRoleChange: (ctx) => ({ now: ctx.nowIso(), cloneProblems: [], draftProblems: [], packageProblems: [], reviewProblem: null, targetErrors: [] }),
 
   actions: (ctx) => {
     const kindOf = (id) => ctx.get().targetKinds.find((kind) => kind.id === id)
@@ -244,6 +247,41 @@ export const recruitingPart = definePart({
         return { ok: true, deliveries: result.deliveries }
       },
 
+      /** Which prior packages the library shows. Only what the filter allows; nothing here changes a package. */
+      filterLibrary(filter = {}) {
+        const pick = (key) => String(filter[key] ?? '').slice(0, 40)
+        ctx.set({ now: ctx.nowIso(), libraryFilter: { channel: pick('channel'), ownerOrg: pick('ownerOrg'), peopleType: pick('peopleType'), state: pick('state'), query: pick('query') } })
+        return { ok: true }
+      },
+
+      /**
+       * Clone an approved or sent package into a new draft. The clone keeps a link to its source and a field-level diff, is
+       * checked again from scratch, and needs its own review before it can go anywhere.
+       */
+      clonePackage(sourceId, input = {}) {
+        if (!ctx.can('campaign.create')) return ctx.denied()
+        if (ctx.degraded()) return ctx.paused()
+        const state = ctx.get()
+        const source = state.packages.find((item) => item.id === sourceId)
+        if (!source) return { ok: false, code: 'NOT_FOUND' }
+        const cohort = input.cohortId ? state.publishedCohorts.find((item) => item.id === input.cohortId) : undefined
+        if (input.cohortId && !cohort) return ctx.fail('PACKAGE_REJECTED', { cloneProblems: [{ code: 'COHORT_NOT_PUBLISHED' }], now: ctx.nowIso(), ...ctx.flash('The clone was not created', 'warn') })
+        const edits = {}
+        if (Array.isArray(input.channels)) edits.channels = input.channels
+        if (Array.isArray(input.sectionIds)) edits.sectionIds = input.sectionIds
+        if (cohort && !(cohort.id === source.cohort.cohortId && cohort.version === source.cohort.version)) edits.cohort = cohort
+        for (const key of Object.keys(input.extra ?? {})) edits[key] = input.extra[key]
+        const result = clonePackage(source, { decisions: state.packageDecisions, deliveries: state.deliveries }, edits, REGISTRY, { id: ctx.newId('pkg'), author: personOf(state.role), now: Date.parse(ctx.nowIso()) })
+        if (!result.ok) return ctx.fail('PACKAGE_REJECTED', { cloneProblems: result.problems, now: ctx.nowIso(), ...ctx.flash('The clone was not created', 'warn') })
+        const pkg = result.package
+        ctx.set({
+          now: ctx.nowIso(), cloneProblems: [], packages: [pkg, ...state.packages], cloneDiffs: { ...state.cloneDiffs, [pkg.id]: result.diff },
+          ...ctx.record('campaign.package.cloned', pkg.id, `Cloned from ${source.id} v${source.version}; changed: ${result.diff.governed.join(', ') || 'nothing'}`),
+          ...ctx.flash('Clone created. It needs review before anything can be sent.'),
+        })
+        return { ok: true, packageId: pkg.id, diff: result.diff, requiresReapproval: result.requiresReapproval }
+      },
+
       sendCampaign(id) {
         if (!ctx.can('campaign.send')) return ctx.denied()
         const state = ctx.get()
@@ -302,6 +340,11 @@ export const recruitingPart = definePart({
       'remove-target': (store, el) => store.removeTarget(el.dataset.id),
     },
     submit: {
+      'library-filter': (store, form) => store.filterLibrary(Object.fromEntries(new FormData(form))),
+      'package-clone': (store, form) => {
+        const data = new FormData(form)
+        return store.clonePackage(form.dataset.id, { cohortId: data.get('cohort'), channels: data.getAll('channel'), sectionIds: data.getAll('section') })
+      },
       'package-decide': (store, form, event) => {
         const data = new FormData(form)
         const decision = event?.submitter?.value ?? data.get('decision')

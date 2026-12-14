@@ -1,5 +1,5 @@
 import { html, statusPill } from '@highered/shared-ui'
-import { CAMPAIGN_CHANNELS, approvalState, auditTrail, deliveryTrail, isRestricted, preflightPackage, reconstructSend, routeApproval, sendGate } from '@highered/recruiting'
+import { CAMPAIGN_CHANNELS, approvalState, auditTrail, deliveryTrail, isRestricted, lineageOf, preflightPackage, reconstructSend, routeApproval, searchLibrary, sendGate } from '@highered/recruiting'
 import { APPROVER_ORGS, CHANNEL_LABEL, MEDIA, ORG_LABEL, PACKAGE_PROBLEM_TEXT, REGISTRY, ROUTE_REASON_TEXT, SECTIONS } from './campaign-fixtures.js'
 
 /**
@@ -84,6 +84,7 @@ const packageCard = (state, pkg) => {
     ${current === 'draft' && html`<button type="button" class="btn btn--primary" data-action="package-submit" data-id="${pkg.id}">Send for review</button>`}
     ${preflightBlock(pkg)}
     ${deliveryBlock(state, pkg, gate)}
+    ${lineageBlock(state, pkg)}
     ${trailList(pkg, state.packageDecisions)}
     <p class="small muted" data-gate="${gate.ok ? 'open' : 'blocked'}">${gate.ok ? 'Approved.' : `Cannot be sent yet: ${gate.problems.map(gateLine).join(' ')}`}</p>
     <p class="small muted" data-trace>Reconstructable from package version ${trace.version}, ${trace.sections.length} section versions, ${trace.media.length} media versions and cohort ${trace.cohort.snapshotId}.</p>
@@ -110,6 +111,65 @@ export const renderPackageReview = (state) => {
           <div class="field"><label for="why-${pkg.id}-${orgId}">Your reason for ${ownerOf(orgId)}</label><input id="why-${pkg.id}-${orgId}" name="rationale" maxlength="300" required /></div>
           <div class="row"><button type="submit" class="btn btn--primary" name="decision" value="approve">Approve</button><button type="submit" class="btn" name="decision" value="reject">Decline</button></div>
         </form>`)}
+      </article>`
+    })}
+  </section>`
+}
+
+const CLONE_PROBLEM_TEXT = Object.freeze({
+  CLONE_SOURCE_NOT_REUSABLE: 'Only an approved or sent package can be reused.',
+  CLONE_FREEFORM_TEXT_NOT_ALLOWED: 'Text cannot be typed into a clone. Change the sections instead.',
+  CLONE_FIELD_NOT_EDITABLE: 'That part of a package cannot be changed in a clone.',
+  CLONE_NEEDS_NEW_ID: 'A clone needs its own name.',
+})
+const FIELD_LABEL = Object.freeze({ channels: 'channels', sections: 'sections', media: 'media', cohort: 'cohort', peopleTypes: 'people types' })
+
+const diffLine = (diff) => (diff.identical ? 'Nothing changed from the source.' : diff.governed.map((field) => {
+  const { added, removed, changed } = diff.fields[field]
+  return `${FIELD_LABEL[field]}: ${[added.length && `added ${added.join(', ')}`, removed.length && `removed ${removed.join(', ')}`, changed.length && `changed ${changed.join(', ')}`].filter(Boolean).join('; ')}`
+}).join('. ') + '.')
+
+const lineageBlock = (state, pkg) => {
+  if (!pkg.lineage) return ''
+  const chain = lineageOf(pkg, state.packages, state.deliveries)
+  const diff = state.cloneDiffs[pkg.id]
+  return html`<div class="small" data-lineage>
+    <p class="muted">Cloned from ${pkg.lineage.sourceId} v${pkg.lineage.sourceVersion}. It needs its own review; the source's approval does not carry over.</p>
+    ${diff && html`<p data-diff>${diffLine(diff)}</p>`}
+    <ol class="plain" aria-label="Lineage">${chain.map((item) => html`<li data-lineage-step="${item.id}">${item.missing ? `${item.id} v${item.version} (no longer in the library)` : `${item.id} v${item.version} by ${item.author}${item.sent ? `, run through ${item.deliveries.map((entry) => entry.channel).join(', ')}` : ', not run'}`}</li>`)}</ol>
+  </div>`
+}
+
+export const renderPackageLibrary = (state) => {
+  const filter = state.libraryFilter ?? {}
+  const entries = searchLibrary(state.packages, { decisions: state.packageDecisions, deliveries: state.deliveries }, filter, nowOf(state))
+  const select = (name, label, options) => html`<div class="field"><label for="lib-${name}">${label}</label><select id="lib-${name}" name="${name}"><option value="">Any</option>${options.map(([value, text]) => html`<option value="${value}" ${filter[name] === value ? 'selected' : ''}>${text}</option>`)}</select></div>`
+  return html`<section aria-labelledby="library-h" data-package-library>
+    <h2 id="library-h">Package library</h2>
+    <p class="small muted">Approved or sent packages you can start from. A copy always needs its own review.</p>
+    <form class="card" data-form="library-filter">
+      <div class="fields">
+        ${select('channel', 'Channel', CAMPAIGN_CHANNELS.map((channel) => [channel, CHANNEL_LABEL[channel]]))}
+        ${select('ownerOrg', 'Owned by', Object.keys(ORG_LABEL).map((id) => [id, ORG_LABEL[id]]))}
+        ${select('peopleType', 'Who it reaches', [...new Set(state.packages.flatMap((pkg) => pkg.peopleTypes))].map((type) => [type, type]))}
+        ${select('state', 'State', [['approved', 'Approved'], ['sent', 'Run through the channels']])}
+        <div class="field field--grow"><label for="lib-query">Name contains</label><input id="lib-query" name="query" maxlength="40" value="${filter.query ?? ''}" /></div>
+      </div>
+      <button type="submit" class="btn">Filter</button>
+    </form>
+    ${state.cloneProblems.length > 0 && html`<div class="notice notice--warn" role="alert" data-clone-problems><strong>The copy was not made</strong>
+      <ul class="plain">${state.cloneProblems.map((problem) => html`<li>${CLONE_PROBLEM_TEXT[problem.code] ?? PACKAGE_PROBLEM_TEXT[problem.code] ?? problem.code}${problem.field ? ` (${problem.field})` : ''}${problem.id ? ` (${problem.id})` : ''}</li>`)}</ul></div>`}
+    ${entries.length === 0 ? html`<p class="muted" data-library-empty>Nothing to reuse yet.</p>` : entries.map((entry) => {
+      const source = state.packages.find((pkg) => pkg.id === entry.id)
+      return html`<article class="card" data-library-entry="${entry.id}" data-library-state="${entry.state}">
+        <div class="row row--between"><h3>${entry.id} v${entry.version}</h3>${statusPill({ label: entry.state === 'sent' ? 'Run through the channels' : 'Approved', tone: entry.state === 'sent' ? 'info' : 'ok' })}</div>
+        <p class="small muted">${entry.channels.map((channel) => CHANNEL_LABEL[channel]).join(', ')} · ${ownerOf(entry.orgId)} · ${entry.peopleTypes.join(', ')} · cohort ${entry.cohortSnapshotId}</p>
+        <form class="stack" data-form="package-clone" data-id="${entry.id}">
+          <div class="field"><label for="clone-cohort-${entry.id}">Cohort</label><select id="clone-cohort-${entry.id}" name="cohort"><option value="">Same as the source</option>${state.publishedCohorts.map((cohort) => html`<option value="${cohort.id}">${cohort.name} (${cohort.id} v${cohort.version})</option>`)}</select></div>
+          <fieldset class="field"><legend>Channels</legend>${CAMPAIGN_CHANNELS.map((channel) => html`<label><input type="checkbox" name="channel" value="${channel}" ${source.channels.includes(channel) ? 'checked' : ''} /> ${CHANNEL_LABEL[channel]}</label>`)}</fieldset>
+          <fieldset class="field"><legend>Sections</legend>${Object.values(SECTIONS).map((section) => html`<label><input type="checkbox" name="section" value="${section.id}" ${source.sections.some((item) => item.id === section.id) ? 'checked' : ''} /> ${section.title}</label>`)}</fieldset>
+          <button type="submit" class="btn btn--primary">Make a copy to change</button>
+        </form>
       </article>`
     })}
   </section>`

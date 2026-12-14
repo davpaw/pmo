@@ -9498,7 +9498,7 @@
             },
             {
               "id": "8.52.6", "title": "Reusable campaign package library with clone and governed edits", "summary": "Provide a searchable campaign package library for approved/sent versions and a clone workflow that preserves provenance, highlights changes, and enforces re-approval when governed fields are modified.",
-              "status": "roadmap", "kind": "build", "modules": ["recruiting", "ui-recruiting", "platform-server"], "dependsOn": ["8.52.3", "8.52.4", "8.52.5"],
+              "status": "complete", "completedAt": "2026-12-14", "evidence": ["packages/recruiting/src/campaign-library.js", "packages/recruiting/src/campaign-library.test.js", "packages/ui-recruiting/src/package-view.js", "packages/ui-recruiting/src/package-library.test.js"], "kind": "build", "modules": ["recruiting", "ui-recruiting", "platform-server"], "dependsOn": ["8.52.3", "8.52.4", "8.52.5"],
               "scope": { "crossModuleReason": "Recruiting and ui-recruiting own library and cloning UX while platform-server provides package retrieval, version comparison, and re-approval triggers.", "docs": ["docs/plans"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Reuse without strict diff and re-approval controls could bypass governance on high-impact changes." },

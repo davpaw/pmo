@@ -177,6 +177,7 @@ export const composePackage = (input, registry, now = Date.now()) => {
     sections: sections.map((section) => ({ id: section.id, version: section.version, ownerOrg: section.ownerOrg })),
     media: media.map(({ channel, asset }) => ({ id: asset.id, version: asset.version, channel, ownerOrg: asset.ownerOrg })),
     variants,
+    lineage: input.lineage ? { sourceId: input.lineage.sourceId, sourceVersion: input.lineage.sourceVersion, sourceHash: input.lineage.sourceHash } : null,
   }
   return { ok: true, package: deepFreeze({ ...content, contentHash: sha256(canonical(content)), frozenAt: new Date(now).toISOString() }) }
 }
@@ -263,7 +264,7 @@ export const approvalState = (pkg, decisions, now = Date.now()) => {
 }
 
 const inputOf = (pkg) => ({
-  id: pkg.id, version: pkg.version, orgId: pkg.orgId, author: pkg.author, peopleTypes: pkg.peopleTypes, channels: pkg.channels,
+  id: pkg.id, version: pkg.version, orgId: pkg.orgId, author: pkg.author, peopleTypes: pkg.peopleTypes, channels: pkg.channels, lineage: pkg.lineage,
   cohort: { id: pkg.cohort.cohortId, version: pkg.cohort.version, count: pkg.cohort.count, domain: pkg.cohort.domain, publishedAt: pkg.cohort.publishedAt, freshness: { asOf: pkg.cohort.asOf } },
   sectionIds: pkg.sections.map((item) => item.id),
   mediaByChannel: pkg.channels.reduce((map, channel) => ({ ...map, [channel]: pkg.media.filter((item) => item.channel === channel).map((item) => item.id) }), {}),
