@@ -10156,6 +10156,39 @@
               "tags": ["ui", "demo-adoption", "ai-first"],
               "acceptance": ["Each surface of the demo's Reports & Analytics module (Enrollment analytics, Retention scorecards, Faculty workload) is present in a role module as a route or section, or recorded as a gap with a follow-up plan step", "The module opts into headerLayout rail; the ask box is the main entry (G-037) and states of loading, empty and error are shown", "Labels come from the message catalogue; layout holds at 320px, 200% text and right-to-left (G-036)", "Existing tests for the touched modules pass and new tests cover each added surface", "npm run pmo -- check passes"],
               "onboarding": "none"
+            },
+            {
+              "id": "8.77.20", "title": "Fix the shared rail layout so a long answer cannot widen the page", "summary": "With the rail layout, .ds-main (shared-ui patterns.css) is a grid with an implicit auto column, so a long unbreakable answer card widens the page past the viewport. 8.77.19 kept the executive role off the rail because its Spanish Forecast browser test overflowed at 320px for this reason. Give the .ds-main grid a single minmax(0, 1fr) column (and check the rail layout in ui-kernel style.css) so content shrinks instead of overflowing. Presentation only.",
+              "status": "roadmap", "kind": "build", "modules": ["shared-ui"], "dependsOn": ["8.77.19"],
+              "scope": { "extra": ["packages/ui-kernel/src/style.css"], "crossModuleReason": "The rail layout is styled in shared-ui patterns.css and in ui-kernel style.css; the overflow comes from the pair." },
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "shared-ui is used by every module; the change is one grid column but every layout using .ds-main is affected and must be re-checked." },
+              "value": { "score": 4, "why": "Unblocks the executive role on the rail and removes a 320px overflow in Spanish and right-to-left." },
+              "tags": ["layout", "i18n", "a11y"],
+              "acceptance": ["A long answer card in the rail layout no longer widens the page at 320px, in English and Spanish, left to right and right to left, at 200% text", "The ui-executive Forecast browser test passes with the rail layout enabled", "Existing shared-ui and ui-kernel tests pass and a test covers the overflow case", "Only tokens are used; no hex colours (G-011)"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.77.21", "title": "Put the executive role on the rail layout", "summary": "After the shared rail overflow is fixed, opt ui-executive (executive: forecast, report-subscriptions) into headerLayout 'rail' with the ask box first, add a rail test, and record the result in docs/plans/DEMO-SURFACE-MAP-2026-12-12.md under 8.77.19. The Forecast browser test must pass in English and Spanish, both directions, at 200% text and 320px.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-executive"], "dependsOn": ["8.77.20"],
+              "scope": { "docs": ["docs/plans/DEMO-SURFACE-MAP-2026-12-12.md"] },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "One opt-in; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "Completes the Reports & Analytics port so every role of that demo module uses the rail." },
+              "tags": ["layout", "rail"],
+              "acceptance": ["ui-executive opts into headerLayout rail and its rail test renders every route with the ask box first", "The Forecast browser test passes with the rail layout", "The 8.77.19 outcome in the surface map is updated", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.77.22", "title": "Decide whether the read-only Auditor role has an ask box", "summary": "8.77.18 put the auditor on the rail layout, whose rail leads with the ask box. The ui-auditor tests assert the read-only audit screen shows no data-form=\"ask\" and no api-submit control, yet the shell header already shows an ask form on main, so those two tests fail there. Decide: (a) the auditor gets an ask box limited to reads and explanations (no proposals), and the tests assert that; or (b) the audit screen suppresses the ask box and the tests stay. Record the decision and the follow-up build if any.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-auditor"], "dependsOn": ["8.77.18"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "A decision only; the auditor must stay unable to change anything either way." },
+              "value": { "score": 3, "why": "Removes two failing tests and settles whether a read-only role may use the assistant." },
+              "tags": ["decision", "g-037"],
+              "questions": [{ "id": "auditor-ask", "ask": "Should the Auditor have an ask box that can only read and explain?", "why": "The audit screen is read-only; the rail layout and the shell header both show an ask box that the current tests forbid.", "blocking": false, "default": "Yes, reads and explanations only, with the tests changed to assert it offers no proposal or write control." }],
+              "acceptance": ["The decision is recorded in the step notes with its reason", "The two failing ui-auditor tests are either corrected or the ask box is removed by a follow-up step named here", "The auditor offers no write, propose or approve action under either choice"],
+              "onboarding": "none"
             }
           ]
         },
@@ -10220,8 +10253,8 @@
               "serial": "demo-skeletons"
             },
             {
-              "id": "8.78.5", "title": "Review the skeletons and decide which become real screens", "summary": "The owner reviews each skeleton, marks it build, defer or drop, and the plan gains build steps (on a plan branch) for the accepted ones, ordered with 8.27.29. Student Health stays with decision 8.77.12.",
-              "status": "roadmap", "kind": "decision", "modules": ["root-app"], "dependsOn": ["8.78.2", "8.78.3", "8.78.4", "8.78.9"],
+              "id": "8.78.5", "title": "Review the skeletons and decide which become real screens", "summary": "The owner reviews each skeleton, marks it build, defer or drop, and the plan gains build steps (on a plan branch) for the accepted ones, ordered with 8.27.29. Student Health stays with decision 8.77.12. 8.78.12 and 8.78.13 add the skeletons for the gaps the 8.77 audits found that had none.",
+              "status": "roadmap", "kind": "decision", "modules": ["root-app"], "dependsOn": ["8.78.2", "8.78.3", "8.78.4", "8.78.9", "8.78.12", "8.78.13"],
               "scope": { "docs": ["docs/plans/DEMO-GAP-SKELETONS-2026-12-12.md"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Adds labelled, fixture-only proposal screens to the demo app; no role module, contract or data changes." },
@@ -10311,6 +10344,26 @@
               "completedAt": "2026-12-13",
               "onboarding": "none",
               "serial": "demo-skeletons"
+            },
+            {
+              "id": "8.78.12", "title": "Add skeletons for Budget operations, the campus exception board, the Safety incident queue and the Dispatch board", "summary": "The 8.77 audits (docs/plans/DEMO-SURFACE-MAP-2026-12-12.md) found four institution surfaces with no route and no skeleton: Budget operations and a combined campus exception board (Operations, 8.77.16), and a per-incident Safety incident queue and a Dispatch board (Campus Safety, 8.77.17). Add four proposed skeletons to the demo with the framework from 8.78.6, fixture data only. Each shows its workflow, the work units it needs and which are missing, and the owner, data source and privacy review it waits on. AI first (G-037): each skeleton leads with the ask box and a governed proposal; a dedicated screen is justified only by the visual comparison or structured input it shows. Incident and dispatch data are privacy-sensitive, so the skeleton uses synthetic records and states the audience.",
+              "status": "roadmap", "kind": "build", "modules": ["root-app"], "dependsOn": ["8.78.6"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Demo skeletons with fixture data only; no real incident, budget or dispatch data and no live permission is introduced." },
+              "value": { "score": 4, "why": "Lets the owner review the remaining uncovered surfaces before any real screen is planned, as 8.78.5 does for the others." },
+              "tags": ["demo", "skeleton", "gap"],
+              "acceptance": ["The demo shows a proposed skeleton for each of Budget operations, the campus exception board, the Safety incident queue and the Dispatch board, built with the 8.78.6 framework", "Each skeleton's coverage panel lists the work units it needs and marks missing ones as Missing; none invents a work unit or permission", "Each skeleton leads with the ask box and states the chosen interaction and why a dedicated screen is or is not needed (G-037)", "Skeletons use synthetic data only and say who may see them", "Labels come from the message catalogue; layout holds at 320px, 200% text and right-to-left (G-036)", "Existing demo tests pass and a new test covers each skeleton"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.78.13", "title": "Add skeletons for student Transcript access and Grade review", "summary": "The 8.77.5 audit found no student route to see or request a transcript or to review a grade; only the registrar's record-corrections screen exists. Add two proposed skeletons to the demo with the 8.78.6 framework, using the Educator design reference (the Teach Portal at /demo#teacher-portal) for the instructor side of Grade review. Fixture data only. The coverage panel lists the work units each needs and marks missing ones. AI first (G-037): the student asks for a transcript or asks why a grade is what it is; a request routes to the registrar as a governed proposal, and the skeleton says whether a dedicated screen is needed for comparison or structured input.",
+              "status": "roadmap", "kind": "build", "modules": ["root-app"], "dependsOn": ["8.78.6"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Demo skeletons with fixture data; student records are consent-bound, so the skeleton shows the consent and audience but exposes nothing real." },
+              "value": { "score": 4, "why": "Transcript and grade questions are among the most common student requests and have no route today." },
+              "tags": ["demo", "skeleton", "gap", "educator"],
+              "acceptance": ["The demo shows a proposed skeleton for Transcript access and for Grade review built with the 8.78.6 framework", "The coverage panel lists the work units each needs and marks missing ones; none invents a permission", "The Grade review skeleton's instructor view follows the Teach Portal design", "Each skeleton leads with the ask box and states why a dedicated screen is or is not needed (G-037)", "Labels come from the message catalogue; layout holds at 320px, 200% text and right-to-left (G-036)", "Existing demo tests pass and a new test covers each skeleton"],
+              "onboarding": "none"
             }
           ]
         },
