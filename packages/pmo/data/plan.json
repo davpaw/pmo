@@ -10727,6 +10727,27 @@
               "tags": ["educator", "ui-review"],
               "acceptance": ["Each ui-educator screen is reviewed against the Teach Portal and the findings are recorded as plan steps", "Every finding names the screen, what is missing and the fix"],
               "onboarding": "none"
+            },
+            {
+              "id": "8.82.2", "title": "Add Previous, focus handling and class status to the Educator guided entry and class list", "summary": "Finding 1 and 2 of the 8.82.1 review. Add a Previous button to guided entry; move focus to the grade field after save, previous and next so a keyboard user does not have to tab back; show a graded count and a lock badge on each class in My classes, derived from stored grades and requests.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-educator"], "dependsOn": ["8.82.1"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "View changes inside one package; no data or rule changes." },
+              "value": { "score": 3, "why": "Faster, keyboard-friendly grade entry and a class list that shows what still needs attention." },
+              "tags": ["educator", "accessibility"],
+              "acceptance": ["Guided entry has Previous, Save and Save and next, and focus lands on the grade field of the student shown after each", "Each class in My classes shows a graded count and a lock badge derived from stored grades and requests", "Tests cover Previous at the first student, focus after save and next, the badges in each lock state, en-US and es-US, and 320px"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.82.3", "title": "Split the Educator gradebook into Gradebook, Intake and History routes", "summary": "Finding 3 of the 8.82.1 review. The gradebook is one long page. Split it into three rail routes: Gradebook (summary, filters, guided entry, table, lock and finalize check), Intake (the four reviewed intake methods) and History (the grade history and finalize and unlock entries). Update the rail, tour, assistant intents and the Atlas route table.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-educator"], "dependsOn": ["8.82.2"],
+              "scope": { "crossModuleReason": "The Educator's routes are listed in the Atlas route table, so changing them changes src/contracts/module-atlas.js and its committed output.", "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"], "extra": ["packages/ui-suite/src/suite.test.js"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "View restructuring; the lock and finalize rules are unchanged." },
+              "value": { "score": 3, "why": "A shorter, clearer gradebook, especially on a phone at large text." },
+              "tags": ["educator", "navigation"],
+              "acceptance": ["The rail has Classes, Gradebook, Intake, History and Class setup, and each renders on its own", "The finalize check and lock badge stay on the Gradebook route next to the grades", "The composed suite and the Atlas route table list the new routes and their tests pass", "Tests cover each route, en-US and es-US, and 320px"],
+              "onboarding": "none"
             }
           ]
         }
