@@ -2,7 +2,7 @@ import { html } from '@highered/shared-ui'
 import { definePart, defineModule, personOf, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
 import {
-  DEFAULT_TARGET_KINDS, addTargetKind, applyKindChange, checkDraft, clonePackage, composePackage, decidePackage, dispatchPackage, removeTargetKind, revisePackage, routeApproval, sendGate,
+  DEFAULT_TARGET_KINDS, addTargetKind, applyKindChange, campaignReport, checkDraft, clonePackage, composePackage, decidePackage, dispatchPackage, exportReport, removeTargetKind, revisePackage, routeApproval, sendGate,
 } from '@highered/recruiting'
 import { RECRUITING_ERRORS, audienceOf, campaignProposal, campaignStatus, cohortBuilder } from './data.js'
 import { APPROVER_ORGS, PACKAGE_ORG, REGISTRY } from './campaign-fixtures.js'
@@ -37,6 +37,9 @@ export const recruitingPart = definePart({
     packageDecisions: [],
     deliveries: [],
     libraryFilter: {},
+    reportFilter: {},
+    reportReplay: null,
+    reportExport: null,
     cloneDiffs: {},
     cloneProblems: [],
     packageProblems: [],
@@ -47,9 +50,10 @@ export const recruitingPart = definePart({
     cohortPreview: null,
     publishedCohorts: cohortBuilder().cohorts(),
   }),
-  onRoleChange: (ctx) => ({ now: ctx.nowIso(), cloneProblems: [], draftProblems: [], packageProblems: [], reviewProblem: null, targetErrors: [] }),
+  onRoleChange: (ctx) => ({ now: ctx.nowIso(), reportExport: null, cloneProblems: [], draftProblems: [], packageProblems: [], reviewProblem: null, targetErrors: [] }),
 
   actions: (ctx) => {
+    const canReport = () => ctx.can('campaign.create') || ctx.can('package.review')
     const kindOf = (id) => ctx.get().targetKinds.find((kind) => kind.id === id)
 
     return {
@@ -247,6 +251,33 @@ export const recruitingPart = definePart({
         return { ok: true, deliveries: result.deliveries }
       },
 
+      /** Which packages the governance report shows. Read-only: nothing here changes a package. */
+      filterReport(filter = {}) {
+        if (!canReport()) return ctx.denied()
+        const pick = (key) => String(filter[key] ?? '').slice(0, 40)
+        ctx.set({ now: ctx.nowIso(), reportFilter: { channel: pick('channel'), ownerOrg: pick('ownerOrg'), peopleType: pick('peopleType'), approval: pick('approval'), execution: pick('execution') }, reportExport: null })
+        return { ok: true }
+      },
+
+      /** Open the replay of one package version, or close it with no id. */
+      replaySend(id) {
+        if (!canReport()) return ctx.denied()
+        if (id && !ctx.get().packages.some((item) => item.id === id)) return { ok: false, code: 'NOT_FOUND' }
+        ctx.set({ now: ctx.nowIso(), reportReplay: id || null })
+        return { ok: true }
+      },
+
+      /** Make the export of what the report shows now, as CSV or JSON. The audit trail records that it was made. */
+      exportGovernance(format = 'csv') {
+        if (!canReport()) return ctx.denied()
+        if (!['csv', 'json'].includes(format)) return { ok: false, code: 'NOT_FOUND' }
+        const state = ctx.get()
+        const report = campaignReport({ packages: state.packages, decisions: state.packageDecisions, deliveries: state.deliveries, now: Date.parse(ctx.nowIso()) }, Object.fromEntries(Object.entries(state.reportFilter ?? {}).filter(([, value]) => value)))
+        const text = exportReport(report, format)
+        ctx.set({ now: ctx.nowIso(), reportExport: { format, text, rows: report.rows.length }, ...ctx.record('campaign.report.exported', 'report', `Exported ${report.rows.length} package versions as ${format.toUpperCase()}`) })
+        return { ok: true, format, rows: report.rows.length, text }
+      },
+
       /** Which prior packages the library shows. Only what the filter allows; nothing here changes a package. */
       filterLibrary(filter = {}) {
         const pick = (key) => String(filter[key] ?? '').slice(0, 40)
@@ -337,9 +368,12 @@ export const recruitingPart = definePart({
       'send-campaign': (store, el) => store.sendCampaign(el.dataset.id),
       'package-submit': (store, el) => store.submitPackage(el.dataset.id),
       'package-dispatch': (store, el) => store.dispatchPackage(el.dataset.id),
+      'report-replay': (store, el) => store.replaySend(el.dataset.id),
+      'report-export': (store, el) => store.exportGovernance(el.dataset.format),
       'remove-target': (store, el) => store.removeTarget(el.dataset.id),
     },
     submit: {
+      'report-filter': (store, form) => store.filterReport(Object.fromEntries(new FormData(form))),
       'library-filter': (store, form) => store.filterLibrary(Object.fromEntries(new FormData(form))),
       'package-clone': (store, form) => {
         const data = new FormData(form)

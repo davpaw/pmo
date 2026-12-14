@@ -9533,7 +9533,7 @@
             },
             {
               "id": "8.52.9", "title": "Campaign governance report view and export in the recruiter workspace", "summary": "Show the 8.52.7 campaign governance report, send replay and CSV/JSON export on the recruiter Campaigns route, fed by the packages, decisions and deliveries held in ui-recruiting state.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-recruiting", "recruiting"], "dependsOn": ["8.52.7"],
+              "status": "complete", "completedAt": "2026-12-14", "evidence": ["packages/ui-recruiting/src/report-view.js", "packages/ui-recruiting/src/package-report.test.js"], "kind": "build", "modules": ["ui-recruiting", "recruiting"], "dependsOn": ["8.52.7"],
               "scope": { "crossModuleReason": "ui-recruiting holds the package, decision and delivery state; recruiting owns the report functions." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Display only over existing pure functions; the risk is a view that disagrees with the replay." },
