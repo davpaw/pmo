@@ -65,7 +65,7 @@ test('the CLI prints the same document, the lock check passes, and nothing is wr
   assert.deepEqual(JSON.parse(run('persistence')), result.persistence)
   assert.match(run('check'), /persistence source hashes/)
   const lock = JSON.parse(readFileSync(new URL('../packages/customer-onboarding/metadata/source-lock.json', import.meta.url), 'utf8'))
-  assert.equal(lock.persistence.variants, 22)
+  assert.equal(lock.persistence.variants, 24)
   assert.deepEqual(lock.persistence.sources.map(source => source.path), Object.values(PMO_PERSISTENCE_SOURCES))
   assert.ok(lock.persistence.sources.every(source => !('sha256' in source) && !('revision' in source)), 'the persistence lock is semantic')
   for (const path of ['packages/customer-onboarding/scripts/pmo-metadata.mjs', 'packages/customer-onboarding/src/pmo-persistence.js']) {

@@ -14,8 +14,8 @@ const date = '2026-11-08T00:00:00.000Z'
 let snapshot
 test('fixed producer binds all real public metadata with pinned citations and distinct ownership', () => {
   snapshot = scanHigherEdEntities({ root, now: () => date })
-  assert.equal(snapshot.entities.length, 33)
-  assert.equal(snapshot.entities.filter(e => e.evidenceClass === 'import').length, 22)
+  assert.equal(snapshot.entities.length, 35)
+  assert.equal(snapshot.entities.filter(e => e.evidenceClass === 'import').length, 24)
   const students = snapshot.entities.find(e => e.id === 'highered.students.csv')
   assert.equal(students.schemaOwner, '@highered/customer-onboarding')
   assert.equal(students.steward, 'registrar')

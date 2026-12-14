@@ -26,7 +26,7 @@ test('the real sources give one closed, bound version 1 document for every deliv
   assert.equal(result.persistence.base.metadataIdentity, pmoMetadataIdentity(metadata))
   const delivered = metadata.entities.filter(entity => entity.id.endsWith('.csv') && entity.coverage === 'complete').map(entity => entity.id)
   assert.deepEqual(result.persistence.variants.map(variant => variant.entityId), delivered)
-  assert.equal(delivered.length, 22)
+  assert.equal(delivered.length, 24)
   assert.doesNotThrow(() => validatePmoPersistence(result.persistence, metadata))
   for (const variant of result.persistence.variants) {
     assert.deepEqual(variant.layers.map(layer => [layer.kind, layer.coverage]), [['logical', 'complete'], ['import', 'complete'], ['payload', 'partial'], ['physical-ddl', 'partial']])

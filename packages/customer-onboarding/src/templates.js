@@ -52,6 +52,18 @@ export const ENTITIES = Object.freeze({
     // standard 4.0 letter scale, and a grade that scale does not cover is shown but not counted in the average.
     columns: [col('student_id', 'string', true), col('term_code', 'string', true), col('course_code', 'string', true), col('credits', 'number', true, { min: 0 }), col('grade', 'string', true), col('points', 'number', false, { min: 0 })],
   },
+  // Step 8.81.10: grades and assignments a college keeps in its learning management system (Blackboard first). They are
+  // supplied by a file the college uploads (these templates) or by the LMS REST connection set up in setup; either way the
+  // instructor reviews every row and confirms it before it becomes a record with the source "lms". `class_code` is the code the
+  // Educator shows for the class; `grade` is a letter the college's scale uses (A to F, P, NP or I).
+  class_assignments: {
+    wave: 4, key: ['class_code', 'assignment_code'], via: 'csv', title: 'Class assignments (from the learning management system)',
+    columns: [col('class_code', 'string', true), col('assignment_code', 'string', true), col('title', 'string', true), col('points', 'number', false, { min: 0 })],
+  },
+  class_grades: {
+    wave: 4, key: ['class_code', 'student_id', 'assignment_code'], via: 'csv', title: 'Class grades (from the learning management system)',
+    columns: [col('class_code', 'string', true), col('student_id', 'string', true), col('assignment_code', 'string', true), col('grade', 'string', true)],
+  },
   charges: {
     wave: 4, key: ['ledger_id'], via: 'csv', title: 'Student account charges and payments',
     // `amount` is in currency units (dollars, cents allowed) and never negative: a charge adds to what is owed,
@@ -130,6 +142,7 @@ export const REFERENCES = Object.freeze({
   enrollments: [ref('student_id', 'students'), ref('term_code', 'terms'), ref('course_code', 'courses')],
   aid_awards: [ref('student_id', 'students'), ref('term_code', 'terms')],
   grades: [ref('student_id', 'students'), ref('term_code', 'terms'), ref('course_code', 'courses')],
+  class_grades: [ref('student_id', 'students')],
   charges: [ref('student_id', 'students'), ref('term_code', 'terms')],
   role_assignments: [ref('staff_id', 'staff')],
   compliance_obligations: [ref('owner_id', 'staff', 'staff_id')],

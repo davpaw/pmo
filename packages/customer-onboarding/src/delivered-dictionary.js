@@ -34,6 +34,8 @@ export const ENTITY_HOMES = Object.freeze({
   role_assignments: ['people', 'people'],
   students: ['student-records', 'records'],
   enrollments: ['student-records', 'records'],
+  class_assignments: ['student-records', 'records'],
+  class_grades: ['student-records', 'records'],
   grades: ['student-records', 'records'],
   holds: ['student-records', 'records'],
   transcript_requests: ['student-records', 'records'],

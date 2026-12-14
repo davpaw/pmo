@@ -111,7 +111,7 @@ export const createGradeStore = ({ storage, key = GRADES_STORE, audit = null, no
     if (typeof classId !== 'string' || !isInstructorOf(actorId, classId)) refuse(actorId, classId, 'NOT_YOUR_CLASS', 'That class is not one you teach.')
   }
   const classOf = (classId) => state[classId] ?? emptyClass()
-  const assignmentsOf = (classId) => [{ id: COURSE, title: 'Course grade' }, ...classOf(classId).assignments]
+  const assignmentsOf = (classId) => [{ id: COURSE, title: 'Course grade' }, ...classOf(classId).assignments.map(({ id, title, code }) => ({ id, title, ...(code ? { code } : {}) }))]
   const assignmentOr = (actorId, classId, assignmentId = COURSE) => {
     if (typeof assignmentId !== 'string' || !assignmentsOf(classId).some((item) => item.id === assignmentId)) refuse(actorId, classId, 'ASSIGNMENT_NOT_FOUND', 'That assignment is not in this class.')
     return assignmentId
@@ -127,6 +127,12 @@ export const createGradeStore = ({ storage, key = GRADES_STORE, audit = null, no
 
   return {
     assignments: (classId) => assignmentsOf(classId),
+    /** The current grade for one student and assignment, for an import to compare against. Only for an instructor of that class. */
+    gradeOf(actorId, classId, assignmentId, studentId) {
+      ownClass(actorId, classId)
+      return classOf(classId).grades[assignmentId]?.[studentId]?.grade ?? null
+    },
+    lockState: (classId) => lockOf(classId).state,
 
     /**
      * A class's grades for one assignment (the course grade by default), its lock state and the derived summary. Only for an
@@ -140,12 +146,12 @@ export const createGradeStore = ({ storage, key = GRADES_STORE, audit = null, no
       const shown = roster.filter((student) => (!section || student.section === section) && (!studentId || student.id === studentId))
       return {
         classId, assignmentId, assignments: assignmentsOf(classId), lock: lockOf(classId).state, summary: gradeSummary(roster, grades),
-        grades: shown.map((student) => ({ studentId: student.id, name: student.name, section: student.section, ...(grades[student.id] ? { grade: grades[student.id].grade, comment: grades[student.id].comment, source: grades[student.id].source, at: grades[student.id].at } : {}) })),
+        grades: shown.map((student) => ({ studentId: student.id, name: student.name, section: student.section, ...(grades[student.id] ? { grade: grades[student.id].grade, comment: grades[student.id].comment, source: grades[student.id].source, ...(grades[student.id].via ? { via: grades[student.id].via } : {}), at: grades[student.id].at } : {}) })),
       }
     },
 
     /** Add an assignment to a class the instructor teaches and that is open. */
-    addAssignment(actorId, { classId, title } = {}) {
+    addAssignment(actorId, { classId, title, code = null } = {}) {
       ownClass(actorId, classId)
       openOr(actorId, classId)
       const name = String(title ?? '').trim()
@@ -153,7 +159,9 @@ export const createGradeStore = ({ storage, key = GRADES_STORE, audit = null, no
       if (name.length < 1 || name.length > TITLE_MAX) refuse(actorId, classId, 'ASSIGNMENT_INVALID', 'An assignment needs a title of 1 to 80 characters.')
       if (current.assignments.length >= MAX_ASSIGNMENTS) refuse(actorId, classId, 'ASSIGNMENT_INVALID', 'A class can have up to 30 assignments.')
       if ([{ title: 'Course grade' }, ...current.assignments].some((item) => item.title.toLowerCase() === name.toLowerCase())) refuse(actorId, classId, 'ASSIGNMENT_INVALID', 'This class already has an assignment with that title.')
-      const assignment = { id: `a-${current.assignments.length + 1}`, title: name, createdAt: now() }
+      const lmsCode = code === null ? null : String(code).trim().slice(0, 60)
+      if (lmsCode !== null && (lmsCode === '' || lmsCode === COURSE || current.assignments.some((item) => item.code === lmsCode))) refuse(actorId, classId, 'ASSIGNMENT_INVALID', 'That assignment code is empty or already used in this class.')
+      const assignment = { id: `a-${current.assignments.length + 1}`, title: name, ...(lmsCode === null ? {} : { code: lmsCode }), createdAt: now() }
       save({ ...state, [classId]: { ...current, assignments: [...current.assignments, assignment] } })
       record('educator.assignment.added', actorId, classId, { assignmentId: assignment.id })
       return { classId, assignment: { id: assignment.id, title: assignment.title } }
@@ -163,7 +171,7 @@ export const createGradeStore = ({ storage, key = GRADES_STORE, audit = null, no
      * Write confirmed rows for one assignment. Every row is checked before any is saved, so a refused batch changes nothing.
      * `entries` is `[{ studentId, grade, comment, confirmed }]`.
      */
-    write(actorId, { classId, entries, source = 'educator', assignmentId = COURSE } = {}) {
+    write(actorId, { classId, entries, source = 'educator', assignmentId = COURSE, via = null, importId = null } = {}) {
       ownClass(actorId, classId)
       if (!SOURCES.includes(source)) refuse(actorId, classId, 'GRADE_INVALID', 'That grade source is not known.')
       openOr(actorId, classId)
@@ -187,12 +195,12 @@ export const createGradeStore = ({ storage, key = GRADES_STORE, audit = null, no
       const changes = [...current.changes]
       for (const entry of entries) {
         const before = forAssignment[entry.studentId]?.grade ?? null
-        forAssignment[entry.studentId] = { grade: entry.grade, comment: String(entry.comment ?? '').trim(), source, enteredBy: actorId, at }
-        if (before !== entry.grade) changes.push({ at, studentId: entry.studentId, assignmentId, from: before, to: entry.grade, source })
+        forAssignment[entry.studentId] = { grade: entry.grade, comment: String(entry.comment ?? '').trim(), source, ...(via ? { via } : {}), ...(importId ? { importId } : {}), enteredBy: actorId, at }
+        if (before !== entry.grade) changes.push({ at, studentId: entry.studentId, assignmentId, from: before, to: entry.grade, source, ...(via ? { via } : {}) })
       }
       save({ ...state, [classId]: { ...current, grades: { ...current.grades, [assignmentId]: forAssignment }, changes: changes.slice(-MAX_CHANGES) } })
-      record('educator.grade.written', actorId, classId, { count: entries.length, source, assignmentId, students: entries.map((entry) => entry.studentId) })
-      return { classId, assignmentId, written: entries.length, source }
+      record('educator.grade.written', actorId, classId, { count: entries.length, source, ...(via ? { via } : {}), ...(importId ? { importId } : {}), assignmentId, students: entries.map((entry) => entry.studentId) })
+      return { classId, assignmentId, written: entries.length, source, ...(via ? { via } : {}) }
     },
 
     /**

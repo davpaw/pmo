@@ -15,7 +15,7 @@ test('every status, kind and type column in the 22 templates names a vocabulary 
     return ENTITIES[entity]?.columns.some((item) => item.id === column)
   })
   const moduleOnlyMappings = Object.keys(COLUMN_VOCABULARIES).filter((key) => !templateMappings.includes(key))
-  assert.equal(Object.keys(ENTITIES).length, 22)
+  assert.equal(Object.keys(ENTITIES).length, 24)
   assert.deepEqual(report.columnsMissing, [], 'a column that looks like a status, kind or type has no vocabulary')
   assert.equal(report.columnsBound, report.columnsExpectingVocabulary)
   assert.equal(report.columnsBound, templateMappings.length)

@@ -29,6 +29,7 @@ import * as adapter23 from '../src/column-protection-adapter.js'
 import * as adapter24 from '../src/policy-catalog-adapter.js'
 import * as adapter25 from '../src/model-agreements-adapter.js'
 import * as adapter26 from '../src/reminders-adapter.js'
+import * as adapter27 from '../src/lms-grades-adapter.js'
 import { readdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
@@ -64,6 +65,7 @@ const ADAPTER_MODULES = {
   'column-protection-adapter.js': adapter23,
   'policy-catalog-adapter.js': adapter24,
   'model-agreements-adapter.js': adapter25,
+  'lms-grades-adapter.js': adapter27,
 }
 
 // Execute local adapters only. No installs, validation, network calls or secret values.

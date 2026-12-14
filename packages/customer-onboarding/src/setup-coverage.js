@@ -293,6 +293,25 @@ export const SETUP_COVERAGE = {
     ],
     "step": "integrate.notifications"
   },
+  "lms-grades": {
+    "prompts": [
+      "lms_api_app_key_reference",
+      "lms_api_app_key_reference_revoked",
+      "lms_api_app_secret_reference",
+      "lms_api_app_secret_reference_revoked",
+      "lms_api_authorized",
+      "lms_api_enabled",
+      "lms_api_url",
+      "lms_file_authorized",
+      "lms_file_enabled"
+    ],
+    "environment": [
+      "HIGHERED_LMS_APP_KEY",
+      "HIGHERED_LMS_APP_SECRET",
+      "HIGHERED_LMS_URL"
+    ],
+    "step": "integrate.lms-grades"
+  },
   "action-outbox": {
     "prompts": [
       "outbox_consent",

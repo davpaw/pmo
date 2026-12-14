@@ -25,7 +25,7 @@ changed helpers, dynamic declarations, duplicates, truncated input or unsafe
 metadata fail closed to unknown with value-free errors. The producer is a local
 developer command, not a remote path-taking API.
 
-The initial output has 22 complete CSV import variants, eight logical-only beta
+The output has 24 complete CSV import variants, eight logical-only beta
 entities, two non-field declarations and one partial synthetic member-name shape.
 Students CSV has exactly seven fields and no pronouns column. This proves absence
 only in that current complete import artifact, not the SIS or customer schema.
@@ -151,7 +151,7 @@ writer, `ENVELOPE_FORMAT`, the selector's file/PostgreSQL choice, field protecti
 and the API's `storage.records` wiring. If any of them changes, the whole document
 becomes unknown. It is never partly true.
 
-Each of the 22 delivered CSV entities (`highered.<id>.csv`) gets four layers.
+Each of the 24 delivered CSV entities (`highered.<id>.csv`) gets four layers.
 The layers never vouch for each other:
 
 | Layer | Coverage | Says |

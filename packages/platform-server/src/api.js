@@ -59,6 +59,7 @@ import { ImportError, createImportStore } from './data-import.js'
 import { StateError, createStateStore } from './state-store.js'
 import { proposalEffect } from './proposal-effects.js'
 import { classById, isInstructorOf } from './educator-classes.js'
+import { LmsImportError, createLmsGradeImport } from './lms-grade-import.js'
 import { FINALIZE_UNIT, GradeError, UNLOCK_UNIT, createEducatorGradeReadHandlers, createGradeStore, gradeLockOf } from './educator-grades.js'
 import { createPersonMatcher } from './person-match.js'
 import { CONTEXTUAL_READ_VERSION, readParametersFor, validateReadQuery } from '../../../src/contracts/contextual-read.js'
@@ -167,6 +168,9 @@ export const createPlatformApi = ({
   /** Domain read handlers keyed by work-unit id: ({ actor, subject, query, unit }) => data.
    *  A handler may instead be `{ roles, run }`: only those roles may call it, for reads that are not about the caller. */
   readHandlers = {},
+  // Grades from a learning management system (8.81.10). Absent means neither path is configured and nothing is read.
+  lmsGrades = {},
+  lmsReadApi = undefined,
   /** Trusted domain adapters for approved outbound actions; never supplied by a request. */
   deliveryHandlers = {},
   /** Where approved action packages go (outbox-destination.js). Without one set up they are created and wait, with an alert. */
@@ -340,6 +344,7 @@ export const createPlatformApi = ({
   const proposals = createProposalService({ policies: () => policies.active(), audit, now, freeText, factsProvider: resolveRecordFacts })
   const educatorGrades = createGradeStore({ storage: storage.records, audit, now, lockOf: (classId) => gradeLockOf(proposals.list(), classId) })
   const educatorGradeReads = createEducatorGradeReadHandlers(educatorGrades)
+  const lmsImport = createLmsGradeImport({ grades: educatorGrades, storage: storage.records, audit, now, config: lmsGrades, readApi: lmsReadApi })
   proposals.restore(restoredProposals)
   const delivery = createApprovedDelivery({ storage: storage.records, proposals, handlers: deliveryHandlers, now })
   // A ledger whose chain does not verify is evidence of tampering or corruption: keep it readable for the
@@ -1168,6 +1173,10 @@ export const createPlatformApi = ({
   route('GET', '/v1/platform/consent', anyone, ({ actor }) => respond(200, consent.get(actor.id)), { lti: { action: 'self' } })
   route('PUT', '/v1/platform/educator/grades/:id', requireRole('educator'), ({ actor, params, body }) => respond(200, educatorGrades.write(actor.id, { classId: params.id, entries: body.entries, source: 'educator', assignmentId: body.assignmentId })), { writes: true })
   route('POST', '/v1/platform/educator/grades/:id/assignments', requireRole('educator'), ({ actor, params, body }) => respond(201, educatorGrades.addAssignment(actor.id, { classId: params.id, title: body.title })), { writes: true })
+  // Grades from the learning management system: stage for review, then the instructor confirms row by row.
+  route('POST', '/v1/platform/educator/lms/:id/file', requireRole('educator'), ({ actor, params, body }) => respond(200, lmsImport.stageFile(actor.id, { classId: params.id, kind: body.kind, csv: body.csv })), { writes: true })
+  route('POST', '/v1/platform/educator/lms/:id/api', requireRole('educator'), async ({ actor, params }) => respond(200, await lmsImport.stageApi(actor.id, { classId: params.id })), { writes: true })
+  route('POST', '/v1/platform/educator/lms/:id/confirm', requireRole('educator'), ({ actor, params, body }) => respond(200, lmsImport.confirm(actor.id, { classId: params.id, importId: body.importId, confirm: body.confirm })), { writes: true })
   // An export discloses education records: the instructor states a reason, only their own classes are allowed, and it is audited.
   route('POST', '/v1/platform/educator/grades/:id/export', requireRole('educator'), ({ actor, params, body }) => respond(200, educatorGrades.exportCsv(actor.id, { classId: params.id, assignmentId: body.assignmentId, reason: body.reason })), { writes: true })
   // The registrar's decision view: each waiting finalize or unlock request with the class's grade summary and what changed since the last decision.
@@ -1907,6 +1916,7 @@ export const createPlatformApi = ({
     if (error instanceof RetentionError) return failure(error.status, error.code, error.message)
     if (error instanceof DictionaryApiError) return failure(error.status, error.code, error.message)
     if (error instanceof ProfileError) return failure(error.status, error.code, error.message)
+    if (error instanceof LmsImportError) return failure({ NOT_YOUR_CLASS: 403, CLASS_LOCKED: 409, LMS_NOT_CONFIGURED: 409, IMPORT_NOT_FOUND: 404, LMS_READ_FAILED: 502, LMS_STORE_CORRUPT: 503 }[error.code] ?? 400, error.code, error.message)
     if (error instanceof GradeError) return failure(error.code === 'NOT_YOUR_CLASS' ? 403 : error.code === 'CLASS_LOCKED' ? 409 : error.code === 'GRADE_STORE_CORRUPT' ? 503 : 400, error.code, error.message)
     if (error instanceof ConsentError) return failure(400, error.code, error.message)
     if (error instanceof NotificationError) return failure(error.code === 'NOTIFICATION_NOT_FOUND' ? 404 : error.code === 'NOTIFICATION_STORAGE_UNAVAILABLE' ? 503 : 400, error.code, error.message)

@@ -7,6 +7,7 @@ import { policyCatalogSetupAdapter } from './policy-catalog-adapter.js'
 import { pmoUpstreamSetupAdapter, PMO_UPSTREAM_ROTATION } from './pmo-upstream-adapter.js'
 import { solverSetupAdapter, SOLVER_ROTATION } from './solver-adapter.js'
 import { campusConnectionsSetupAdapter } from './campus-connections-adapter.js'
+import { lmsGradesSetupAdapter } from './lms-grades-adapter.js'
 import { OUTBOX_ROTATION, outboxSetupAdapter } from './outbox-adapter.js'
 import { NOTIFY_ROTATION, notificationsSetupAdapter } from './notifications-adapter.js'
 import { remindersSetupAdapter } from './reminders-adapter.js'
@@ -79,7 +80,7 @@ const renderPlan = () => {
 const render = () => {
   if (location.hash === '#plan') return renderPlan()
   if (location.hash === '#import') return importScreen.render()
-  const adapters = [institutionSetupAdapter, atlasAccessSetupAdapter, workflowSetupAdapter, accessPolicySetupAdapter, policyCatalogSetupAdapter, retentionSetupAdapter, pmoUpstreamSetupAdapter, solverSetupAdapter, catalogSetupAdapter, schedulerSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, ltiSetupAdapter, stepUpSetupAdapter, aiRouterSetupAdapter, modelAgreementsSetupAdapter, queryRetrievalSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, reportsSetupAdapter, auditKeySetupAdapter, recordEncryptionSetupAdapter, columnProtectionSetupAdapter, auditCheckpointSetupAdapter, policyDataSetupAdapter, edfiSetupAdapter, outboxSetupAdapter, notificationsSetupAdapter, remindersSetupAdapter]
+  const adapters = [institutionSetupAdapter, atlasAccessSetupAdapter, workflowSetupAdapter, accessPolicySetupAdapter, policyCatalogSetupAdapter, retentionSetupAdapter, pmoUpstreamSetupAdapter, solverSetupAdapter, catalogSetupAdapter, schedulerSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, ltiSetupAdapter, stepUpSetupAdapter, aiRouterSetupAdapter, modelAgreementsSetupAdapter, queryRetrievalSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, reportsSetupAdapter, auditKeySetupAdapter, recordEncryptionSetupAdapter, columnProtectionSetupAdapter, auditCheckpointSetupAdapter, policyDataSetupAdapter, edfiSetupAdapter, outboxSetupAdapter, notificationsSetupAdapter, remindersSetupAdapter, lmsGradesSetupAdapter]
   const prompt = getNextSetupPrompt(run, adapters)
   const catalogReadiness = run.moduleReadiness.catalog
   const selectedModuleLabels = run.selectedModules.map((moduleId) => adapters.find((adapter) => adapter.id === moduleId)?.title || moduleId).join(' + ')

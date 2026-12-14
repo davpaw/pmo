@@ -27,7 +27,7 @@ const close = server => new Promise(resolve => server.close(resolve))
 test('the real producer is bound at scan time: persistence current, every variant fresh, the snapshot valid', () => {
   assert.equal(snapshot.persistence.status, 'current')
   assert.equal(snapshot.persistence.document.version, 1)
-  assert.equal(snapshot.persistence.document.variants.length, 22)
+  assert.equal(snapshot.persistence.document.variants.length, 24)
   assert.ok(snapshot.persistence.freshness.every(entry => entry.stale === false && entry.evidence.every(ev => ev.verifiedCurrentContent)))
   assert.ok(!snapshot.warnings.some(warning => /persistence/i.test(warning)))
   assert.doesNotThrow(() => validateEntitySnapshot(snapshot))
@@ -81,7 +81,7 @@ test('over HTTP the browser client receives persistence, and Assess change works
     assert.doesNotMatch(JSON.stringify(result), /\$\s?\d|\b\d+\s*(?:hours?|days?|weeks?)\b/i, 'no cost or time')
   }
   const csv = outcomes.filter(([id]) => id.endsWith('.csv'))
-  assert.equal(csv.length, 22); assert.ok(csv.every(([, recorded, asks]) => recorded === true && !asks))
+  assert.equal(csv.length, 24); assert.ok(csv.every(([, recorded, asks]) => recorded === true && !asks))
   const others = outcomes.filter(([id]) => !id.endsWith('.csv'))
   assert.ok(others.length > 0 && others.every(([, recorded, asks]) => recorded === false && asks), 'other variants stay unrecorded and ask where they are stored')
 })
