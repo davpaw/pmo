@@ -10543,6 +10543,58 @@
               "onboarding": "none"
             }
           ]
+        },
+        {
+          "id": "8.81",
+          "title": "Educator persona: Teach Portal as a role module",
+          "summary": "Bring the demo's Teach Portal (/demo#teacher-portal: instructor gradebook, roster and class setup, guided grade entry, spreadsheet/OCR/voice intake, finalize and unlock with an audit trail) into a real Educator role module, designed from the demo and held to the suite's rules: reads and proposals only, the registrar owns grade records, every automated intake is a proposal a teacher confirms, and every word follows the locale rules.",
+          "steps": [
+            {
+              "id": "8.81.1", "title": "Decide the Educator module's owner, data source and grade authority", "summary": "Discovery of the Teach Portal (docs/plans/EDUCATOR-TEACH-PORTAL-DISCOVERY-2026-12-14.md) shows the screen is demo-only: roster, grades and finalize state live in browser state, and no package owns rosters or grades. Decide (a) the module and package that own the Educator role (a new ui-educator package, following MODULE-ATLAS-DESIGN), (b) where a class roster and grades come from (the registrar's records, with a synthetic fixture until the SIS connector exists), (c) who may finalize and unlock a gradebook, and (d) the FERPA boundary for what an instructor can see. Record each decision with its reason and name the build steps that follow.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-kernel", "ui-registrar"],
+              "scope": { "crossModuleReason": "The decision touches the kernel role list and the registrar's records authority; no source changes.", "docs": ["docs/plans"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Grades are protected education records (FERPA). A wrong owner or a teacher-side finalize without registrar authority would break the rule that only the owning service executes." },
+              "value": { "score": 5, "why": "Unblocks every Educator build step and avoids a second copy of the grade rules in the UI (G-008, G-005)." },
+              "tags": ["educator", "teach-portal", "grades", "ferpa", "decision"],
+              "questions": [{ "id": "educator-owner", "ask": "Should the Educator be a new ui-educator role module (own package) rather than a route inside the registrar module?", "why": "Educator is distinct from advisor, registrar and general staff in MODULE-ATLAS-DESIGN.", "blocking": false, "default": "Yes, a new ui-educator package on the rail layout." }, { "id": "grade-finalize", "ask": "Does finalizing a gradebook take effect directly, or is it a proposal the registrar approves?", "why": "Only the owning service executes; the demo lets the teacher finalize alone.", "blocking": false, "default": "A proposal: the teacher finalizes the class view, the registrar approves the grade record, and an unlock is a separate request with a reason." }, { "id": "grade-source", "ask": "Where do rosters and grades come from before a student information system is connected?", "why": "Nothing in the packages holds rosters or grades today.", "blocking": false, "default": "A synthetic registrar fixture, labelled as synthetic, behind the same interface a real connector will implement (G-007)." }],
+              "acceptance": ["The module owner, the roster and grade source, the finalize and unlock authority, and the FERPA boundary are each decided in the step notes with a reason", "The follow-up build steps are named and added to the plan", "The decision states which Teach Portal surfaces are in the beta and which are deferred"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.81.2", "title": "Add the ui-educator role module with the Teach Portal roster and class setup on the rail layout", "summary": "Create the ui-educator package from the Educator decision: a role module on the rail layout with the ask box first, a class list, a roster per class (names, section) and class setup (teacher, class, roster), following the Teach Portal at /demo#teacher-portal. Reads come from the registrar fixture chosen in 8.81.1; nothing is stored in browser state as the source of truth. Register the module in the suite and the Atlas.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "ui-suite", "shared-ui", "ui-registrar"], "dependsOn": ["8.81.1"],
+              "scope": { "crossModuleReason": "The new ui-educator package is created in this step (listed under scope.extra) and reads records owned by the registrar; shared-ui, ui-kernel and ui-requests supply the rail layout, messages and requests.", "extra": ["packages/ui-educator/**"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "A new role must not inherit advisor or staff access; the roster is a protected education record." },
+              "value": { "score": 4, "why": "Gives instructors a real entry point and removes the demo-only roster state." },
+              "tags": ["educator", "teach-portal"],
+              "acceptance": ["ui-educator is a new package opted into headerLayout rail; a rail test renders every route with the ask box first", "An instructor sees only the classes they teach and only those rosters; another role gets POLICY_DENIED", "Every string comes from en-US and es-US catalogues and the page fits at 320px in both, at 200% text", "Roster and class setup are changed only through actions that record an audit entry", "The role is added to the suite and the Atlas without a new shell"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.81.3", "title": "Add guided grade entry, finalize check and the finalize and unlock audit trail to the Educator module", "summary": "Port the Teach Portal gradebook: filters by assignment, section and student, summary cards, guided manual entry one student at a time, the letter-grade scale with P, NP and I, the finalize check that names students with no grade, and an audit trail of finalize and unlock with who, when and why. Finalize and unlock are proposals the registrar decides, as decided in 8.81.1.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-requests", "ui-registrar", "shared-ui"], "dependsOn": ["8.81.2"],
+              "scope": { "crossModuleReason": "The new ui-educator package is created in this step (listed under scope.extra) and reads records owned by the registrar; shared-ui, ui-kernel and ui-requests supply the rail layout, messages and requests.", "extra": ["packages/ui-educator/**"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Grade changes are protected records; a finalize without registrar approval or an unlock without a reason would break accountability." },
+              "value": { "score": 4, "why": "Core of the Teach Portal: grades entered once, checked, and finalized with evidence." },
+              "tags": ["educator", "teach-portal"],
+              "acceptance": ["Guided entry saves a grade and comment per student and moves to the next; the finalize check names every ungraded student and blocks finalize until none is missing", "Finalize sends a proposal the registrar approves; an unlock needs a reason and is recorded in the audit trail", "The summary counts and average are derived from the stored grades, never typed", "A teacher cannot finalize another teacher's class", "Tests cover each state, the denial cases, en-US and es-US, and 320px"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.81.4", "title": "Add spreadsheet, OCR and voice grade intake to the Educator module as reviewed proposals", "summary": "Port the Teach Portal's other entry methods: CSV or TSV import with validation against the roster, scanned or pasted OCR text, and a reviewed voice transcript, plus the default-with-exceptions method. Everything extracted by a model or parser is a proposal the teacher confirms row by row; ambiguous handwriting or unmatched names are flagged, and nothing becomes a grade until confirmed (G-003).",
+              "status": "roadmap", "kind": "build", "modules": ["ui-requests", "shared-ui", "ui-registrar"], "dependsOn": ["8.81.3"],
+              "scope": { "crossModuleReason": "The new ui-educator package is created in this step (listed under scope.extra) and reads records owned by the registrar; shared-ui, ui-kernel and ui-requests supply the rail layout, messages and requests.", "extra": ["packages/ui-educator/**"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Wrong grades from a misread scan or a mismatched name; uploaded files are untrusted input." },
+              "value": { "score": 4, "why": "Cuts grading time for paper and spreadsheet workflows while keeping the teacher accountable." },
+              "tags": ["educator", "teach-portal"],
+              "acceptance": ["A CSV import maps rows to the roster, shows unmatched names and invalid grades, and applies only the rows the teacher confirms", "OCR and voice text are shown as proposals with ambiguous values marked; nothing is saved until confirmed", "Default-with-exceptions records the starting grade and each named exception in the audit trail", "Uploaded content is escaped and size limited (G-010); restricted data never reaches a model (G-006)", "Tests cover the import, an unmatched name, an invalid grade, an ambiguous scan and a refusal to save unconfirmed rows"],
+              "onboarding": "none"
+            }
+          ]
         }
       ]
     }
