@@ -30,7 +30,7 @@ export const registrarModule = defineModule({
       inbox: [requestResources.inbox],
       studio: [governanceResources.policies, governanceResources.drafts],
       enrollment: [registrarResources.pipeline],
-      'record-corrections': [registrarResources.corrections],
+      'record-corrections': [registrarResources.corrections, registrarResources.gradeRequests],
       'publication-gate': [registrarResources.publicationGate],
       'scenario-gate': [registrarResources.scenarioGate],
     },

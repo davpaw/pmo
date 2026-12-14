@@ -26,6 +26,12 @@ export const rosterOfClass = (actorId, classId) => {
   return found ? { ok: true, class: { id: found.id, title: found.title, term: found.term }, roster: found.roster.map((item) => ({ ...item })) } : { ok: false, code: 'NOT_YOUR_CLASS' }
 }
 
+/** A class by id, for the registrar's decision view (not an instructor check): title, roster and nothing else. */
+export const classById = (classId) => {
+  const found = SECTIONS.find((item) => item.id === classId)
+  return found ? { id: found.id, title: found.title, term: found.term, roster: found.roster.map((item) => ({ ...item })) } : null
+}
+
 export const isInstructorOf = (actorId, classId) => rosterOfClass(actorId, classId).ok
 
 const READ_ROLES = Object.freeze(['educator'])

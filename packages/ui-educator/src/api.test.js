@@ -58,3 +58,27 @@ test('the composed screens have text in both languages', () => {
   const es = state({ preferences: { language: 'es-US', locale: 'es-US' } })
   assert.match(toHtml(educatorApi.render('educator-classes', { data: es.resources['educator-classes'].data.data }, es)), /Clases que usted imparte/)
 })
+
+// Step 8.81.9: the export needs a stated reason and goes to the server's own route.
+test('an export is allowed only to the instructor\'s own class with a reason, and the result offers the file', async () => {
+  assert.equal(educatorApi.allows('/v1/platform/educator/grades/bio-201-p2/export', 'POST'), true)
+  assert.equal(educatorApi.allows('/v1/platform/educator/grades/../export', 'POST'), false)
+  assert.equal(educatorApi.allows('/v1/platform/educator/grades/bio-201-p2/export', 'GET'), false)
+  const calls = [], current = state()
+  const store = { getState: () => current, change: async (path, body) => { calls.push([path, body]); return { status: 200, body: { rows: 5, filename: 'bio-201-p2-course-grades.csv', csv: 'Student ID\r\nS-101\r\n' } } }, load: async () => {} }
+  const submit = educatorApi.bindings.submit['educator-export']
+  assert.equal((await submit(store, form({ reason: 'short' }, { class: 'bio-201-p2' }))).code, 'REASON_REQUIRED')
+  assert.equal((await submit(store, form({ reason: 'Send grades to the department chair' }, { class: 'chem-101-p1' }))).code, 'NOT_YOUR_CLASS')
+  assert.equal(calls.length, 0)
+  assert.equal((await submit(store, form({ reason: 'Send grades to the department chair' }, { class: 'bio-201-p2' }))).status, 200)
+  assert.deepEqual(calls[0], ['/v1/platform/educator/grades/bio-201-p2/export', { reason: 'Send grades to the department chair' }])
+  const out = toHtml(educatorApi.render('educator-requests', { data: { proposals: [] } }, current))
+  assert.match(out, /data-form="educator-export"/)
+  assert.match(out, /Why do you need this export\?/)
+  assert.match(out, /Exported 5 rows/)
+  assert.match(out, /download="bio-201-p2-course-grades.csv"/)
+})
+
+test('the export text is in both languages', () => {
+  for (const key of ['api.exportTitle', 'api.exportWhy', 'api.exportReason', 'api.exportButton', 'api.exported', 'api.exportDownload', 'error.REASON_REQUIRED']) for (const lang of ['en-US', 'es-US']) assert.ok(EDUCATOR_MESSAGES[lang][key], `${lang} ${key}`)
+})

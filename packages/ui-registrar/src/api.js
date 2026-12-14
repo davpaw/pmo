@@ -8,6 +8,7 @@ const unitsOf = (proposal) => proposal.workUnitIds || proposal.steps?.map((step)
 const hasAny = (proposal, set) => unitsOf(proposal).some((unit) => set.has(unit))
 const field = (form, name) => String(form.elements.namedItem(name)?.value ?? '').trim()
 
+const GRADE_REQUESTS_PATH = '/v1/platform/educator/grade-requests'
 const CATALOG_UNITS = new Set(['highered.catalog.release-publication'])
 const SCHEDULE_UNITS = new Set(['highered.schedule-optimizer.scenario-approval', 'highered.schedule-optimizer.scheduler-handoff'])
 const CORRECTION_UNITS = new Set(['highered.records.record-correction'])
@@ -48,9 +49,29 @@ const decisionCard = (proposal, formId, state) => html`<article class="card">
 const queueFor = (body, set) => (body.queue || []).filter((item) => hasAny(item, set))
 const recentFor = (body, set) => (body.recent || []).filter((item) => hasAny(item, set))
 
+const nameOf = (value) => (value === null || value === undefined ? 'no grade' : String(value))
+/** A finalize or unlock request with the grade summary and what changed since the last decision; the registrar decides here. */
+const renderGradeRequests = (requests, state) => html`<section data-grade-requests>
+  <h3>Grade finalize and unlock requests</h3>
+  ${requests.length === 0 ? html`<p>No grade requests are waiting for a decision.</p>` : requests.map((item) => html`<article class="card" data-grade-request="${item.id}">
+    <h4 style="overflow-wrap:anywhere">${item.kind === 'finalize' ? 'Finalize' : 'Unlock'}: ${item.title}</h4>
+    <p class="small muted">Requested by ${item.requestedBy ?? 'an instructor'}.</p>
+    <p data-grade-summary>${item.summary.graded} of ${item.summary.total} students have a course grade${item.summary.average === null ? '' : `, average ${item.summary.average}`}.${item.summary.missing.length ? ` ${item.summary.missing.length} still have none.` : ''}</p>
+    <h5>${item.since ? `Changed since the last decision (${item.since})` : 'Changed since the class began (no earlier decision)'}</h5>
+    ${item.changes.length === 0 ? html`<p data-grade-no-changes>No grade has changed since then.</p>` : html`<ul class="plain small" data-grade-changes>${item.changes.map((change) => html`<li>${change.student}: ${nameOf(change.from)} to ${change.to} (${change.source === 'lms' ? 'LMS import' : 'Educator'})</li>`)}</ul>`}
+    <form data-form="grade-decision" data-id="${item.id}" data-revision="${item.revision}">
+      <label for="grade-reason-${item.id}">Reason</label>
+      <textarea id="grade-reason-${item.id}" name="rationale" required minlength="3" maxlength="2000"></textarea>
+      <button class="btn" name="decision" value="approve">Approve</button>
+      <button class="btn" name="decision" value="reject">Reject</button>
+    </form>
+  </article>`)}
+</section>`
+
 export const registrarResources = Object.freeze({
   pipeline: lifecycleResources['enrollment.matriculation'],
   corrections: { id: 'record-corrections', label: 'Records correction requests', path: requestResources.proposals.path },
+  gradeRequests: { id: 'grade-requests', label: 'Grade finalize and unlock requests', path: GRADE_REQUESTS_PATH },
   publicationGate: { id: 'publication-gate', label: 'Catalog release decisions', path: requestResources.inbox.path },
   scenarioGate: { id: 'scenario-gate', label: 'Schedule scenario decisions', path: requestResources.inbox.path },
 })
@@ -70,6 +91,7 @@ export const createRegistrarApi = () => {
       if (enrollmentApi.allows(path, method)) return true
       if (apiRequests.allows(path, method)) return true
       if (method === 'POST' && path === '/v1/records/record-correction/proposals') return true
+      if (method === 'GET' && path === GRADE_REQUESTS_PATH) return true
       return false
     },
 
@@ -100,6 +122,7 @@ export const createRegistrarApi = () => {
             <button class="btn">Submit correction proposal</button>
           </form>`
       }
+      if (id === registrarResources.gradeRequests.id) return renderGradeRequests(body.requests ?? body.data?.requests ?? [], state)
       if (id === registrarResources.publicationGate.id) {
         const queue = queueFor(body, CATALOG_UNITS)
         const recent = recentFor(body, CATALOG_UNITS)
@@ -152,6 +175,19 @@ export const createRegistrarApi = () => {
           const rationale = field(form, 'rationale')
           if (rationale.length < 3) return { ok: false, code: 'RATIONALE_REQUIRED' }
           const response = await once(store, `/v1/platform/proposals/${encodeURIComponent(proposal.id)}/${action}`, { rationale, baseRevision: proposal.revision })
+          if (response?.status >= 200 && response.status < 300) await store.load()
+          return response
+        },
+        'grade-decision': async (store, form, event) => {
+          const action = event.submitter?.value
+          if (!['approve', 'reject'].includes(action)) return { ok: false, code: 'INVALID_ACTION' }
+          const data = store.getState().resources[registrarResources.gradeRequests.id]?.data
+          const waiting = data?.requests ?? data?.data?.requests ?? []
+          const request = waiting.find((item) => item.id === form.dataset.id)
+          if (!request || request.revision !== form.dataset.revision) return { ok: false, code: 'PROPOSAL_CHANGED' }
+          const rationale = field(form, 'rationale')
+          if (rationale.length < 3) return { ok: false, code: 'RATIONALE_REQUIRED' }
+          const response = await once(store, `/v1/platform/proposals/${encodeURIComponent(request.id)}/${action}`, { rationale, baseRevision: request.revision })
           if (response?.status >= 200 && response.status < 300) await store.load()
           return response
         },

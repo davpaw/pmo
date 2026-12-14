@@ -58,8 +58,8 @@ import { countHidden, mayView, projectAuditEntry, projectFeedEvent, protectedWor
 import { ImportError, createImportStore } from './data-import.js'
 import { StateError, createStateStore } from './state-store.js'
 import { proposalEffect } from './proposal-effects.js'
-import { isInstructorOf } from './educator-classes.js'
-import { GradeError, createEducatorGradeReadHandlers, createGradeStore, gradeLockOf } from './educator-grades.js'
+import { classById, isInstructorOf } from './educator-classes.js'
+import { FINALIZE_UNIT, GradeError, UNLOCK_UNIT, createEducatorGradeReadHandlers, createGradeStore, gradeLockOf } from './educator-grades.js'
 import { createPersonMatcher } from './person-match.js'
 import { CONTEXTUAL_READ_VERSION, readParametersFor, validateReadQuery } from '../../../src/contracts/contextual-read.js'
 
@@ -1166,7 +1166,22 @@ export const createPlatformApi = ({
 
   // consent: self-service only
   route('GET', '/v1/platform/consent', anyone, ({ actor }) => respond(200, consent.get(actor.id)), { lti: { action: 'self' } })
-  route('PUT', '/v1/platform/educator/grades/:id', requireRole('educator'), ({ actor, params, body }) => respond(200, educatorGrades.write(actor.id, { classId: params.id, entries: body.entries, source: 'educator' })), { writes: true })
+  route('PUT', '/v1/platform/educator/grades/:id', requireRole('educator'), ({ actor, params, body }) => respond(200, educatorGrades.write(actor.id, { classId: params.id, entries: body.entries, source: 'educator', assignmentId: body.assignmentId })), { writes: true })
+  route('POST', '/v1/platform/educator/grades/:id/assignments', requireRole('educator'), ({ actor, params, body }) => respond(201, educatorGrades.addAssignment(actor.id, { classId: params.id, title: body.title })), { writes: true })
+  // An export discloses education records: the instructor states a reason, only their own classes are allowed, and it is audited.
+  route('POST', '/v1/platform/educator/grades/:id/export', requireRole('educator'), ({ actor, params, body }) => respond(200, educatorGrades.exportCsv(actor.id, { classId: params.id, assignmentId: body.assignmentId, reason: body.reason })), { writes: true })
+  // The registrar's decision view: each waiting finalize or unlock request with the class's grade summary and what changed since the last decision.
+  route('GET', '/v1/platform/educator/grade-requests', requireRole('registrar'), ({ actor }) => {
+    const gradeStep = (record) => record.steps.find((step) => [FINALIZE_UNIT, UNLOCK_UNIT].includes(step.workUnitId) && classById(step.payload?.classId))
+    const all = proposals.list().filter(gradeStep)
+    const requests = all.filter((record) => record.status === 'awaiting_approval' && canSeeProposal(actor, record)).map((record) => {
+      const step = gradeStep(record), classId = step.payload.classId
+      const decidedBefore = all.filter((other) => other.id !== record.id && gradeStep(other).payload.classId === classId)
+        .flatMap((other) => other.history.filter((entry) => ['approved', 'rejected', 'executed'].includes(entry.status)).map((entry) => entry.at)).sort().at(-1) ?? null
+      return { id: record.id, kind: step.workUnitId === FINALIZE_UNIT ? 'finalize' : 'unlock', status: record.status, revision: revisionOf(record), createdAt: record.createdAt, requestedBy: requesterOf(record), ...educatorGrades.decisionSummary(classId, decidedBefore) }
+    })
+    return respond(200, { requests })
+  })
   route('PUT', '/v1/platform/consent', anyone, ({ actor, body }) => respond(200, consent.set(actor.id, body.scopes)), { writes: true, lti: { action: 'self' } })
 
   // notifications: a person chooses how, where and when to be told (step 7.3.7). Consent for the channel is given through
