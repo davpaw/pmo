@@ -84,4 +84,4 @@ const file = (store, form, path) => {
   return once(store, path, { rationale, payload: { classId } })
 }
 
-export const educatorPlatform = Object.freeze({ roles: ['educator'], domain: educatorApi, routes: { classes: [classes], gradebook: [classes, requests], 'class-setup': [classes] } })
+export const educatorPlatform = Object.freeze({ roles: ['educator'], domain: educatorApi, routes: { classes: [classes], gradebook: [classes, requests], 'grade-intake': [classes], 'grade-history': [classes], 'class-setup': [classes] } })

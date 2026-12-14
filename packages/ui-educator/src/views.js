@@ -70,13 +70,27 @@ export const renderSetup = (state) => {
 
 const LOCK_TONE = { open: 'ok', 'pending-finalize': 'warn', final: 'info', 'pending-unlock': 'warn' }
 
-export const renderGradebook = (state) => {
+/** The part of every gradebook route that says whose class it is, whether it is locked, and what went wrong. */
+const gradebookHead = (state, active, lock, open, kind) => html`<h2 id="gb-h">${T(state, kind === 'gradebook' ? 'gb.heading' : `gb.heading.${kind}`, { title: titleOf(state, active) })}</h2>
+    <p class="small muted">${T(state, kind === 'gradebook' ? 'gb.intro' : `gb.intro.${kind}`)}</p>
+    ${state.problem && html`<div class="notice notice--warn" role="alert" data-educator-problem>${errorText(state, state.problem)}${state.problem === 'GRADES_MISSING' && state.missingNames.length ? ` ${listOf(state, state.missingNames)}` : ''}</div>`}
+    <p data-gb-lock><span class="ds-pill ds-pill--${LOCK_TONE[lock.state]}">${T(state, `gb.lock.${lock.state}`)}</span> ${open ? T(state, 'gb.access') : T(state, 'gb.lockedNote')}</p>
+    ${lock.reason && lock.state === 'open' && state.finalRequests[active.id]?.length ? html`<p class="small" data-gb-declined>${T(state, 'gb.declined', { reason: lock.reason })}</p>` : ''}`
+
+const gradebookContext = (state) => {
   const active = classOf(state, state.activeClassId)
-  if (!active) return html`<section aria-labelledby="gb-h" data-educator-gradebook><h2 id="gb-h">${T(state, 'gb.title')}</h2><p class="muted" data-gb-none>${T(state, 'gb.pick')}</p></section>`
+  if (!active) return null
   const grades = state.grades[active.id] ?? {}
   const lock = lockOf(state.finalRequests[active.id], state.proposals)
-  const open = lock.state === 'open'
-  const summary = summaryOf(state.roster, grades)
+  return { active, grades, lock, open: lock.state === 'open', summary: summaryOf(state.roster, grades) }
+}
+const pickAClass = (state, kind) => html`<section aria-labelledby="gb-h" data-educator-${kind}><h2 id="gb-h">${T(state, kind === 'gradebook' ? 'gb.title' : `gb.title.${kind}`)}</h2><p class="muted" data-gb-none>${T(state, 'gb.pick')}</p></section>`
+
+/** Gradebook: the summary, the filters, guided entry, the grades, the finalize check and the unlock request. */
+export const renderGradebook = (state) => {
+  const context = gradebookContext(state)
+  if (!context) return pickAClass(state, 'gradebook')
+  const { active, grades, lock, open, summary } = context
   const filter = state.gradeFilter ?? {}
   const search = (filter.search ?? '').trim().toLowerCase()
   const shown = state.roster.filter((student) => (!filter.section || student.section === filter.section) && (!search || student.name.toLowerCase().includes(search)))
@@ -84,13 +98,8 @@ export const renderGradebook = (state) => {
   const entry = current ? grades[current.id] : null
   const previous = current ? shown[shown.findIndex((student) => student.id === current.id) - 1] ?? null : null
   const missing = state.missingNames.length ? state.missingNames : summary.missing
-  const trail = state.changes.filter((item) => item.classId === active.id && ['grade', 'finalize', 'unlock', 'intake'].includes(item.kind))
   return html`<section aria-labelledby="gb-h" data-educator-gradebook data-lock="${lock.state}">
-    <h2 id="gb-h">${T(state, 'gb.heading', { title: titleOf(state, active) })}</h2>
-    <p class="small muted">${T(state, 'gb.intro')}</p>
-    ${state.problem && html`<div class="notice notice--warn" role="alert" data-educator-problem>${errorText(state, state.problem)}${state.problem === 'GRADES_MISSING' && state.missingNames.length ? ` ${listOf(state, state.missingNames)}` : ''}</div>`}
-    <p data-gb-lock><span class="ds-pill ds-pill--${LOCK_TONE[lock.state]}">${T(state, `gb.lock.${lock.state}`)}</span> ${open ? T(state, 'gb.access') : T(state, 'gb.lockedNote')}</p>
-    ${lock.reason && lock.state === 'open' && state.finalRequests[active.id]?.length ? html`<p class="small" data-gb-declined>${T(state, 'gb.declined', { reason: lock.reason })}</p>` : ''}
+    ${gradebookHead(state, active, lock, open, 'gradebook')}
     <dl class="small" data-gb-summary>
       <dt>${T(state, 'gb.cardRoster')}</dt><dd data-card="roster">${summary.total}</dd>
       <dt>${T(state, 'gb.cardGraded')}</dt><dd data-card="graded">${T(state, 'gb.gradedOf', { graded: summary.graded, total: summary.total })}</dd>
@@ -113,7 +122,6 @@ export const renderGradebook = (state) => {
         <div class="row"><button type="button" class="btn" data-action="prev-student" data-id="${previous?.id ?? ''}" ${previous ? '' : 'disabled'}>${T(state, 'gb.previous')}</button><button type="submit" class="btn" name="advance" value="stay" ${open ? '' : 'disabled'}>${T(state, 'gb.save')}</button><button type="submit" class="btn btn--primary" name="advance" value="next" ${open ? '' : 'disabled'}>${T(state, 'gb.saveNext')}</button></div>
       </form>` : html`<p class="muted" data-gb-no-student>${T(state, 'gb.noStudent')}</p>`}
     </section>
-    ${open ? renderIntake(state, active) : ''}
     <div class="table-wrap" style="overflow-x:auto;inline-size:0;min-inline-size:100%"><table class="table" data-gb-table>
       <caption class="sr-only">${T(state, 'gb.listCaption')}</caption>
       <thead><tr><th scope="col">${T(state, 'gb.colName')}</th><th scope="col">${T(state, 'gb.colSection')}</th><th scope="col">${T(state, 'gb.colGrade')}</th><th scope="col">${T(state, 'gb.colComment')}</th></tr></thead>
@@ -129,6 +137,28 @@ export const renderGradebook = (state) => {
       <div class="field" style="min-inline-size:0"><label for="gb-unlock">${T(state, 'gb.unlockReason')}</label><input id="gb-unlock" name="reason" maxlength="300" required style="inline-size:100%;min-inline-size:0" /></div>
       <button type="submit" class="btn">${T(state, 'gb.unlockSend')}</button>
     </form>` : lock.state === 'pending-unlock' ? html`<p class="muted" data-gb-unlock-pending>${T(state, 'gb.unlockPending')}</p>` : ''}
+  </section>`
+}
+
+/** Intake: read pasted text into proposed rows and confirm them row by row. */
+export const renderIntakeRoute = (state) => {
+  const context = gradebookContext(state)
+  if (!context) return pickAClass(state, 'intake')
+  const { active, lock, open } = context
+  return html`<section aria-labelledby="gb-h" data-educator-intake data-lock="${lock.state}">
+    ${gradebookHead(state, active, lock, open, 'intake')}
+    ${open ? renderIntake(state, active) : html`<p class="muted" data-gb-intake-locked>${T(state, 'gb.intakeLocked')}</p>`}
+  </section>`
+}
+
+/** History: every grade, intake, finalize and unlock entry for the class. */
+export const renderHistory = (state) => {
+  const context = gradebookContext(state)
+  if (!context) return pickAClass(state, 'history')
+  const { active, lock, open } = context
+  const trail = state.changes.filter((item) => item.classId === active.id && ['grade', 'finalize', 'unlock', 'intake'].includes(item.kind))
+  return html`<section aria-labelledby="gb-h" data-educator-history data-lock="${lock.state}">
+    ${gradebookHead(state, active, lock, open, 'history')}
     <h3>${T(state, 'gb.auditTitle')}</h3>
     ${trail.length === 0 ? html`<p class="muted" data-gb-audit-empty>${T(state, 'gb.auditEmpty')}</p>` : html`<ol class="plain small" data-gb-audit>${trail.map((entry) => html`<li>${auditLine(state, entry)}</li>`)}</ol>`}
   </section>`

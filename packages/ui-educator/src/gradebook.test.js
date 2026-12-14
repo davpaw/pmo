@@ -83,7 +83,7 @@ test('an unlock needs a reason, is its own request, and is recorded in the audit
   const state = store.getState()
   assert.equal(lockOf(state.finalRequests[ID], state.proposals).state, 'pending-unlock')
   assert.equal(state.proposals.find((item) => item.id === unlock.proposalId).kind, 'grade-unlock')
-  store.navigate('gradebook')
+  store.navigate('grade-history')
   const out = page(store)
   assert.match(out, /data-gb-audit/); assert.match(out, /wrong student/)
   store.setRole('registrar'); store.decide(unlock.proposalId, 'approve', 'Fine'); store.setRole('educator')
@@ -136,4 +136,29 @@ test('each class shows its graded count and lock state, derived from the stored 
   assert.match(page(store), /data-class-status="bio-110-p4" data-lock="open"[^]*?0 of 3 graded/)
   const es = host({ language: 'es-US', locale: 'es-US', textSize: 1, dir: 'ltr' }); es.navigate('classes')
   assert.match(page(es), /0 de 5 calificados/)
+})
+
+test('the gradebook is three routes: the finalize check stays with the grades, intake and history stand alone', () => {
+  const store = host(); store.selectClass(ID); fill(store)
+  store.saveGrade({ id: ID, studentId: store.getState().roster[0].id, grade: 'A', comment: 'Revised' })
+  const gradebook = page(store)
+  assert.match(gradebook, /data-educator-gradebook/); assert.match(gradebook, /data-gb-finalize/); assert.match(gradebook, /data-gb-guided/)
+  assert.doesNotMatch(gradebook, /data-gb-intake|data-gb-audit/)
+  store.navigate('grade-intake'); const intake = page(store)
+  assert.match(intake, /data-educator-intake/); assert.match(intake, /data-gb-intake/); assert.doesNotMatch(intake, /data-gb-finalize|data-gb-table/)
+  store.navigate('grade-history'); const history = page(store)
+  assert.match(history, /data-educator-history/); assert.match(history, /data-gb-audit/); assert.doesNotMatch(history, /data-gb-finalize|data-gb-intake/)
+  const sent = store.finalizeClass(ID)
+  store.navigate('grade-intake'); assert.match(page(store), /data-gb-intake-locked/)
+  store.setRole('registrar'); store.decide(sent.proposalId, 'approve', 'Checked'); store.setRole('educator')
+  store.navigate('gradebook'); assert.match(page(store), /data-form="unlock-request"/)
+})
+
+test('each gradebook route asks for a class first and speaks Spanish when asked', () => {
+  const fresh = createHost({ modules: [educatorModule, other], clock, preferences: { language: 'es-US', locale: 'es-US', textSize: 1, dir: 'ltr' } }); fresh.setRole('educator')
+  for (const [route, text] of [['gradebook', 'Libro de calificaciones'], ['grade-intake', 'Ingreso'], ['grade-history', 'Historial']]) {
+    fresh.navigate(route); const out = page(fresh)
+    assert.match(out, /data-gb-none/); assert.match(out, new RegExp(text))
+  }
+  fresh.selectClass(ID); fresh.navigate('grade-history'); assert.match(page(fresh), /Historial de calificaciones de/)
 })

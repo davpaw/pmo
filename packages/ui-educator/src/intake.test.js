@@ -9,7 +9,7 @@ import { EDUCATOR_MESSAGES } from './educator-copy.js'
 // Step 8.81.4: spreadsheet, scan, voice and default-with-exceptions intake. Every row is a proposal until confirmed.
 const clock = () => new Date('2026-10-18T14:00:00Z')
 const other = defineModule({ id: 'other', role: roleOf('advisor', 'x'), routes: [{ id: 'x', label: 'X', icon: 'X' }], views: { x: () => '' }, grants: [] })
-const host = (preferences) => { const store = createHost({ modules: [educatorModule, other], clock, preferences }); store.setRole('educator'); store.navigate('gradebook'); store.selectClass('bio-201-p2'); return store }
+const host = (preferences) => { const store = createHost({ modules: [educatorModule, other], clock, preferences }); store.setRole('educator'); store.navigate('grade-intake'); store.selectClass('bio-201-p2'); return store }
 const page = (store) => renderAppHtml(store.getState(), store.meta)
 const ID = 'bio-201-p2'
 const roster = rosterOf('Dr. Elena Park', ID).roster
@@ -44,7 +44,7 @@ test('nothing is saved until the teacher confirms rows, and only matching rows c
   assert.equal(store.applyIntake(ID).count, 1)
   assert.deepEqual(store.getState().grades[ID], { [a.id]: { grade: 'A', comment: '' } })
   assert.equal(store.getState().intake, null)
-  assert.match(page(store), /saved 1 grade from Spreadsheet/)
+  store.navigate('grade-history'); assert.match(page(store), /saved 1 grade from Spreadsheet/)
 })
 
 test('a scan with an ambiguous value is marked and uses the suggestion only when confirmed; voice text is read the same way', () => {
@@ -68,7 +68,7 @@ test('default with exceptions records the starting grade and each named exceptio
   assert.equal(store.getState().grades[ID][b.id].grade, 'F'); assert.equal(store.getState().grades[ID][a.id].grade, 'B')
   const entry = store.getState().changes.find((item) => item.kind === 'intake')
   assert.equal(entry.defaultGrade, 'B'); assert.deepEqual(entry.exceptions, [{ name: b.name, grade: 'F' }])
-  assert.match(page(store), new RegExp(`starting grade B. Exceptions: ${b.name} F`))
+  store.navigate('grade-history'); assert.match(page(store), new RegExp(`starting grade B. Exceptions: ${b.name} F`))
   assert.equal(host().stageIntake({ id: ID, method: 'default', defaultGrade: 'Z', text: '' }).code, 'GRADE_INVALID')
 })
 

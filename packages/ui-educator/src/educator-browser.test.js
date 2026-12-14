@@ -39,10 +39,10 @@ const probe = async () => {
     check(document.querySelector('[data-class-status="bio-201-p2"]'), 'The class status is missing')
     for (const [language, dir, textSize] of [['en-US', 'ltr', 1], ['es-US', 'ltr', 2], ['es-US', 'rtl', 2]]) {
       store.setPreferences({ language, locale: language, dir, textSize }); await frame()
-      for (const route of ['classes', 'gradebook', 'class-setup']) {
+      for (const route of ['classes', 'gradebook', 'grade-intake', 'grade-history', 'class-setup']) {
         store.navigate(route); await frame()
         const label = `${language}/${dir}/${textSize}/${route}`
-        check(document.querySelector({ classes: '[data-educator-classes]', gradebook: '[data-educator-gradebook]', 'class-setup': '[data-educator-setup]' }[route]), `${label}: the screen is missing`)
+        check(document.querySelector({ classes: '[data-educator-classes]', gradebook: '[data-educator-gradebook]', 'grade-intake': '[data-educator-intake]', 'grade-history': '[data-educator-history]', 'class-setup': '[data-educator-setup]' }[route]), `${label}: the screen is missing`)
         fits(label)
         for (const control of document.querySelectorAll('main input, main select, main button')) check(control.labels?.length || control.textContent.trim(), `${label}: a control has no name`)
       }

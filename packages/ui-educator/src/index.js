@@ -4,7 +4,7 @@ import { EDUCATOR_ERRORS, INSTRUCTOR, NOTE_MAX, TITLE_MAX, classesTaught, roster
 import { COMMENT_MAX, REASON_MAX, REASON_MIN, lockOf, summaryOf, validGrade } from './gradebook.js'
 import { confirmable, stageRows } from './intake.js'
 import { educatorPlatform } from './api.js'
-import { renderClasses, renderGradebook, renderSetup } from './views.js'
+import { renderClasses, renderGradebook, renderHistory, renderIntakeRoute, renderSetup } from './views.js'
 
 export * from './data.js'
 export * from './gradebook.js'
@@ -14,6 +14,8 @@ export { METHODS, MAX_CHARS, MAX_ROWS, readGrade, matchStudent, stageRows, parse
 const ROUTES = Object.freeze({
   classes: { id: 'classes', label: 'My classes', icon: 'C' },
   gradebook: { id: 'gradebook', label: 'Gradebook', icon: 'G' },
+  'grade-intake': { id: 'grade-intake', label: 'Intake', icon: 'I' },
+  'grade-history': { id: 'grade-history', label: 'History', icon: 'H' },
   'class-setup': { id: 'class-setup', label: 'Class setup', icon: 'S' },
 })
 
@@ -234,13 +236,15 @@ export const educatorModule = defineModule({
   platform: educatorPlatform,
   requires: [educatorPart],
   role: roleOf('educator', 'classes'),
-  routes: [ROUTES.classes, ROUTES.gradebook, ROUTES['class-setup']],
-  views: { classes: renderClasses, gradebook: renderGradebook, 'class-setup': renderSetup },
+  routes: [ROUTES.classes, ROUTES.gradebook, ROUTES['grade-intake'], ROUTES['grade-history'], ROUTES['class-setup']],
+  views: { classes: renderClasses, gradebook: renderGradebook, 'grade-intake': renderIntakeRoute, 'grade-history': renderHistory, 'class-setup': renderSetup },
   grants: ['class.view', 'class.setup', 'roster.report', 'grades.enter', 'grades.finalize', 'grades.unlock'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “Show my classes”',
     hint: 'For example: show my classes, open the gradebook, or set up a class.',
     intents: [
+      { id: 'intake', match: /import|upload|spreadsheet|csv|scan|ocr|voice|transcript|paste/, route: 'grade-intake' },
+      { id: 'history', match: /history|audit|trail|log/, route: 'grade-history' },
       { id: 'gradebook', match: /grade|gradebook|finalize|unlock|score/, route: 'gradebook' },
       { id: 'classes', match: /class|roster|student|section|course/, route: 'classes' },
       { id: 'setup', match: /setup|set up|rename|teacher name/, route: 'class-setup' },
@@ -250,6 +254,7 @@ export const educatorModule = defineModule({
     'Open one of your classes to see its roster. You see only the classes you teach.',
     'Class setup changes how the class is named on your screens. The roster belongs to the registrar.',
     'In the gradebook, enter each grade and comment, then finalize. The registrar approves the grades; an unlock needs a reason.',
+    'Intake reads a spreadsheet, a scan or a transcript into proposed rows; nothing is saved until you confirm each row. History lists every change.',
     'If the roster is wrong, send a note to the registrar. Every change is written to the audit trail.',
   ],
 })

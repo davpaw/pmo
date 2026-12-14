@@ -2802,6 +2802,16 @@
           "href": "#/educator/classes"
         },
         {
+          "id": "grade-history",
+          "label": "History",
+          "href": "#/educator/grade-history"
+        },
+        {
+          "id": "grade-intake",
+          "label": "Intake",
+          "href": "#/educator/grade-intake"
+        },
+        {
           "id": "gradebook",
           "label": "Gradebook",
           "href": "#/educator/gradebook"
@@ -4116,11 +4126,11 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "17b0ebf4d12a0badb9c6eca4d2fcc8d7cf26029e",
-    "committedAt": "2026-12-14T11:21:22-05:00",
-    "sha256": "a55f24d45e06b22172da46586cec305b7c8c8912c19186f9f0c6245dd55ffe8e",
+    "commit": "3070044a196a4063d13b1920af2f461b3692b254",
+    "committedAt": "2026-12-14T13:25:35-05:00",
+    "sha256": "a3a1a1f3501298874a2871a18f8ae31dee053be5ec94f56a593fb09feaba400c",
     "stepCounts": {
-      "complete": 733,
+      "complete": 736,
       "roadmap": 233
     },
     "modules": {
@@ -9275,8 +9285,8 @@
       },
       "educator": {
         "step": "8.81.7",
-        "status": "roadmap",
-        "completedAt": null
+        "status": "complete",
+        "completedAt": "2026-12-14"
       },
       "registrar": {
         "step": "7.6.1",
@@ -10692,6 +10702,18 @@
         {
           "id": "8.82.1",
           "title": "Review and enrich the ui-educator screens",
+          "status": "complete",
+          "completedAt": "2026-12-14"
+        },
+        {
+          "id": "8.82.2",
+          "title": "Add Previous, focus handling and class status to the Educator guided entry and class list",
+          "status": "complete",
+          "completedAt": "2026-12-14"
+        },
+        {
+          "id": "8.82.3",
+          "title": "Split the Educator gradebook into Gradebook, Intake and History routes",
           "status": "roadmap",
           "completedAt": null
         }
@@ -12116,7 +12138,7 @@
       "schedule-optimizer|proxy": "no-screen-open-work",
       "records|student": "demo-only",
       "records|advisor": "no-screen-open-work",
-      "records|educator": "pilot-fixture",
+      "records|educator": "live-api",
       "records|registrar": "live-api",
       "records|admin": "no-screen-open-work",
       "records|proxy": "no-screen-open-work",
@@ -12388,8 +12410,8 @@
       }
     },
     "summary": {
-      "live-api": 44,
-      "pilot-fixture": 1,
+      "live-api": 45,
+      "pilot-fixture": 0,
       "demo-only": 32,
       "contextual-journey": 8,
       "excluded": 7,
