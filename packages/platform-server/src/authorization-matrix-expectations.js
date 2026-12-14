@@ -121,6 +121,8 @@ export const UNIT_EXPECTATIONS = Object.freeze({
   'highered.records.directory': [200, 403, 403, 200, 200],
   // The matrix's own handler answers any caller; the server restricts this read to the educator role (educator-server.test.js proves a student, advisor and parking manager get 403).
   'highered.records.class-roster': [200, 403, 403, 200, 200],
+  // Same as class-roster: the matrix handler answers any caller; educator-grades.test.js proves the role and class checks.
+  'highered.records.class-grades': [200, 403, 403, 200, 200],
   'highered.records.grade-finalization': [403, 403, 403, 403, 403],
   'highered.records.grade-unlock': [403, 403, 403, 403, 403],
   'highered.records.record-request': [202, 403, 403, 202, 403],

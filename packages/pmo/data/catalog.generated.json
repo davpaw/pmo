@@ -17,8 +17,8 @@
       "ui-role": 22,
       "ui-suite": 1
     },
-    "capabilities": 182,
-    "read": 77,
+    "capabilities": 183,
+    "read": 78,
     "propose": 105,
     "agents": 14,
     "agentsDefined": 13,
@@ -5212,6 +5212,19 @@
       "method": "POST",
       "path": "/v1/records/certificate-conferral",
       "proposalPath": "/v1/records/certificate-conferral/proposals",
+      "agent": "registrar-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.records.class-grades",
+      "module": "student-records",
+      "phase": "beta",
+      "label": "Read the grades recorded for a class you teach",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/records/class-grades",
+      "proposalPath": null,
       "agent": "registrar-agent",
       "agentDefined": true
     },

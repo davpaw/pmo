@@ -59,6 +59,7 @@ import { ImportError, createImportStore } from './data-import.js'
 import { StateError, createStateStore } from './state-store.js'
 import { proposalEffect } from './proposal-effects.js'
 import { isInstructorOf } from './educator-classes.js'
+import { GradeError, createEducatorGradeReadHandlers, createGradeStore, gradeLockOf } from './educator-grades.js'
 import { createPersonMatcher } from './person-match.js'
 import { CONTEXTUAL_READ_VERSION, readParametersFor, validateReadQuery } from '../../../src/contracts/contextual-read.js'
 
@@ -337,6 +338,8 @@ export const createPlatformApi = ({
   const freeText = createFreeTextStore({ now, onChange: () => storage.records.setItem(FREE_TEXT_KEY, JSON.stringify(freeText.snapshot())) })
   freeText.restore(restoredFreeText)
   const proposals = createProposalService({ policies: () => policies.active(), audit, now, freeText, factsProvider: resolveRecordFacts })
+  const educatorGrades = createGradeStore({ storage: storage.records, audit, now, lockOf: (classId) => gradeLockOf(proposals.list(), classId) })
+  const educatorGradeReads = createEducatorGradeReadHandlers(educatorGrades)
   proposals.restore(restoredProposals)
   const delivery = createApprovedDelivery({ storage: storage.records, proposals, handlers: deliveryHandlers, now })
   // A ledger whose chain does not verify is evidence of tampering or corruption: keep it readable for the
@@ -1163,6 +1166,7 @@ export const createPlatformApi = ({
 
   // consent: self-service only
   route('GET', '/v1/platform/consent', anyone, ({ actor }) => respond(200, consent.get(actor.id)), { lti: { action: 'self' } })
+  route('PUT', '/v1/platform/educator/grades/:id', requireRole('educator'), ({ actor, params, body }) => respond(200, educatorGrades.write(actor.id, { classId: params.id, entries: body.entries, source: 'educator' })), { writes: true })
   route('PUT', '/v1/platform/consent', anyone, ({ actor, body }) => respond(200, consent.set(actor.id, body.scopes)), { writes: true, lti: { action: 'self' } })
 
   // notifications: a person chooses how, where and when to be told (step 7.3.7). Consent for the channel is given through
@@ -1672,7 +1676,7 @@ export const createPlatformApi = ({
     // A read with declared typed inputs accepts only those inputs, within their bounds. Refused fields are named, never echoed.
     const typed = validateReadQuery(unit.id, context.query ?? {})
     if (!typed.ok) return failure(400, 'READ_PARAMETER_INVALID', 'One or more inputs for this read are missing or not allowed.', { fields: typed.errors })
-    const entry = readHandlers[unit.id]
+    const entry = readHandlers[unit.id] ?? educatorGradeReads[unit.id]
     // A role-restricted read is refused before anything is resolved or logged about another person.
     if (Array.isArray(entry?.roles) && !hasRole(context.actor, ...entry.roles)) return failure(403, 'ROLE_REQUIRED', 'Your role does not permit this.')
     const resolved = resolveSubject(context.actor, context.query.subject, unit, context.query.accessReason)
@@ -1888,6 +1892,7 @@ export const createPlatformApi = ({
     if (error instanceof RetentionError) return failure(error.status, error.code, error.message)
     if (error instanceof DictionaryApiError) return failure(error.status, error.code, error.message)
     if (error instanceof ProfileError) return failure(error.status, error.code, error.message)
+    if (error instanceof GradeError) return failure(error.code === 'NOT_YOUR_CLASS' ? 403 : error.code === 'CLASS_LOCKED' ? 409 : error.code === 'GRADE_STORE_CORRUPT' ? 503 : 400, error.code, error.message)
     if (error instanceof ConsentError) return failure(400, error.code, error.message)
     if (error instanceof NotificationError) return failure(error.code === 'NOTIFICATION_NOT_FOUND' ? 404 : error.code === 'NOTIFICATION_STORAGE_UNAVAILABLE' ? 503 : 400, error.code, error.message)
     if (error instanceof AuthorizationError) return failure(error.status, error.code, error.message)

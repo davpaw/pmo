@@ -115,6 +115,10 @@ export const UNIT_ANSWERS = Object.freeze({
     T('Students found by name', ['Name', 'Program', 'Year'], [['Elena Cruz', 'Biology', '2'], ['Noah Kim', 'Statistics', '3']], 'Only students who have not opted out appear.'),
     L('The public student directory', 'Lists name, program and year for students who have not opted out; 96 percent are listed.'),
   ],
+  'highered.records.class-grades': [
+    T('Grades entered for your biology class', ['Student', 'Grade', 'Source'], [['Mateo Santos', 'A-', 'Educator'], ['Riya Patel', 'B+', 'Blackboard'], ['Noah Green', 'Not graded', '']], 'You see only the classes you teach.'),
+    L('Which students have no grade yet', 'One of three students in your section has no grade; the gradebook is open for entry.'),
+  ],
   'highered.records.class-roster': [
     T('The roster for your biology class', ['Student', 'Section'], [['Mateo Santos', 'A'], ['Riya Patel', 'A'], ['Noah Green', 'B']], 'You see only the classes you teach.'),
     L('Who is enrolled in your section', 'Five students are enrolled in Biology 201, period 2; the roster lists only classes you teach.'),

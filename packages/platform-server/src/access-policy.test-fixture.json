@@ -167,6 +167,7 @@
         "workspaces": [],
         "workUnits": [
           "highered.records.class-roster",
+          "highered.records.class-grades",
           "highered.records.grade-finalization",
           "highered.records.grade-unlock"
         ]

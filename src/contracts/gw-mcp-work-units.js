@@ -185,6 +185,7 @@ const units = [
   work('records', 'record-request', 'propose', 'Request an official record', ['Send my transcript to this school', 'Request enrollment verification']),
   work('records', 'record-correction', 'propose', 'Request a records correction', ['Report an incorrect grade', 'Correct my legal name']),
   work('records', 'disclosure', 'propose', 'Manage FERPA disclosure consent', ['Authorize my parent to view this record', 'Revoke a records release']),
+  work('records', 'class-grades', 'read', 'Read the grades recorded for a class you teach', ['Show the grades entered for my biology class', 'Which students in my section still have no grade?']),
   work('records', 'class-roster', 'read', 'Read the roster of a class you teach', ['Show the roster for my biology class', 'Who is enrolled in my section?']),
   work('records', 'grade-finalization', 'propose', 'Ask the registrar to finalize a class\'s grades', ['Finalize grades for my biology class', 'Send my final grades to the registrar']),
   work('records', 'grade-unlock', 'propose', 'Ask the registrar to unlock final grades', ['Unlock grades for my class so I can fix one', 'Reopen a finalized gradebook']),
