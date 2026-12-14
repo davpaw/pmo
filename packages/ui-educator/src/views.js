@@ -1,12 +1,16 @@
 import { html } from '@highered/shared-ui'
 import { educatorText as T, errorText, listOf, numberOf } from './educator-copy.js'
 import { GRADES, lockOf, summaryOf } from './gradebook.js'
+import { METHODS, confirmable } from './intake.js'
 
 const classOf = (state, id) => state.classes.find((item) => item.id === id)
 const titleOf = (state, item) => state.classNames[item.id] ?? item.title
 
-const AUDIT_KEYS = { setup: 'audit.setup', report: 'audit.report', grade: 'audit.grade', finalize: 'audit.finalize', unlock: 'audit.unlock' }
-const auditLine = (state, entry) => T(state, AUDIT_KEYS[entry.kind], { who: entry.who, title: entry.title ?? '', note: entry.note ?? '', grade: entry.note ?? '' })
+const AUDIT_KEYS = { intake: 'audit.intake', setup: 'audit.setup', report: 'audit.report', grade: 'audit.grade', finalize: 'audit.finalize', unlock: 'audit.unlock' }
+const intakeLine = (state, entry) => (entry.defaultGrade
+  ? T(state, 'audit.intakeDefault', { who: entry.who, count: entry.count, grade: entry.defaultGrade, exceptions: entry.exceptions.length ? listOf(state, entry.exceptions.map((item) => `${item.name} ${item.grade}`)) : T(state, 'audit.intakeNoExceptions') })
+  : T(state, 'audit.intake', { who: entry.who, count: entry.count, method: T(state, `intake.method.${entry.method}`) }))
+const auditLine = (state, entry) => entry.kind === 'intake' ? intakeLine(state, entry) : T(state, AUDIT_KEYS[entry.kind], { who: entry.who, title: entry.title ?? '', note: entry.note ?? '', grade: entry.note ?? '' })
 const gradeLabel = (state, grade) => (['P', 'NP', 'I'].includes(grade) ? T(state, `grade.${grade}`) : grade)
 
 export const renderClasses = (state) => {
@@ -68,7 +72,7 @@ export const renderGradebook = (state) => {
   const current = shown.find((student) => student.id === state.activeStudentId) ?? shown[0] ?? null
   const entry = current ? grades[current.id] : null
   const missing = state.missingNames.length ? state.missingNames : summary.missing
-  const trail = state.changes.filter((item) => item.classId === active.id && ['grade', 'finalize', 'unlock'].includes(item.kind))
+  const trail = state.changes.filter((item) => item.classId === active.id && ['grade', 'finalize', 'unlock', 'intake'].includes(item.kind))
   return html`<section aria-labelledby="gb-h" data-educator-gradebook data-lock="${lock.state}">
     <h2 id="gb-h">${T(state, 'gb.heading', { title: titleOf(state, active) })}</h2>
     <p class="small muted">${T(state, 'gb.intro')}</p>
@@ -97,6 +101,7 @@ export const renderGradebook = (state) => {
         <div class="row"><button type="submit" class="btn" name="advance" value="stay" ${open ? '' : 'disabled'}>${T(state, 'gb.save')}</button><button type="submit" class="btn btn--primary" name="advance" value="next" ${open ? '' : 'disabled'}>${T(state, 'gb.saveNext')}</button></div>
       </form>` : html`<p class="muted" data-gb-no-student>${T(state, 'gb.noStudent')}</p>`}
     </section>
+    ${open ? renderIntake(state, active) : ''}
     <div class="table-wrap" style="overflow-x:auto;inline-size:0;min-inline-size:100%"><table class="table" data-gb-table>
       <caption class="sr-only">${T(state, 'gb.listCaption')}</caption>
       <thead><tr><th scope="col">${T(state, 'gb.colName')}</th><th scope="col">${T(state, 'gb.colSection')}</th><th scope="col">${T(state, 'gb.colGrade')}</th><th scope="col">${T(state, 'gb.colComment')}</th></tr></thead>
@@ -114,5 +119,38 @@ export const renderGradebook = (state) => {
     </form>` : lock.state === 'pending-unlock' ? html`<p class="muted" data-gb-unlock-pending>${T(state, 'gb.unlockPending')}</p>` : ''}
     <h3>${T(state, 'gb.auditTitle')}</h3>
     ${trail.length === 0 ? html`<p class="muted" data-gb-audit-empty>${T(state, 'gb.auditEmpty')}</p>` : html`<ol class="plain small" data-gb-audit>${trail.map((entry) => html`<li>${auditLine(state, entry)}</li>`)}</ol>`}
+  </section>`
+}
+
+const reasonText = (state, row, code) => T(state, `intake.reason.${code}`, { grade: row.suggestion ?? '' })
+
+const renderIntake = (state, active) => {
+  const intake = state.intake?.classId === active.id ? state.intake : null
+  const method = intake?.method ?? 'csv'
+  const confirmed = intake ? intake.rows.filter((row) => row.confirmed).length : 0
+  return html`<section class="card" aria-labelledby="gb-intake-h" data-gb-intake>
+    <h3 id="gb-intake-h">${T(state, 'intake.title')}</h3>
+    <p class="small muted">${T(state, 'intake.intro')}</p>
+    <form class="stack" data-form="intake-stage" data-id="${active.id}">
+      <div class="field" style="min-inline-size:0"><label for="gb-method">${T(state, 'intake.method')}</label><select id="gb-method" name="method" style="inline-size:100%;min-inline-size:0">${METHODS.map((item) => html`<option value="${item}" ${item === method ? 'selected' : ''}>${T(state, `intake.method.${item}`)}</option>`)}</select></div>
+      <div class="field" style="min-inline-size:0"><label for="gb-default">${T(state, 'intake.defaultGrade')}</label><select id="gb-default" name="defaultGrade" style="inline-size:100%;min-inline-size:0"><option value="">${T(state, 'intake.defaultNone')}</option>${GRADES.map((grade) => html`<option value="${grade}" ${intake?.defaultGrade === grade ? 'selected' : ''}>${grade}</option>`)}</select></div>
+      <div class="field" style="min-inline-size:0"><label for="gb-text">${T(state, 'intake.text')}</label><textarea id="gb-text" name="text" rows="5" maxlength="20000" style="inline-size:100%;min-inline-size:0"></textarea></div>
+      <ul class="small muted plain">${METHODS.map((item) => html`<li>${T(state, `intake.method.${item}`)}: ${T(state, `intake.hint.${item}`)}</li>`)}</ul>
+      <button type="submit" class="btn">${T(state, 'intake.read')}</button>
+    </form>
+    ${intake ? html`<div data-gb-review>
+      <h4>${T(state, 'intake.review', { count: intake.rows.length })}</h4>
+      <div class="table-wrap" style="overflow-x:auto;inline-size:0;min-inline-size:100%"><table class="table" data-intake-table>
+        <caption class="sr-only">${T(state, 'intake.caption')}</caption>
+        <thead><tr><th scope="col">${T(state, 'intake.col.line')}</th><th scope="col">${T(state, 'intake.col.read')}</th><th scope="col">${T(state, 'intake.col.student')}</th><th scope="col">${T(state, 'intake.col.grade')}</th><th scope="col">${T(state, 'intake.col.status')}</th><th scope="col">${T(state, 'intake.col.confirm')}</th></tr></thead>
+        <tbody>${intake.rows.map((row) => html`<tr data-intake-row="${row.key}" data-status="${row.status}" data-confirmed="${row.confirmed ? 'yes' : 'no'}">
+          <td>${row.source === 'default' ? T(state, 'intake.source.default') : row.line}</td><td style="overflow-wrap:anywhere">${row.input}${row.raw && row.source !== 'default' ? ` — ${row.raw}` : ''}</td><td style="overflow-wrap:anywhere">${row.name ?? ''}</td><td>${row.grade ?? ''}</td>
+          <td>${T(state, `intake.status.${row.status}`)} ${row.reasons.map((code) => html`<span class="small" style="display:block">${reasonText(state, row, code)}</span>`)}</td>
+          <td>${confirmable(row) ? html`<button type="button" class="btn" data-action="intake-row" data-key="${row.key}" aria-pressed="${row.confirmed ? 'true' : 'false'}">${row.confirmed ? T(state, 'intake.confirmed', { name: row.name }) : T(state, 'intake.confirm', { name: row.name })}</button>` : T(state, 'intake.cannot')}</td>
+        </tr>`)}</tbody>
+      </table></div>
+      <p data-intake-count>${T(state, 'intake.confirmedCount', { count: confirmed })}</p>
+      <div class="row"><button type="button" class="btn btn--primary" data-action="apply-intake" data-id="${active.id}" ${confirmed ? '' : 'disabled'}>${T(state, 'intake.apply')}</button><button type="button" class="btn" data-action="discard-intake">${T(state, 'intake.discard')}</button></div>
+    </div>` : ''}
   </section>`
 }

@@ -25,6 +25,7 @@ const probe = async () => {
     check(store.selectClass('bio-201-p2').ok, 'The class did not open')
     store.reportRosterProblem({ id: 'bio-201-p2', note: 'Mateo Santos dropped the class this week' }); await frame()
     check(store.saveGrade({ id: 'bio-201-p2', studentId: store.getState().roster[0].id, grade: 'B+', comment: 'Strong lab write-up with a long comment that must wrap inside the narrow screen', advance: true }).ok, 'The grade did not save')
+    check(store.stageIntake({ id: 'bio-201-p2', method: 'csv', text: 'Name,Grade\nMateo Santos,A\nSomeone Unknown With A Very Long Name,B/B+\nRiya Patel,banana' }).ok, 'The text did not stage')
     for (const [language, dir, textSize] of [['en-US', 'ltr', 1], ['es-US', 'ltr', 2], ['es-US', 'rtl', 2]]) {
       store.setPreferences({ language, locale: language, dir, textSize }); await frame()
       for (const route of ['classes', 'gradebook', 'class-setup']) {

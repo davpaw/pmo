@@ -2,10 +2,12 @@ import { defineModule, definePart, routeAssistant } from '@highered/ui-kernel'
 import { requestsPart } from '@highered/ui-requests'
 import { EDUCATOR_ERRORS, INSTRUCTOR, NOTE_MAX, TITLE_MAX, classesTaught, rosterOf } from './data.js'
 import { COMMENT_MAX, REASON_MAX, REASON_MIN, lockOf, summaryOf, validGrade } from './gradebook.js'
+import { confirmable, stageRows } from './intake.js'
 import { renderClasses, renderGradebook, renderSetup } from './views.js'
 
 export * from './data.js'
 export * from './gradebook.js'
+export { METHODS, MAX_CHARS, MAX_ROWS, readGrade, matchStudent, stageRows, parseDelimited, confirmable } from './intake.js'
 
 const ROUTES = Object.freeze({
   classes: { id: 'classes', label: 'My classes', icon: 'C' },
@@ -38,7 +40,7 @@ export const educatorPart = definePart({
   id: 'educator-classes',
   requires: [requestsPart],
   errors: EDUCATOR_ERRORS,
-  state: (ctx) => ({ person: INSTRUCTOR, classes: classesTaught(INSTRUCTOR), activeClassId: null, roster: [], classNames: {}, teacherNames: {}, changes: [], problem: null, grades: {}, gradeFilter: { section: '', search: '' }, activeStudentId: null, finalRequests: {}, missingNames: [] }),
+  state: (ctx) => ({ person: INSTRUCTOR, classes: classesTaught(INSTRUCTOR), activeClassId: null, roster: [], classNames: {}, teacherNames: {}, changes: [], problem: null, grades: {}, gradeFilter: { section: '', search: '' }, activeStudentId: null, intake: null, finalRequests: {}, missingNames: [] }),
   onRoleChange: () => ({ problem: null }),
   actions: (ctx) => ({
     selectClass(id) {
@@ -46,7 +48,7 @@ export const educatorPart = definePart({
       const state = ctx.get()
       const read = rosterOf(state.person, id)
       if (!read.ok) return ctx.fail(read.code, { problem: read.code })
-      ctx.set({ activeClassId: id, roster: read.roster, problem: null, activeStudentId: read.roster[0]?.id ?? null, missingNames: [], gradeFilter: { section: '', search: '' } })
+      ctx.set({ activeClassId: id, roster: read.roster, problem: null, activeStudentId: read.roster[0]?.id ?? null, missingNames: [], intake: null, gradeFilter: { section: '', search: '' } })
       return { ok: true }
     },
     /** Choose the student the guided entry shows, and narrow the list. A view choice only. */
@@ -80,6 +82,58 @@ export const educatorPart = definePart({
         ...ctx.record('educator.grade.saved', id, `Grade saved for ${student.name}`),
       })
       return { ok: true }
+    },
+    /** Read pasted text into proposed rows. Nothing is saved: every row waits for the teacher's confirmation (G-003). */
+    stageIntake({ id, method, text: body, defaultGrade } = {}) {
+      if (!ctx.can('grades.enter')) return ctx.denied()
+      const state = ctx.get()
+      const read = rosterOf(state.person, id)
+      if (!read.ok) return ctx.fail(read.code, { problem: read.code })
+      if (lockOf(state.finalRequests[id], state.proposals).state !== 'open') return ctx.fail('CLASS_LOCKED', { problem: 'CLASS_LOCKED' })
+      const staged = stageRows({ method, text: body, defaultGrade, roster: read.roster, graded: state.grades[id] ?? {} })
+      if (!staged.ok) return ctx.fail(staged.code, { problem: staged.code })
+      ctx.set({ intake: { classId: id, method, defaultGrade: method === 'default' ? staged.rows.find((row) => row.source === 'default')?.grade ?? String(defaultGrade).trim().toUpperCase() : null, rows: staged.rows }, problem: null })
+      return { ok: true, rows: staged.rows.length }
+    },
+    /** Confirm or unconfirm one proposed row. Unmatched, invalid and duplicate rows cannot be confirmed. */
+    toggleIntakeRow(key) {
+      if (!ctx.can('grades.enter')) return ctx.denied()
+      const intake = ctx.get().intake
+      if (!intake) return ctx.fail('NO_INTAKE', { problem: 'NO_INTAKE' })
+      const row = intake.rows.find((item) => item.key === key)
+      if (!row || !confirmable(row)) return ctx.fail('ROW_NOT_CONFIRMABLE', { problem: 'ROW_NOT_CONFIRMABLE' })
+      ctx.set({ intake: { ...intake, rows: intake.rows.map((item) => (item.key === key ? { ...item, confirmed: !item.confirmed } : item)) }, problem: null })
+      return { ok: true }
+    },
+    discardIntake() {
+      if (!ctx.can('grades.enter')) return ctx.denied()
+      ctx.set({ intake: null, problem: null })
+      return { ok: true }
+    },
+    /** Save the confirmed rows as grades, and write one audit entry that records the method, the count and, for a default, the starting grade and each exception. */
+    applyIntake(id) {
+      if (!ctx.can('grades.enter')) return ctx.denied()
+      const state = ctx.get()
+      const read = rosterOf(state.person, id)
+      if (!read.ok) return ctx.fail(read.code, { problem: read.code })
+      if (lockOf(state.finalRequests[id], state.proposals).state !== 'open') return ctx.fail('CLASS_LOCKED', { problem: 'CLASS_LOCKED' })
+      const intake = state.intake
+      if (!intake || intake.classId !== id) return ctx.fail('NO_INTAKE', { problem: 'NO_INTAKE' })
+      const chosen = intake.rows.filter((row) => row.confirmed && confirmable(row) && read.roster.some((student) => student.id === row.studentId) && validGrade(row.grade))
+      if (chosen.length === 0) return ctx.fail('NOTHING_CONFIRMED', { problem: 'NOTHING_CONFIRMED' })
+      const now = ctx.nowIso()
+      const saved = { ...state.grades[id] }
+      for (const row of chosen) saved[row.studentId] = { grade: row.grade, comment: row.comment }
+      const exceptions = chosen.filter((row) => row.source === 'exception').map((row) => ({ name: row.name, grade: row.grade }))
+      ctx.set({
+        grades: { ...state.grades, [id]: saved }, intake: null, problem: null, missingNames: [],
+        changes: [
+          { kind: 'intake', classId: id, who: state.person, method: intake.method, count: chosen.length, defaultGrade: intake.defaultGrade, exceptions, at: now },
+          ...chosen.map((row) => ({ kind: 'grade', classId: id, who: state.person, title: row.name, note: row.grade, at: now })), ...state.changes],
+        ...ctx.record('educator.grades.intake-applied', id, `${chosen.length} grades applied from ${intake.method}`),
+        ...ctx.flash('Grades saved'),
+      })
+      return { ok: true, count: chosen.length }
     },
     /** Finalize is a proposal: the registrar decides. It names every student with no grade and refuses while any is missing. */
     finalizeClass(id) {
@@ -156,9 +210,13 @@ export const educatorPart = definePart({
       'select-class': (store, el) => store.selectClass(el.dataset.id),
       'select-student': (store, el) => store.selectStudent(el.dataset.id),
       'finalize-class': (store, el) => store.finalizeClass(el.dataset.id),
+      'intake-row': (store, el) => store.toggleIntakeRow(el.dataset.key),
+      'apply-intake': (store, el) => store.applyIntake(el.dataset.id),
+      'discard-intake': (store) => store.discardIntake(),
     },
     submit: {
       'grade-entry': (store, form, event) => { const data = new FormData(form); return store.saveGrade({ id: form.dataset.id, studentId: form.dataset.student, grade: data.get('grade'), comment: data.get('comment'), advance: event?.submitter?.value === 'next' }) },
+      'intake-stage': (store, form) => { const data = new FormData(form); return store.stageIntake({ id: form.dataset.id, method: data.get('method'), text: data.get('text'), defaultGrade: data.get('defaultGrade') }) },
       'grade-filter': (store, form) => store.filterGrades(Object.fromEntries(new FormData(form))),
       'unlock-request': (store, form) => store.requestUnlock({ id: form.dataset.id, reason: new FormData(form).get('reason') }),
       'class-setup': (store, form) => { const data = new FormData(form); return store.saveClassSetup({ id: form.dataset.id, title: data.get('title'), teacher: data.get('teacher') }) },

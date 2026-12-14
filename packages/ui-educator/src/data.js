@@ -32,6 +32,12 @@ export const NOTE_MAX = 200
 export const EDUCATOR_ERRORS = Object.freeze({
   NOT_YOUR_CLASS: { title: 'Not your class', message: 'You can open only the classes you teach.', action: 'Choose a class from your list.' },
   SETUP_INVALID: { title: 'Class setup not saved', message: 'The class name or the teacher name is empty or too long.', action: 'Use 1 to 80 characters for each and try again.' },
+  INTAKE_EMPTY: { title: 'Nothing to read', message: 'The pasted text has no rows.', action: 'Paste at least one row and try again.' },
+  INTAKE_TOO_LARGE: { title: 'Too much text', message: 'The pasted text is over the size limit.', action: 'Paste up to 200 rows at a time.' },
+  INTAKE_METHOD: { title: 'Unknown method', message: 'That entry method is not available.', action: 'Choose spreadsheet, scan, voice or default.' },
+  NO_INTAKE: { title: 'Nothing to review', message: 'There are no proposed rows for this class.', action: 'Read some text first.' },
+  ROW_NOT_CONFIRMABLE: { title: 'Row cannot be confirmed', message: 'Only rows that match a student with a grade can be confirmed.', action: 'Fix the text and read it again, or enter the grade by hand.' },
+  NOTHING_CONFIRMED: { title: 'No rows confirmed', message: 'Nothing is saved until you confirm a row.', action: 'Confirm the rows you accept, then apply.' },
   CLASS_LOCKED: { title: 'Gradebook is locked', message: 'This gradebook is waiting for the registrar or is final.', action: 'Ask for an unlock with a reason if a grade must change.' },
   GRADE_INVALID: { title: 'Grade not saved', message: 'That grade or comment is not allowed.', action: 'Choose a grade from the list; keep the comment under 200 characters.' },
   STUDENT_NOT_IN_CLASS: { title: 'Not in this class', message: 'That student is not on this roster.', action: 'Choose a student from the roster.' },
