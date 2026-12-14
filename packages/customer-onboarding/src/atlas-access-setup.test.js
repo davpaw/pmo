@@ -8,3 +8,9 @@ test('Atlas activation requires a reference and every independently verified pre
   assert.ok(atlasAccessActivationErrors({ ...config, authorityVerified: false }).length)
   assert.match(ATLAS_ACCESS_ACTIVATION.rotation, /existing Atlas cookie/)
 })
+
+test('onboarding explains bounded local key validity separately from sessions and retains rotation guidance', () => {
+  assert.match(ATLAS_ACCESS_ACTIVATION.localLifetime, /30 days.*--ttl-days.*1 through 90/)
+  assert.match(ATLAS_ACCESS_ACTIVATION.localLifetime, /does not change browser session/)
+  assert.match(ATLAS_ACCESS_ACTIVATION.localLifetime, /new private file.*ends its existing Atlas sessions/)
+})

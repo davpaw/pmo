@@ -17,7 +17,7 @@ export const ATLAS_SETUP = Object.freeze({
     key: 'VITE_PLATFORM_API_URL',
     purpose: 'Uses the existing platform server origin or /v1/platform endpoint and sign-in configuration; the client adds each API path once. Institution-admin audience remains required.',
   }),
-  instructions: 'Open http://localhost:5200/. Atlas immediately challenges for a masked administrator secret key; Ian Admin is only the local default label. Identity and current institution-admin role come from the server. API requests use the canonical localhost proxy and secure HttpOnly cookies. A passwordless demo session cannot open Atlas. Missing platform authentication keeps access closed. Preview with npm run build:atlas and npm run preview:atlas. No secret belongs in VITE configuration.',
+  instructions: 'Open http://localhost:5200/. Atlas immediately challenges for a masked administrator secret key; Ian Admin is only the local default label. Identity and current institution-admin role come from the server. API requests use the canonical localhost proxy and secure HttpOnly cookies. A passwordless demo session cannot open Atlas. Missing platform authentication keeps access closed. Preview with npm run build:atlas and npm run preview:atlas. No secret belongs in VITE configuration. ' + ATLAS_ACCESS_ACTIVATION.localLifetime,
   credential: ATLAS_ACCESS_ACTIVATION,
 })
 
@@ -29,7 +29,7 @@ export const atlasAccessSetupAdapter = {
   detect() { return { detections: {}, suggestions: [] } },
   getPrompts(run) { return [
     ...(!run.secretReferences?.atlas_admin_key_reference ? [{ id: 'atlas_admin_key_reference', kind: 'text', required: true, label: 'Vault reference for the person-bound Atlas administrator credential (never the key)' }] : []),
-    ...checks.filter(key => run.answers?.[`atlas_${key}`] !== 'confirmed').map(key => ({ id: `atlas_${key}`, kind: 'choice', required: true, label: `Confirm ${key}: ${ATLAS_ACCESS_ACTIVATION.provisioning} ${ATLAS_ACCESS_ACTIVATION.rotation}`, options: [{ value: 'confirmed', label: 'Verified by the institution administrator' }] })),
+    ...checks.filter(key => run.answers?.[`atlas_${key}`] !== 'confirmed').map(key => ({ id: `atlas_${key}`, kind: 'choice', required: true, label: `Confirm ${key}: ${ATLAS_ACCESS_ACTIVATION.provisioning} ${ATLAS_ACCESS_ACTIVATION.rotation} ${ATLAS_ACCESS_ACTIVATION.localLifetime}`, options: [{ value: 'confirmed', label: 'Verified by the institution administrator' }] })),
     ...revocationPrompts(run, credential),
   ] },
   buildConfig(run) { return { credentialReference: run.secretReferences?.atlas_admin_key_reference || '', ...Object.fromEntries(checks.map(key => [key, run.answers?.[`atlas_${key}`] === 'confirmed'])) } },

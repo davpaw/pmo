@@ -10678,14 +10678,60 @@
               "onboarding": "none"
             },
             {
-              "id": "8.80.6", "title": "Give local Atlas keys a bounded reusable lifetime", "summary": "Implement docs/plans/ATLAS-LOCAL-KEY-LIFETIME.md. Owner found the local eight-hour secret key too short for a reusable development login. Default newly issued explicitly local Atlas keys to 30 days, allow a bounded 1–90 day override, and explain expiry independently from browser session limits. Preserve the currently working credential until a deliberate rotation.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["8.80.2"],
-              "scope": { "contracts": ["src/contracts/atlas-access.js", "src/contracts/atlas-access.test.js"], "docs": ["docs/plans/ATLAS-LOCAL-KEY-LIFETIME.md", "docs/plans/ATLAS-ADMIN-KEY-CHALLENGE.md"], "crossModuleReason": "Platform-server owns local credential issuance and validity; setup and onboarding document its bounded lifetime, private references and rotation." },
-              "effort": { "size": "S" },
-              "risk": { "level": "medium", "notes": "Change only the explicitly local Atlas issuer, never generic platform token or browser session defaults. Never mutate the working credential or write invalid TTL requests." },
-              "value": { "score": 4, "why": "A local administrator can return across development days without an unexpectedly expired key." },
-              "acceptance": ["New local Atlas keys default to 30 days; an integer --ttl-days of 1–90 is honored and invalid values create no credential file or registry mutation.", "The issuer prints expiry and a private file reference without printing credential values; file permissions, hash-only storage, production refusal and revocation remain verified.", "Generic bearer-token and browser session expiry defaults remain unchanged.", "Setup and onboarding explain key validity versus session lifetime, the bounded override, references and rotation; the existing working key is not automatically rotated."],
-              "onboarding": "config"
+              "id": "8.80.6",
+              "title": "Give local Atlas keys a bounded reusable lifetime",
+              "summary": "Implement docs/plans/ATLAS-LOCAL-KEY-LIFETIME.md. Owner found the local eight-hour secret key too short for a reusable development login. Default newly issued explicitly local Atlas keys to 30 days, allow a bounded 1–90 day override, and explain expiry independently from browser session limits. Preserve the currently working credential until a deliberate rotation.",
+              "status": "complete",
+              "kind": "build",
+              "modules": [
+                "platform-server",
+                "setup-orchestrator",
+                "customer-onboarding"
+              ],
+              "dependsOn": [
+                "8.80.2"
+              ],
+              "scope": {
+                "contracts": [
+                  "src/contracts/atlas-access.js",
+                  "src/contracts/atlas-access.test.js"
+                ],
+                "docs": [
+                  "docs/plans/ATLAS-LOCAL-KEY-LIFETIME.md",
+                  "docs/plans/ATLAS-ADMIN-KEY-CHALLENGE.md"
+                ],
+                "crossModuleReason": "Platform-server owns local credential issuance and validity; setup and onboarding document its bounded lifetime, private references and rotation."
+              },
+              "effort": {
+                "size": "S"
+              },
+              "risk": {
+                "level": "medium",
+                "notes": "Change only the explicitly local Atlas issuer, never generic platform token or browser session defaults. Never mutate the working credential or write invalid TTL requests."
+              },
+              "value": {
+                "score": 4,
+                "why": "A local administrator can return across development days without an unexpectedly expired key."
+              },
+              "acceptance": [
+                "New local Atlas keys default to 30 days; an integer --ttl-days of 1–90 is honored and invalid values create no credential file or registry mutation.",
+                "The issuer prints expiry and a private file reference without printing credential values; file permissions, hash-only storage, production refusal and revocation remain verified.",
+                "Generic bearer-token and browser session expiry defaults remain unchanged.",
+                "Setup and onboarding explain key validity versus session lifetime, the bounded override, references and rotation; the existing working key is not automatically rotated."
+              ],
+              "onboarding": "config",
+              "completedAt": "2026-12-14",
+              "evidence": [
+                "src/contracts/atlas-access.js",
+                "src/contracts/atlas-access.test.js",
+                "packages/platform-server/scripts/atlas-key.mjs",
+                "packages/platform-server/src/atlas-key-issuer.test.js",
+                "packages/setup-orchestrator/src/atlas-setup.js",
+                "packages/setup-orchestrator/src/atlas-setup.test.js",
+                "packages/customer-onboarding/src/atlas-access-setup.test.js",
+                "docs/plans/ATLAS-LOCAL-KEY-LIFETIME.md"
+              ],
+              "notes": "Only the explicitly local Atlas issuer now defaults to 30 days and accepts --ttl-days 1–90. Invalid input is rejected before file/registry writes; expiry and private file reference are printed without credential values. Isolated tests verify defaults/override, unchanged generic eight-hour bearer defaults, permissions, production refusal, hash-only storage and rotation; Atlas session checks remain unchanged. Setup/onboarding expose validity separately from browser limits, references and deliberate rotation. Focused 13/13 tests pass; full Node 24 suite and exact-head CI verify repository integration. Existing working credentials are not automatically changed. Delivery requires PR/main verification."
             },
             {
               "id": "8.80.7",
