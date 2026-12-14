@@ -916,7 +916,10 @@
             },
             {
               "id": "6.1.26", "title": "Make refresh actions observable and keep Roadmap decisions current", "summary": "Implement docs/PMO-REFRESH-AND-ROADMAP-REQUIREMENTS.md: visible refresh lifecycle and failure feedback, forced sync after a pending background fetch, non-blocking PR discovery, refresh facts on every relevant route, a current approved decision model, and Completed/Roadmap status choices. Consumer views retain their existing module/workstream filters and remove an obsolete all-module jump section where present.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "status": "complete",
+              "evidence": ["pmo/src/refresh-client.js", "pmo/src/refresh-client.test.js", "pmo/src/human-decisions.js", "pmo/src/main.js", "pmo/src/views.js", "pmo/src/views.test.js", "pmo/src/node/pr-sync-runner.js", "pmo/src/node/pr-sync-runner.test.js", "pmo/src/node/pr-http.js", "pmo/src/node/pr-http.test.js", "pmo/src/node/snapshot-http.js", "pmo/src/node/refresh-browser.test.js", "docs/PMO-REFRESH-AND-ROADMAP-REQUIREMENTS.md"],
+              "completedAt": "2026-12-14",
+              "notes": "Refresh controls show loading and checked/success/failure states, coalesce duplicates and queue manual force or changed step scope. PR discovery runs in a bounded child so HTTP facts stay responsive. Current approved/canonical context rebuilds human decisions without promoting local drafts or replacing newer verified refs. Completed/Roadmap defaults and consumer jump-row removal are specified; host-specific filters remain for integration. The real browser verifies clicks, pending states, approved decision updates and failure/retry without reload. Upstream tests pass 424/424 and the production build passes. Awaiting PR review/merge before attached-host adoption.", "kind": "build", "modules": ["pmo"],
               "scope": { "docs": ["docs/PMO-REFRESH-AND-ROADMAP-REQUIREMENTS.md"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Keep canonical versus local plan provenance, stale/unavailable refusal, local-origin checks and read-only GitHub behavior. Preserve drafts, filters and diagram state; do not duplicate sync workers or leak credentials." },

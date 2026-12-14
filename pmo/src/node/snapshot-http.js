@@ -36,6 +36,8 @@ export const readSnapshot = async ({ root, stepId, getPullRequest = pullRequestF
   const branch = currentBranch(root)
   const inbox = readIntake(root)
   return {
+    approvedPlan: canonical ? expandPlanFromDisk(canonical, join(root, pmoDirectory(root), 'data')) : null,
+    canonicalHead: git(root, ['rev-parse', baseRef(root, project)]), catalog,
     generatedAt: new Date().toISOString(), planRevision: planRevision(plan), catalogRevision: planRevision(catalog), branch,
     head: git(root, ['rev-parse', '--short', 'HEAD']), clean: isClean(root), stepId, facts,
     canonicalBase: baseRef(root, project), remoteRefresh: 'not performed; remote refs may be behind GitHub',
