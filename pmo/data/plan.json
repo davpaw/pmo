@@ -913,6 +913,18 @@
               "evidence": ["pmo/src/plan.js", "pmo/src/plan-batching.js", "pmo/src/briefing.js", "pmo/src/cli.js", "pmo/src/plan.test.js", "pmo/src/plan-batching.test.js", "pmo/src/node/cli.test.js"],
               "completedAt": "2026-12-12",
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.26", "title": "Make refresh actions observable and keep Roadmap decisions current", "summary": "Implement docs/PMO-REFRESH-AND-ROADMAP-REQUIREMENTS.md: visible refresh lifecycle and failure feedback, forced sync after a pending background fetch, non-blocking PR discovery, refresh facts on every relevant route, a current approved decision model, and Completed/Roadmap status choices. Consumer views retain their existing module/workstream filters and remove an obsolete all-module jump section where present.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "scope": { "docs": ["docs/PMO-REFRESH-AND-ROADMAP-REQUIREMENTS.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Keep canonical versus local plan provenance, stale/unavailable refusal, local-origin checks and read-only GitHub behavior. Preserve drafts, filters and diagram state; do not duplicate sync workers or leak credentials." },
+              "value": { "score": 5, "why": "Refresh controls must acknowledge work and human-decision summaries must describe current verified data." },
+              "tags": ["ui", "refresh", "roadmap", "decisions"],
+              "tasks": ["Build a tested refresh lifecycle/client model and non-blocking server PR sync", "Refresh public context with explicit local/canonical provenance and one decision model", "Apply the requested Roadmap simplification without disturbing consumer filters", "Verify real controls and complete the upstream step/PR before host adoption"],
+              "acceptance": ["Refresh controls immediately show accessible loading and a visible success/check time or error; forced refresh is not lost behind a background GET", "PR sync is bounded and asynchronous to the HTTP event loop with duplicate syncs coalesced; other facts endpoints stay responsive", "Overview/Decisions recompute from current approved plan/PR state, remove resolved items and label stale or unavailable discovery", "Roadmap Status offers Completed and Roadmap, defaults to Roadmap, and consumer module/workstream filters remain usable without an all-module jump row", "Lifecycle, HTTP responsiveness, pure-view and real-browser regressions pass; npm test and scope checks pass"],
+              "onboarding": "none"
             }
           ]
         }
