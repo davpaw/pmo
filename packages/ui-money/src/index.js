@@ -174,6 +174,7 @@ const ruleIntent = { id: 'impact-gate', match: /gate|limit|newly at risk|who dec
 
 /** Aid reviewer: see where eligibility stands and propose thresholds the director can approve. */
 export const aidReviewerModule = defineModule({
+  headerLayout: 'rail',
   id: 'aid-review',
   platform: moneyPlatform('aid-reviewer'),
   requires: [eligibilityPart],
@@ -195,6 +196,7 @@ export const aidReviewerModule = defineModule({
 
 /** Aid director: decides threshold changes and sets how many students a change may newly put at risk. */
 export const aidDirectorModule = defineModule({
+  headerLayout: 'rail',
   id: 'aid-director',
   platform: moneyPlatform('aid-director'),
   requires: [eligibilityPart],
@@ -215,6 +217,7 @@ export const aidDirectorModule = defineModule({
 
 /** Student accounts: who may be offered a payment plan, and over how many installments. */
 export const accountsModule = defineModule({
+  headerLayout: 'rail',
   id: 'student-accounts',
   platform: moneyPlatform('student-accounts'),
   requires: [accountsPart],

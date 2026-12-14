@@ -228,3 +228,19 @@ Decisions:
 - No code change: the registrar is already on `headerLayout: 'rail'` (8.77.3), and `ui-student` does not opt in here because step 8.27.27 owns the student desktop rail.
 - Transcript access, a student-side Grade review and Attendance records each need an owner, a data source and a privacy classification before a screen (student records are consent-bound); they are follow-ups for a plan branch (G-027).
 - Student records are also visible to the Educator persona in the demo; the Educator design reference is the Teach Portal (`/demo#teacher-portal`).
+
+## Outcome of 8.77.6 (Finances)
+
+Audited 2026-12-13 against the loaded suite. Demo surfaces: Billing, Aid eligibility, Work-study compliance.
+
+| Demo surface | Present today | Status |
+| --- | --- | --- |
+| Billing | Student `money`; student-accounts `accounts` (also `reconciliation`, `plan-check`, `plan-terms`). | Staff side on the rail layout; the student screen follows the student rail (8.27.27) |
+| Aid eligibility | Aid-reviewer `eligibility` (also exceptions, disbursement, multi-year, terms); aid `aid` and `aid-appeals`. | Present; on the rail layout |
+| Work-study compliance | The only work-study mention is a cohort label in the suite population list; no role module has a route. | Gap, recorded; no data invented |
+
+Decisions:
+
+- `student-accounts`, `aid-reviewer`, `aid-director` (`ui-money`) and `aid` (`ui-aid`) opt into `headerLayout: 'rail'`; the ask box leads the rail on every route (`rail.test.js` in each package).
+- `ui-student` does not opt in: step 8.27.27 owns the student desktop rail.
+- Work-study compliance needs an owner, a data source and a policy before a screen; it is a follow-up for a plan branch (G-027).

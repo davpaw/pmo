@@ -14,6 +14,7 @@ export const AID_APPEALS_ROUTE = Object.freeze({ id: 'aid-appeals', label: 'Appe
  * It only sees applicants who have been admitted.
  */
 export const aidModule = defineModule({
+  headerLayout: 'rail',
   id: 'aid',
   platform: {
     roles: ['financial_aid_reviewer', 'aid-director'],
