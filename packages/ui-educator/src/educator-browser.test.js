@@ -24,12 +24,13 @@ const probe = async () => {
     store.setRole('educator'); store.navigate('classes'); await frame()
     check(store.selectClass('bio-201-p2').ok, 'The class did not open')
     store.reportRosterProblem({ id: 'bio-201-p2', note: 'Mateo Santos dropped the class this week' }); await frame()
+    check(store.saveGrade({ id: 'bio-201-p2', studentId: store.getState().roster[0].id, grade: 'B+', comment: 'Strong lab write-up with a long comment that must wrap inside the narrow screen', advance: true }).ok, 'The grade did not save')
     for (const [language, dir, textSize] of [['en-US', 'ltr', 1], ['es-US', 'ltr', 2], ['es-US', 'rtl', 2]]) {
       store.setPreferences({ language, locale: language, dir, textSize }); await frame()
-      for (const route of ['classes', 'class-setup']) {
+      for (const route of ['classes', 'gradebook', 'class-setup']) {
         store.navigate(route); await frame()
         const label = `${language}/${dir}/${textSize}/${route}`
-        check(document.querySelector(route === 'classes' ? '[data-educator-classes]' : '[data-educator-setup]'), `${label}: the screen is missing`)
+        check(document.querySelector({ classes: '[data-educator-classes]', gradebook: '[data-educator-gradebook]', 'class-setup': '[data-educator-setup]' }[route]), `${label}: the screen is missing`)
         fits(label)
         for (const control of document.querySelectorAll('main input, main select, main button')) check(control.labels?.length || control.textContent.trim(), `${label}: a control has no name`)
       }

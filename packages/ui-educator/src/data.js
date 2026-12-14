@@ -32,5 +32,11 @@ export const NOTE_MAX = 200
 export const EDUCATOR_ERRORS = Object.freeze({
   NOT_YOUR_CLASS: { title: 'Not your class', message: 'You can open only the classes you teach.', action: 'Choose a class from your list.' },
   SETUP_INVALID: { title: 'Class setup not saved', message: 'The class name or the teacher name is empty or too long.', action: 'Use 1 to 80 characters for each and try again.' },
+  CLASS_LOCKED: { title: 'Gradebook is locked', message: 'This gradebook is waiting for the registrar or is final.', action: 'Ask for an unlock with a reason if a grade must change.' },
+  GRADE_INVALID: { title: 'Grade not saved', message: 'That grade or comment is not allowed.', action: 'Choose a grade from the list; keep the comment under 200 characters.' },
+  STUDENT_NOT_IN_CLASS: { title: 'Not in this class', message: 'That student is not on this roster.', action: 'Choose a student from the roster.' },
+  GRADES_MISSING: { title: 'Grades are missing', message: 'Some students have no grade yet.', action: 'Enter a grade for each student named, then finalize.' },
+  NOT_FINAL: { title: 'Nothing to unlock', message: 'Only a final gradebook can be unlocked.', action: 'Finalize the class first.' },
+  REASON_REQUIRED: { title: 'A reason is required', message: 'An unlock needs a reason of 3 to 300 characters.', action: 'Say why the grades must change.' },
   NOTE_INVALID: { title: 'Roster note not sent', message: 'Say what is wrong with the roster, in 1 to 200 characters.', action: 'Write the note and send it again.' },
 })

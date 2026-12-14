@@ -2883,7 +2883,8 @@
       },
       "dependsOn": [
         "shared-ui",
-        "ui-kernel"
+        "ui-kernel",
+        "ui-requests"
       ],
       "dependents": [],
       "policies": [],
@@ -3489,6 +3490,7 @@
         "ui-advisor",
         "ui-campus",
         "ui-catalog",
+        "ui-educator",
         "ui-executive",
         "ui-money",
         "ui-programs",

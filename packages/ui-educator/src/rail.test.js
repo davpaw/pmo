@@ -10,7 +10,7 @@ test('the educator opts into the rail layout and every route renders in it with 
   const store = createHost({ modules: [educatorModule], clock })
   assert.equal(store.meta.headerLayouts.educator, 'rail')
   assert.equal(store.setRole('educator').ok, true)
-  assert.deepEqual(store.meta.routes.educator.map((route) => route.id), ['classes', 'class-setup'])
+  assert.deepEqual(store.meta.routes.educator.map((route) => route.id), ['classes', 'gradebook', 'class-setup'])
   for (const route of store.meta.routes.educator) {
     store.navigate(route.id)
     const out = renderAppHtml(store.getState(), store.meta)

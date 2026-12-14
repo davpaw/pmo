@@ -1,15 +1,33 @@
 import { defineModule, definePart, routeAssistant } from '@highered/ui-kernel'
+import { requestsPart } from '@highered/ui-requests'
 import { EDUCATOR_ERRORS, INSTRUCTOR, NOTE_MAX, TITLE_MAX, classesTaught, rosterOf } from './data.js'
-import { renderClasses, renderSetup } from './views.js'
+import { COMMENT_MAX, REASON_MAX, REASON_MIN, lockOf, summaryOf, validGrade } from './gradebook.js'
+import { renderClasses, renderGradebook, renderSetup } from './views.js'
 
 export * from './data.js'
+export * from './gradebook.js'
 
 const ROUTES = Object.freeze({
   classes: { id: 'classes', label: 'My classes', icon: 'C' },
+  gradebook: { id: 'gradebook', label: 'Gradebook', icon: 'G' },
   'class-setup': { id: 'class-setup', label: 'Class setup', icon: 'S' },
 })
 
 const text = (value, max) => String(value ?? '').trim().slice(0, max + 1)
+
+
+const APPROVER = 'registrar'
+/** The registrar's side of a finalize or unlock: what is asked, the numbers it rests on, and why. */
+const gradeProposal = ({ id, kind, classId, title, who, why = null, summary, now }) => ({
+  id, kind: kind === 'finalize' ? 'grade-finalize' : 'grade-unlock', title: `${kind === 'finalize' ? 'Finalize grades' : 'Unlock grades'}: ${title}`,
+  subjectName: title, subjectIsYou: false, requestedAt: now, due: '3d', status: 'pending', approverRole: APPROVER, scopes: [],
+  plan: [kind === 'finalize' ? `Make the grades for ${title} the official record. Nothing changes until you approve.` : `Reopen the grades for ${title} so ${who} can change them. They stay final until you approve.`],
+  rationale: [kind === 'finalize' ? `${who} has entered a grade for all ${summary.total} students.` : `Reason from ${who}: ${why}`],
+  citations: [`Class ${classId}`], impact: { students: summary.total, graded: summary.graded, average: summary.average ?? 'none' },
+  trace: [{ rule: 'The class is taught by the requester', outcome: 'pass' }, { rule: 'Every student has a grade', outcome: summary.missing.length === 0 ? 'pass' : 'fail' }],
+  decision: null, closedReason: null, timeline: [{ at: now, label: `${who} asked for approval` }],
+})
+
 
 /**
  * Educator part. The instructor's classes and rosters come from the registrar fixture in data.js, scoped to the person
@@ -18,8 +36,9 @@ const text = (value, max) => String(value ?? '').trim().slice(0, max + 1)
  */
 export const educatorPart = definePart({
   id: 'educator-classes',
+  requires: [requestsPart],
   errors: EDUCATOR_ERRORS,
-  state: (ctx) => ({ person: INSTRUCTOR, classes: classesTaught(INSTRUCTOR), activeClassId: null, roster: [], classNames: {}, teacherNames: {}, changes: [], problem: null }),
+  state: (ctx) => ({ person: INSTRUCTOR, classes: classesTaught(INSTRUCTOR), activeClassId: null, roster: [], classNames: {}, teacherNames: {}, changes: [], problem: null, grades: {}, gradeFilter: { section: '', search: '' }, activeStudentId: null, finalRequests: {}, missingNames: [] }),
   onRoleChange: () => ({ problem: null }),
   actions: (ctx) => ({
     selectClass(id) {
@@ -27,8 +46,80 @@ export const educatorPart = definePart({
       const state = ctx.get()
       const read = rosterOf(state.person, id)
       if (!read.ok) return ctx.fail(read.code, { problem: read.code })
-      ctx.set({ activeClassId: id, roster: read.roster, problem: null })
+      ctx.set({ activeClassId: id, roster: read.roster, problem: null, activeStudentId: read.roster[0]?.id ?? null, missingNames: [], gradeFilter: { section: '', search: '' } })
       return { ok: true }
+    },
+    /** Choose the student the guided entry shows, and narrow the list. A view choice only. */
+    filterGrades(filter = {}) {
+      if (!ctx.can('class.view')) return ctx.denied()
+      ctx.set({ gradeFilter: { section: String(filter.section ?? '').slice(0, 20), search: String(filter.search ?? '').slice(0, 60) } })
+      return { ok: true }
+    },
+    selectStudent(studentId) {
+      if (!ctx.can('class.view')) return ctx.denied()
+      if (!ctx.get().roster.some((student) => student.id === studentId)) return ctx.fail('STUDENT_NOT_IN_CLASS', { problem: 'STUDENT_NOT_IN_CLASS' })
+      ctx.set({ activeStudentId: studentId, problem: null })
+      return { ok: true }
+    },
+    /** Save one student's grade and comment, then (for guided entry) move to the next student. */
+    saveGrade({ id, studentId, grade, comment, advance = false } = {}) {
+      if (!ctx.can('grades.enter')) return ctx.denied()
+      const state = ctx.get()
+      const read = rosterOf(state.person, id)
+      if (!read.ok) return ctx.fail(read.code, { problem: read.code })
+      if (lockOf(state.finalRequests[id], state.proposals).state !== 'open') return ctx.fail('CLASS_LOCKED', { problem: 'CLASS_LOCKED' })
+      const student = read.roster.find((item) => item.id === studentId)
+      if (!student) return ctx.fail('STUDENT_NOT_IN_CLASS', { problem: 'STUDENT_NOT_IN_CLASS' })
+      const note = String(comment ?? '').trim()
+      if (!validGrade(grade) || note.length > COMMENT_MAX) return ctx.fail('GRADE_INVALID', { problem: 'GRADE_INVALID' })
+      const index = read.roster.findIndex((item) => item.id === studentId)
+      const next = advance ? read.roster[Math.min(index + 1, read.roster.length - 1)].id : studentId
+      ctx.set({
+        grades: { ...state.grades, [id]: { ...state.grades[id], [studentId]: { grade, comment: note } } }, activeStudentId: next, problem: null, missingNames: [],
+        changes: [{ kind: 'grade', classId: id, who: state.person, title: student.name, note: grade, at: ctx.nowIso() }, ...state.changes],
+        ...ctx.record('educator.grade.saved', id, `Grade saved for ${student.name}`),
+      })
+      return { ok: true }
+    },
+    /** Finalize is a proposal: the registrar decides. It names every student with no grade and refuses while any is missing. */
+    finalizeClass(id) {
+      if (!ctx.can('grades.finalize')) return ctx.denied()
+      const state = ctx.get()
+      const read = rosterOf(state.person, id)
+      if (!read.ok) return ctx.fail(read.code, { problem: read.code })
+      if (lockOf(state.finalRequests[id], state.proposals).state !== 'open') return ctx.fail('CLASS_LOCKED', { problem: 'CLASS_LOCKED' })
+      const summary = summaryOf(read.roster, state.grades[id] ?? {})
+      if (summary.missing.length > 0) return ctx.fail('GRADES_MISSING', { problem: 'GRADES_MISSING', missingNames: summary.missing })
+      const title = state.classNames[id] ?? state.classes.find((item) => item.id === id).title
+      const proposal = gradeProposal({ id: ctx.newId('prop'), kind: 'finalize', classId: id, title, who: state.person, summary, now: ctx.nowIso() })
+      ctx.set({
+        problem: null, missingNames: [], finalRequests: { ...state.finalRequests, [id]: [...(state.finalRequests[id] ?? []), { kind: 'finalize', proposalId: proposal.id }] },
+        changes: [{ kind: 'finalize', classId: id, who: state.person, title, at: ctx.nowIso() }, ...state.changes],
+        ...ctx.services.requests.propose(proposal),
+        ...ctx.record('educator.grades.finalize-requested', id, `Finalize requested for ${title}`),
+        ...ctx.flash('Sent to the registrar'),
+      })
+      return { ok: true, proposalId: proposal.id }
+    },
+    /** An unlock is its own request and needs a reason; a final gradebook stays locked until the registrar approves it. */
+    requestUnlock({ id, reason } = {}) {
+      if (!ctx.can('grades.unlock')) return ctx.denied()
+      const state = ctx.get()
+      const read = rosterOf(state.person, id)
+      if (!read.ok) return ctx.fail(read.code, { problem: read.code })
+      if (lockOf(state.finalRequests[id], state.proposals).state !== 'final') return ctx.fail('NOT_FINAL', { problem: 'NOT_FINAL' })
+      const why = String(reason ?? '').trim()
+      if (why.length < REASON_MIN || why.length > REASON_MAX) return ctx.fail('REASON_REQUIRED', { problem: 'REASON_REQUIRED' })
+      const title = state.classNames[id] ?? state.classes.find((item) => item.id === id).title
+      const proposal = gradeProposal({ id: ctx.newId('prop'), kind: 'unlock', classId: id, title, who: state.person, why, summary: summaryOf(read.roster, state.grades[id] ?? {}), now: ctx.nowIso() })
+      ctx.set({
+        problem: null, finalRequests: { ...state.finalRequests, [id]: [...(state.finalRequests[id] ?? []), { kind: 'unlock', proposalId: proposal.id }] },
+        changes: [{ kind: 'unlock', classId: id, who: state.person, title, note: why, at: ctx.nowIso() }, ...state.changes],
+        ...ctx.services.requests.propose(proposal),
+        ...ctx.record('educator.grades.unlock-requested', id, `Unlock requested for ${title}: ${why}`),
+        ...ctx.flash('Unlock request sent to the registrar'),
+      })
+      return { ok: true, proposalId: proposal.id }
     },
     saveClassSetup({ id, title, teacher } = {}) {
       if (!ctx.can('class.setup')) return ctx.denied()
@@ -61,8 +152,15 @@ export const educatorPart = definePart({
     },
   }),
   bindings: {
-    click: { 'select-class': (store, el) => store.selectClass(el.dataset.id) },
+    click: {
+      'select-class': (store, el) => store.selectClass(el.dataset.id),
+      'select-student': (store, el) => store.selectStudent(el.dataset.id),
+      'finalize-class': (store, el) => store.finalizeClass(el.dataset.id),
+    },
     submit: {
+      'grade-entry': (store, form, event) => { const data = new FormData(form); return store.saveGrade({ id: form.dataset.id, studentId: form.dataset.student, grade: data.get('grade'), comment: data.get('comment'), advance: event?.submitter?.value === 'next' }) },
+      'grade-filter': (store, form) => store.filterGrades(Object.fromEntries(new FormData(form))),
+      'unlock-request': (store, form) => store.requestUnlock({ id: form.dataset.id, reason: new FormData(form).get('reason') }),
       'class-setup': (store, form) => { const data = new FormData(form); return store.saveClassSetup({ id: form.dataset.id, title: data.get('title'), teacher: data.get('teacher') }) },
       'roster-report': (store, form) => store.reportRosterProblem({ id: store.getState().activeClassId, note: new FormData(form).get('note') }),
     },
@@ -75,13 +173,14 @@ export const educatorModule = defineModule({
   requires: [educatorPart],
   // Not in the kernel's role directory yet: a pilot role needs a policy-engine profile and a platform identity (8.81.5).
   role: Object.freeze({ id: 'educator', label: 'Educator', person: INSTRUCTOR, title: null, landing: 'classes' }),
-  routes: [ROUTES.classes, ROUTES['class-setup']],
-  views: { classes: renderClasses, 'class-setup': renderSetup },
-  grants: ['class.view', 'class.setup', 'roster.report'],
+  routes: [ROUTES.classes, ROUTES.gradebook, ROUTES['class-setup']],
+  views: { classes: renderClasses, gradebook: renderGradebook, 'class-setup': renderSetup },
+  grants: ['class.view', 'class.setup', 'roster.report', 'grades.enter', 'grades.finalize', 'grades.unlock'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “Show my classes”',
-    hint: 'For example: show my classes, open a roster, or set up a class.',
+    hint: 'For example: show my classes, open the gradebook, or set up a class.',
     intents: [
+      { id: 'gradebook', match: /grade|gradebook|finalize|unlock|score/, route: 'gradebook' },
       { id: 'classes', match: /class|roster|student|section|course/, route: 'classes' },
       { id: 'setup', match: /setup|set up|rename|teacher name/, route: 'class-setup' },
     ],
@@ -89,6 +188,7 @@ export const educatorModule = defineModule({
   tour: [
     'Open one of your classes to see its roster. You see only the classes you teach.',
     'Class setup changes how the class is named on your screens. The roster belongs to the registrar.',
+    'In the gradebook, enter each grade and comment, then finalize. The registrar approves the grades; an unlock needs a reason.',
     'If the roster is wrong, send a note to the registrar. Every change is written to the audit trail.',
   ],
 })
