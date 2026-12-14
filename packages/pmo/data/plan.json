@@ -10679,14 +10679,36 @@
               "onboarding": "none"
             },
             {
-              "id": "8.81.5", "title": "Load the Educator role into the suite with a verified platform identity", "summary": "Give the Educator a real binding in platform-server (role, workspaces, subject checks that scope an instructor to their own classes), enable the ui-educator manifest, add its rollout-matrix row, its proposal journey (finalize and unlock as registrar proposals) and its Atlas entry, and remove the browser-build exclusion added in 8.81.2.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-educator", "ui-suite", "platform-server", "ui-kernel", "module-atlas"], "dependsOn": ["8.81.3"],
-              "scope": { "crossModuleReason": "The suite requires every composed role to read the real server as its own verified identity and to have a rollout-matrix row and a real proposal journey; platform-server owns identities and subject checks. Registering the role also touches the kernel role directory (roles.js and its persona seed check), the pilot role mapping, the Atlas registries and their committed output, and the rollout matrix document, which every composed role must satisfy.", "extra": ["test/module-atlas.test.js", "package-lock.json"], "contracts": ["src/contracts/pilot-roles.js", "src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"], "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md", "docs/plans/MODULE-ATLAS-DESIGN.md"] },
-              "effort": { "size": "L" },
+              "id": "8.81.5", "title": "Register the Educator role identity in the kernel, role mapping, platform roles and Atlas", "summary": "Make educator a known role everywhere a role is registered, without loading it into the suite yet: the kernel role directory and its persona seed check, the pilot-to-canonical role mapping, the platform role registry with its workspace access, the Atlas registries and their committed output. ui-educator then takes its role from the directory. The suite exclusion stays until the server work units exist (8.81.6).",
+              "status": "roadmap", "kind": "build", "modules": ["ui-educator", "ui-kernel", "platform-server", "module-atlas"], "dependsOn": ["8.81.3"],
+              "scope": { "crossModuleReason": "A role is registered in four places that tests keep in step: the kernel role directory (and its persona seed check), the pilot role mapping, the platform role registry in platform-server auth, and the Atlas registries with their committed output. Splitting them would leave the repository tests failing in between.", "extra": ["test/module-atlas.test.js", "package-lock.json"], "contracts": ["src/contracts/pilot-roles.js", "src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"], "docs": ["docs/plans/MODULE-ATLAS-DESIGN.md"] },
+              "effort": { "size": "M" },
               "risk": { "level": "high", "notes": "Identity and subject-scoping for protected education records: a wrong subject check would let an instructor read another instructor's roster." },
               "value": { "score": 4, "why": "Makes the Educator a real, verified role in the composed suite instead of a standalone module." },
               "tags": ["educator", "identity", "suite", "ferpa"],
-              "acceptance": ["platform-server knows the educator role, its workspaces and a subject check that returns only classes the instructor teaches", "The ui-educator manifest is enabled and the browser-build exclusion is removed; the suite loads the role once", "The rollout matrix has an educator row and the educator has a real proposal journey (finalize and unlock go to the registrar)", "The composed-role tests, including the verified-identity test, pass for the educator", "A test shows an instructor cannot read another instructor's class through the server"],
+              "acceptance": ["educator is in ROLE_DIRECTORY with the persona seed name, and ui-educator uses roleOf('educator')", "The pilot and platform role mappings, the policy-engine vocabulary test and the Atlas registry and committed output agree on educator", "The platform role registry gives educator read and propose access to the academics and records workspaces only, and educator is not a cross-subject role", "Repository tests that pass on main still pass; the suite still excludes ui-educator"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.81.6", "title": "Add the educator work units and an instructor subject check to platform-server", "summary": "Give the Educator real server operations: read the classes the instructor teaches and a class roster, and propose finalize and unlock as registrar proposals. A subject check returns only the classes the asking instructor teaches. Registers the work units, access policy, authorization matrix rows and owner executor, with tests that one instructor cannot read another instructor's class.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["8.81.5"],
+              "scope": { "crossModuleReason": "Work units are registered in the root contracts and enforced by platform-server access policy, the authorization matrix and the owner executors.", "contracts": ["src/contracts/gw-mcp-work-units.js"], "extra": ["test/domain-policy-thresholds.test.js"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Subject scoping for protected education records: a wrong check would let an instructor read another instructor's roster." },
+              "value": { "score": 4, "why": "Makes the Educator's reads and proposals real and checked on the server." },
+              "tags": ["educator", "ferpa", "platform"],
+              "acceptance": ["A server read returns only classes the asking instructor teaches and refuses another instructor's class", "Finalize and unlock are proposals that the registrar approves; the owner executor records the decision", "The access policy and authorization matrix have educator rows and pass", "A test shows an instructor cannot read another instructor's class through the server"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.81.7", "title": "Load the Educator into the suite as a verified composed role", "summary": "Add the platform binding to the Educator module so it reads the real server as its own verified identity, enable its manifest, remove the browser-build exclusion, and add its rollout-matrix row and proposal journey. The suite loads the role once.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-educator", "ui-suite"], "dependsOn": ["8.81.6"],
+              "scope": { "crossModuleReason": "The suite requires every composed role to have a rollout-matrix row, a verified-identity read and a real proposal journey, and counts the composed roles in its tests.", "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "A composed role must not gain another role's views or reads by switching." },
+              "value": { "score": 4, "why": "Makes the Educator a real, verified role in the composed suite instead of a standalone module." },
+              "tags": ["educator", "suite"],
+              "acceptance": ["The ui-educator manifest is enabled, the browser-build exclusion is removed and the suite loads the role once", "The rollout matrix has an educator row and the composed-role tests, including the verified-identity test, pass for the educator", "The educator proposal journey sends finalize and unlock to the registrar"],
               "onboarding": "none"
             }
           ]
