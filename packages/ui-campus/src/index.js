@@ -171,6 +171,7 @@ export const CAMPUS_ROUTES = Object.freeze({
 
 /** Housing coordinator: open beds, arrivals, and the accessible reserve. */
 export const housingCoordinatorModule = defineModule({
+  headerLayout: 'rail',
   id: 'housing-coordinator',
   platform: { roles: ['housing-coordinator'], routes: campusResources['housing-coordinator'], domain: campusApi },
   requires: [housingPart, roommatePart],

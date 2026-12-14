@@ -260,3 +260,19 @@ Decisions:
 - `support-coach` opts into `headerLayout: 'rail'`; the ask box leads the rail on both routes (`rail-support.test.js`).
 - `ui-student` does not opt in: step 8.27.27 owns the student desktop rail.
 - The student reaches Disability access and Emergency support only by asking or through `academic-support`; whether they need their own routes (they carry sensitive disclosures) is a decision for the owner, recorded as a follow-up for a plan branch (G-027), not a screen added here.
+
+## Outcome of 8.77.8 (Dorm Management)
+
+Audited 2026-12-13 against the loaded suite. Demo surfaces: Room selection, Housing assignment, Resident support.
+
+| Demo surface | Present today | Status |
+| --- | --- | --- |
+| Room selection | Student `housing` (a student route; housing preferences are a request, never an assignment); housing-coordinator `housing`. | Coordinator on the rail layout; the student screen follows the student rail (8.27.27) |
+| Housing assignment | Housing-coordinator `housing`; student `housing` shows the assignment. | Present; coordinator on the rail layout |
+| Resident support | Housing-coordinator `housing` only; there is no separate case view. | Gap, recorded; no data invented |
+
+Decisions:
+
+- `housing-coordinator` opts into `headerLayout: 'rail'`; the ask box leads the rail on its route (`rail-housing.test.js`). Other `ui-campus` roles are ported with their own demo modules (8.77.9 Cafeteria, 8.77.11 Parking; the safety responder was done in 8.77.17).
+- `ui-student` does not opt in: step 8.27.27 owns the student desktop rail.
+- A Resident support case view needs an owner, a case model and privacy review before a screen; it is a follow-up for a plan branch (G-027).
