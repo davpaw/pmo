@@ -12,6 +12,7 @@ import { renderProgress } from './degree-view.js'
 import { degreeBindings } from './degree-actions.js'
 import { privacyBindings } from './privacy-actions.js'
 import { emptyPrivacyUi, renderPrivacy } from './privacy-view.js'
+import { SCHEDULE_UNIT as REGISTRATION_SCHEDULE_UNIT } from './registration-server-view.js'
 import { registrationBindings } from './registration-actions.js'
 import { emptyRegistrationUi } from './registration-model.js'
 import { emptyDegreeUi } from './degree-model.js'
@@ -152,6 +153,8 @@ export const studentModule = defineModule({
       // The Support screen draws its own view: the kinds of support, a draft the student confirms, and their support requests (the proposals the platform holds).
       // Degree progress draws its own view from the audit and offers a what-if and a draft of next term.
       progress: { reads: [apiRead(STUDENT_READS.progress)] },
+      // Registration draws the registration schedule read: whether the student can register, their classes, waitlist and holds.
+      registration: { reads: [apiRead(REGISTRATION_SCHEDULE_UNIT)] },
       // The Money screen draws its own view from the account, the aid summary and the plan check, and offers pay or a plan as requests.
       money: { reads: [apiRead(STUDENT_READS.balance), apiRead(STUDENT_READS.aid), apiRead(PLAN_CHECK_UNIT), apiRead(STUDENT_READS.aidDisbursement)] },
       'academic-support': { reads: [requestResources.proposals, apiRead('highered.support.case-status')] },

@@ -6,6 +6,7 @@ import {
 import { scheduleMessage } from './schedule-copy.js'
 import { QUESTIONS } from './data.js'
 import { nextMoveFor } from './logic.js'
+import { renderRegistrationConnected } from './registration-server-view.js'
 import { renderRegistration, renderSchedule, renderTodayCard } from './schedule-screen.js'
 import { renderAcceptance } from './acceptance-view.js'
 import { renderDueBanner, noticesFor } from './due-view.js'
@@ -13,7 +14,7 @@ import { acceptanceText, acceptanceView } from './acceptance-copy.js'
 
 export { renderSchedule }
 /** The registration route: the whole Registration and important events widget. */
-export const renderRegistrationRoute = (state) => renderRegistration(state)
+export const renderRegistrationRoute = (state) => (state.resources ? renderRegistrationConnected(state) : renderRegistration(state))
 
 /** The offer is the one card that is urgent while something in it still needs the student: an answer, or a task it opened. */
 const offerIsUrgent = (state) => Boolean(state.acceptance) && noticesFor(state).some((notice) => notice.level !== 'expired')
