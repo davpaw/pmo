@@ -1,5 +1,6 @@
 import { button, decisionCard, html, raw, statusPill } from '@highered/shared-ui'
 import { BASE_ERRORS, OUTCOME, chip, personOf, renderTimeline, roleLabel, when } from '@highered/ui-kernel'
+import { renderRouted } from './decisions-view.js'
 import { ALWAYS_WITHHELD, CONSENT_SCOPES, REQUEST_ERRORS, SCOPE_FIELDS } from './data.js'
 
 const ERRORS = { ...BASE_ERRORS, ...REQUEST_ERRORS }
@@ -92,7 +93,7 @@ export const renderDecisionInbox = (state) => {
   return html`<div class="split">
     <section class="queue" aria-labelledby="queue-title">
       <h1 id="queue-title">Needs your decision <span class="count">${pending.length}</span></h1>
-      ${pending.length ? html`<ul class="plain">${pending.map(queueItem)}</ul>` : html`<p class="muted">Nothing is waiting. New requests appear here by due time.</p>`}
+      ${pending.length ? html`<ul class="plain">${pending.map(queueItem)}</ul>` : html`<p class="muted">Nothing is waiting. New requests appear here by due time.</p>${renderRouted(state)}`}
       ${decided.length > 0 && html`<h2 class="small">Decided</h2><ul class="plain">${decided.map(queueItem)}</ul>`}
     </section>
     <section class="detail" aria-label="Request detail">${selected ? renderDetail(state, selected) : html`<div class="card"><p class="muted">Select a request to review it. Opening a student’s plan is logged and the student can see it.</p></div>`}</section>

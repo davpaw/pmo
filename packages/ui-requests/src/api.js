@@ -6,6 +6,8 @@ import { decisionTitle, renderDecisionHeader } from './decision-header.js'
 import { renderWorkflowReview, workflowReviewAllows, workflowReviewBindings } from './workflow-review.js'
 import { renderRequestsScreen, studentRequestCard } from './requests-view.js'
 import { requestsBindings } from './requests-actions.js'
+import { requestsMessage as m, requestsText as text } from './requests-copy.js'
+import { decisionFacts, draftReasonBar, renderInboxScreen } from './decisions-view.js'
 
 export const requestResources = Object.freeze({
   proposals: { id: 'proposals', label: 'Your requests', path: '/v1/platform/proposals' },
@@ -15,18 +17,20 @@ export const requestResources = Object.freeze({
 })
 const proposalCard = (proposal, state) => {
   const decidable = Boolean(proposal.revision && proposal.intent)
-  const actions = proposal.status === 'awaiting_approval'
-    ? [{ id: 'approve', label: 'Approve', kind: 'approve' }, { id: 'reject', label: 'Decline or withdraw', kind: 'decline' }]
-    : proposal.status === 'approved' ? [{ id: 'execute', label: 'Execute approved request', kind: 'primary' }] : []
+  const waiting = proposal.status === 'awaiting_approval'
+  const actions = waiting
+    ? [{ id: 'approve', label: text(state, 'card.approve'), kind: 'approve' }, { id: 'reject', label: text(state, 'card.decline'), kind: 'decline' }]
+    : proposal.status === 'approved' ? [{ id: 'execute', label: text(state, 'card.executeAction'), kind: 'primary' }] : []
   return decisionCard({
     id: proposal.id, title: decisionTitle(proposal), headingLevel: 3,
     body: html`${renderDecisionHeader(proposal, state)}
-      ${button({ label: 'Review current details', data: { action: 'api-detail', id: proposal.id } })}
-      ${proposal.intent ? html`<details><summary>Request, policy and audit details</summary>${renderApiRecord(proposal)}</details>` : ''}
+      ${decisionFacts(proposal, state)}
+      ${button({ label: text(state, 'card.details'), data: { action: 'api-detail', id: proposal.id } })}
+      ${proposal.intent ? html`<details><summary>${m(state, 'card.recordDetails')}</summary>${renderApiRecord(proposal, 0, state?.preferences)}</details>` : ''}
       ${decidable ? renderProposalReasoning(proposal, state) : ''}`,
     withForm: decidable, form: { kind: 'api-decision', data: { id: proposal.id, revision: proposal.revision }, maxlength: 2000 },
-    reasonId: `reason-${proposal.id}`, reasonName: 'rationale', reasonLabel: 'Reason', actions,
-    note: proposal.status === 'approved' ? html`<p>Approval is recorded. Execution requires a recent verified second factor and an approving role.</p>` : '',
+    reasonId: `reason-${proposal.id}`, reasonName: 'rationale', reasonLabel: text(state, 'card.reasonLabel'), actions,
+    note: html`${waiting ? draftReasonBar(proposal, state) : ''}${proposal.status === 'approved' ? html`<p>${m(state, 'card.executeNote')}</p>` : ''}`,
   })
 }
 
@@ -35,7 +39,7 @@ export const apiRequests = Object.freeze({
   render(id, data, state) {
     if (id === 'detail') return data.review ? renderWorkflowReview(data.review, { detail: true, actorId: state.actor?.id }) : state.role === 'student' ? studentRequestCard(data.proposal, state) : proposalCard(data.proposal, state)
     if (id === 'proposals') return renderRequestsScreen(data, state)
-    if (id === 'inbox') return html`<h3>Waiting for a decision</h3>${data.queue?.length ? data.queue.map((item) => proposalCard(item, state)) : html`<p>No decisions are waiting.</p>`}<h3>Recent decisions</h3>${(data.recent || []).map((item) => proposalCard(item, state))}${data.workflowQueue?.length || data.workflowRecent?.length ? html`<section aria-label="Workflow configuration reviews">${(data.workflowQueue || []).map(review => renderWorkflowReview(review))}${(data.workflowRecent || []).map(review => renderWorkflowReview(review))}</section>` : ''}`
+    if (id === 'inbox') return html`${renderInboxScreen(data, state, proposalCard)}${data.workflowQueue?.length || data.workflowRecent?.length ? html`<section aria-label="Workflow configuration reviews">${(data.workflowQueue || []).map(review => renderWorkflowReview(review))}${(data.workflowRecent || []).map(review => renderWorkflowReview(review))}</section>` : ''}`
     if (id === 'consent') {
       const held = new Set(data.scopes || [])
       const choices = [...CONSENT_SCOPES, ...[...held].filter(scope => !CONSENT_SCOPES.some(item => item.id === scope)).map(scope => ({ id: scope, label: scope, releases: 'Permission previously granted on your account.' }))]

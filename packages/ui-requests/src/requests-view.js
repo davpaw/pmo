@@ -13,9 +13,9 @@ import { NEED_MAX, approversOf, decidedAt, decidersOf, draftFrom, effectsOf, isO
  */
 const known = new Set(['registrar', 'advisor', 'department-chair', 'aid-director', 'financial_aid_reviewer', 'student', 'support-coach', 'housing-coordinator', 'admissions-director', 'executive'])
 const humanize = (role) => String(role).replace(/[-_]+/g, ' ').replace(/^./, (first) => first.toUpperCase())
-const roleName = (state, role) => (known.has(role) ? text(state, `role.${role}`) : humanize(role))
-const dateOf = (state, value) => { try { return typeof value === 'string' && Number.isFinite(Date.parse(value)) ? plainOf(createFormatters(state?.preferences ?? {}).dateTime(value)) : '' } catch { return '' } }
-const listOf = (state, roles) => plainOf(createFormatters(state?.preferences ?? {}).list(roles.map((role) => roleName(state, role))))
+export const roleName = (state, role) => (known.has(role) ? text(state, `role.${role}`) : humanize(role))
+export const dateOf = (state, value) => { try { return typeof value === 'string' && Number.isFinite(Date.parse(value)) ? plainOf(createFormatters(state?.preferences ?? {}).dateTime(value)) : '' } catch { return '' } }
+export const listOf = (state, roles) => plainOf(createFormatters(state?.preferences ?? {}).list(roles.map((role) => roleName(state, role))))
 
 const kindLine = (state, kind) => html`<li class="card stack" data-request-kind="${kind.id}">
   <h4>${m(state, `kind.${kind.id}`)}</h4>
@@ -98,7 +98,7 @@ const effectBlock = (proposal, state) => {
     <p class="muted">${m(state, 'card.effectLimits')}</p></div>`
 }
 
-const reasonBlock = (proposal, state) => {
+export const reasonBlock = (proposal, state) => {
   if (isOpen(proposal) && proposal.status !== 'approved') return ''
   const reason = reasonOf(proposal)
   if (reason.text) return html`<p data-request-reason>${m(state, 'card.reason')}: ${reason.text}</p>`

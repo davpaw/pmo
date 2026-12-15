@@ -17,6 +17,14 @@ export const requestsBindings = {
     },
   },
   click: {
+    // A drafted reason only fills the form's reason box; the registrar edits it and records it by approving or declining.
+    'requests-draft-reason': (_store, el) => {
+      const field = el.closest('form')?.elements?.rationale
+      if (!field) return { ok: false, code: 'NO_REASON_FIELD' }
+      field.value = String(el.dataset.text ?? '').slice(0, 2000)
+      field.focus?.()
+      return { ok: true }
+    },
     'requests-edit': (store) => keep(store, { ...requestsUiOf(store.getState()), drafted: false, error: null, notice: null }),
     'requests-send': async (store) => {
       const ui = requestsUiOf(store.getState()), checked = checkNeed(ui.text)
