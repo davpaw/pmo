@@ -8,6 +8,8 @@ import { nextMoveFor, studentAssistant } from './logic.js'
 import { renderHome, renderPrivacyRoute, renderRegistrationRoute, renderRequests, renderSchedule } from './views.js'
 import { addDays, shownDay } from './schedule-model.js'
 import { scheduleMessage } from './schedule-copy.js'
+import { buildScheduleCalendar } from './calendar-ics.js'
+import { downloadFile } from './calendar-download.js'
 import { renderProgress } from './degree-view.js'
 import { degreeBindings } from './degree-actions.js'
 import { privacyBindings } from './privacy-actions.js'
@@ -58,7 +60,8 @@ const answerExtras = (state, answer) => {
   if (answer.kind === 'blocked') {
     return (answer.missing || []).map((scope) => html`<button type="button" class="btn btn--primary" data-action="grant-and-ask" data-scope="${scope}" data-text="${answer.utterance}">Turn on ${scopeLabel(scope)} and ask again</button>`)
   }
-  return html`${answer.proposalId && html`<button type="button" class="btn btn--primary" data-action="navigate" data-route="requests">View request</button>`}
+  return html`${answer.calendar && html`<button type="button" class="btn btn--secondary" data-action="schedule-calendar">${scheduleMessage(state, 'calendar.button')}</button>`}
+    ${answer.proposalId && html`<button type="button" class="btn btn--primary" data-action="navigate" data-route="requests">View request</button>`}
     ${consentChip(answer.scopesUsed)}
     <button type="button" class="btn btn--quiet" data-action="open-drawer" data-topic="answer">What did the assistant see?</button>`
 }
@@ -195,7 +198,7 @@ export const studentModule = defineModule({
   answerExtras,
   drawers,
   // scheduleNow is the clock when the screen last showed today; scheduleDate is the day the student moved to (null: today).
-  state: (ctx) => ({ privacyUi: emptyPrivacyUi(), privacySuggestion: null, accessReports: [], registrationUi: emptyRegistrationUi(), degreeUi: emptyDegreeUi(), degreePlans: [], supportUi: emptySupportUi(), supportRequests: [], homeOpen: {}, acceptance: initialAcceptance(ctx.nowIso()), acceptanceUi: emptyUi(), selectedOption: null, scheduleView: 'day', scheduleDate: null, scheduleNow: ctx.nowIso(), lastAI: null, localProfile: { version: 0, profile: { personId: STUDENT.id, names: { legal: { full: STUDENT.name } } } } }),
+  state: (ctx) => ({ privacyUi: emptyPrivacyUi(), privacySuggestion: null, accessReports: [], registrationUi: emptyRegistrationUi(), degreeUi: emptyDegreeUi(), degreePlans: [], supportUi: emptySupportUi(), supportRequests: [], homeOpen: {}, acceptance: initialAcceptance(ctx.nowIso()), acceptanceUi: emptyUi(), selectedOption: null, scheduleView: 'day', scheduleDate: null, scheduleCalendar: null, scheduleNow: ctx.nowIso(), lastAI: null, localProfile: { version: 0, profile: { personId: STUDENT.id, names: { legal: { full: STUDENT.name } } } } }),
   actions: (ctx) => ({
     // The Support draft and request in the demonstration; connected, the draft is the host's view state and the request a proposal.
     setSupportUi(ui) { if (ctx.get().role !== 'student') return { ok: false }; ctx.set({ supportUi: ui }); return { ok: true } },
@@ -255,6 +258,17 @@ export const studentModule = defineModule({
       const state = ctx.get()
       ctx.set({ scheduleDate: addDays(shownDay(state), step * (state.scheduleView === 'week' ? 7 : 1)) })
       return { ok: true }
+    },
+    // Add to my calendar: the file is built here from what the screen holds and handed to the browser; no request is made.
+    addScheduleToCalendar(download = downloadFile) {
+      const state = ctx.get()
+      if (state.role !== 'student') return { ok: false, code: 'NOT_STUDENT' }
+      try {
+        const file = buildScheduleCalendar(state), result = download(file)
+        if (!result?.ok) throw Error(result?.code ?? 'DOWNLOAD_FAILED')
+        ctx.set({ scheduleCalendar: { status: 'done', count: file.count, filename: file.filename } })
+        return { ok: true, count: file.count, filename: file.filename }
+      } catch (error) { ctx.set({ scheduleCalendar: { status: 'failed' } }); return { ok: false, code: error.message } }
     },
     showScheduleToday() {
       ctx.set({ scheduleNow: ctx.nowIso(), scheduleDate: null })
@@ -353,6 +367,7 @@ export const studentModule = defineModule({
       'schedule-view': (store, el) => store.setScheduleView(el.dataset.view),
       'schedule-step': (store, el) => store.stepSchedule(el.dataset.direction),
       'schedule-today': (store) => store.showScheduleToday(),
+      'schedule-calendar': (store) => store.addScheduleToCalendar(),
       withdraw: (store, el) => store.withdrawRequest(el.dataset.id),
       'toggle-consent': (store, el) => store.toggleConsent(el.dataset.scope),
     },

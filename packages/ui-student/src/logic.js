@@ -200,7 +200,7 @@ export const answerFor = (ctx, kind, utterance) => {
       ? weekDays(today, formattersFor(state).locale).map((day) => scheduleMessage(state, 'assistant.lineDay', { day: plainDayText(state, day), summary: dayLines(state, day).join('; ') || scheduleMessage(state, 'assistant.empty') }))
       : dayLines(state, today)
     return {
-      answer: { kind: 'info', utterance, title: scheduleMessage(state, week ? 'assistant.weekTitle' : 'assistant.todayTitle'), lines: lines.length ? lines : [scheduleMessage(state, 'assistant.empty')], action: { label: scheduleMessage(state, 'assistant.open'), route: 'schedule' }, scopesUsed: scopes, at },
+      answer: { kind: 'info', utterance, title: scheduleMessage(state, week ? 'assistant.weekTitle' : 'assistant.todayTitle'), lines: lines.length ? lines : [scheduleMessage(state, 'assistant.empty')], action: { label: scheduleMessage(state, 'assistant.open'), route: 'schedule' }, calendar: true, scopesUsed: scopes, at },
       lastAI: { question: utterance, ...minimizationFor(scopes) },
     }
   }

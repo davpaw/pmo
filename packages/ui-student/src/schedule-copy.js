@@ -2,6 +2,7 @@ import { createMessages, toHtml } from '@highered/shared-ui'
 import { readPreferences } from '@highered/shared-personalization'
 import { REGISTRATION_MESSAGES } from './registration-copy.js'
 import { SCHEDULE_DETAIL_MESSAGES } from './schedule-detail-copy.js'
+import { CALENDAR_MESSAGES } from './calendar-copy.js'
 
 /**
  * Whole messages for the Schedule route and the Registration and important events widget (G-036). Dates and times are
@@ -107,7 +108,7 @@ export const SCHEDULE_MESSAGES = {
   },
 }
 
-for (const language of Object.keys(SCHEDULE_MESSAGES)) Object.assign(SCHEDULE_MESSAGES[language], REGISTRATION_MESSAGES[language], SCHEDULE_DETAIL_MESSAGES[language])
+for (const language of Object.keys(SCHEDULE_MESSAGES)) Object.assign(SCHEDULE_MESSAGES[language], REGISTRATION_MESSAGES[language], SCHEDULE_DETAIL_MESSAGES[language], CALENDAR_MESSAGES[language])
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }
 /** Plain text of an escaped message, for places that escape once themselves (assistant answers, view models). */

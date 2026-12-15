@@ -3,6 +3,7 @@ import { CAMPUS_TIME_ZONE, selectedOptionFor } from './data.js'
 import { scheduleMessage } from './schedule-copy.js'
 import { renderDueNotices } from './due-view.js'
 import { renderRegistrationFull } from './registration-view.js'
+import { renderCalendarExport } from './calendar-view.js'
 import { addDays, eventsFor, formattersFor, flagsOf, itemsOn, plainDayText, registrationOpen, sameZone, shownDay, termLabel, timeRange, todayKey, weekDays } from './schedule-model.js'
 
 /**
@@ -83,6 +84,7 @@ export const renderSchedule = (state) => {
     <h2 id="schedule-range" aria-live="polite">${range}</h2>
     ${overlapNote(state, view === 'week' ? days : [key], events)}
     ${view === 'week' ? weekView(state, days, today, events) : dayView(state, key, today, events)}
+    ${renderCalendarExport(state)}
     <p>${button({ label: t('schedule.toRegistration'), data: { action: 'navigate', route: 'registration' } })}</p>
   </div>`
 }
