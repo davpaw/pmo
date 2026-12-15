@@ -3,6 +3,8 @@ import { createLifecycleApi, lifecycleResources } from '@highered/ui-lifecycle'
 import { apiRequests, decisionTitle, renderDecisionHeader, renderProposalReasoning, requestResources } from '@highered/ui-requests'
 import { html, lookupInput } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
+import { ownedElsewhere } from './enrollment-model.js'
+import { say } from './enrollment-copy.js'
 
 const unitsOf = (proposal) => proposal.workUnitIds || proposal.steps?.map((step) => step.workUnitId) || []
 const hasAny = (proposal, set) => unitsOf(proposal).some((unit) => set.has(unit))
@@ -30,6 +32,21 @@ const once = (store, path, body) => {
     }))
   }
   return calls.get(key)
+}
+
+/**
+ * A hold another office owns (the server's `owner` field) is shown here without a clear action; the clearance form is drawn
+ * only for the holds this office owns, or whose owner is not recorded. The server still authorizes every request.
+ */
+const renderScheduleHolds = (enrollmentApi, body, state) => {
+  const data = body.data ?? body
+  const holds = Array.isArray(data.holds) ? data.holds : []
+  const others = holds.filter((hold) => !hold.clearedAt && ownedElsewhere(hold))
+  if (!others.length) return enrollmentApi.render('detail', body, state)
+  const kept = { ...data, holds: holds.filter((hold) => !others.includes(hold)) }
+  const shown = body.data ? { ...body, data: kept } : kept
+  return html`${enrollmentApi.render('detail', shown, state)}
+    <section class="card" data-hold-readonly-list>${others.map((hold) => html`<p data-hold-readonly="${hold.id}"><strong>${hold.label ?? hold.id}</strong> ${say(state)('hold.readonly', { owner: hold.owner })}</p>`)}</section>`
 }
 
 const decisionCard = (proposal, formId, state) => html`<article class="card">
@@ -99,7 +116,7 @@ export const createRegistrarApi = () => {
       if (id === governanceResources.policies.id || id === governanceResources.drafts.id) {
         return governanceApi.render(id, body, state)
       }
-      if (id === 'detail' && body.workUnitId === 'highered.registration.schedule') return enrollmentApi.render(id, body, state)
+      if (id === 'detail' && body.workUnitId === 'highered.registration.schedule') return renderScheduleHolds(enrollmentApi, body, state)
       if (id === requestResources.inbox.id || id === requestResources.proposals.id || id === 'detail') {
         return apiRequests.render(id, body, state)
       }

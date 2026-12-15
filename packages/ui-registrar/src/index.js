@@ -6,6 +6,9 @@ import { CATALOG_ROUTES, catalogPart, renderPublicationRules } from '@highered/u
 import { SCHEDULER_ROUTES, renderScheduleGate, schedulerPart } from '@highered/ui-scheduler'
 import { createRegistrarApi, registrarResources } from './api.js'
 import { renderEnrollment } from './views-enrollment.js'
+import { enrollmentBindings } from './enrollment-actions.js'
+import { emptyEnrollmentUi, holdsOf, ownedElsewhere } from './enrollment-model.js'
+import { sayPlain } from './enrollment-copy.js'
 import { renderRecordCorrections } from './correction-view.js'
 
 /** The platform reads the registrar screens show. */
@@ -15,6 +18,20 @@ export const ENROLLMENT_ROUTE = Object.freeze({ id: 'enrollment', label: 'Enroll
 export const CORRECTIONS_ROUTE = Object.freeze({ id: 'record-corrections', label: 'Corrections', icon: '✎' })
 
 const registrarApi = createRegistrarApi()
+
+/** G-037: the assistant answers which students a hold blocks and why. It only reads; the registrar clears a hold on the screen. */
+const describeBlocked = (ctx, item) => {
+  const state = ctx.get(), say = sayPlain(state)
+  const blocked = holdsOf(state.applications ?? [])
+  return {
+    title: say('assistant.title'),
+    lines: [
+      ...(blocked.length ? blocked.map(({ app, hold }) => say(ownedElsewhere(hold) ? 'assistant.lineOther' : 'assistant.line', { name: app.name, label: hold.label, owner: hold.owner || say('hold.ownerNone') })) : [say('assistant.none')]),
+      say('assistant.note'),
+    ],
+    action: { label: say('assistant.open'), route: item.id },
+  }
+}
 
 /**
  * Registrar module: decisions that change capacity or records, review of
@@ -59,6 +76,7 @@ export const registrarModule = defineModule({
     placeholder: 'Ask, e.g. “What needs my decision?” or “Show policy drafts”',
     hint: 'For example: what needs my decision, show policy drafts, or show enrollment.',
     intents: [
+      { id: 'blocked', match: /blocked|why can.?t|who can.?t|cannot register|can.?t register/, route: 'enrollment', describe: describeBlocked },
       { id: 'enrollment', match: /enroll|hold|registration|matricul|pipeline/, route: 'enrollment' },
       { id: 'record-corrections', match: /record correction|wrong grade|legal name/, route: 'record-corrections' },
       { id: 'publication-gate', match: /catalog release|publication|conflict allowed/, route: 'publication-gate' },
@@ -67,9 +85,12 @@ export const registrarModule = defineModule({
       decisionQueueIntent,
     ],
   }),
-  bindings: {
-    submit: { 'clear-hold': (store, form) => store.clearHold(form.dataset.id, form.dataset.hold, form.elements.reason.value) },
-  },
+  // The Enrollment screen's own view state: program and term, the holds filter, drafted reasons and the pending confirmation.
+  state: () => ({ enrollmentUi: emptyEnrollmentUi() }),
+  actions: (ctx) => ({
+    setEnrollmentUi(ui) { if (ctx.get().role !== 'registrar') return { ok: false }; ctx.set({ enrollmentUi: ui }); return { ok: true } },
+  }),
+  bindings: enrollmentBindings,
   tour: [
     'Open the request the executive sent and approve it with a reason.',
     'Review a policy draft from the studio. You cannot review a draft you wrote.',
