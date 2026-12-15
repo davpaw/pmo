@@ -32,7 +32,7 @@ const probe = async () => {
     HTMLAnchorElement.prototype.click = function () { made.at(-1).name = this.download; made.at(-1).linked = this.href === made.at(-1).url }
     const realFetch = window.fetch; window.fetch = (...args) => { requests.push(String(args[0])); return realFetch(...args) }
     const realOpen = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (...args) { requests.push(String(args[1])); return realOpen.apply(this, args) }
-    for (const [language, dir, title, button, done, once] of [['en-US', 'ltr', 'Your schedule', 'Add to my calendar', /Your calendar file schedule-fall-2026\.ics is ready: \d+ items/, 'What is my schedule today?'], ['es-US', 'ltr', 'Su horario', 'Agregar a mi calendario', /Su archivo de calendario schedule-fall-2026\.ics está listo: \d+ elementos/, 'What is my schedule today?'], ['es-US', 'rtl', 'Su horario', 'Agregar a mi calendario', /Su archivo de calendario schedule-fall-2026\.ics está listo: \d+ elementos/, 'What is my schedule today?'], ['en-US', 'rtl', 'Your schedule', 'Add to my calendar', /Your calendar file schedule-fall-2026\.ics is ready: \d+ items/, 'What is my schedule today?']]) {
+    for (const [language, dir, title, button, done, once] of [['en-US', 'ltr', 'Your schedule', 'Add to my calendar', /Your calendar file schedule-fall-2026\.ics is ready: \d+ items/, 'What is my schedule today?'], ['es-US', 'ltr', 'Su horario', 'Agregar a mi calendario', /Su archivo de calendario schedule-fall-2026\.ics está listo: \d+ elementos/, '¿Cuál es mi horario hoy?'], ['es-US', 'rtl', 'Su horario', 'Agregar a mi calendario', /Su archivo de calendario schedule-fall-2026\.ics está listo: \d+ elementos/, '¿Cuál es mi horario hoy?'], ['en-US', 'rtl', 'Your schedule', 'Add to my calendar', /Your calendar file schedule-fall-2026\.ics is ready: \d+ items/, 'What is my schedule today?']]) {
       const label = `${language}/${dir}/2`
       document.documentElement.dir = dir
       store.setPreferences({ language, locale: language, dir, textSize: 2, timeZone: 'Asia/Tokyo' })
@@ -55,6 +55,9 @@ const probe = async () => {
       fits(label + '/after'); named(label + '/after')
       store.ask(once)
       await until(() => document.querySelector('#app [data-action=schedule-calendar]:not([data-calendar-export] *)'), `${label}: the assistant did not offer the calendar`)
+      const asked = document.querySelector('#app [data-action=schedule-calendar]:not([data-calendar-export] *)').closest('section, article, div')
+      check(language === 'es-US' ? /Su horario de hoy/.test(document.querySelector('#app').textContent) : /Your schedule today/.test(document.querySelector('#app').textContent), `${label}: the answer is not in the student's language`)
+      check(asked, `${label}: no answer`)
       fits(label + '/answer')
       store.navigate('home')
     }

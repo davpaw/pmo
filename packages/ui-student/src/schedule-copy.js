@@ -57,6 +57,11 @@ export const SCHEDULE_MESSAGES = {
     'assistant.lineAllDay': '{title}',
     'assistant.lineDay': '{day}: {summary}',
     'assistant.open': 'Open schedule',
+    'assistant.genericTitle': 'A general starting point',
+    'assistant.genericHolds': 'Check for registration holds.',
+    'assistant.genericOptions': 'Compare schedule options.',
+    'assistant.genericDue': 'Review your balance and due dates.',
+    'assistant.genericNote': 'Not personalised: guidance permission is off.',
   },
   'es-US': {
     'schedule.title': 'Su horario',
@@ -105,6 +110,11 @@ export const SCHEDULE_MESSAGES = {
     'assistant.lineAllDay': '{title}',
     'assistant.lineDay': '{day}: {summary}',
     'assistant.open': 'Abrir horario',
+    'assistant.genericTitle': 'Un punto de partida general',
+    'assistant.genericHolds': 'Revise si tiene bloqueos de inscripción.',
+    'assistant.genericOptions': 'Compare las opciones de horario.',
+    'assistant.genericDue': 'Revise su saldo y sus fechas de pago.',
+    'assistant.genericNote': 'No es personalizado: el permiso de orientación está desactivado.',
   },
 }
 

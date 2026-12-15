@@ -27,8 +27,19 @@ export const REQUIRED_SCOPES = Object.freeze({
   next: ['ai-context:guidance'],
 })
 
+/** Lower-case text without accents or inverted punctuation, so “¿Cuál es mi horario hoy?” and “cual es mi horario hoy” read the same. */
+const plainQuestion = (text) => String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¿¡]/g, '')
+
+/** The schedule questions in Spanish (today, this week, add to my calendar); each answers as the English question does. */
+const SCHEDULE_ES = /\b(mi|mis|el|su)\s+(horario|clases|calendario)\b|\b(horario|clases)\b.*\b(hoy|semana)\b|\bque (clases|tengo|hago)\b.*\b(hoy|semana)\b|\b(agregar|agrega|anadir|anade|exportar|poner)\b.*\bcalendario\b/
+const SCHEDULE_EN_CALENDAR = /\b(add|put|export)\b.*\bcalendar\b/
+const asksForWeek = (text) => /\bweek\b|\bsemana\b/.test(plainQuestion(text))
+
 export const interpret = (text) => {
   const t = String(text || '').toLowerCase()
+  const es = plainQuestion(text)
+  if (SCHEDULE_ES.test(es) && !/opcion|comparar|ciencias de la computacion|cambiar/.test(es)) return 'schedule'
+  if (SCHEDULE_EN_CALENDAR.test(t) && !/option|compare/.test(t)) return 'schedule'
   if (/\bwhat(?:'s| is| are)?\b.*\bdue\b|\bdue (?:dates?|soon)\b|\bwhat do i (?:still )?(?:need|have) to (?:do|finish)\b/.test(t) && !/\b(owe|balance|bill|tuition|pay)\b/.test(t)) return 'due'
   if (/\b(student id|id card|my id|get my id)\b/.test(t) && !/\b(lost|replace|damaged|stolen)\b/.test(t)) return 'id'
   if (/\b(meal plan|dining plan|meal swipes plan)\b/.test(t)) return 'meal'
@@ -112,7 +123,7 @@ export const answerFor = (ctx, kind, utterance) => {
   }
   if (kind === 'next' && missing.length) {
     return {
-      answer: { kind: 'generic', utterance, title: 'A general starting point', lines: ['Check for registration holds.', 'Compare schedule options.', 'Review your balance and due dates.'], note: 'Not personalised: guidance permission is off.', scopesUsed: [], at },
+      answer: { kind: 'generic', utterance, title: scheduleMessage(state, 'assistant.genericTitle'), lines: [scheduleMessage(state, 'assistant.genericHolds'), scheduleMessage(state, 'assistant.genericOptions'), scheduleMessage(state, 'assistant.genericDue')], note: scheduleMessage(state, 'assistant.genericNote'), scopesUsed: [], at },
       lastAI: { question: 'What should I do next?', ...minimizationFor([]) },
     }
   }
@@ -195,7 +206,7 @@ export const answerFor = (ctx, kind, utterance) => {
   }
   if (kind === 'schedule') {
     // The same data as the Schedule route: the enrolled classes and dated events for today, or the week when asked.
-    const today = todayKey(state), week = /\bweek\b/.test(String(utterance).toLowerCase())
+    const today = todayKey(state), week = asksForWeek(utterance)
     const lines = week
       ? weekDays(today, formattersFor(state).locale).map((day) => scheduleMessage(state, 'assistant.lineDay', { day: plainDayText(state, day), summary: dayLines(state, day).join('; ') || scheduleMessage(state, 'assistant.empty') }))
       : dayLines(state, today)

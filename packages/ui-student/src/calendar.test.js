@@ -6,6 +6,8 @@ import { CALENDAR_MESSAGES } from './calendar-copy.js'
 import { buildScheduleCalendar, foldLine, icsEscape, termBounds } from './calendar-ics.js'
 import { downloadFile } from './calendar-download.js'
 import { CAMPUS_TIME_ZONE, ENROLLED_CLASSES } from './data.js'
+import { answerFor } from './logic.js'
+import { SCHEDULE_MESSAGES } from './schedule-copy.js'
 import { itemsOn } from './schedule-model.js'
 
 // Step 8.27.36: Add to my calendar builds an iCalendar file in the browser from what the Schedule screen holds.
@@ -175,4 +177,30 @@ test('the assistant offers the same action in an answer about the schedule', () 
   assert.match(html, /data-action="schedule-calendar"/)
   const other = host({}, '2026-12-10T15:00:00Z', 'home'); other.ask('What do I owe?')
   assert.doesNotMatch(renderAppHtml(other.getState(), other.meta), /data-action="schedule-calendar"/)
+})
+
+test('the schedule questions are understood in Spanish, with or without accents and inverted punctuation, and answer as in English', () => {
+  const ask = (question, language) => { const store = host({}, '2026-12-10T15:00:00Z', 'home'); store.setPreferences({ language, locale: language }); store.ask(question); return store.getState().answer }
+  const english = ask('What is my schedule today?', 'en-US')
+  for (const question of ['¿Cuál es mi horario hoy?', 'cual es mi horario hoy', '¿Qué clases tengo hoy?', 'Agregar a mi calendario']) {
+    const answer = ask(question, 'es-US')
+    assert.equal(answer.title, 'Su horario de hoy', question)
+    assert.equal(answer.calendar, true, question)
+    assert.equal(answer.lines.length, english.lines.length, question)
+  }
+  assert.equal(ask('¿Cuál es mi horario de esta semana?', 'es-US').title, 'Su horario de esta semana')
+  assert.equal(ask('Add to my calendar', 'en-US').calendar, true)
+  assert.equal(ask('¿Cuánto debo?', 'es-US').calendar, undefined)
+})
+
+test('the general answer, when guidance is off, is in the student language with the same keys in both languages', () => {
+  const state = (language) => ({ preferences: { language, locale: language, timeZone: 'America/New_York' }, consent: {}, proposals: [] })
+  const generic = (language) => answerFor({ get: () => state(language), nowIso: () => '2026-12-10T15:00:00Z' }, 'next', 'hola').answer
+  assert.equal(generic('es-US').title, 'Un punto de partida general')
+  assert.equal(generic('en-US').title, 'A general starting point')
+  assert.equal(generic('es-US').lines.length, 3)
+})
+
+test('the schedule messages have the same keys in English and Spanish', () => {
+  assert.deepEqual(Object.keys(SCHEDULE_MESSAGES['es-US']).sort(), Object.keys(SCHEDULE_MESSAGES['en-US']).sort())
 })
