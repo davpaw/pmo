@@ -49,7 +49,7 @@ test('both languages have the same calendar messages', () => {
 })
 
 test('text is escaped per RFC 5545 and long lines fold at 75 octets', () => {
-  assert.equal(icsEscape('a,b;c\\d\ne\r\nf'), 'a\\,b\;c\\\\d\\ne\\nf')
+  assert.equal(icsEscape('a,b;c\\d\ne\r\nf'), 'a\\,b\\;c\\\\d\\ne\\nf')
   assert.equal(icsEscape('x\u0000y\u0007z'), 'xyz')
   const long = `SUMMARY:${'Calculus, ñandú; é '.repeat(20)}😀${'ü'.repeat(60)}`
   const folded = foldLine(long)
@@ -88,7 +88,7 @@ test('the file is in the student language and records are escaped', () => {
   assert.match(unfold(content), /X-WR-CALNAME:Mi horario de clases/); assert.match(unfold(content), /SUMMARY:Cita de asesoría/)
   const state = host().getState()
   state.proposals = [{ id: 'p1', status: 'pending', subjectIsYou: true, due: '2d', requestedAt: '2026-12-09T12:00:00Z', title: 'Drop, add; swap\\ now\nline' }]
-  assert.match(unfold(buildScheduleCalendar(state).content), /SUMMARY:Decision due: Drop\\, add\; swap\\\\ now\\nline/)
+  assert.match(unfold(buildScheduleCalendar(state).content), /SUMMARY:Decision due: Drop\\, add\\; swap\\\\ now\\nline/)
 })
 
 for (const [label, now, zone, days] of [

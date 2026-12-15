@@ -10,6 +10,7 @@ import { addDays, shownDay } from './schedule-model.js'
 import { scheduleMessage } from './schedule-copy.js'
 import { buildScheduleCalendar } from './calendar-ics.js'
 import { downloadFile } from './calendar-download.js'
+import { serverCalendarBindings } from './calendar-server-actions.js'
 import { renderProgress } from './degree-view.js'
 import { degreeBindings } from './degree-actions.js'
 import { privacyBindings } from './privacy-actions.js'
@@ -147,7 +148,7 @@ const connectedDomain = Object.freeze({
   // The open times are read for the kind of support the student is looking at (8.27.30).
   readPath: (resource, state) => (resource.id === slotsResource.id ? slotsPathFor(bookingUiOf(state).type) : null),
   bindings: {
-    click: { ...studentProfileDomain.bindings.click, ...preferencesBindings.click, ...supportBindings.click, ...supportBookingBindings.click, ...moneyBindings.click, ...degreeBindings.click, ...registrationBindings.click, ...privacyBindings.click },
+    click: { ...studentProfileDomain.bindings.click, ...preferencesBindings.click, ...supportBindings.click, ...supportBookingBindings.click, ...moneyBindings.click, ...degreeBindings.click, ...registrationBindings.click, ...privacyBindings.click, ...serverCalendarBindings.click },
     submit: { ...studentProfileDomain.bindings.submit, ...preferencesBindings.submit, ...supportBindings.submit, ...degreeBindings.submit, ...privacyBindings.submit },
     change: { ...studentProfileDomain.bindings.change, ...preferencesBindings.change },
   },

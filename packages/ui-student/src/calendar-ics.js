@@ -8,16 +8,16 @@ import { eventsFor, formattersFor, shownDay, termOf } from './schedule-model.js'
  * zone (DTSTART;TZID=...) and the file carries a VTIMEZONE for it, so any calendar converts the time correctly, daylight
  * saving included. Nothing here makes a request.
  */
-const CRLF = '\r\n'
-const MINUTE = 60000, DAY = 86400000
-const WEEKDAY = { Su: 'SU', M: 'MO', Tu: 'TU', W: 'WE', Th: 'TH', F: 'FR', Sa: 'SA' }
-const TOKENS = ['Su', 'M', 'Tu', 'W', 'Th', 'F', 'Sa']
+export const CRLF = '\r\n'
+export const MINUTE = 60000, DAY = 86400000
+export const WEEKDAY = { Su: 'SU', M: 'MO', Tu: 'TU', W: 'WE', Th: 'TH', F: 'FR', Sa: 'SA' }
+export const TOKENS = ['Su', 'M', 'Tu', 'W', 'Th', 'F', 'Sa']
 const DEFAULT_MINUTES = 30
 
 /** TEXT values per RFC 5545 section 3.3.11: backslash, semicolon, comma and line breaks are escaped; control characters are dropped. */
 export const icsEscape = (value) => String(value ?? '')
   .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
-  .replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r\n|\r|\n/g, '\\n')
+  .replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r\n|\r|\n/g, '\\n')
 
 const bytes = (text) => new TextEncoder().encode(text).length
 /** Fold a content line at 75 octets (RFC 5545 section 3.1), never inside a multi-byte character. Continuation lines start with one space. */
@@ -39,15 +39,15 @@ const partsOf = (instant, zone) => Object.fromEntries(new Intl.DateTimeFormat('e
 /** The zone's offset from UTC, in minutes, at an instant. */
 const offsetMinutes = (instant, zone) => { const p = partsOf(instant, zone); return (Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(instant / 1000) * 1000) / MINUTE }
 /** The instant a wall-clock time on a day is in a zone. */
-const wallInstant = (day, time, zone) => {
+export const wallInstant = (day, time, zone) => {
   const guess = Date.parse(`${day}T${time}:00Z`)
   return guess - offsetMinutes(guess - offsetMinutes(guess, zone) * MINUTE, zone) * MINUTE
 }
-const local = (instant, zone) => { const p = partsOf(instant, zone); return `${pad(p.year, 4)}${pad(p.month)}${pad(p.day)}T${pad(p.hour)}${pad(p.minute)}${pad(p.second)}` }
-const utc = (instant) => `${new Date(instant).toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`
-const compactDay = (day) => day.replaceAll('-', '')
-const plusDays = (day, count) => new Date(Date.parse(`${day}T00:00:00Z`) + count * DAY).toISOString().slice(0, 10)
-const weekdayOf = (day) => new Date(`${day}T00:00:00Z`).getUTCDay()
+export const local = (instant, zone) => { const p = partsOf(instant, zone); return `${pad(p.year, 4)}${pad(p.month)}${pad(p.day)}T${pad(p.hour)}${pad(p.minute)}${pad(p.second)}` }
+export const utc = (instant) => `${new Date(instant).toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`
+export const compactDay = (day) => day.replaceAll('-', '')
+export const plusDays = (day, count) => new Date(Date.parse(`${day}T00:00:00Z`) + count * DAY).toISOString().slice(0, 10)
+export const weekdayOf = (day) => new Date(`${day}T00:00:00Z`).getUTCDay()
 const offsetText = (minutes) => `${minutes < 0 ? '-' : '+'}${pad(Math.floor(Math.abs(minutes) / 60))}${pad(Math.abs(minutes) % 60)}`
 const zoneName = (instant, zone) => new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'short' }).formatToParts(new Date(instant)).find((part) => part.type === 'timeZoneName')?.value ?? zone
 
@@ -82,9 +82,9 @@ export const timezoneLines = (zone, firstDay, lastDay) => {
     'END:VTIMEZONE']
 }
 
-const minutesOf = (clock) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5))
-const CLOCK = /^\d{2}:\d{2}$/
-const lineFor = (name, value, params = '') => `${name}${params}:${value}`
+export const minutesOf = (clock) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5))
+export const CLOCK = /^\d{2}:\d{2}$/
+export const lineFor = (name, value, params = '') => `${name}${params}:${value}`
 
 /**
  * The events for a state, each as the instant it starts and how long it lasts. Dated events come from the screen's own list,

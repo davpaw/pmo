@@ -2,6 +2,7 @@ import { html } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 import { campusZoneOf, meetingDetail, renderFinals, zoneNote } from './schedule-server-detail.js'
 import { renderScheduleAppointments } from './support-booking-view.js'
+import { renderServerCalendarExport } from './calendar-view.js'
 
 /**
  * The student's schedule as a week of meetings instead of a record dump. The figures are the server's: credits, each meeting's
@@ -47,5 +48,6 @@ export const renderServerSchedule = (data, state) => {
     <h3>${t.waitlist}</h3>${model.waitlist.length ? renderApiRecord(model.waitlist, 0, state.preferences) : html`<p class="muted">${t.none}</p>`}
     <h3>${t.holds}</h3>${model.holds.length ? renderApiRecord(model.holds, 0, state.preferences) : html`<p class="muted">${t.none}</p>`}
     ${renderScheduleAppointments(state)}
+    ${renderServerCalendarExport(state, data)}
   </section>`
 }
