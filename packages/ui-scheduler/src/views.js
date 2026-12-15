@@ -1,7 +1,6 @@
 import { html } from '@highered/shared-ui'
 import { chip, pausedNote } from '@highered/ui-kernel'
-import { SCENARIO_GATE_CEILINGS } from '@highered/schedule-optimizer'
-import { DEMAND_RANGE, STATUS_CHIP, TERM, currentView, scenarioStatus, scheduleData } from './data.js'
+import { DEMAND_RANGE, TERM, currentView, scheduleData } from './data.js'
 
 const BLOCKER_TEXT = (blocker) => {
   if (blocker.startsWith('hard-violations')) return 'A hard constraint is broken, which no limit allows.'
@@ -51,40 +50,4 @@ export const renderScenario = (state) => {
   </section>`
 }
 
-export const renderScheduleGate = (state) => {
-  const gate = state.scenarioGate
-  const registrar = state.role === 'registrar'
-  return html`<section aria-labelledby="gate-h">
-    <h2 id="gate-h">Scenario gate</h2>
-    ${pausedNote(state)}
-    ${state.scheduleRuleErrors.length > 0 && html`<div class="notice notice--warn" role="alert"><ul class="plain">${state.scheduleRuleErrors.map((item) => html`<li>${item}</li>`)}</ul></div>`}
-    ${registrar ? html`<form class="card" data-form="scenario-gate">
-        <h3>When a scenario may come to you</h3>
-        <div class="fields">
-          <div class="field"><label for="rule-unassigned">Sections that may stay unassigned, in percent</label>
-            <input id="rule-unassigned" name="maxUnassignedPct" type="number" min="0" max="${SCENARIO_GATE_CEILINGS.maxUnassignedPct}" step="0.5" value="${gate.maxUnassignedPct}" /></div>
-        </div>
-        <p class="small muted">The most allowed is ${SCENARIO_GATE_CEILINGS.maxUnassignedPct}%. A hard constraint is never traded away. It applies to new requests; one already sent keeps what it was checked against.</p>
-        <button type="submit" class="btn btn--primary">Save</button>
-      </form>
-      <div class="card">
-        <h3>Approved scenarios</h3>
-        ${state.scenarios.length === 0 ? html`<p class="small muted">No scenarios have been sent yet.</p>`
-          : html`<ul class="plain">${state.scenarios.map((scenario) => {
-            const status = scenarioStatus(state, scenario)
-            const [label, tone] = STATUS_CHIP[status]
-            return html`<li class="row row--between" data-scenario="${scenario.id}">
-              <span>${scenario.term} · ${scenario.demandPct}% demand${scenario.roomOutage ? html` · ${scenario.roomOutage} out` : ''}</span>
-              ${chip(label, tone)}
-              ${status === 'approved' && html`<button type="button" class="btn btn--primary" data-action="prepare-handoff" data-id="${scenario.id}">Prepare the handoff</button>`}
-            </li>`
-          })}</ul>`}
-        <p class="small muted">The handoff is review-only. This module never publishes sections, reserves rooms or enrolls students.</p>
-      </div>`
-      : html`<div class="card">
-        <h3>When a scenario may come to the registrar</h3>
-        <p>A scenario may leave up to ${gate.maxUnassignedPct}% of sections unassigned and may break no hard constraint.</p>
-        <p class="small muted">Only the registrar changes this, so the scheduler cannot loosen the check on their own scenario.</p>
-      </div>`}
-  </section>`
-}
+export { renderScheduleGate } from './gate-view.js'

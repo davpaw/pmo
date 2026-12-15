@@ -2,6 +2,7 @@ import { html } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { DEMAND_RANGE } from './data.js'
+import { renderGateConnected } from './gate-view.js'
 
 // Inventory before implementation: scenario/simulation are authorized reads;
 // scenario approval, office decisions and handoff are governed proposals.
@@ -9,8 +10,9 @@ import { DEMAND_RANGE } from './data.js'
 const unit = key => GW_MCP_WORK_UNIT_REGISTRY.find(item => item.id === `highered.schedule-optimizer.${key}`)
 const scenario = { id: 'scheduler-scenario', label: unit('scenario').label, path: unit('scenario').api.path }
 const inbox = { id: 'scheduler-inbox', label: 'Schedule decisions', path: '/v1/platform/inbox' }
+const gate = { id: 'scheduler-gate', label: 'Scenario gate', path: '/v1/platform/inbox' }
 const requests = { id: 'scheduler-requests', label: 'Schedule requests', path: '/v1/platform/proposals' }
-export const schedulerResources = Object.freeze({ scenario, inbox, requests })
+export const schedulerResources = Object.freeze({ scenario, inbox, requests, gate })
 const words = {
  en: { term: 'Term reference', demand: 'Demand percent', outage: 'Unavailable room reference (optional)', simulate: 'Read modeled scenario', reason: 'Reason', propose: 'Request scenario approval', approve: 'Approve', reject: 'Decline', handoff: 'Request review handoff', gate: 'Scenario gates are applied by the server. Reading or editing gate settings has no connected operation here.', noPublish: 'A proposal or approval does not publish sections, reserve rooms or enroll students. Handoffs are for review only.', modeled: 'Modeled scenario', observed: 'Observed scenario', empty: 'No schedule requests are available.', result: 'Server response' },
  es: { term: 'Referencia del período', demand: 'Porcentaje de demanda', outage: 'Referencia del aula no disponible (opcional)', simulate: 'Consultar escenario modelado', reason: 'Motivo', propose: 'Solicitar aprobación del escenario', approve: 'Aprobar', reject: 'Rechazar', handoff: 'Solicitar traspaso para revisión', gate: 'El servidor aplica las condiciones del escenario. Consultar o editar esas condiciones no tiene una operación conectada aquí.', noPublish: 'Una propuesta o aprobación no publica secciones, reserva aulas ni inscribe estudiantes. Los traspasos son solo para revisión.', modeled: 'Escenario modelado', observed: 'Escenario observado', empty: 'No hay solicitudes de horarios disponibles.', result: 'Respuesta del servidor' },
@@ -61,6 +63,7 @@ export const schedulerApi = Object.freeze({
   const t = copy(state), data = body.data ?? body
   if (id === scenario.id || id === 'detail') return html`${outcome(state)}<h3>${data.basis === 'modeled' ? t.modeled : t.observed}</h3>${renderApiRecord(display(data, state.preferences), 0, state.preferences)}<p>${t.noPublish}</p>
    ${state.actor?.roles?.includes('scheduler') && ready(state, scenario.id) && validScenario(data) ? html`${id === scenario.id ? html`<form data-form="scheduler-simulate"><label>${t.term}<input name="term" value="${data.term}" readonly /></label><label>${t.demand}<input name="demandPct" type="number" min="${DEMAND_RANGE.min}" max="${DEMAND_RANGE.max}" step="1" value="100" required /></label><label>${t.outage}<input name="roomOutage" maxlength="80" /></label><button class="btn" type="submit">${t.simulate}</button></form>` : ''}${selected(state) && snapshot(selected(state)) === snapshot(data) ? approvalForm(data, state) : ''}` : ''}`
+  if (id === gate.id) return renderGateConnected(state, rows({ resources: { [inbox.id]: { data: body } } }))
   if (id === requests.id) return html`${outcome(state)}${(Array.isArray(data.proposals) ? data.proposals : []).filter(scheduling).map(item => card(item, state, false))}<p>${t.noPublish}</p>`
   if (id === inbox.id) return html`${outcome(state)}<p>${t.gate}</p><p>${t.noPublish}</p>${rows(state).length ? rows(state).map(item => card(item, state, ready(state, inbox.id))) : html`<p>${t.empty}</p>`}`
  },
@@ -96,4 +99,4 @@ export const schedulerApi = Object.freeze({
   },
  } },
 })
-export const schedulerPlatform = role => Object.freeze({ roles: [role], domain: schedulerApi, routes: role === 'scheduler' ? { scenario: [scenario, requests], inbox: [inbox], 'scenario-gate': [inbox] } : { inbox: [inbox], 'scenario-gate': [inbox] } })
+export const schedulerPlatform = role => Object.freeze({ roles: [role], domain: schedulerApi, routes: role === 'scheduler' ? { scenario: [scenario, requests], inbox: [inbox], 'scenario-gate': [gate] } : { inbox: [inbox], 'scenario-gate': [gate] } })
