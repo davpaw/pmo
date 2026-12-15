@@ -3684,6 +3684,16 @@
               "tasks": ["Deliver the generic product fix through the PMO source plan/step/PR workflow", "Import only reviewed generic changes and record exact content-bound contribution receipts", "Verify local controls, lifecycle/HTTP guards, current decisions and requested Roadmap changes in tests and browser", "Update PMO evidence, push and open the host integration PR"],
               "acceptance": ["Refresh Facts and Refresh PR tracking show immediate progress and current-route success/check-time or failure; long sync does not block other local PMO reads", "A forced refresh is not lost behind a background read, and decision cards update from the newest approved plan/PR index with resolved entries removed", "Roadmap uses exactly Completed/Roadmap and defaults Roadmap; module/workstream filters remain and the all-module jump section is removed", "Generic source changes carry verified merged-upstream receipts; browser/PMO regressions, build and scope checks pass with broader failures reported separately"],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.89", "title": "Make the PMO pull request listing work past one thousand pull requests", "summary": "Found while starting 8.27.45: this repository now has more than 1000 pull requests, and listAllPullRequests in packages/pmo/src/node/pull-requests.js makes a second gh pr list call for older requests that exceeds its hard-coded 30 second timeout under load, so pmo prs sync fails with Could not verify PR state and pmo brief and pmo start refuse to run. Page the listing by date window, make the timeout configurable, and keep the offline fixtures working. packages/pmo is an attached copy of the PMO source repository: follow packages/pmo/CONTRIBUTING.md and record the contribution receipt.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Every step start depends on the sync; the change must not mark an unverified pull request as merged." },
+              "value": { "score": 4, "why": "Today every agent needs a workaround before it can start a step." },
+              "tags": ["pmo", "reliability"],
+              "acceptance": ["pmo prs sync succeeds on a repository with more than 1000 pull requests, with a test using a fixture of that size.", "The timeout is configurable, and a timeout still leaves state unresolved rather than verified.", "The change is contributed to the PMO source repository and its receipt recorded."],
+              "onboarding": "none"
             }
           ]
         },
@@ -9211,6 +9221,70 @@
               "value": { "score": 3, "why": "The student controls whether a booking is shared with staff, like every other permission." },
               "tags": ["privacy", "support"],
               "acceptance": ["A named consent scope for sharing a support appointment exists and the Privacy screen shows its switch and what stops when it is off.", "A booking does not reach staff when the scope is off, and the student is told why.", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.27.47", "title": "Move the student screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, with a plain string still allowed, but migrated no module, so all 34 role modules stay English in Spanish. Move the student module's route labels to translated messages (en-US and es-US, key parity test) and regenerate the Atlas registry so it records the message keys. The other roles follow in their own UI epics, each one step, using the student change as the pattern.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student", "module-atlas"], "dependsOn": ["8.27.39"],
+              "scope": { "crossModuleReason": "The student module supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Label wording only; the registry change is generated, not hand-edited." },
+              "value": { "score": 3, "why": "A Spanish-speaking student sees navigation in Spanish." },
+              "tags": ["i18n", "student"],
+              "acceptance": ["Every student route label is a translated message and the rail, the compact header and the assistant show it in the person's language.", "The Atlas registry records the message keys and its test passes without a hand edit.", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.27.48", "title": "Keep a student's preferences on their account", "summary": "8.27.31 added the consent checkbox and a setAccountPreferences(handler) seam in ui-student, but the platform has no account-preference work unit, so the checkbox is disabled until a host registers a handler and nothing leaves the device. Add the work unit that stores a student's theme, language, locale, time zone, text size, motion, density and notification choices on the account (read, and a governed write the student confirms), register it, and wire the seam so the checkbox works and the preferences follow the student across devices. Withdrawing consent removes the stored copy.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "ui-student"], "dependsOn": ["8.27.31"],
+              "scope": { "crossModuleReason": "The preferences are stored by a platform-server work unit; the consent checkbox and the handler are in ui-student." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Stores personal choices on the account; it must follow consent, be readable only by the student, and be removed on withdrawal." },
+              "value": { "score": 3, "why": "A student sets language and text size once and gets them on every device." },
+              "tags": ["student", "preferences", "privacy"],
+              "acceptance": ["With consent, the preferences are stored on the account and applied on another device; without it nothing is stored.", "Withdrawing consent deletes the stored copy, and another person can never read it.", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.27.49", "title": "Send reminders only through the channels the student chose", "summary": "8.27.31 added email, text and in-app notification choices on the Preferences panel, held for the visit only, and no notifier reads them. Store the choices (with the account preferences), have the notifier use only the channels the student chose, keep the Home text opt-in as the only way texts turn on, and tell the student which channels a reminder used.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["8.27.31"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Reminders reach a person by phone or email; sending on a channel the student did not choose is a consent failure." },
+              "value": { "score": 3, "why": "Students get reminders where they want them and nowhere else." },
+              "tags": ["student", "notifications", "privacy"],
+              "acceptance": ["A reminder is sent only through the channels the student chose, and never by text without the Home text opt-in.", "A student who chose in-app only gets no email or text, proved by a test.", "The channels used are recorded in the audit trail without message text."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.27.50", "title": "Turn on generated registration options in the running platform", "summary": "8.27.43 built the generator and the read that carries registration.generated, but the launcher scripts/serve-platform.mjs does not call it, and the registration calendar parser and setup adapter do not pass through the rule fields the generator reads (kind with min and max, days, time). Wire the generator into the launcher with a credit lookup built from published courses, pass the rule fields through the parser, document them in the setup adapter and onboarding, and prove it with a launcher test that starts the real launcher.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "student-registration", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["8.27.43"],
+              "scope": { "crossModuleReason": "The launcher and read are platform-server, the rule fields are parsed in student-registration, and the setting is recorded by setup-orchestrator and listed by customer-onboarding.", "extra": ["scripts/serve-platform.mjs"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Rules come only from the college's recorded setting; a rule the parser cannot understand must make generation unavailable, never be guessed." },
+              "value": { "score": 3, "why": "Until it is wired, a running server never offers generated options." },
+              "tags": ["student", "registration", "setup"],
+              "acceptance": ["A launcher test starts the real launcher with a recorded calendar and the registration read carries generated options; without rule fields it says generation is unavailable and why.", "The rule fields are documented in the setup guide and onboarding, and an unparsable rule makes generation unavailable.", "No limit is invented in code."],
+              "onboarding": "config"
+            },
+            {
+              "id": "8.27.51", "title": "Show generated registration options on the connected Registration screen", "summary": "8.27.43 serves generated options with per-rule results, withheld counts and the solver limit, but the connected Registration screen draws only the college-recorded options. Draw the generated options in the comparison table beside the recorded ones, label them as proposals, show per rule whether each option meets it (met, not met or cannot be checked), say plainly when generation is unavailable and why, and keep saving a pick as the existing schedule-plan request that registers nothing.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student"], "dependsOn": ["8.27.43"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "A display of proposals the platform already returns; saving a pick registers nothing." },
+              "value": { "score": 4, "why": "A student sees options built for their own classes and limits." },
+              "tags": ["student", "registration"],
+              "acceptance": ["Generated options appear with each rule's result, labelled as proposals, and an unavailable state shows its reason.", "Picking one opens the confirmation and saving it sends only the schedule-plan request, proved by a test.", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.27.52", "title": "Move the student Support screen onto the gated booking flow and show the decision", "summary": "8.27.40 registered the support booking, reschedule and cancel requests as gated work units, and 8.27.41 made the platform return each decision with its reason, but the Support screen still calls the direct routes and shows no outcome. Make the screen file the request through the gate, show that it is waiting for staff, show the accepted or declined outcome with the decline reason when staff decide, and let the student carry out an approved request. Hold the slot while the request waits for approval.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student", "platform-server"], "dependsOn": ["8.27.40", "8.27.41"],
+              "scope": { "crossModuleReason": "Holding a slot while a request waits is a platform-server change; the screen that files and shows the request is in ui-student." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Changes how a student's booking reaches staff; another student's appointments and held slots must stay invisible." },
+              "value": { "score": 3, "why": "The student sees where a booking stands and why a request was declined." },
+              "tags": ["student", "support", "governance"],
+              "acceptance": ["A booking, reschedule or cancel is filed through the gate and shows as waiting until staff decide, and the slot is held meanwhile.", "The accepted or declined outcome shows with the decline reason, and an approved request can be carried out.", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
               "onboarding": "none"
             }
           ]
