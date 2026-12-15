@@ -49,7 +49,8 @@ test('Atlas challenges directly, protects the credential and restores its destin
   t.after(async () => {
     socket?.close()
     if (child.exitCode === null && child.signalCode === null) { const stopped = new Promise(resolve => child.once('exit', resolve)); child.kill(); await stopped }
-    rmSync(profile, { recursive: true, force: true })
+    // Chrome's helper processes can still be writing to the profile for a moment after the browser exits, so retry the delete.
+    rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
   })
   const port = await until(() => { try { return readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0] } catch { return null } })
   const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()
@@ -57,9 +58,10 @@ test('Atlas challenges directly, protects the credential and restores its destin
   socket = new WebSocket(primaryPage.webSocketDebuggerUrl)
   await new Promise(resolve => socket.addEventListener('open', resolve, { once: true }))
   let sequence = 0
-  const pending = new Map(), requests = [], errors = [], responses = []
+  const pending = new Map(), requests = [], errors = [], responses = [], navigations = []
   socket.addEventListener('message', event => {
     const data = JSON.parse(event.data)
+    if (data.method === 'Page.frameNavigated' && !data.params.frame.parentId) navigations.push(data.params.frame.url)
     if (data.method === 'Network.requestWillBeSent') requests.push(data.params.request.url)
     if (data.method === 'Network.responseReceived') { const url = new URL(data.params.response.url); responses.push({ origin: url.origin, path: url.pathname, status: data.params.response.status }) }
     if (data.method === 'Runtime.exceptionThrown') errors.push(data.params.exceptionDetails.exception?.description || data.params.exceptionDetails.text)
@@ -68,7 +70,9 @@ test('Atlas challenges directly, protects the credential and restores its destin
   })
   const call = (method, params = {}) => new Promise((resolve, reject) => {
     const id = ++sequence
-    pending.set(id, data => data.error ? reject(Error(JSON.stringify(data.error))) : resolve(data.result))
+    // The error is made here, at the call site, so a rejected call names the test line that made it.
+    const site = new Error()
+    pending.set(id, data => data.error ? reject(Error(`${method} ${JSON.stringify(data.error)}; top-level navigations so far: ${JSON.stringify(navigations)}; expression: ${String(params.expression ?? '').slice(0, 120)}; called from: ${String(site.stack).split('\n').slice(2, 6).join(' | ')}`)) : resolve(data.result))
     socket.send(JSON.stringify({ id, method, params }))
   })
   const evaluate = async expression => {
@@ -78,8 +82,16 @@ test('Atlas challenges directly, protects the credential and restores its destin
   }
   await call('Runtime.enable')
   await call('Network.enable')
+  await call('Page.enable')
   await call('Page.navigate', { url })
-  const dialogReady = () => until(() => evaluate('Boolean(document.querySelector("dialog[open] #atlas-secret-key:not(:disabled)"))'))
+  // The dev server redirects 127.0.0.1 to localhost (secure cookies), so the page is replaced while it loads. A call made during
+  // that replacement is rejected with 'Inspected target navigated or closed'. Wait for the final page, tolerating only that error,
+  // and only here: a navigation anywhere later in the test is a real failure and still fails it.
+  const replaced = error => /Inspected target navigated or closed|Execution context was destroyed|Cannot find context/.test(error.message)
+  await until(async () => { try { return (await evaluate('location.hostname + " " + document.readyState')) === 'localhost complete' } catch (error) { if (replaced(error)) return false; throw error } })
+  // The page can still be replaced once more after it first reports complete (the dev server reloads when it finds new dependencies).
+  // This wait only reads the page, so retrying it across that replacement is safe; every assertion below still runs on the final page.
+  const dialogReady = () => until(async () => { try { return await evaluate('Boolean(document.querySelector("dialog[open] #atlas-secret-key:not(:disabled)"))') } catch (error) { if (replaced(error)) return false; throw error } })
   await dialogReady()
   assert.equal(await evaluate('location.hostname'), 'localhost')
   assert.equal(await evaluate('location.hash'), '#/atlas')
