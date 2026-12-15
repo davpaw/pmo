@@ -7,6 +7,7 @@ import { renderWorkflowReview, workflowReviewAllows, workflowReviewBindings } fr
 import { renderRequestsScreen, studentRequestCard } from './requests-view.js'
 import { requestsBindings } from './requests-actions.js'
 import { requestsMessage as m, requestsText as text } from './requests-copy.js'
+import { renderSupportQueue, supportQueueBindings } from './support-queue.js'
 import { decisionFacts, draftReasonBar, renderInboxScreen } from './decisions-view.js'
 import { decideAccessReport, renderAccessReportQueue } from './access-reports-view.js'
 
@@ -36,11 +37,13 @@ const proposalCard = (proposal, state) => {
 }
 
 export const apiRequests = Object.freeze({
-  allows: (path, method) => workflowReviewAllows(path, method) || (path === '/v1/platform/consent' && method === 'PUT') || (/^\/v1\/platform\/proposals\/[^/?#]+\/(approve|reject|execute)$/.test(path) && method === 'POST') || (/^\/v1\/platform\/access-reports\/[^/?#]+\/decide$/.test(path) && method === 'POST') || (/^\/v1\/platform\/proposals\/[^/?#]+$/.test(path) && method === 'GET'),
+  // The decision inbox keeps a small view state (which support request needs a confirmation or a reason); it holds no record data.
+  viewState: true,
+  allows: (path, method) => workflowReviewAllows(path, method) || (path === '/v1/platform/consent' && method === 'PUT') || (/^\/v1\/platform\/proposals\/[^/?#]+\/(approve|reject|execute)$/.test(path) && method === 'POST') || (/^\/v1\/platform\/access-reports\/[^/?#]+\/decide$/.test(path) && method === 'POST') || (/^\/v1\/platform\/proposals\/[^/?#]+$/.test(path) && method === 'GET') || (/^\/v1\/platform\/support-appointments\/[^/?#]+\/decide$/.test(path) && method === 'POST'),
   render(id, data, state) {
     if (id === 'detail') return data.review ? renderWorkflowReview(data.review, { detail: true, actorId: state.actor?.id }) : state.role === 'student' ? studentRequestCard(data.proposal, state) : proposalCard(data.proposal, state)
     if (id === 'proposals') return renderRequestsScreen(data, state)
-    if (id === 'inbox') return html`${renderInboxScreen(data, state, proposalCard)}${renderAccessReportQueue(data, state)}${data.workflowQueue?.length || data.workflowRecent?.length ? html`<section aria-label="Workflow configuration reviews">${(data.workflowQueue || []).map(review => renderWorkflowReview(review))}${(data.workflowRecent || []).map(review => renderWorkflowReview(review))}</section>` : ''}`
+    if (id === 'inbox') return html`${renderInboxScreen(data, state, proposalCard)}${renderAccessReportQueue(data, state)}${renderSupportQueue(data, state)}${data.workflowQueue?.length || data.workflowRecent?.length ? html`<section aria-label="Workflow configuration reviews">${(data.workflowQueue || []).map(review => renderWorkflowReview(review))}${(data.workflowRecent || []).map(review => renderWorkflowReview(review))}</section>` : ''}`
     if (id === 'consent') {
       const held = new Set(data.scopes || [])
       const choices = [...CONSENT_SCOPES, ...[...held].filter(scope => !CONSENT_SCOPES.some(item => item.id === scope)).map(scope => ({ id: scope, label: scope, releases: 'Permission previously granted on your account.' }))]
@@ -54,6 +57,7 @@ export const apiRequests = Object.freeze({
       ...workflowReviewBindings.submit,
       ...requestsBindings.submit,
       'api-access-report': decideAccessReport,
+      ...supportQueueBindings.submit,
       'api-consent': (store, form) => store.change('/v1/platform/consent', { scopes: [...form.querySelectorAll('input[name=scope]:checked')].map(input => input.value) }, 'PUT'),
       'api-decision': (store, form, event) => {
         const action = event.submitter?.value

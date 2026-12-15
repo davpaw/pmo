@@ -14,6 +14,7 @@ import { createEvent } from '../../../src/contracts/event.js'
  *   - an appointment of another student answers like one that does not exist;
  *   - staff see the appointments waiting for their type (appointment id, student id, type, time), never a student's note;
  *     no need text is stored at all, so none can reach staff or the ledger;
+ *   - a decline carries a reason the student reads on their own appointment; the reason is not copied to the audit trail;
  *   - the audit trail holds ids and codes only; the person who asked cannot decide their own request.
  * A store that cannot be read is an error at startup, never an empty store.
  */
@@ -26,6 +27,7 @@ export const DECISIONS = Object.freeze(['accept', 'decline'])
 const HORIZON_DAYS = 14
 const MAX_ACTIVE = 5
 const MAX_ITEMS = 5000
+const MAX_REASON = 500
 const DAY_MS = 86400000
 const SLOT_ID = /^slot-(advising|learning-center|tutoring)-[0-9]{8}-[0-9]{4}$/
 const ITEM_ID = /^sa-[0-9]{6}$/
@@ -100,6 +102,8 @@ export const createSupportAppointmentStore = ({ storage, key = SUPPORT_APPOINTME
     id: item.id, type: item.type, status: item.status, slot: { id: item.slotId, startAt: item.startAt, endAt: item.endAt }, requestedAt: item.requestedAt,
     ...(item.pending ? { pending: item.pending.kind === 'cancel' ? { kind: 'cancel', requestedAt: item.pending.requestedAt } : { kind: 'reschedule', requestedAt: item.pending.requestedAt, slot: { id: item.pending.slotId, startAt: item.pending.startAt, endAt: item.pending.endAt } } } : {}),
     ...(item.decidedAt ? { decidedAt: item.decidedAt } : {}),
+    // The student sees how the office answered the last request: the decision, what it was about and, for a decline, the reason given.
+    ...(item.outcome ? { outcome: item.outcome } : {}),
   })
   const requireStudent = (studentId) => { if (!studentId) throw new SupportAppointmentError('A support request comes from the signed-in student.', 'SUPPORT_PERSON_REQUIRED', 403) }
   const requireConfirmed = (confirmed) => { if (confirmed !== true) throw new SupportAppointmentError('The student confirms the request before it is sent.', 'CONFIRMATION_REQUIRED') }
@@ -148,7 +152,7 @@ export const createSupportAppointmentStore = ({ storage, key = SUPPORT_APPOINTME
       const slot = takeable(studentId, toId, item.type)
       if (!slot) throw new SupportAppointmentError('That time is not available.', 'SLOT_NOT_AVAILABLE', 409)
       if (items.some((other) => other.studentId === studentId && other !== item && ACTIVE.has(other.status) && other.startAt === slot.startAt)) throw new SupportAppointmentError('You already have an appointment at that time.', 'SUPPORT_TIME_CLASH', 409)
-      const next = { ...item, pending: { kind: 'reschedule', slotId: slot.id, startAt: slot.startAt, endAt: slot.endAt, requestedAt: now() } }
+      const next = { ...item, outcome: null, pending: { kind: 'reschedule', slotId: slot.id, startAt: slot.startAt, endAt: slot.endAt, requestedAt: now() } }
       replace(item, next)
       record('support.appointment_change_requested', studentId, next, { change: 'reschedule', slotId: slot.id, fromSlotId: item.slotId })
       return own(next)
@@ -165,17 +169,22 @@ export const createSupportAppointmentStore = ({ storage, key = SUPPORT_APPOINTME
         record('support.appointment_withdrawn', studentId, withdrawn, { slotId: item.slotId })
         return own(withdrawn)
       }
-      const next = { ...item, pending: { kind: 'cancel', requestedAt: now() } }
+      const next = { ...item, outcome: null, pending: { kind: 'cancel', requestedAt: now() } }
       replace(item, next)
       record('support.appointment_change_requested', studentId, next, { change: 'cancel', slotId: item.slotId })
       return own(next)
     },
     /** Staff accept or decline the one thing waiting on an appointment: a booking, a move or a cancel. */
-    decide(actorId, actorRoles, id, { decision } = {}) {
+    decide(actorId, actorRoles, id, { decision, confirmed, reason } = {}) {
       const item = typeof id === 'string' && ITEM_ID.test(id) ? items.find((candidate) => candidate.id === id) : null
       if (!item || !DECIDING_ROLES[item.type].some((role) => actorRoles.includes(role))) throw new SupportAppointmentError('No such appointment.', 'APPOINTMENT_NOT_FOUND', 404)
       if (item.studentId === actorId) throw new SupportAppointmentError('Someone else decides a request about your own appointment.', 'SEPARATION_OF_DUTIES', 403)
       if (!DECISIONS.includes(decision)) throw new SupportAppointmentError('Decide accept or decline.', 'SUPPORT_DECISION_INVALID')
+      // The deciding person confirms, and a decline says why in words the student can read (kept on the appointment, never in the audit trail).
+      if (confirmed !== true) throw new SupportAppointmentError('The deciding person confirms the decision before it is recorded.', 'CONFIRMATION_REQUIRED')
+      const why = typeof reason === 'string' ? reason.trim() : ''
+      if (decision === 'decline' && !why) throw new SupportAppointmentError('Say why the request is declined.', 'REASON_REQUIRED')
+      if (why.length > MAX_REASON) throw new SupportAppointmentError('The reason is too long.', 'REASON_TOO_LONG')
       const waiting = item.status === 'requested' ? 'book' : item.status === 'confirmed' && item.pending ? item.pending.kind : null
       if (!waiting) throw new SupportAppointmentError('Nothing is waiting for a decision on this appointment.', 'NOTHING_TO_DECIDE', 409)
       const at = now(), accept = decision === 'accept'
@@ -183,8 +192,9 @@ export const createSupportAppointmentStore = ({ storage, key = SUPPORT_APPOINTME
       if (waiting === 'book') next = { ...item, status: accept ? 'confirmed' : 'declined', decidedAt: at }
       else if (waiting === 'cancel') next = accept ? { ...item, status: 'cancelled', pending: null, decidedAt: at } : { ...item, pending: null }
       else next = accept ? { ...item, slotId: item.pending.slotId, startAt: item.pending.startAt, endAt: item.pending.endAt, pending: null, decidedAt: at } : { ...item, pending: null }
+      next = { ...next, outcome: { decision, change: waiting, decidedAt: at, ...(decision === 'decline' ? { reason: why } : {}) } }
       replace(item, next)
-      record('support.appointment_decided', actorId, next, { change: waiting, decision })
+      record('support.appointment_decided', actorId, next, { change: waiting, decision, reasonGiven: decision === 'decline' })
       return { id, status: next.status, change: waiting, decision }
     },
   }

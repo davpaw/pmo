@@ -48,7 +48,7 @@ test('a booking needs the student\'s confirmation, holds the slot, shows only to
   const second = await book(h, 'student-2', { type: 'advising', slotId: slot.id })
   assert.equal(second.status, 409); assert.equal(second.body.error.code, 'SLOT_NOT_AVAILABLE')
   assert.deepEqual((await h.call('student-1', 'GET', APPTS)).body.appointments.map((item) => item.id), [made.body.appointment.id])
-  const accepted = await h.call('advisor-1', 'POST', `${APPTS}/${made.body.appointment.id}/decide`, { body: { decision: 'accept' } })
+  const accepted = await h.call('advisor-1', 'POST', `${APPTS}/${made.body.appointment.id}/decide`, { body: { decision: 'accept', confirmed: true } })
   assert.equal(accepted.status, 200)
   assert.equal((await h.call('student-1', 'GET', APPTS)).body.appointments[0].status, 'confirmed')
 })
@@ -79,7 +79,7 @@ test('another student\'s appointments are never visible, changed or decided by t
   const h = createHarness()
   const open = await slots(h, 'student-1')
   const made = (await book(h, 'student-1', { type: 'advising', slotId: open[0].id })).body.appointment
-  await h.call('advisor-1', 'POST', `${APPTS}/${made.id}/decide`, { body: { decision: 'accept' } })
+  await h.call('advisor-1', 'POST', `${APPTS}/${made.id}/decide`, { body: { decision: 'accept', confirmed: true } })
   assert.deepEqual((await h.call('student-2', 'GET', APPTS)).body, { appointments: [] })
   const none = await h.call('student-2', 'POST', `${APPTS}/sa-999999/cancel`, { body: { confirmed: true } })
   for (const path of ['cancel', 'reschedule']) {
@@ -90,8 +90,8 @@ test('another student\'s appointments are never visible, changed or decided by t
   assert.equal((await h.call('student-1', 'GET', APPTS)).body.appointments[0].status, 'confirmed', 'it was not touched')
   // The wrong staff role cannot see or decide it either: advising belongs to the advisor.
   const tutoring = (await book(h, 'student-1', { type: 'tutoring', slotId: (await slots(h, 'student-1', 'tutoring'))[0].id })).body.appointment
-  assert.equal((await h.call('advisor-1', 'POST', `${APPTS}/${tutoring.id}/decide`, { body: { decision: 'accept' } })).status, 404)
-  assert.equal((await h.call('student-1', 'POST', `${APPTS}/${made.id}/decide`, { body: { decision: 'accept' } })).status, 403, 'a student cannot decide')
+  assert.equal((await h.call('advisor-1', 'POST', `${APPTS}/${tutoring.id}/decide`, { body: { decision: 'accept', confirmed: true } })).status, 404)
+  assert.equal((await h.call('student-1', 'POST', `${APPTS}/${made.id}/decide`, { body: { decision: 'accept', confirmed: true } })).status, 403, 'a student cannot decide')
   const queue = (await h.call('coach-1', 'GET', APPTS)).body.queue
   assert.deepEqual(queue.map((item) => item.id), [tutoring.id], 'staff see only their own kind of support')
   assert.deepEqual(Object.keys(queue[0]).sort(), ['change', 'id', 'requestedAt', 'slot', 'studentId', 'type'])
@@ -102,7 +102,7 @@ test('reschedule and cancel are requests the student confirms and staff decide; 
   const open = await slots(h, 'student-1')
   const made = (await book(h, 'student-1', { type: 'advising', slotId: open[0].id })).body.appointment
   assert.equal((await h.call('student-1', 'POST', `${APPTS}/${made.id}/reschedule`, { body: { slotId: open[1].id, confirmed: true } })).status, 409, 'a request not yet accepted cannot be moved')
-  await h.call('advisor-1', 'POST', `${APPTS}/${made.id}/decide`, { body: { decision: 'accept' } })
+  await h.call('advisor-1', 'POST', `${APPTS}/${made.id}/decide`, { body: { decision: 'accept', confirmed: true } })
   assert.equal((await h.call('student-1', 'POST', `${APPTS}/${made.id}/reschedule`, { body: { slotId: open[1].id } })).status, 400, 'no confirmation, no request')
   const moved = await h.call('student-1', 'POST', `${APPTS}/${made.id}/reschedule`, { body: { slotId: open[1].id, confirmed: true } })
   assert.equal(moved.status, 202)
@@ -110,22 +110,22 @@ test('reschedule and cancel are requests the student confirms and staff decide; 
   assert.equal((await slots(h, 'student-2')).some((slot) => slot.id === open[1].id), false, 'the asked-for slot is held')
   assert.equal((await h.call('student-1', 'POST', `${APPTS}/${made.id}/cancel`, { body: { confirmed: true } })).status, 409, 'one change at a time')
   assert.equal((await h.call('advisor-1', 'GET', APPTS)).body.queue[0].change, 'reschedule')
-  assert.equal((await h.call('advisor-1', 'POST', `${APPTS}/${made.id}/decide`, { body: { decision: 'decline' } })).status, 200)
+  assert.equal((await h.call('advisor-1', 'POST', `${APPTS}/${made.id}/decide`, { body: { decision: 'decline', confirmed: true, reason: 'No time is free.' } })).status, 200)
   let now = (await h.call('student-1', 'GET', APPTS)).body.appointments[0]
   assert.deepEqual([now.slot.id, now.pending], [open[0].id, undefined])
   assert.equal((await slots(h, 'student-2')).some((slot) => slot.id === open[1].id), true, 'a declined move releases the slot')
   await h.call('student-1', 'POST', `${APPTS}/${made.id}/reschedule`, { body: { slotId: open[1].id, confirmed: true } })
-  await h.call('advisor-1', 'POST', `${APPTS}/${made.id}/decide`, { body: { decision: 'accept' } })
+  await h.call('advisor-1', 'POST', `${APPTS}/${made.id}/decide`, { body: { decision: 'accept', confirmed: true } })
   now = (await h.call('student-1', 'GET', APPTS)).body.appointments[0]
   assert.deepEqual([now.slot.id, now.pending], [open[1].id, undefined])
   assert.equal((await slots(h, 'student-2')).some((slot) => slot.id === open[0].id), true, 'the old slot is released')
   const cancel = await h.call('student-1', 'POST', `${APPTS}/${made.id}/cancel`, { body: { confirmed: true } })
   assert.equal(cancel.status, 202); assert.equal(cancel.body.appointment.pending.kind, 'cancel')
   assert.equal((await slots(h, 'student-2')).some((slot) => slot.id === open[1].id), false, 'still held until the office decides')
-  await h.call('advisor-1', 'POST', `${APPTS}/${made.id}/decide`, { body: { decision: 'accept' } })
+  await h.call('advisor-1', 'POST', `${APPTS}/${made.id}/decide`, { body: { decision: 'accept', confirmed: true } })
   assert.equal((await h.call('student-1', 'GET', APPTS)).body.appointments[0].status, 'cancelled')
   assert.equal((await slots(h, 'student-2')).some((slot) => slot.id === open[1].id), true)
-  assert.equal((await h.call('advisor-1', 'POST', `${APPTS}/${made.id}/decide`, { body: { decision: 'accept' } })).status, 409, 'nothing left to decide')
+  assert.equal((await h.call('advisor-1', 'POST', `${APPTS}/${made.id}/decide`, { body: { decision: 'accept', confirmed: true } })).status, 409, 'nothing left to decide')
 })
 
 test('withdrawing a request that is not yet accepted releases the slot, and a declined booking stays visible', async () => {
@@ -134,7 +134,7 @@ test('withdrawing a request that is not yet accepted releases the slot, and a de
   const a = (await book(h, 'student-1', { type: 'advising', slotId: open[0].id })).body.appointment
   const b = (await book(h, 'student-1', { type: 'advising', slotId: open[1].id })).body.appointment
   assert.equal((await h.call('student-1', 'POST', `${APPTS}/${a.id}/cancel`, { body: { confirmed: true } })).body.appointment.status, 'cancelled')
-  await h.call('advisor-1', 'POST', `${APPTS}/${b.id}/decide`, { body: { decision: 'decline' } })
+  await h.call('advisor-1', 'POST', `${APPTS}/${b.id}/decide`, { body: { decision: 'decline', confirmed: true, reason: 'No time is free.' } })
   assert.deepEqual((await h.call('student-1', 'GET', APPTS)).body.appointments.map((item) => item.status), ['cancelled', 'declined'])
   assert.deepEqual((await slots(h, 'student-2')).filter((slot) => [open[0].id, open[1].id].includes(slot.id)).length, 2)
 })
@@ -147,16 +147,16 @@ test('a person cannot decide a request about themselves, and one student cannot 
   if (clash) assert.equal((await book(h, 'student-1', { type: 'learning-center', slotId: clash.id })).body.error.code, 'SUPPORT_TIME_CLASH')
   for (const slot of open.slice(1, 5)) assert.equal((await book(h, 'student-1', { type: 'advising', slotId: slot.id })).status, 201)
   assert.equal((await book(h, 'student-1', { type: 'advising', slotId: open[5].id })).body.error.code, 'SUPPORT_LIMIT')
-  assert.equal((await h.call('advisor-1', 'POST', `${APPTS}/${made.id}/decide`, { body: { decision: 'maybe' } })).status, 400)
+  assert.equal((await h.call('advisor-1', 'POST', `${APPTS}/${made.id}/decide`, { body: { decision: 'maybe', confirmed: true } })).status, 400)
 })
 
 test('every action is audited with ids and codes, never a name, a note or free text', async () => {
   const h = createHarness()
   const open = await slots(h, 'student-1')
   const made = (await book(h, 'student-1', { type: 'advising', slotId: open[0].id, need: 'I am anxious about failing', note: 'private' })).body.appointment
-  await h.call('advisor-1', 'POST', `${APPTS}/${made.id}/decide`, { body: { decision: 'accept' } })
+  await h.call('advisor-1', 'POST', `${APPTS}/${made.id}/decide`, { body: { decision: 'accept', confirmed: true } })
   await h.call('student-1', 'POST', `${APPTS}/${made.id}/reschedule`, { body: { slotId: open[1].id, confirmed: true } })
-  await h.call('advisor-1', 'POST', `${APPTS}/${made.id}/decide`, { body: { decision: 'accept' } })
+  await h.call('advisor-1', 'POST', `${APPTS}/${made.id}/decide`, { body: { decision: 'accept', confirmed: true } })
   await h.call('student-1', 'POST', `${APPTS}/${made.id}/cancel`, { body: { confirmed: true } })
   const kinds = h.api.audit.entries().map((entry) => entry.event.type).filter((type) => type.startsWith('support.appointment_'))
   assert.deepEqual(kinds, ['support.appointment_requested', 'support.appointment_decided', 'support.appointment_change_requested', 'support.appointment_decided', 'support.appointment_change_requested'])
@@ -197,11 +197,55 @@ test('role matrix: students book and read, only the owning staff role decides, e
     const slotsStatus = (await h.call(actor.id, 'GET', SLOTS, { query: { type: 'advising' } })).status
     const pick = student ? (await slots(h, actor.id)).find((slot) => slot.id !== open[0].id) : open[1]
     const bookStatus = (await book(h, actor.id, { type: 'advising', slotId: pick.id })).status
-    const decideStatus = actor.id === 'student-1' ? null : (await h.call(actor.id, 'POST', `${APPTS}/${made.id}/decide`, { body: { decision: 'bogus' } })).status
+    const decideStatus = actor.id === 'student-1' ? null : (await h.call(actor.id, 'POST', `${APPTS}/${made.id}/decide`, { body: { decision: 'bogus', confirmed: true } })).status
     rows.push([actor.id, slotsStatus, bookStatus, decideStatus])
     assert.equal(slotsStatus, student ? 200 : 403, `${actor.id} slots`)
     assert.equal(bookStatus, student ? 201 : 403, `${actor.id} book`)
     if (decideStatus !== null) assert.equal(decideStatus, student ? 403 : decider ? 400 : (roles.includes('support-coach') ? 404 : 403), `${actor.id} decide`)
   }
   assert.ok(rows.length >= 30)
+})
+
+// Step 8.27.41: the waiting requests reach the deciding role on the inbox; a decision is confirmed, a decline says why, and the student sees the outcome.
+const INBOX = '/v1/platform/inbox'
+test('the inbox carries the waiting support requests to the deciding role only, and no one sees the other role\'s', async () => {
+  const h = createHarness()
+  const [a] = await slots(h, 'student-1', 'advising'), [t] = await slots(h, 'student-1', 'tutoring'), [l] = await slots(h, 'student-1', 'learning-center')
+  const adv = (await book(h, 'student-1', { type: 'advising', slotId: a.id })).body.appointment
+  const tut = (await book(h, 'student-1', { type: 'tutoring', slotId: t.id })).body.appointment
+  const lc = (await book(h, 'student-1', { type: 'learning-center', slotId: l.id })).body.appointment
+  const advisorQueue = (await h.call('advisor-1', 'GET', INBOX)).body.supportAppointmentQueue
+  const coachQueue = (await h.call('coach-1', 'GET', INBOX)).body.supportAppointmentQueue
+  assert.deepEqual(advisorQueue.map((item) => item.id), [adv.id])
+  assert.deepEqual(coachQueue.map((item) => item.id).sort(), [lc.id, tut.id].sort())
+  assert.deepEqual(Object.keys(advisorQueue[0]).sort(), ['change', 'id', 'requestedAt', 'slot', 'studentId', 'type'], 'the request and the slot, nothing else of the student')
+  for (const who of ['student-1', 'proxy-1', 'parking-1']) assert.equal('supportAppointmentQueue' in (await h.call(who, 'GET', INBOX)).body, false, who)
+})
+
+test('a decision needs the deciding person\'s confirmation, a decline needs a reason, and the student reads the outcome', async () => {
+  const h = createHarness()
+  const [slot, other] = await slots(h, 'student-1', 'advising')
+  const made = (await book(h, 'student-1', { type: 'advising', slotId: slot.id })).body.appointment
+  const decide = (body) => h.call('advisor-1', 'POST', `${APPTS}/${made.id}/decide`, { body })
+  assert.equal((await decide({ decision: 'accept' })).body.error.code, 'CONFIRMATION_REQUIRED')
+  assert.equal((await decide({ decision: 'accept', confirmed: 'yes' })).status, 400)
+  assert.equal((await decide({ decision: 'decline', confirmed: true })).body.error.code, 'REASON_REQUIRED')
+  assert.equal((await decide({ decision: 'decline', confirmed: true, reason: '   ' })).status, 400)
+  assert.equal((await decide({ decision: 'decline', confirmed: true, reason: 'x'.repeat(501) })).body.error.code, 'REASON_TOO_LONG')
+  assert.equal((await h.call('student-1', 'GET', APPTS)).body.appointments[0].status, 'requested', 'nothing was recorded by the refused decisions')
+  assert.equal((await decide({ decision: 'decline', confirmed: true, reason: 'The advisor is away that day.' })).status, 200)
+  const seen = (await h.call('student-1', 'GET', APPTS)).body.appointments[0]
+  assert.equal(seen.status, 'declined')
+  assert.deepEqual([seen.outcome.decision, seen.outcome.change, seen.outcome.reason], ['decline', 'book', 'The advisor is away that day.'])
+  assert.equal(JSON.stringify(h.api.audit.query({ type: 'support.appointment_decided' })).includes('away that day'), false, 'the audit trail holds no reason text')
+  // An accepted booking, then a declined move: the outcome says the move was declined and the appointment stays.
+  const second = (await book(h, 'student-1', { type: 'advising', slotId: other.id })).body.appointment
+  await h.call('advisor-1', 'POST', `${APPTS}/${second.id}/decide`, { body: { decision: 'accept', confirmed: true } })
+  assert.equal((await h.call('student-1', 'GET', APPTS)).body.appointments.find((item) => item.id === second.id).outcome.decision, 'accept')
+  const [next] = await slots(h, 'student-1', 'advising')
+  await h.call('student-1', 'POST', `${APPTS}/${second.id}/reschedule`, { body: { slotId: next.id, confirmed: true } })
+  assert.equal((await h.call('student-1', 'GET', APPTS)).body.appointments.find((item) => item.id === second.id).outcome, undefined, 'a new request clears the earlier outcome')
+  await h.call('advisor-1', 'POST', `${APPTS}/${second.id}/decide`, { body: { decision: 'decline', confirmed: true, reason: 'That time is taken.' } })
+  const kept = (await h.call('student-1', 'GET', APPTS)).body.appointments.find((item) => item.id === second.id)
+  assert.deepEqual([kept.status, kept.outcome.change, kept.outcome.reason], ['confirmed', 'reschedule', 'That time is taken.'])
 })

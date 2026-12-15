@@ -960,7 +960,7 @@ export const createPlatformApi = ({
   route('POST', '/v1/platform/support-appointments', requireRole('student'), ({ actor, body }) => respond(201, { appointment: supportAppointments.book(actor.id, { type: body.type, slotId: body.slotId, confirmed: body.confirmed }) }), { writes: true })
   route('POST', '/v1/platform/support-appointments/:id/reschedule', requireRole('student'), ({ actor, params, body }) => respond(202, { appointment: supportAppointments.reschedule(actor.id, params.id, { slotId: body.slotId, confirmed: body.confirmed }) }), { writes: true })
   route('POST', '/v1/platform/support-appointments/:id/cancel', requireRole('student'), ({ actor, params, body }) => respond(202, { appointment: supportAppointments.cancel(actor.id, params.id, { confirmed: body.confirmed }) }), { writes: true })
-  route('POST', '/v1/platform/support-appointments/:id/decide', requireRole(...SUPPORT_DECIDERS), ({ actor, params, body }) => respond(200, { appointment: supportAppointments.decide(actor.id, actor.roles ?? [], params.id, { decision: body.decision }) }), { writes: true })
+  route('POST', '/v1/platform/support-appointments/:id/decide', requireRole(...SUPPORT_DECIDERS), ({ actor, params, body }) => respond(200, { appointment: supportAppointments.decide(actor.id, actor.roles ?? [], params.id, { decision: body.decision, confirmed: body.confirmed, reason: body.reason }) }), { writes: true })
 
   // authorizations: the student signs one for a parent, guardian or sponsor; the proxy can see what they were given
   route('GET', '/v1/platform/authorizations', anyone, ({ actor }) => respond(200, {
@@ -1494,6 +1494,8 @@ export const createPlatformApi = ({
       queue: waiting.map((record) => projectProposal(actor, record)),
       // The privacy office's reports of an access a student did not expect (8.27.33): the deciding role sees them with its other waiting work.
       ...(hasRole(actor, ...ACCESS_REPORT_DECIDERS) ? { accessReportQueue: accessReports.queue(actor.id) } : {}),
+      // Support appointment requests waiting on this person's role (8.27.41): the advisor's advising, the support coach's learning center and tutoring.
+      ...(hasRole(actor, ...SUPPORT_DECIDERS) ? { supportAppointmentQueue: supportAppointments.queue(actor.roles ?? [], actor.id) } : {}),
       recent: recent.map((record) => projectProposal(actor, record)),
       ...(workflow.queue.length || workflow.recent.length ? { workflowQueue: workflow.queue, workflowRecent: workflow.recent, workflowDictionary: workflow.dictionary } : {}),
     })
