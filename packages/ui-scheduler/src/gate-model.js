@@ -1,15 +1,11 @@
 import { SCENARIO_GATE_CEILINGS } from '@highered/schedule-optimizer'
-import { TERM, scheduleData } from './data.js'
-
-/** The assumptions behind a scenario, as the whole-message id and values the screen says them with. */
-export const assumptionsOf = (scenario) => (scenario.roomOutage
-  ? { id: 'sent.assumptionsRoom', values: { demand: scenario.demandPct, room: scenario.roomOutage } }
-  : { id: 'sent.assumptions', values: { demand: scenario.demandPct } })
+import { modelScenario, roomsOf } from './data.js'
+import { formattersFor, plainOf } from './copy.js'
 
 /** What a scenario was checked against when it was sent. Older records without it are checked again against the limit now. */
 export const checkedOf = (state, scenario) => {
   if (scenario.checked) return scenario.checked
-  const view = scheduleData().simulate({ term: scenario.term, demandPct: scenario.demandPct, roomOutage: scenario.roomOutage || null })
+  const view = modelScenario({ demandPct: scenario.demandPct, roomOutages: roomsOf(scenario) })
   return factsOf(view, state.scenarioGate.maxUnassignedPct)
 }
 
@@ -26,10 +22,10 @@ const roundUpHalf = (value) => Math.ceil(value * 2) / 2
  * lets the scenario through (and say what that costs), or say that no limit would help. It proposes only; the registrar saves.
  */
 export const suggestLimit = (state) => {
-  const { demandPct, roomOutage } = state.whatIf
-  const view = scheduleData().simulate({ term: TERM, demandPct, roomOutage: roomOutage || null })
+  const { demandPct } = state.whatIf
+  const view = modelScenario({ demandPct, roomOutages: roomsOf(state.whatIf) })
   const limit = state.scenarioGate.maxUnassignedPct, ceiling = SCENARIO_GATE_CEILINGS.maxUnassignedPct
-  const scenario = { demandPct, roomOutage: roomOutage || '' }
+  const scenario = { demandPct, roomOutages: roomsOf(state.whatIf) }
   if (view.hardViolations > state.scenarioGate.maxHardViolations) return { kind: 'hard', scenario, count: view.hardViolations }
   if (view.unassignedPct <= limit) return { kind: 'admitted', scenario, limit }
   if (view.unassignedPct > ceiling) return { kind: 'ceiling', scenario, pct: view.unassignedPct, ceiling }
@@ -38,10 +34,12 @@ export const suggestLimit = (state) => {
   return { kind: 'raise', scenario, pct: view.unassignedPct, proposed, extra: Math.max(view.unassigned - allowedNow, 1) }
 }
 
-/** The whole message that says a scenario's assumptions, in the person's language. */
+/** The whole message that says a scenario's assumptions (demand, and the rooms out of service), in the person's language. */
 export const assumptionText = (state, say, percent, scenario) => {
-  const { id, values } = assumptionsOf(scenario)
-  return say(id, { ...values, demand: percent(state, scenario.demandPct) })
+  const rooms = roomsOf(scenario), demand = percent(state, scenario.demandPct)
+  if (rooms.length === 0) return say('sent.assumptions', { demand })
+  if (rooms.length === 1) return say('sent.assumptionsRoom', { demand, room: rooms[0] })
+  return say('sent.assumptionsRooms', { demand, count: rooms.length, rooms: plainOf(formattersFor(state).list(rooms)) })
 }
 
 /** The assistant's words for a suggestion, as whole messages. Used on the screen and in its answer. */

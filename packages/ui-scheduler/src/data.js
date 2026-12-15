@@ -16,10 +16,47 @@ let service = null
 /** The section and room records, built the first time a screen needs them. */
 export const scheduleData = () => (service ||= createScheduleService())
 
+/** The rooms taken out of service in a what-if or a sent scenario, as a list (older records hold one room). */
+export const roomsOf = (item) => (Array.isArray(item?.roomOutages) ? item.roomOutages : item?.roomOutage ? [item.roomOutage] : [])
+/** Two assumption sets are the same when demand and the set of rooms match. */
+export const sameAssumptions = (a, b) => a.demandPct === b.demandPct && [...roomsOf(a)].sort().join('|') === [...roomsOf(b)].sort().join('|')
+
+/** The schedule as it stands now: the baseline a what-if is compared with. */
+export const baselineView = () => scheduleData().scenario(TERM)
+
+/**
+ * A modeled what-if. The schedule service takes one room at a time, so several rooms are combined here: sections without a room
+ * are the baseline ones plus the sections of each room taken out (a section has one room, so they never overlap), and hard
+ * violations can only fall when rooms leave, so the lowest single-room count is the most it can be.
+ */
+export const modelScenario = ({ demandPct, roomOutages = [] }) => {
+  const service = scheduleData()
+  if (roomOutages.length <= 1) return { ...service.simulate({ term: TERM, demandPct, roomOutage: roomOutages[0] || null }), roomOutages }
+  const base = service.simulate({ term: TERM, demandPct, roomOutage: null })
+  const each = roomOutages.map((room) => service.simulate({ term: TERM, demandPct, roomOutage: room }))
+  const unassigned = base.unassigned + each.reduce((total, item) => total + (item.unassigned - base.unassigned), 0)
+  const seen = new Set(), sectionsList = []
+  for (const item of [base, ...each].flatMap((view) => view.unassignedSections)) if (!seen.has(item.id)) { seen.add(item.id); sectionsList.push(item) }
+  return {
+    ...base, basis: 'modeled', roomOutage: roomOutages[0], roomOutages, unassigned,
+    unassignedPct: base.sections ? Math.round((unassigned / base.sections) * 1000) / 10 : 0,
+    unassignedSections: sectionsList.slice(0, 25), hardViolations: Math.min(...each.map((item) => item.hardViolations)),
+  }
+}
+
 /** The scenario as the person sees it now: observed as it stands, or modeled once an assumption changes. */
-export const currentView = (state) => (state.whatIf.demandPct === 100 && !state.whatIf.roomOutage
-  ? scheduleData().scenario(TERM)
-  : scheduleData().simulate({ term: TERM, demandPct: state.whatIf.demandPct, roomOutage: state.whatIf.roomOutage || null }))
+export const currentView = (state) => {
+  const rooms = roomsOf(state.whatIf)
+  return state.whatIf.demandPct === 100 && rooms.length === 0 ? baselineView() : modelScenario({ demandPct: state.whatIf.demandPct, roomOutages: rooms })
+}
+
+/** Whether a view may go to the registrar under a gate, and every reason it may not. Same rule as the schedule service. */
+export const evaluateGate = (view, gate) => {
+  const blockers = []
+  if (view.hardViolations > gate.maxHardViolations) blockers.push(`hard-violations:${view.hardViolations}>${gate.maxHardViolations}`)
+  if (view.unassignedPct > gate.maxUnassignedPct) blockers.push(`unassigned:${view.unassignedPct}%>${gate.maxUnassignedPct}%`)
+  return { allowed: blockers.length === 0, blockers }
+}
 
 /** Where a scenario stands: the registrar's decision, then the handoff to the scheduling office. */
 export const scenarioStatus = (state, scenario) => {
@@ -42,7 +79,7 @@ export const STATUS_CHIP = Object.freeze({
   'handoff-declined': ['Handoff declined', 'danger'],
 })
 
-const assumptions = (scenario) => `${scenario.demandPct}% of expected demand${scenario.roomOutage ? `, room ${scenario.roomOutage} out of service` : ''}`
+const assumptions = (scenario) => `${scenario.demandPct}% of expected demand${roomsOf(scenario).length ? `, ${roomsOf(scenario).length === 1 ? 'room' : 'rooms'} ${roomsOf(scenario).join(', ')} out of service` : ''}`
 
 export const scenarioProposal = ({ id, scenario, view, gate, now }) => ({
   id, kind: 'schedule-scenario', title: `Approve schedule scenario for ${scenario.term}`, subjectName: scenario.term, subjectIsYou: false,

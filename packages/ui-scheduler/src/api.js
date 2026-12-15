@@ -3,6 +3,7 @@ import { renderApiRecord } from '@highered/ui-kernel'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { DEMAND_RANGE } from './data.js'
 import { renderGateConnected } from './gate-view.js'
+import { completeScenario, renderScenarioConnected } from './scenario-view.js'
 
 // Inventory before implementation: scenario/simulation are authorized reads;
 // scenario approval, office decisions and handoff are governed proposals.
@@ -61,7 +62,7 @@ export const schedulerApi = Object.freeze({
  },
  render(id, body, state) {
   const t = copy(state), data = body.data ?? body
-  if (id === scenario.id || id === 'detail') return html`${outcome(state)}<h3>${data.basis === 'modeled' ? t.modeled : t.observed}</h3>${renderApiRecord(display(data, state.preferences), 0, state.preferences)}<p>${t.noPublish}</p>
+  if (id === scenario.id || id === 'detail') return html`${outcome(state)}<h3>${data.basis === 'modeled' ? t.modeled : t.observed}</h3>${id === scenario.id && completeScenario(data) ? renderScenarioConnected(state, data, state.detail?.status === 'loaded' && !state.detail.stale ? bodyOf(state.detail) : null) : renderApiRecord(display(data, state.preferences), 0, state.preferences)}<p>${t.noPublish}</p>
    ${state.actor?.roles?.includes('scheduler') && ready(state, scenario.id) && validScenario(data) ? html`${id === scenario.id ? html`<form data-form="scheduler-simulate"><label>${t.term}<input name="term" value="${data.term}" readonly /></label><label>${t.demand}<input name="demandPct" type="number" min="${DEMAND_RANGE.min}" max="${DEMAND_RANGE.max}" step="1" value="100" required /></label><label>${t.outage}<input name="roomOutage" maxlength="80" /></label><button class="btn" type="submit">${t.simulate}</button></form>` : ''}${selected(state) && snapshot(selected(state)) === snapshot(data) ? approvalForm(data, state) : ''}` : ''}`
   if (id === gate.id) return renderGateConnected(state, rows({ resources: { [inbox.id]: { data: body } } }))
   if (id === requests.id) return html`${outcome(state)}${(Array.isArray(data.proposals) ? data.proposals : []).filter(scheduling).map(item => card(item, state, false))}<p>${t.noPublish}</p>`

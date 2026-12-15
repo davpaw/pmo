@@ -3,9 +3,10 @@ export { schedulerApi, schedulerResources } from './api.js'
 import { definePart, defineModule, personOf, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
 import { DEFAULT_SCENARIO_GATE, applyScenarioGateChange } from '@highered/schedule-optimizer'
-import { DEMAND_RANGE, SCHEDULER_ERRORS, TERM, currentView, handoffProposal, scenarioProposal, scenarioStatus, scheduleData } from './data.js'
+import { DEMAND_RANGE, SCHEDULER_ERRORS, TERM, currentView, evaluateGate, handoffProposal, roomsOf, sameAssumptions, scenarioProposal, scenarioStatus, scheduleData } from './data.js'
 import { renderScenario, renderScheduleGate } from './views.js'
-import { assumptionsOf, factsOf, suggestionLines, checkedOf } from './gate-model.js'
+import { readSentence } from './scenario-model.js'
+import { assumptionText, factsOf, suggestionLines, checkedOf } from './gate-model.js'
 import { percentText, schedulerMessage } from './copy.js'
 
 export * from './data.js'
@@ -22,16 +23,46 @@ export const schedulerPart = definePart({
   requires: [requestsPart],
   errors: SCHEDULER_ERRORS,
 
-  state: () => ({ scenarioGate: DEFAULT_SCENARIO_GATE, whatIf: { demandPct: 100, roomOutage: '' }, scenarios: [], handoffs: [], scheduleRuleErrors: [], gatePending: null, gateHistory: [] }),
+  state: () => ({ scenarioGate: DEFAULT_SCENARIO_GATE, whatIf: { demandPct: 100, roomOutage: '', roomOutages: [] }, draft: null, sendPending: false, scenarios: [], handoffs: [], scheduleRuleErrors: [], gatePending: null, gateHistory: [] }),
   onRoleChange: () => ({ scheduleRuleErrors: [], gatePending: null }),
 
   actions: (ctx) => ({
-    /** The scheduler changes the assumptions. Nothing in the schedule changes. */
-    setWhatIf({ demandPct, roomOutage = '' }) {
+    /** The scheduler changes the assumptions (Update). Nothing in the schedule changes. One room, or several. */
+    setWhatIf({ demandPct, roomOutage = '', roomOutages }) {
       if (!ctx.can('scenario.simulate')) return ctx.denied()
-      const knownRoom = roomOutage === '' || scheduleData().rooms().some((room) => room.id === roomOutage)
-      if (!Number.isInteger(demandPct) || demandPct < DEMAND_RANGE.min || demandPct > DEMAND_RANGE.max || !knownRoom) return ctx.refuse('WHATIF_INVALID')
-      ctx.set({ whatIf: { demandPct, roomOutage } })
+      const rooms = [...new Set(Array.isArray(roomOutages) ? roomOutages : roomOutage ? [roomOutage] : [])]
+      const known = new Set(scheduleData().rooms().map((room) => room.id))
+      if (!Number.isInteger(demandPct) || demandPct < DEMAND_RANGE.min || demandPct > DEMAND_RANGE.max || !rooms.every((room) => known.has(room))) return ctx.refuse('WHATIF_INVALID')
+      ctx.set({ whatIf: { demandPct, roomOutage: rooms[0] ?? '', roomOutages: rooms }, draft: null, sendPending: false })
+      return { ok: true }
+    },
+
+    /** The scheduler narrows the room list. The rooms ticked so far are kept as a draft; nothing is applied. */
+    setRoomSearch({ search = '', rooms, demandPct }) {
+      if (!ctx.can('scenario.simulate')) return ctx.denied()
+      const state = ctx.get(), draft = state.draft ?? {}
+      ctx.set({ draft: { ...draft, search: String(search).slice(0, 80), ...(Array.isArray(rooms) ? { rooms } : {}), ...(Number.isFinite(demandPct) ? { demandPct } : {}) } })
+      return { ok: true }
+    },
+
+    /** A sentence fills the assumptions as a draft. The scheduler still presses Update to apply it, so nothing here changes a scenario. */
+    draftFromSentence(sentence) {
+      if (!ctx.can('scenario.simulate')) return ctx.denied()
+      const found = readSentence(String(sentence ?? '').slice(0, 400), scheduleData().rooms())
+      const state = ctx.get()
+      ctx.set({ draft: { ...(state.draft ?? {}), search: '', sentence: String(sentence ?? '').slice(0, 400), understood: found.understood, demandRejected: found.demandRejected, ...(found.demandPct === undefined ? {} : { demandPct: found.demandPct }), ...(found.rooms.length ? { rooms: found.rooms } : {}) } })
+      return { ok: true, understood: found.understood }
+    },
+
+    /** The scheduler opens the confirmation. Nothing is sent until they confirm it. */
+    askToSend() {
+      if (!ctx.can('scenario.request')) return ctx.denied()
+      ctx.set({ sendPending: true })
+      return { ok: true }
+    },
+
+    cancelSend() {
+      ctx.set({ sendPending: false })
       return { ok: true }
     },
 
@@ -40,15 +71,14 @@ export const schedulerPart = definePart({
       if (!ctx.can('scenario.request')) return ctx.denied()
       if (ctx.degraded()) return ctx.paused()
       const state = ctx.get()
-      const { demandPct, roomOutage } = state.whatIf
-      const gate = scheduleData().approvalGate(TERM, state.scenarioGate, { demandPct, roomOutage: roomOutage || null })
-      if (!gate.allowed) return ctx.refuse('SCENARIO_BLOCKED')
-      if (state.scenarios.some((item) => item.demandPct === demandPct && item.roomOutage === roomOutage && ['awaiting-registrar', 'approved', 'awaiting-scheduler'].includes(scenarioStatus(state, item)))) return ctx.refuse('SCENARIO_REQUESTED')
+      const { demandPct } = state.whatIf, roomOutages = roomsOf(state.whatIf)
       const view = currentView(state)
-      const scenario = { id: ctx.newId('scn'), term: TERM, demandPct, roomOutage, proposalId: null, sentBy: personOf(state.role), sentAt: ctx.nowIso(), checked: factsOf(view, state.scenarioGate.maxUnassignedPct) }
+      if (!evaluateGate(view, state.scenarioGate).allowed) return ctx.refuse('SCENARIO_BLOCKED')
+      if (state.scenarios.some((item) => sameAssumptions(item, { demandPct, roomOutages }) && ['awaiting-registrar', 'approved', 'awaiting-scheduler'].includes(scenarioStatus(state, item)))) return ctx.refuse('SCENARIO_REQUESTED')
+      const scenario = { id: ctx.newId('scn'), term: TERM, demandPct, roomOutage: roomOutages[0] ?? '', roomOutages, proposalId: null, sentBy: personOf(state.role), sentAt: ctx.nowIso(), checked: factsOf(view, state.scenarioGate.maxUnassignedPct) }
       const proposal = scenarioProposal({ id: ctx.newId('prop'), scenario, view, gate: state.scenarioGate, now: ctx.nowIso() })
       scenario.proposalId = proposal.id
-      ctx.set({ scenarios: [scenario, ...state.scenarios], ...ctx.services.requests.propose(proposal), ...ctx.flash('Sent to the registrar') })
+      ctx.set({ scenarios: [scenario, ...state.scenarios], sendPending: false, ...ctx.services.requests.propose(proposal), ...ctx.flash(schedulerMessage(state, 'scenario.flash.sent')) })
       return { ok: true, scenarioId: scenario.id, proposalId: proposal.id }
     },
 
@@ -63,7 +93,7 @@ export const schedulerPart = definePart({
       if (status === 'awaiting-scheduler' || status === 'handed-off') return ctx.refuse('SCENARIO_REQUESTED')
       if (status !== 'approved') return ctx.refuse('SCENARIO_NOT_APPROVED')
       const proposal = handoffProposal({ id: ctx.newId('prop'), scenario, handoff: scheduleData().handoff(scenario.term), now: ctx.nowIso() })
-      ctx.set({ handoffs: [{ scenarioId, proposalId: proposal.id }, ...state.handoffs.filter((item) => item.scenarioId !== scenarioId)], ...ctx.services.requests.propose(proposal), ...ctx.flash('Sent to the scheduling office') })
+      ctx.set({ handoffs: [{ scenarioId, proposalId: proposal.id }, ...state.handoffs.filter((item) => item.scenarioId !== scenarioId)], ...ctx.services.requests.propose(proposal), ...ctx.flash(schedulerMessage(state, 'scenario.flash.handoff')) })
       return { ok: true, proposalId: proposal.id }
     },
 
@@ -112,17 +142,31 @@ export const schedulerPart = definePart({
 
   bindings: {
     click: {
-      'request-approval': (store) => store.requestApproval(),
+      'request-approval': (store) => store.askToSend(),
+      'confirm-send': (store) => store.requestApproval(),
+      'cancel-send': (store) => store.cancelSend(),
       'prepare-handoff': (store, el) => store.prepareHandoff(el.dataset.id),
       'gate-confirm': (store) => (store.getState().gatePending === null ? { ok: false, code: 'NOTHING_PENDING' } : store.setScenarioGate({ maxUnassignedPct: store.getState().gatePending })),
       'gate-cancel': (store) => store.cancelScenarioGate(),
+    },
+    change: {
+      'room-search': (store, el) => {
+        const form = el.closest('[data-scenario-builder]').querySelector('form[data-form="what-if"]'), visible = [...form.elements].filter((el) => 'roomOption' in el.dataset), state = store.getState()
+        const kept = (state.draft?.rooms ?? roomsOf(state.whatIf)).filter((room) => !visible.some((box) => box.value === room))
+        const raw = String(new FormData(form).get('demandPct') ?? '').trim()
+        return store.setRoomSearch({ search: el.value, rooms: [...kept, ...visible.filter((box) => box.checked).map((box) => box.value)], demandPct: raw === '' ? Number.NaN : Number(raw) })
+      },
     },
     submit: {
       'what-if': (store, form) => {
         const data = new FormData(form)
         const raw = String(data.get('demandPct') ?? '').trim()
-        return store.setWhatIf({ demandPct: raw === '' ? Number.NaN : Number(raw), roomOutage: String(data.get('roomOutage') ?? '') })
+        // Rooms ticked on screen replace the visible ones; rooms hidden by the search keep their draft state.
+        const visible = [...form.elements].filter((el) => 'roomOption' in el.dataset).map((el) => el.value), ticked = data.getAll('roomOutage').map(String)
+        const kept = (store.getState().draft?.rooms ?? roomsOf(store.getState().whatIf)).filter((room) => !visible.includes(room))
+        return store.setWhatIf({ demandPct: raw === '' ? Number.NaN : Number(raw), roomOutages: [...kept, ...ticked] })
       },
+      'what-if-sentence': (store, form) => store.draftFromSentence(String(new FormData(form).get('sentence') ?? '')),
       'scenario-gate': (store, form) => {
         const raw = String(new FormData(form).get('maxUnassignedPct') ?? '').trim()
         return store.proposeScenarioGate({ maxUnassignedPct: raw === '' ? Number.NaN : Number(raw) })
@@ -143,8 +187,8 @@ const explainIntent = {
     const state = ctx.get(), say = (id, values) => schedulerMessage(state, id, values), sent = state.scenarios[0]
     const lines = []
     if (sent) {
-      const checked = checkedOf(state, sent), { id, values } = assumptionsOf(sent)
-      lines.push(say('assist.explainSent', { assumptions: say(id, { ...values, demand: percentText(state, sent.demandPct) }), pct: percentText(state, checked.unassignedPct), limit: percentText(state, checked.limitPct), hard: checked.hardViolations }))
+      const checked = checkedOf(state, sent)
+      lines.push(say('assist.explainSent', { assumptions: assumptionText(state, say, percentText, sent), pct: percentText(state, checked.unassignedPct), limit: percentText(state, checked.limitPct), hard: checked.hardViolations }))
     } else lines.push(say('assist.noneSent'))
     lines.push(...suggestionLines(state, say, percentText), say('assist.note'))
     return { title: say('assist.answerTitle'), lines, action: { label: say('assist.open'), route: item.id } }

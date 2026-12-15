@@ -95,3 +95,22 @@ test('the connected Scenario gate screen lists server requests with who sent the
  assert.match(page(store), /Decidió registrar-demo: Reviewed the evidence\.[\s\S]*Restricción estricta/)
  assert.match(page(store), /El servidor no registra esto en la solicitud\./)
 })
+test('the connected Scenario screen compares the observed and modeled server scenarios from server fields only', async () => {
+ const base = { basis: 'observed', term: 'server-term', sections: 700, unassigned: 0, unassignedPct: 0, hardViolations: 0, seatsShort: 0, seatUtilisationPct: 68.2, unassignedSections: [] }
+ const modeled = { ...base, basis: 'modeled', demandPct: 140, roomOutage: 'room-1', unassigned: 14, unassignedPct: 2, seatsShort: 9, seatUtilisationPct: 70.5, unassignedSections: [{ id: 'sec-1', courseId: 'CRS100', reason: 'room-unavailable' }] }
+ const path = '/v1/schedule-optimizer/simulation?term=server-term&demandPct=140&roomOutage=room-1'
+ const { store, writes } = rig({ '/v1/schedule-optimizer/scenario': { data: base }, [path]: { data: modeled } }); await store.ready
+ let out = page(store)
+ assert.match(out, /data-metric="unassigned"[\s\S]*No change/)
+ assert.match(out, /No assumption has changed, so the what-if equals the current schedule/)
+ await submit(store, 'scheduler-simulate', { term: 'server-term', demandPct: '140', roomOutage: 'room-1' })
+ out = page(store)
+ assert.match(out, /data-metric="unassigned"[\s\S]*data-what>14 \(2%\)[\s\S]*data-diff><bdi>\+14 \(\+2 points\)/)
+ assert.match(out, /data-metric="seatsShort"[\s\S]*data-diff><bdi>\+9/)
+ assert.match(out, /data-section="sec-1"[\s\S]*CRS100[\s\S]*its room is out of service/)
+ assert.match(out, /The server lists the sections that lose their room\. It does not list sections short of seats\./)
+ assert.doesNotMatch(out, /data-room-picker/)
+ store.setPreferences({ language: 'es-US' }); await new Promise(resolve => setTimeout(resolve, 20))
+ assert.match(page(store), /Horario actual[\s\S]*Diferencia/)
+ assert.equal(writes().length, 0)
+})
