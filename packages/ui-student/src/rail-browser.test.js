@@ -23,14 +23,15 @@ const probe = async () => {
     await store.ready
     mountHost({ root: document.querySelector('#app'), store })
     const W = innerWidth
-    const fits = label => check(document.documentElement.scrollWidth <= W + 1, `${label}: horizontal overflow at ${W}px (content ${document.documentElement.scrollWidth})`)
+    const widest = () => [...document.querySelectorAll('#app *')].map(el => [el, el.getBoundingClientRect()]).filter(([, r]) => r.width > 0 && (r.right > W + 1 || r.left < -1)).slice(0, 3).map(([el, r]) => `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}.${String(el.className).split(' ')[0]} ${Math.round(r.left)}..${Math.round(r.right)}`).join(', ')
+    const fits = label => check(document.documentElement.scrollWidth <= W + 1, `${label}: horizontal overflow at ${W}px (content ${document.documentElement.scrollWidth}; ${widest()})`)
     const named = label => { for (const control of document.querySelectorAll('#app input:not([type=hidden]), #app textarea, #app select, #app button')) check(control.labels?.length || control.textContent.trim() || control.getAttribute('aria-label'), `${label}: a control has no name`) }
     const shown = selector => { const el = document.querySelector(selector); return Boolean(el) && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0 }
     const want = new URL(location.href).searchParams.get('want')
     for (const [language, dir, textSize] of [['en-US', 'ltr', 1], ['es-US', 'rtl', 2]]) {
       document.documentElement.dir = dir
       store.setPreferences({ language, locale: language, dir, textSize })
-      for (const route of ['home', 'schedule', 'registration', 'progress', 'money', 'trust']) {
+      for (const route of ['home', 'schedule', 'registration', 'progress', 'money', 'trust', 'preferences']) {
         store.navigate(route); await frame()
         const label = `${language}/${dir}/${textSize}/${route}/${W}px`
         check(document.querySelectorAll('#app h1').length === 1 || route === 'preferences' || document.querySelectorAll('#app h1').length >= 1, `${label}: no h1`)
@@ -56,7 +57,7 @@ const probe = async () => {
   } catch (error) { result({ error: error.stack }) }
 }
 
-for (const [want, width] of [['wide', 768], ['wide', 1024], ['wide', 1440], ['narrow', 390], ['narrow', 767]]) test(`the student ${want} view at ${width}px is the ${want === 'wide' ? 'rail layout' : 'unchanged compact header'}, in two languages and both directions, in a real browser`, { skip: !chrome, timeout: 90000 }, async t => {
+for (const [want, width] of [['wide', 768], ['wide', 1024], ['wide', 1440], ['narrow', 320], ['narrow', 390], ['narrow', 767]]) test(`the student ${want} view at ${width}px is the ${want === 'wide' ? 'rail layout' : 'unchanged compact header'}, in two languages and both directions, in a real browser`, { skip: !chrome, timeout: 90000 }, async t => {
   const WIDTH = width
   const root = fileURLToPath(new URL('..', import.meta.url)), workspace = fileURLToPath(new URL('../../../', import.meta.url))
   const server = await createServer({ configFile: false, root, logLevel: 'silent', define: { 'import.meta.env.VITE_PLATFORM_API_URL': JSON.stringify(''), 'import.meta.env.VITE_PLATFORM_DEV_TOKEN': 'undefined' }, server: { host: '127.0.0.1', port: 0, fs: { allow: [workspace] } }, plugins: [{ name: 'header-fixture', configureServer(vite) { vite.middlewares.use(async (req, res, next) => {
