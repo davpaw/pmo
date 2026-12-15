@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { ACTORS, START, createHarness } from './test-harness.js'
+import { SUPPORT_REQUEST_UNITS } from './support-units.js'
 import { CAST, FIXED_OUTCOMES, ROW_CASES, UNIT_EXPECTATIONS } from './authorization-matrix-expectations.js'
 
 /**
@@ -69,6 +70,8 @@ const matrixHarness = () => {
       // The matrix makes many calls per person inside one minute; the limits have their own tests.
       rateLimit: { limit: Number.MAX_SAFE_INTEGER, failedAuthLimit: Number.MAX_SAFE_INTEGER, actorLimit: Number.MAX_SAFE_INTEGER, writeLimit: Number.MAX_SAFE_INTEGER },
       readHandlers: Object.fromEntries(readUnits.map((unit) => [unit.id, () => ({ ok: true })])),
+      // The matrix sends an empty payload; the support requests' own checks (a slot id the server issued, confirmation) have their tests in support-units.test.js, so the gate alone is exercised here.
+      payloadGuards: Object.fromEntries(SUPPORT_REQUEST_UNITS.map((id) => [id, ({ payload }) => payload])),
     },
   })
   // The student has given the consents the health reads and a records release need, so a refusal is about access, not consent.

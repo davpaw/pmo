@@ -48,6 +48,7 @@ import { AuthorizationError, createAuthorizationStore } from './authorization-st
 import { ConsentError, createConsentStore } from './consent-store.js'
 import { AccessReportError, DECIDING_ROLES as ACCESS_REPORT_DECIDERS, createAccessReportReadHandlers, createAccessReportStore } from './access-reports.js'
 import { ALL_DECIDING_ROLES as SUPPORT_DECIDERS, SupportAppointmentError, createSupportAppointmentStore } from './support-appointments.js'
+import { BOOKING_UNIT, CANCEL_UNIT, RESCHEDULE_UNIT, SLOTS_UNIT, createSupportActionHandlers, createSupportPayloadGuards, createSupportReadHandlers } from './support-units.js'
 import { unitServedStatus } from './coverage.js'
 import { PolicyWorkflowError, createPolicyRegistry } from './policy-lifecycle.js'
 import { createPolicyFindings } from './policy-findings.js'
@@ -284,6 +285,10 @@ export const createPlatformApi = ({
   const accessReports = createAccessReportStore({ storage: storage.records, audit, now, entriesOf: accessEntriesOf })
   const accessReportReads = createAccessReportReadHandlers(accessReports)
   const supportAppointments = createSupportAppointmentStore({ storage: storage.records, audit, now })
+  // The slot read and the three requests are registered work units (8.27.40); the store they act on is this one.
+  const supportReads = createSupportReadHandlers(supportAppointments)
+  const supportGuards = createSupportPayloadGuards(supportAppointments)
+  const supportActions = createSupportActionHandlers(supportAppointments)
   const imports = createImportStore({ storage: storage.records, audit, now })
   const profiles = createPersonProfileStore({ storage: storage.records, audit, now, sourceFor: (id) => {
     const students = imports.datasetRows('students').filter(row => String(row.student_id) === id)
@@ -950,16 +955,22 @@ export const createPlatformApi = ({
   route('POST', '/v1/platform/access-reports', requireRole('student'), ({ actor, body }) => respond(201, { report: accessReports.file(actor.id, { entryId: body.entryId, note: body.note }) }), { writes: true })
   route('POST', '/v1/platform/access-reports/:id/decide', requireRole(...ACCESS_REPORT_DECIDERS), ({ actor, params, body }) => respond(200, { report: accessReports.decide(actor.id, params.id, { decision: body.decision, rationale: body.rationale }) }), { writes: true })
 
+  /** The registered unit's gateway check (published access policy and workspace scope) for a request on the student's own route; null when allowed. */
+  const supportGate = (actor, unitId, channel) => { const gate = gatewayCheck(actor, workUnits.find((unit) => unit.id === unitId), channel); return gate.allowed ? null : failure(403, gate.code, gate.reason) }
   // Support appointments (8.27.30): server-held slots, and a governed booking, reschedule and cancel the student confirms and the owning staff role decides.
   // A student reads only their own appointments and only the slots nobody holds; staff see what waits for their kind of support.
-  route('GET', '/v1/platform/support-slots', requireRole('student'), ({ actor, query }) => respond(200, { type: query.type ?? null, slots: supportAppointments.openSlots(actor.id, query.type), basis: 'synthetic-calendar' }))
+  // The slot read answers through the registered work unit's gate (access policy, role, audit) and keeps this route's shape.
+  route('GET', '/v1/platform/support-slots', requireRole('student'), async ({ actor, query, channel }) => {
+    const read = await performRead(workUnits.find((unit) => unit.id === SLOTS_UNIT), { actor, channel, query, body: {} })
+    return read.status === 200 ? respond(200, read.body.data) : read
+  })
   route('GET', '/v1/platform/support-appointments', anyone, ({ actor }) => respond(200, {
     appointments: hasRole(actor, 'student') ? supportAppointments.listFor(actor.id) : [],
     ...(hasRole(actor, ...SUPPORT_DECIDERS) ? { queue: supportAppointments.queue(actor.roles ?? [], actor.id) } : {}),
   }))
-  route('POST', '/v1/platform/support-appointments', requireRole('student'), ({ actor, body }) => respond(201, { appointment: supportAppointments.book(actor.id, { type: body.type, slotId: body.slotId, confirmed: body.confirmed }) }), { writes: true })
-  route('POST', '/v1/platform/support-appointments/:id/reschedule', requireRole('student'), ({ actor, params, body }) => respond(202, { appointment: supportAppointments.reschedule(actor.id, params.id, { slotId: body.slotId, confirmed: body.confirmed }) }), { writes: true })
-  route('POST', '/v1/platform/support-appointments/:id/cancel', requireRole('student'), ({ actor, params, body }) => respond(202, { appointment: supportAppointments.cancel(actor.id, params.id, { confirmed: body.confirmed }) }), { writes: true })
+  route('POST', '/v1/platform/support-appointments', requireRole('student'), ({ actor, body, channel }) => supportGate(actor, BOOKING_UNIT, channel) ?? respond(201, { appointment: supportAppointments.book(actor.id, { type: body.type, slotId: body.slotId, confirmed: body.confirmed }) }), { writes: true })
+  route('POST', '/v1/platform/support-appointments/:id/reschedule', requireRole('student'), ({ actor, params, body, channel }) => supportGate(actor, RESCHEDULE_UNIT, channel) ?? respond(202, { appointment: supportAppointments.reschedule(actor.id, params.id, { slotId: body.slotId, confirmed: body.confirmed }) }), { writes: true })
+  route('POST', '/v1/platform/support-appointments/:id/cancel', requireRole('student'), ({ actor, params, body, channel }) => supportGate(actor, CANCEL_UNIT, channel) ?? respond(202, { appointment: supportAppointments.cancel(actor.id, params.id, { confirmed: body.confirmed }) }), { writes: true })
   route('POST', '/v1/platform/support-appointments/:id/decide', requireRole(...SUPPORT_DECIDERS), ({ actor, params, body }) => respond(200, { appointment: supportAppointments.decide(actor.id, actor.roles ?? [], params.id, { decision: body.decision, confirmed: body.confirmed, reason: body.reason }) }), { writes: true })
 
   // authorizations: the student signs one for a parent, guardian or sponsor; the proxy can see what they were given
@@ -1738,7 +1749,7 @@ export const createPlatformApi = ({
     // A read with declared typed inputs accepts only those inputs, within their bounds. Refused fields are named, never echoed.
     const typed = validateReadQuery(unit.id, context.query ?? {})
     if (!typed.ok) return failure(400, 'READ_PARAMETER_INVALID', 'One or more inputs for this read are missing or not allowed.', { fields: typed.errors })
-    const entry = readHandlers[unit.id] ?? educatorGradeReads[unit.id] ?? accessReportReads[unit.id]
+    const entry = readHandlers[unit.id] ?? educatorGradeReads[unit.id] ?? accessReportReads[unit.id] ?? supportReads[unit.id]
     // A role-restricted read is refused before anything is resolved or logged about another person.
     if (Array.isArray(entry?.roles) && !hasRole(context.actor, ...entry.roles)) return failure(403, 'ROLE_REQUIRED', 'Your role does not permit this.')
     const resolved = resolveSubject(context.actor, context.query.subject, unit, context.query.accessReason)
@@ -1783,7 +1794,7 @@ export const createPlatformApi = ({
     const finalActor = currentAccessActor(context.actor)
     const finalAccess = resolveSubject(finalActor, resolved.subject, unit, context.body?.accessReason ?? context.query?.accessReason, false)
     if (finalAccess.response) return finalAccess.response
-    const staffOnly = { 'highered.student-aid.package-release': ['financial_aid_reviewer', 'aid-director'], 'highered.registration.hold-clearance': ['registrar', 'institution-admin'], 'highered.records.grade-finalization': ['educator'], 'highered.records.grade-unlock': ['educator'] }
+    const staffOnly = { 'highered.student-aid.package-release': ['financial_aid_reviewer', 'aid-director'], 'highered.registration.hold-clearance': ['registrar', 'institution-admin'], 'highered.records.grade-finalization': ['educator'], 'highered.records.grade-unlock': ['educator'], [BOOKING_UNIT]: ['student'], [RESCHEDULE_UNIT]: ['student'], [CANCEL_UNIT]: ['student'] }
     if (staffOnly[unit.id] && !hasRole(finalActor, ...staffOnly[unit.id])) return failure(403, 'ROLE_REQUIRED', 'This operation belongs to the owning office.')
     // An instructor finalizes or unlocks only a class they teach (8.81.7); another instructor's class is refused like a missing one.
     if (CLASS_GRADE_UNITS.includes(unit.id) && !isInstructorOf(context.actor.id, payload?.classId)) return failure(403, 'NOT_YOUR_CLASS', 'That class is not one you teach.')
@@ -1829,7 +1840,7 @@ export const createPlatformApi = ({
         if (!gate.allowed) return failure(403, gate.code, gate.reason)
         const resolved = resolveSubject(context.actor, context.body.subject, unit, context.body.accessReason)
         if (resolved.response) return resolved.response
-        const staffOnly = { 'highered.student-aid.package-release': ['financial_aid_reviewer', 'aid-director'], 'highered.registration.hold-clearance': ['registrar', 'institution-admin'] }
+        const staffOnly = { 'highered.student-aid.package-release': ['financial_aid_reviewer', 'aid-director'], 'highered.registration.hold-clearance': ['registrar', 'institution-admin'], [BOOKING_UNIT]: ['student'], [RESCHEDULE_UNIT]: ['student'], [CANCEL_UNIT]: ['student'] }
         if (staffOnly[unit.id] && !hasRole(context.actor, ...staffOnly[unit.id])) return failure(403, 'ROLE_REQUIRED', 'This operation belongs to the owning office.')
         const agent = getAgentForWorkUnit(unit.id)
         if (!agent) return failure(500, 'NO_OWNING_AGENT', 'No agent owns this work unit.')
@@ -1848,8 +1859,9 @@ export const createPlatformApi = ({
           createdAt: now(),
         })
         let payload = isPlain(context.body.payload) ? context.body.payload : {}
-        if (Object.hasOwn(payloadGuards, unit.id)) {
-          try { payload = payloadGuards[unit.id]({ subject: resolved.subject, payload, actor: context.actor }) }
+        const guardFor = Object.hasOwn(payloadGuards, unit.id) ? payloadGuards[unit.id] : supportGuards[unit.id]
+        if (guardFor) {
+          try { payload = guardFor({ subject: resolved.subject, payload, actor: context.actor }) }
           catch (error) { if (!error?.code) throw error; return failure(409, error.code, error.message) }
         }
         return draftForReview({
@@ -1984,7 +1996,7 @@ export const createPlatformApi = ({
       executionsInFlight.add(id)
       try {
         return await proposals.execute(id, { actor, session, channel,
-          executor: ({ proposal, grant }) => {if(!recordAccess(actor,proposal,'execute'))throw new PolicyWorkflowError('ACCESS_POLICY_DENIED','Access changed before dispatch.');return createProposalExecutor(actionHandlers, { onExecuted: recordExecution })({ proposal, grant, actor })} })
+          executor: ({ proposal, grant }) => {if(!recordAccess(actor,proposal,'execute'))throw new PolicyWorkflowError('ACCESS_POLICY_DENIED','Access changed before dispatch.');return createProposalExecutor({ ...supportActions, ...actionHandlers }, { onExecuted: recordExecution })({ proposal, grant, actor })} })
       } finally { executionsInFlight.delete(id) }
     },
 

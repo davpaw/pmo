@@ -221,6 +221,10 @@ const units = [
   work('support', 'appointment', 'propose', 'Schedule a support appointment', ['Meet with student support', 'Reschedule my appointment']),
   work('support', 'case-message', 'propose', 'Send a message on a support case', ['Message my case manager', 'Add this information to my case']),
   work('support', 'referral', 'propose', 'Request a support referral', ['Refer me to counseling', 'Connect me with accessibility services']),
+  work('support', 'appointment-slots', 'read', 'See open support appointment times', ['When can I see an advisor?', 'Show open tutoring times']),
+  work('support', 'appointment-booking', 'propose', 'Request a support appointment at an open time', ['Book an advising time', 'Request a tutoring session']),
+  work('support', 'appointment-reschedule', 'propose', 'Ask to move a confirmed support appointment', ['Move my advising appointment', 'Change my tutoring time']),
+  work('support', 'appointment-cancel', 'propose', 'Ask to cancel a confirmed support appointment', ['Cancel my advising appointment', 'I cannot make my tutoring time']),
 
   work('student-health', 'appointment', 'read', 'Review health appointments', ['When is my health appointment?', 'Where is student health?']),
   work('student-health', 'immunization', 'read', 'Check immunization compliance', ['Am I cleared for immunizations?', 'What record is missing?']),
@@ -339,6 +343,9 @@ export const LIFECYCLE_DECISION_UNITS = Object.freeze([
   ['student-aid', 'package-response', 'financial_aid_reviewer'],
   ['student-aid', 'loan-decision', 'student', true],
   ['registration', 'hold-clearance', 'registrar'],
+  ['support', 'appointment-booking', 'student', true],
+  ['support', 'appointment-reschedule', 'student', true],
+  ['support', 'appointment-cancel', 'student', true],
 ].map(([moduleId, key, role, selfService = false]) => Object.freeze({ ...units.find(unit => unit.moduleId === moduleId && unit.id.endsWith(`.${key}`)), role, selfService })))
 
 /** Owner decisions are distinct from requests, read answers and delivery acknowledgements. */

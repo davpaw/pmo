@@ -16,6 +16,17 @@ export const SERVICES_POLICIES = Object.freeze([
       appliesTo: { workUnitIds: [unit.id] }, objective: 'Only a named owning-service human decides persisted outcomes.', explanation: `Requires ${unit.role}; approval alone is not an outcome.` }),
     ...(unit.id === 'highered.support.case-route' ? [policy({ id: `${unit.id}.consent`, title: 'Routing needs current student consent', kind: 'consent', effect: 'require_consent', consentScope: 'support-referral', appliesTo: { workUnitIds: [unit.id] }, objective: 'A case does not leave its office without consent.', explanation: 'Current platform consent and case-specific consent are both required.' })] : []),
   ]),
+  // 8.27.40: the owning staff role approves a student's confirmed support appointment request; an advisor for advising, a support coach for the rest.
+  ...[['advising', 'advisor', ['advising']], ['support', 'support-coach', ['learning-center', 'tutoring']]].map(([label, role, types]) => policy({
+    id: `support.appointment-requests.${label}`,
+    title: `${role === 'advisor' ? 'An advisor' : 'A support coach'} decides ${label === 'advising' ? 'advising' : 'learning center and tutoring'} appointment requests`,
+    kind: 'approval_threshold', effect: 'require_approval', approverRole: role,
+    appliesTo: { workUnitIds: ['highered.support.appointment-booking', 'highered.support.appointment-reschedule', 'highered.support.appointment-cancel'] },
+    conditions: [{ source: { path: 'action.type' }, operator: 'in', value: types }],
+    objective: 'A student\u2019s support appointment is booked, moved or cancelled only after the owning staff role decides it.',
+    explanation: `Requires ${role}; the student confirmed the request and nobody decides their own.`,
+    dependsOn: [{ type: 'module', id: 'support' }, { type: 'role', id: role }],
+  })),
   policy({
     id: 'student-health.record-consent',
     title: 'Health requests need the student’s consent',

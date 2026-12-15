@@ -115,7 +115,44 @@ export const createSupportAppointmentStore = ({ storage, key = SUPPORT_APPOINTME
   }
   const replace = (item, next) => persist(items.map((existing) => (existing === item ? next : existing)))
 
+  /** The checks of a booking, a reschedule and a cancel, with no write: the gate runs them when a request is drafted and each action runs them again when it is carried out. */
+  const checkBook = (studentId, { type, slotId: id, confirmed } = {}) => {
+    requireStudent(studentId); requireConfirmed(confirmed)
+    if (!SUPPORT_TYPES.includes(type)) throw new SupportAppointmentError('Choose a kind of support.', 'SUPPORT_TYPE_INVALID')
+    const slot = takeable(studentId, id, type)
+    // A slot that is held or reserved for someone else answers like one that is not offered.
+    if (!slot) throw new SupportAppointmentError('That time is not available.', 'SLOT_NOT_AVAILABLE', 409)
+    const mine = items.filter((item) => item.studentId === studentId && ACTIVE.has(item.status))
+    if (mine.length >= MAX_ACTIVE) throw new SupportAppointmentError('You have too many upcoming appointments. Cancel one first.', 'SUPPORT_LIMIT', 429)
+    if (mine.some((item) => item.startAt === slot.startAt)) throw new SupportAppointmentError('You already have an appointment at that time.', 'SUPPORT_TIME_CLASH', 409)
+    if (items.length >= MAX_ITEMS) throw new SupportAppointmentError('Too many requests are waiting. Try again later.', 'SUPPORT_LIMIT', 429)
+    return slot
+  }
+  const checkReschedule = (studentId, id, { slotId: toId, confirmed } = {}) => {
+    requireStudent(studentId); requireConfirmed(confirmed)
+    const item = find(studentId, id)
+    // Only an appointment the office has accepted is moved; a request still waiting is withdrawn and asked for again.
+    if (item.status !== 'confirmed') throw new SupportAppointmentError('Only a confirmed appointment can be moved.', 'APPOINTMENT_NOT_CONFIRMED', 409)
+    if (item.pending) throw new SupportAppointmentError('A change to this appointment is already waiting for a decision.', 'CHANGE_ALREADY_REQUESTED', 409)
+    const slot = takeable(studentId, toId, item.type)
+    if (!slot) throw new SupportAppointmentError('That time is not available.', 'SLOT_NOT_AVAILABLE', 409)
+    if (items.some((other) => other.studentId === studentId && other !== item && ACTIVE.has(other.status) && other.startAt === slot.startAt)) throw new SupportAppointmentError('You already have an appointment at that time.', 'SUPPORT_TIME_CLASH', 409)
+    return { item, slot }
+  }
+  const checkCancel = (studentId, id, { confirmed } = {}) => {
+    requireStudent(studentId); requireConfirmed(confirmed)
+    const item = find(studentId, id)
+    if (!ACTIVE.has(item.status)) throw new SupportAppointmentError('This appointment is no longer active.', 'APPOINTMENT_NOT_ACTIVE', 409)
+    if (item.pending) throw new SupportAppointmentError('A change to this appointment is already waiting for a decision.', 'CHANGE_ALREADY_REQUESTED', 409)
+    return item
+  }
+
   return {
+    /** Draft-time checks for the proposal gate; nothing is written. */
+    checkBook: (studentId, input) => { checkBook(studentId, input); return input.type },
+    /** Each returns the kind of support, which the policy needs to name the deciding role. */
+    checkReschedule: (studentId, id, input) => checkReschedule(studentId, id, input).item.type,
+    checkCancel: (studentId, id, input) => checkCancel(studentId, id, input).type,
     /** Open slots of one type for this student: nothing held, reserved for someone else or already past. */
     openSlots(studentId, type) {
       requireStudent(studentId)
@@ -129,39 +166,21 @@ export const createSupportAppointmentStore = ({ storage, key = SUPPORT_APPOINTME
       id: item.id, studentId: item.studentId, type: item.type, change: item.status === 'confirmed' && item.pending ? item.pending.kind : 'book', slot: { startAt: item.pending?.kind === 'reschedule' ? item.pending.startAt : item.startAt, endAt: item.pending?.kind === 'reschedule' ? item.pending.endAt : item.endAt }, ...(item.pending?.kind === 'reschedule' ? { from: { startAt: item.startAt, endAt: item.endAt } } : {}), requestedAt: item.pending?.requestedAt ?? item.requestedAt,
     })),
     book(studentId, { type, slotId: id, confirmed } = {}) {
-      requireStudent(studentId); requireConfirmed(confirmed)
-      if (!SUPPORT_TYPES.includes(type)) throw new SupportAppointmentError('Choose a kind of support.', 'SUPPORT_TYPE_INVALID')
-      const slot = takeable(studentId, id, type)
-      // A slot that is held or reserved for someone else answers like one that is not offered.
-      if (!slot) throw new SupportAppointmentError('That time is not available.', 'SLOT_NOT_AVAILABLE', 409)
-      const mine = items.filter((item) => item.studentId === studentId && ACTIVE.has(item.status))
-      if (mine.length >= MAX_ACTIVE) throw new SupportAppointmentError('You have too many upcoming appointments. Cancel one first.', 'SUPPORT_LIMIT', 429)
-      if (mine.some((item) => item.startAt === slot.startAt)) throw new SupportAppointmentError('You already have an appointment at that time.', 'SUPPORT_TIME_CLASH', 409)
-      if (items.length >= MAX_ITEMS) throw new SupportAppointmentError('Too many requests are waiting. Try again later.', 'SUPPORT_LIMIT', 429)
+      const slot = checkBook(studentId, { type, slotId: id, confirmed })
       const item = { id: `sa-${pad(items.length + 1, 6)}`, studentId, type, slotId: slot.id, startAt: slot.startAt, endAt: slot.endAt, status: 'requested', requestedAt: now(), pending: null, decidedAt: null }
       persist([...items, item])
       record('support.appointment_requested', studentId, item, { slotId: slot.id, consent: 'confirmed-by-student' })
       return own(item)
     },
     reschedule(studentId, id, { slotId: toId, confirmed } = {}) {
-      requireStudent(studentId); requireConfirmed(confirmed)
-      const item = find(studentId, id)
-      // Only an appointment the office has accepted is moved; a request still waiting is withdrawn and asked for again.
-      if (item.status !== 'confirmed') throw new SupportAppointmentError('Only a confirmed appointment can be moved.', 'APPOINTMENT_NOT_CONFIRMED', 409)
-      if (item.pending) throw new SupportAppointmentError('A change to this appointment is already waiting for a decision.', 'CHANGE_ALREADY_REQUESTED', 409)
-      const slot = takeable(studentId, toId, item.type)
-      if (!slot) throw new SupportAppointmentError('That time is not available.', 'SLOT_NOT_AVAILABLE', 409)
-      if (items.some((other) => other.studentId === studentId && other !== item && ACTIVE.has(other.status) && other.startAt === slot.startAt)) throw new SupportAppointmentError('You already have an appointment at that time.', 'SUPPORT_TIME_CLASH', 409)
+      const { item, slot } = checkReschedule(studentId, id, { slotId: toId, confirmed })
       const next = { ...item, outcome: null, pending: { kind: 'reschedule', slotId: slot.id, startAt: slot.startAt, endAt: slot.endAt, requestedAt: now() } }
       replace(item, next)
       record('support.appointment_change_requested', studentId, next, { change: 'reschedule', slotId: slot.id, fromSlotId: item.slotId })
       return own(next)
     },
     cancel(studentId, id, { confirmed } = {}) {
-      requireStudent(studentId); requireConfirmed(confirmed)
-      const item = find(studentId, id)
-      if (!ACTIVE.has(item.status)) throw new SupportAppointmentError('This appointment is no longer active.', 'APPOINTMENT_NOT_ACTIVE', 409)
-      if (item.pending) throw new SupportAppointmentError('A change to this appointment is already waiting for a decision.', 'CHANGE_ALREADY_REQUESTED', 409)
+      const item = checkCancel(studentId, id, { confirmed })
       if (item.status === 'requested') {
         // Withdrawing a request the office has not accepted needs no decision: the student takes back their own request.
         const withdrawn = { ...item, status: 'cancelled', decidedAt: now() }
@@ -173,6 +192,41 @@ export const createSupportAppointmentStore = ({ storage, key = SUPPORT_APPOINTME
       replace(item, next)
       record('support.appointment_change_requested', studentId, next, { change: 'cancel', slotId: item.slotId })
       return own(next)
+    },
+    /**
+     * Carry out a request the gate approved (8.27.40). The deciding staff role's approval of the proposal is the decision, so
+     * the change is applied as accepted: a booking is confirmed, a move takes the new slot, a cancel ends the appointment.
+     * Everything the request checks is checked again here, and the approver must hold the role for the appointment's kind.
+     */
+    applyApproved(studentId, kind, input, { approverId, approverRoles = [] } = {}) {
+      const at = now()
+      const decider = (type) => { if (!approverId || approverId === studentId || !DECIDING_ROLES[type].some((role) => approverRoles.includes(role))) throw new SupportAppointmentError('The owning staff role has not approved this request.', 'NOT_APPROVED_BY_OWNER', 403) }
+      if (kind === 'book') {
+        const slot = checkBook(studentId, input)
+        decider(input.type)
+        const item = { id: `sa-${pad(items.length + 1, 6)}`, studentId, type: input.type, slotId: slot.id, startAt: slot.startAt, endAt: slot.endAt, status: 'confirmed', requestedAt: at, pending: null, decidedAt: at, outcome: { decision: 'accept', change: 'book', decidedAt: at } }
+        persist([...items, item])
+        record('support.appointment_requested', studentId, item, { slotId: slot.id, consent: 'confirmed-by-student', via: 'proposal' })
+        record('support.appointment_decided', approverId, item, { change: 'book', decision: 'accept', via: 'proposal' })
+        return own(item)
+      }
+      if (kind === 'reschedule') {
+        const { item, slot } = checkReschedule(studentId, input.appointmentId, input)
+        decider(item.type)
+        const next = { ...item, slotId: slot.id, startAt: slot.startAt, endAt: slot.endAt, pending: null, decidedAt: at, outcome: { decision: 'accept', change: 'reschedule', decidedAt: at } }
+        replace(item, next)
+        record('support.appointment_decided', approverId, next, { change: 'reschedule', decision: 'accept', via: 'proposal', slotId: slot.id, fromSlotId: item.slotId })
+        return own(next)
+      }
+      if (kind === 'cancel') {
+        const item = checkCancel(studentId, input.appointmentId, input)
+        decider(item.type)
+        const next = { ...item, status: 'cancelled', pending: null, decidedAt: at, outcome: { decision: 'accept', change: 'cancel', decidedAt: at } }
+        replace(item, next)
+        record('support.appointment_decided', approverId, next, { change: 'cancel', decision: 'accept', via: 'proposal', slotId: item.slotId })
+        return own(next)
+      }
+      throw new SupportAppointmentError('Unknown support request.', 'SUPPORT_REQUEST_UNKNOWN')
     },
     /** Staff accept or decline the one thing waiting on an appointment: a booking, a move or a cancel. */
     decide(actorId, actorRoles, id, { decision, confirmed, reason } = {}) {

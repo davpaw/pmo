@@ -175,6 +175,10 @@ export const UNIT_ANSWERS = Object.freeze({
     L('Cases waiting for consent: 6', 'They cannot move until the student agrees to share with the next office.'),
     T('Where open cases are routed', ['Route', 'Open cases'], [['Coaching', '18'], ['Disability access', '7'], ['Emergency support', '2']]),
   ],
+  'highered.support.appointment-slots': [
+    L('An advisor is free on Tuesday at 2:00', 'Advising offers thirty minute times each weekday afternoon; choose one and confirm it, and an advisor accepts the request.'),
+    T('Open tutoring times', ['Day', 'Time'], [['Tuesday', '5:00 PM'], ['Wednesday', '6:00 PM'], ['Thursday', '5:00 PM']], 'A time held by another request is not listed.'),
+  ],
   'highered.student-health.appointment': [
     L('Your health appointment is January 8 at 10:30', 'With a nurse practitioner, for a routine check.'),
     officeAnswer('health'),

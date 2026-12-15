@@ -153,6 +153,11 @@ export const UNIT_EXPECTATIONS = Object.freeze({
   'highered.support.case-routing': [200, 403, 403, 200, 403],
   'highered.support.service-request': [202, 403, 403, 202, 403],
   'highered.support.appointment': [202, 403, 403, 202, 403],
+  // 8.27.40: the matrix's own read handler answers any caller who reaches the workspace, while the server restricts the slot read to students (support-units.test.js proves staff, proxies and other roles get 403); the three requests are the student's own, so staff with reach are refused.
+  'highered.support.appointment-slots': [200, 403, 403, 200, 403],
+  'highered.support.appointment-booking': [202, 403, 403, 403, 403],
+  'highered.support.appointment-reschedule': [202, 403, 403, 403, 403],
+  'highered.support.appointment-cancel': [202, 403, 403, 403, 403],
   'highered.support.case-message': [202, 403, 403, 202, 403],
   'highered.support.referral': [202, 403, 403, 202, 403],
   'highered.student-health.appointment': [200, 403, 403, 200, 403],
