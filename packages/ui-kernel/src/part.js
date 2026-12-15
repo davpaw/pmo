@@ -1,4 +1,5 @@
 import { isRouteLabel } from './route-label.js'
+import { checkMobile } from './mobile-cards.js'
 
 /**
  * A part is the unit of composition. A role module is a part that also owns a
@@ -18,6 +19,7 @@ import { isRouteLabel } from './route-label.js'
  *   role, routes, views, grants, assistant, answerExtras, tour   module-only fields
  *   stateLabel  module-only, optional: text (or (state) => text) saying whether the module's screens are live, sample data
  *               or demo only; the shell shows it in the View-as entry and the page header (see state-label.js)
+ *   mobile      module-only, optional: { cards: [...] }, at most 5 mobile cards (see mobile-cards.js); without it the kernel builds one condensed card from the landing route
  *   reads       module-only: { unitId: { label, notLoaded?, noResult?, partial? } } the
  *               platform reads this module's screens show, and how to word each
  */
@@ -37,6 +39,7 @@ export const definePart = (part) => {
       if (route.label !== undefined && !isRouteLabel(route.label)) throw new Error(`Module ${frozen.id} gives route ${route.id} a label that is neither text nor a route label message`)
       if (typeof views[route.id] !== 'function') throw new Error(`Module ${frozen.id} has no view for route ${route.id}`)
     }
+    checkMobile(frozen)
     for (const [unitId, unit] of Object.entries(frozen.reads || {})) {
       if (typeof unit?.label !== 'string' || !unit.label) throw new Error(`Module ${frozen.id} reads ${unitId} but gives it no label`)
     }

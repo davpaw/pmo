@@ -1,4 +1,5 @@
 import { headerLayoutOf } from './part.js'
+import { mobileSpecOf } from './mobile-cards.js'
 import { createApiHost } from './api-host.js'
 import { checkHostViews } from './host-views.js'
 import { ROLE_DIRECTORY } from './roles.js'
@@ -138,6 +139,7 @@ export const createHost = ({ modules = [], clock = () => new Date(), theme = 'da
 
   meta = Object.freeze({
     headerLayouts: Object.freeze(Object.fromEntries(roleModules.map(module => [module.role.id, headerLayoutOf(module)]))),
+    mobile: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, mobileSpecOf(module)]))),
     roles: Object.freeze(roleModules.map((module) => module.role)),
     stateLabels: roleStateLabels(roleModules),
     routes: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, module.routes]))),

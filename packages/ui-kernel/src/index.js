@@ -7,6 +7,7 @@ export { OUTCOME, bar, chip, money, pausedNote, renderTimeline, when } from './u
 export { definePart, defineModule } from './part.js'
 export { platformPart } from './platform.js'
 export { isRouteLabel, isRouteMessage, routeLabel, routeLabelText } from './route-label.js'
+export { MAX_MOBILE_CARDS, MAX_MOBILE_QUESTIONS, mobileCards, mobileCardsOf } from './mobile-cards.js'
 export { routeAssistant } from './assistant.js'
 export { createHost } from './host.js'
 export { renderApp, renderAppHtml } from './shell.js'
