@@ -109,8 +109,8 @@ test('connected: only support requests are listed, from the proposals the platfo
   assert.deepEqual(supportRequestsOf(state).map((item) => [item.id, item.status]), [['b', 'other'], ['a', 'awaiting_approval']])
 })
 
-test('the Support route reads the requests and the case status and no longer lists a generic resource card', () => {
-  assert.deepEqual(studentModule.platform.screens['academic-support'].reads.map((read) => read.id), ['proposals', 'highered.support.case-status'])
+test('the Support route reads the requests, the case status and the booking reads and no longer lists a generic resource card', () => {
+  assert.deepEqual(studentModule.platform.screens['academic-support'].reads.map((read) => read.id), ['proposals', 'highered.support.case-status', 'support-slots', 'support-appointments'])
   assert.equal(studentModule.platform.routes['academic-support'], undefined)
   assert.equal(studentModule.platform.domain.allows(ACTION_PATHS.appointment, 'POST'), true)
 })

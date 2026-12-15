@@ -3,11 +3,12 @@ import { acceptanceText, acceptanceView } from './acceptance-copy.js'
 import { NEED_MAX, SUPPORT_TYPES, casesOf, emptySupportUi, supportRequestsOf } from './support-model.js'
 import { formattersFor } from './schedule-model.js'
 import { plainOf } from './schedule-copy.js'
+import { renderSupportBooking } from './support-booking-view.js'
 
 /**
  * The Support screen: the kinds of support as real choices with who helps, the student's own words turned into a suggested
  * kind they can change, a choice of what to share, a review before anything is sent, and the student's support requests. No
- * time is offered or implied: the office agrees one after the student confirms (the platform holds no slots yet, 8.27.30).
+ * time is offered or implied: the office agrees one after the student confirms (connected, the open times come from the platform and booking is in support-booking-view.js, 8.27.30).
  * Connected, the draft lives in the host's view state and the requests are the platform's proposals; in the demonstration
  * both are local. Words are in support-copy.js and dates use the shared formatters (G-036).
  */
@@ -89,6 +90,7 @@ export const renderAcademicSupport = (state) => {
   return html`<div class="stack" data-support>
     <header>${eyebrow({ text: text(state, 'support.eyebrow') })}<h1>${m(state, 'support.title')}</h1><p>${m(state, 'support.intro')}</p></header>
     ${notice(state, ui)}
+    ${renderSupportBooking(state)}
     ${ui.confirm && ui.type ? review(state, ui) : form(state, ui)}
     ${requests(state)}
     ${cases(state)}

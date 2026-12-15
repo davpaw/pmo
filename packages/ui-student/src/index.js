@@ -30,6 +30,8 @@ import { ASSIGNMENT_UNIT, AVAILABLE_UNIT, residencesOf } from './housing-model.j
 import { renderHousing } from './housing-view.js'
 import { renderAcademicSupport } from './support-view.js'
 import { supportBindings } from './support-actions.js'
+import { supportBookingBindings } from './support-booking-actions.js'
+import { SUPPORT_BOOKING_READS, appointmentsResource, bookingAllows, bookingUiOf, slotsPathFor, slotsResource } from './support-booking-model.js'
 import { emptySupportUi } from './support-model.js'
 import { preferencesBindings, renderPreferences } from './preferences-view.js'
 import { applyProfileChanges, profileBindings, profileResource, profileAccessResource, renderProfile, studentProfileDomain } from './profile.js'
@@ -140,9 +142,11 @@ const smsOf = (form) => ({ smsOn: form.elements.smsOn?.checked === true, smsNumb
 const connectedDomain = Object.freeze({
   ...studentProfileDomain,
   // A student may also file an access report (8.27.33); the server accepts it only for an entry in their own access log.
-  allows: (path, method) => (method === 'POST' && path === ACCESS_REPORTS_PATH) || studentProfileDomain.allows(path, method),
+  allows: (path, method) => (method === 'POST' && path === ACCESS_REPORTS_PATH) || bookingAllows(path, method) || studentProfileDomain.allows(path, method),
+  // The open times are read for the kind of support the student is looking at (8.27.30).
+  readPath: (resource, state) => (resource.id === slotsResource.id ? slotsPathFor(bookingUiOf(state).type) : null),
   bindings: {
-    click: { ...studentProfileDomain.bindings.click, ...preferencesBindings.click, ...supportBindings.click, ...moneyBindings.click, ...degreeBindings.click, ...registrationBindings.click, ...privacyBindings.click },
+    click: { ...studentProfileDomain.bindings.click, ...preferencesBindings.click, ...supportBindings.click, ...supportBookingBindings.click, ...moneyBindings.click, ...degreeBindings.click, ...registrationBindings.click, ...privacyBindings.click },
     submit: { ...studentProfileDomain.bindings.submit, ...preferencesBindings.submit, ...supportBindings.submit, ...degreeBindings.submit, ...privacyBindings.submit },
     change: { ...studentProfileDomain.bindings.change, ...preferencesBindings.change },
   },
@@ -165,12 +169,12 @@ export const studentModule = defineModule({
       registration: { reads: [apiRead(REGISTRATION_SCHEDULE_UNIT)] },
       // The Money screen draws its own view from the account, the aid summary and the plan check, and offers pay or a plan as requests.
       money: { reads: [apiRead(STUDENT_READS.balance), apiRead(STUDENT_READS.aid), apiRead(PLAN_CHECK_UNIT), apiRead(STUDENT_READS.aidDisbursement)] },
-      'academic-support': { reads: [requestResources.proposals, apiRead('highered.support.case-status')] },
+      'academic-support': { reads: [requestResources.proposals, apiRead('highered.support.case-status'), ...SUPPORT_BOOKING_READS] },
       housing: { reads: [apiRead('highered.enrollment.offer'), apiRead(AVAILABLE_UNIT), apiRead(ASSIGNMENT_UNIT), { ...apiRead('highered.housing.housing-request'), label: 'Your housing request' }] },
     },
     routes: {
       home: [requestResources.proposals, apiRead('highered.enrollment.offer'), { ...apiRead('highered.housing.housing-request'), label: 'Your housing request' }],
-      schedule: [apiRead('highered.registration.schedule')],
+      schedule: [apiRead('highered.registration.schedule'), { ...appointmentsResource, quiet: true }],
       requests: [requestResources.proposals],
       profile: [profileResource, profileAccessResource],
     },

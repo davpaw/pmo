@@ -2,6 +2,8 @@ import { createFormatters } from '@highered/shared-ui'
 import { readPreferences } from '@highered/shared-personalization'
 import { CAMPUS_TIME_ZONE, DATED_EVENTS, ENROLLED_CLASSES, scheduleGroupFor } from './data.js'
 import { plainOf, scheduleMessage } from './schedule-copy.js'
+import { appointmentEvents } from './support-booking-model.js'
+import { acceptanceText } from './acceptance-copy.js'
 
 /**
  * The student's day and week, built from what the module already holds: the enrolled classes, the registration dates,
@@ -67,7 +69,9 @@ export const eventsFor = (state) => {
     id: event.id, kind: event.kind, ...inStudentZone(state, addDays(today, event.offsetDays), event.start ?? '', event.end ?? ''),
     title: scheduleMessage(state, `event.${event.id}`), place: event.place ? scheduleMessage(state, `place.${event.place}`) : '',
   }))
-  return [...fixed, ...requestEvents(state, timeZone)].sort((a, b) => a.day.localeCompare(b.day) || a.start.localeCompare(b.start))
+  // The student's support appointments, from the platform (8.27.30): requested or confirmed, in the student's time zone.
+  const booked = appointmentEvents(state, timeZone, localParts, sameZone(state), (item) => acceptanceText(state, 'sappt.schedule', { type: acceptanceText(state, `support.type.${item.type}`) }))
+  return [...fixed, ...requestEvents(state, timeZone), ...booked].sort((a, b) => a.day.localeCompare(b.day) || a.start.localeCompare(b.start))
 }
 
 /** What is on one day: all-day items first, then by start time. */

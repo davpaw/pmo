@@ -47,6 +47,7 @@ import { AssignmentError, createAssignmentStore } from './assignment-store.js'
 import { AuthorizationError, createAuthorizationStore } from './authorization-store.js'
 import { ConsentError, createConsentStore } from './consent-store.js'
 import { AccessReportError, DECIDING_ROLES as ACCESS_REPORT_DECIDERS, createAccessReportStore } from './access-reports.js'
+import { ALL_DECIDING_ROLES as SUPPORT_DECIDERS, SupportAppointmentError, createSupportAppointmentStore } from './support-appointments.js'
 import { unitServedStatus } from './coverage.js'
 import { PolicyWorkflowError, createPolicyRegistry } from './policy-lifecycle.js'
 import { createPolicyFindings } from './policy-findings.js'
@@ -281,6 +282,7 @@ export const createPlatformApi = ({
         : shown
     })
   const accessReports = createAccessReportStore({ storage: storage.records, audit, now, entriesOf: accessEntriesOf })
+  const supportAppointments = createSupportAppointmentStore({ storage: storage.records, audit, now })
   const imports = createImportStore({ storage: storage.records, audit, now })
   const profiles = createPersonProfileStore({ storage: storage.records, audit, now, sourceFor: (id) => {
     const students = imports.datasetRows('students').filter(row => String(row.student_id) === id)
@@ -946,6 +948,18 @@ export const createPlatformApi = ({
   }))
   route('POST', '/v1/platform/access-reports', requireRole('student'), ({ actor, body }) => respond(201, { report: accessReports.file(actor.id, { entryId: body.entryId, note: body.note }) }), { writes: true })
   route('POST', '/v1/platform/access-reports/:id/decide', requireRole(...ACCESS_REPORT_DECIDERS), ({ actor, params, body }) => respond(200, { report: accessReports.decide(actor.id, params.id, { decision: body.decision, rationale: body.rationale }) }), { writes: true })
+
+  // Support appointments (8.27.30): server-held slots, and a governed booking, reschedule and cancel the student confirms and the owning staff role decides.
+  // A student reads only their own appointments and only the slots nobody holds; staff see what waits for their kind of support.
+  route('GET', '/v1/platform/support-slots', requireRole('student'), ({ actor, query }) => respond(200, { type: query.type ?? null, slots: supportAppointments.openSlots(actor.id, query.type), basis: 'synthetic-calendar' }))
+  route('GET', '/v1/platform/support-appointments', anyone, ({ actor }) => respond(200, {
+    appointments: hasRole(actor, 'student') ? supportAppointments.listFor(actor.id) : [],
+    ...(hasRole(actor, ...SUPPORT_DECIDERS) ? { queue: supportAppointments.queue(actor.roles ?? [], actor.id) } : {}),
+  }))
+  route('POST', '/v1/platform/support-appointments', requireRole('student'), ({ actor, body }) => respond(201, { appointment: supportAppointments.book(actor.id, { type: body.type, slotId: body.slotId, confirmed: body.confirmed }) }), { writes: true })
+  route('POST', '/v1/platform/support-appointments/:id/reschedule', requireRole('student'), ({ actor, params, body }) => respond(202, { appointment: supportAppointments.reschedule(actor.id, params.id, { slotId: body.slotId, confirmed: body.confirmed }) }), { writes: true })
+  route('POST', '/v1/platform/support-appointments/:id/cancel', requireRole('student'), ({ actor, params, body }) => respond(202, { appointment: supportAppointments.cancel(actor.id, params.id, { confirmed: body.confirmed }) }), { writes: true })
+  route('POST', '/v1/platform/support-appointments/:id/decide', requireRole(...SUPPORT_DECIDERS), ({ actor, params, body }) => respond(200, { appointment: supportAppointments.decide(actor.id, actor.roles ?? [], params.id, { decision: body.decision }) }), { writes: true })
 
   // authorizations: the student signs one for a parent, guardian or sponsor; the proxy can see what they were given
   route('GET', '/v1/platform/authorizations', anyone, ({ actor }) => respond(200, {
@@ -1940,6 +1954,7 @@ export const createPlatformApi = ({
     if (error instanceof LmsImportError) return failure({ NOT_YOUR_CLASS: 403, CLASS_LOCKED: 409, LMS_NOT_CONFIGURED: 409, IMPORT_NOT_FOUND: 404, LMS_READ_FAILED: 502, LMS_STORE_CORRUPT: 503 }[error.code] ?? 400, error.code, error.message)
     if (error instanceof GradeError) return failure(error.code === 'NOT_YOUR_CLASS' ? 403 : error.code === 'CLASS_LOCKED' ? 409 : error.code === 'GRADE_STORE_CORRUPT' ? 503 : 400, error.code, error.message)
     if (error instanceof ConsentError) return failure(400, error.code, error.message)
+    if (error instanceof SupportAppointmentError) return failure(error.status, error.code, error.message)
     if (error instanceof AccessReportError) return failure(error.status, error.code, error.message)
     if (error instanceof NotificationError) return failure(error.code === 'NOTIFICATION_NOT_FOUND' ? 404 : error.code === 'NOTIFICATION_STORAGE_UNAVAILABLE' ? 503 : 400, error.code, error.message)
     if (error instanceof AuthorizationError) return failure(error.status, error.code, error.message)
@@ -1953,7 +1968,7 @@ export const createPlatformApi = ({
 
   const executionsInFlight = new Set()
   const api = {
-    audit, eventStore, dictionary, consent, authorizations, accessReports, assignments, privateWorkspaces, policies, policyCatalog, policyFindings, policyAssurance, institutionAccess, proposals, imports, profiles, state, freeText, retention, workflows, notifications: notifier,
+    audit, eventStore, dictionary, consent, authorizations, accessReports, supportAppointments, assignments, privateWorkspaces, policies, policyCatalog, policyFindings, policyAssurance, institutionAccess, proposals, imports, profiles, state, freeText, retention, workflows, notifications: notifier,
     /** An owner calls after its successful decision is persisted. Disconnected owners are refused, not simulated. */
     recordOwnerDecision: (owner, id) => serviceEvents.record(owner, id),
     /** Consent a server-side caller (for example an AIRouter egress) must use for this person. */
