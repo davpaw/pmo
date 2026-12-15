@@ -299,6 +299,10 @@ export const UNIT_ANSWERS = Object.freeze({
     L('Reports waiting for review: 5', '3 messages and 2 events were reported and are not visible until decided.'),
     L('One item is urgent', 'A reported event post mentions a safety concern and is first in the queue.'),
   ],
+  'highered.people.access-report': [
+    T('Access reports waiting for a decision', ['Reported entry', 'Student note'], [['Registrar office opened your enrollment record', 'I did not expect this'], ['Financial aid office opened your aid summary', 'Please check the reason']], 'Each report shows only the entry that was reported and the student\'s note.'),
+    L('Which students reported an access', 'Two students have reported an access to their record; each report names one entry and carries the student\'s own note.'),
+  ],
   'highered.compliance.policy': [
     L('The attendance policy', 'Students may miss up to 20 percent of meetings; excused absences need a note within 5 days.'),
     L('The policy that applies: the academic integrity policy', 'It covers shared work on graded assignments and requires an instructor report within 7 days.'),

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "metadataSha256": "2aa6123e07f9c9eb5f5a0615e9c5417bcc70ec0dcf6c897594d3dd746bd6aaf6",
+  "metadataSha256": "2a79c30ac4dac8f0b6445bc4bbb384eee2dd1d614e1fcf672cd0174e617ebf43",
   "entities": 35,
   "sources": [
     {
@@ -12,7 +12,7 @@
     },
     {
       "path": "packages/customer-onboarding/src/beta-entities.js",
-      "sha256": "57bd7fcdfe8d317648020243f37c021e515d57220f8d5dbd12adb338bd3b9aae",
+      "sha256": "11c341dc235d8976b545a0acee3c32bc5063ca385360f2ab15bc211d902f0654",
       "revision": null,
       "schemaVersion": null,
       "status": "supported"
@@ -26,7 +26,7 @@
     },
     {
       "path": "src/contracts/gw-mcp-work-units.js",
-      "sha256": "a692a93c882b40ab6ec29720b440836283a4b8e8c83e2b0c98ee9a9d325ac39a",
+      "sha256": "843bf04de5910fba5afdc245be91ec474580f916833f8bdb8b35614f38b7d69c",
       "revision": null,
       "schemaVersion": null,
       "status": "supported"

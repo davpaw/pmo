@@ -158,6 +158,7 @@ const WORK_UNIT_TO_ENTITY = Object.freeze({
   'highered.operations.vendor-request': 'work_order',
   'highered.compliance.policy': 'compliance_obligation',
   'highered.compliance.obligation': 'compliance_obligation',
+  'highered.people.access-report': 'audit_event',
   'highered.compliance.consent': 'consent',
   'highered.compliance.incident': 'audit_event',
   'highered.compliance.evidence-export': 'audit_entry',

@@ -17,8 +17,8 @@
       "ui-role": 22,
       "ui-suite": 1
     },
-    "capabilities": 183,
-    "read": 78,
+    "capabilities": 184,
+    "read": 79,
     "propose": 105,
     "agents": 14,
     "agentsDefined": 13,
@@ -5056,6 +5056,19 @@
       "method": "POST",
       "path": "/v1/people/access-certification",
       "proposalPath": "/v1/people/access-certification/proposals",
+      "agent": "operations-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.people.access-report",
+      "module": "people",
+      "phase": "beta",
+      "label": "Read the access reports students filed about entries in their own access log",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/people/access-report",
+      "proposalPath": null,
       "agent": "operations-agent",
       "agentDefined": true
     },

@@ -229,6 +229,8 @@ export const UNIT_EXPECTATIONS = Object.freeze({
   'highered.campus-life.moderation-queue': [200, 403, 403, 200, 200],
   'highered.compliance.policy': [200, 403, 403, 200, 403],
   'highered.compliance.obligation': [200, 403, 403, 200, 403],
+  // The matrix's own handler answers any caller; access-reports.test.js proves only the access-admin role reads the queue.
+  'highered.people.access-report': [200, 403, 403, 200, 403],
   'highered.compliance.consent': [202, 403, 403, 202, 403],
   'highered.compliance.incident': [202, 403, 403, 202, 403],
   'highered.compliance.evidence-export': [202, 403, 403, 202, 403],

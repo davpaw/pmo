@@ -171,6 +171,7 @@ const units = [
   work('people', 'directory', 'read', 'Find an authorized person or office', ['Who is the dean of students?', 'Find the registrar’s office']),
   work('people', 'profile', 'read', 'Review an authorized profile', ['Show my employee profile', 'Who is assigned to this case?']),
   work('people', 'review-schedule', 'read', 'See when access reviews are due', ['When is the next access review due?', 'Which departments are overdue for review?']),
+  work('people', 'access-report', 'read', 'Read the access reports students filed about entries in their own access log', ['Show the access reports waiting for a decision', 'Which students reported an access to their record?']),
   work('people', 'role-request', 'propose', 'Request a role or access change', ['Request advisor access', 'Remove an old employee role']),
   work('people', 'access-review', 'propose', 'Conduct an access review', ['Review access for this department', 'Certify these role assignments']),
 

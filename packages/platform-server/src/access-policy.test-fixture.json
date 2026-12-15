@@ -182,6 +182,29 @@
       }
     },
     {
+      "id": "fixture-access-admin",
+      "effect": "allow",
+      "principals": {
+        "roles": [
+          "access-admin"
+        ],
+        "actors": []
+      },
+      "scope": {
+        "workspaces": [],
+        "workUnits": [
+          "highered.people.access-report"
+        ]
+      },
+      "operations": [
+        "read",
+        "inspect"
+      ],
+      "subjects": {
+        "mode": "any"
+      }
+    },
+    {
       "id": "fixture-financial_aid_reviewer",
       "effect": "allow",
       "principals": {

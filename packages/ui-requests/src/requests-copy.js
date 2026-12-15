@@ -1,5 +1,6 @@
 import { createMessages, toHtml } from '@highered/shared-ui'
 import { DECISIONS_MESSAGES } from './decisions-copy.js'
+import { ACCESS_REPORT_MESSAGES } from './access-reports-copy.js'
 
 /**
  * Whole messages for the student's Requests screen (G-036): the empty state, the request cards, the timeline and the draft.
@@ -237,7 +238,7 @@ export const REQUESTS_MESSAGES = {
   },
 }
 
-for (const language of Object.keys(REQUESTS_MESSAGES)) Object.assign(REQUESTS_MESSAGES[language], DECISIONS_MESSAGES[language])
+for (const language of Object.keys(REQUESTS_MESSAGES)) Object.assign(REQUESTS_MESSAGES[language], DECISIONS_MESSAGES[language], ACCESS_REPORT_MESSAGES[language])
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }
 /** Plain text of an escaped message, for attributes and values that are escaped once again by their template. */

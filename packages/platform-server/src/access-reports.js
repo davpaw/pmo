@@ -99,3 +99,15 @@ export const createAccessReportStore = ({ storage, key = ACCESS_REPORTS_KEY, aud
     },
   }
 }
+
+/**
+ * The registered read unit `highered.people.access-report` (step 8.27.37): the deciding role's view of the queue through the
+ * governed read path. It returns what the queue returns and nothing more, so the reported entry and the student's note are the only
+ * record content; the registry, access policy and authorization matrix gate it like any other read.
+ */
+export const createAccessReportReadHandlers = (store) => ({
+  'highered.people.access-report': Object.freeze({
+    roles: DECIDING_ROLES,
+    run: ({ actor }) => ({ found: true, queue: store.queue(actor.id) }),
+  }),
+})

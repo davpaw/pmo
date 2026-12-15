@@ -133,3 +133,19 @@ test('the consent read carries the person\'s own history, newest first, and nobo
   assert.ok(mine.history.every((row) => typeof row.at === 'string'))
   assert.equal(JSON.stringify(mine).includes('records-release'), false)
 })
+
+// Step 8.27.37: the registered read unit returns the same queue, to the deciding role only.
+const READ = '/v1/people/access-report'
+
+test('the registered access-report read answers the deciding role with the queue and every other role with a refusal', async () => {
+  const h = await viewed()
+  const entry = await entryOf(h, 'student-1')
+  assert.equal((await h.call('student-1', 'POST', REPORTS, { body: { entryId: entry.id, note: 'I did not expect this' } })).status, 201)
+  const read = await h.call('access-1', 'GET', READ)
+  assert.equal(read.status, 200)
+  assert.deepEqual(read.body.data.queue, (await h.call('access-1', 'GET', '/v1/platform/inbox')).body.accessReportQueue)
+  const item = read.body.data.queue[0]
+  assert.deepEqual(Object.keys(item).sort(), ['entry', 'id', 'note', 'reportedAt', 'studentId'])
+  for (const who of ['student-1', 'student-2', 'advisor-1', 'registrar-1']) assert.ok([401, 403].includes((await h.call(who, 'GET', READ)).status), who)
+  assert.equal(DECIDING_ROLES.includes('access-admin'), true)
+})

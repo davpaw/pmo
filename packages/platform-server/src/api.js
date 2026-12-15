@@ -46,7 +46,7 @@ import { WorkspaceError, createWorkspaceRegistry } from './workspace-registry.js
 import { AssignmentError, createAssignmentStore } from './assignment-store.js'
 import { AuthorizationError, createAuthorizationStore } from './authorization-store.js'
 import { ConsentError, createConsentStore } from './consent-store.js'
-import { AccessReportError, DECIDING_ROLES as ACCESS_REPORT_DECIDERS, createAccessReportStore } from './access-reports.js'
+import { AccessReportError, DECIDING_ROLES as ACCESS_REPORT_DECIDERS, createAccessReportReadHandlers, createAccessReportStore } from './access-reports.js'
 import { ALL_DECIDING_ROLES as SUPPORT_DECIDERS, SupportAppointmentError, createSupportAppointmentStore } from './support-appointments.js'
 import { unitServedStatus } from './coverage.js'
 import { PolicyWorkflowError, createPolicyRegistry } from './policy-lifecycle.js'
@@ -282,6 +282,7 @@ export const createPlatformApi = ({
         : shown
     })
   const accessReports = createAccessReportStore({ storage: storage.records, audit, now, entriesOf: accessEntriesOf })
+  const accessReportReads = createAccessReportReadHandlers(accessReports)
   const supportAppointments = createSupportAppointmentStore({ storage: storage.records, audit, now })
   const imports = createImportStore({ storage: storage.records, audit, now })
   const profiles = createPersonProfileStore({ storage: storage.records, audit, now, sourceFor: (id) => {
@@ -1735,7 +1736,7 @@ export const createPlatformApi = ({
     // A read with declared typed inputs accepts only those inputs, within their bounds. Refused fields are named, never echoed.
     const typed = validateReadQuery(unit.id, context.query ?? {})
     if (!typed.ok) return failure(400, 'READ_PARAMETER_INVALID', 'One or more inputs for this read are missing or not allowed.', { fields: typed.errors })
-    const entry = readHandlers[unit.id] ?? educatorGradeReads[unit.id]
+    const entry = readHandlers[unit.id] ?? educatorGradeReads[unit.id] ?? accessReportReads[unit.id]
     // A role-restricted read is refused before anything is resolved or logged about another person.
     if (Array.isArray(entry?.roles) && !hasRole(context.actor, ...entry.roles)) return failure(403, 'ROLE_REQUIRED', 'Your role does not permit this.')
     const resolved = resolveSubject(context.actor, context.query.subject, unit, context.query.accessReason)
