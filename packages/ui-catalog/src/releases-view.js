@@ -1,6 +1,6 @@
 import { createFormatters, html, statusPill } from '@highered/shared-ui'
 import { pausedNote, personOf } from '@highered/ui-kernel'
-import { catalogData, releaseStatus } from './data.js'
+import { catalogData, gateOf, openConflicts, releaseStatus } from './data.js'
 import { draftAgainstGate } from './gate-view.js'
 import { RELEASES_MESSAGES, releasesMessage } from './releases-copy.js'
 import { plainOf } from './gate-copy.js'
@@ -9,7 +9,7 @@ const TONE = { draft: 'info', 'awaiting-registrar': 'warn', published: 'ok', dec
 const blockerKey = (blocker) => blocker.startsWith('open-conflicts') ? 'blocker.open-conflicts' : blocker.startsWith('course-drop') ? 'blocker.course-drop' : blocker.startsWith('release-is-') ? 'blocker.release-closed' : 'blocker.other'
 
 /** A conflict with the course it is about: the title and subject come from the catalog records, and are left out when the catalog holds none. */
-const conflictRow = (item) => {
+export const conflictRow = (item) => {
   const course = catalogData().prerequisiteExplorer(item.courseId)?.course ?? null
   return { ...item, code: item.courseId, title: course?.title ?? '', subject: (course?.code ?? item.courseId).split(' ')[0] }
 }
@@ -36,7 +36,7 @@ export const renderReleases = (state) => {
   const named = (prefix, value) => (`${prefix}.${value}` in english ? plainOf(m(`${prefix}.${value}`)) : value)
   const mine = state.role === 'catalog-manager'
   const releases = catalogData().releases()
-  const rows = catalogData().conflicts({ status: 'review-required' }).map(conflictRow)
+  const rows = openConflicts(state).map(conflictRow)
   const rules = state.publicationRules
   const drafts = releases.filter((release) => releaseStatus(state, release) === 'draft').map((release) => draftAgainstGate(state, release))
   const groups = groupConflicts(rows)
@@ -57,7 +57,7 @@ export const renderReleases = (state) => {
       <ul class="plain" aria-label="${plainOf(m('list.label'))}">
         ${releases.map((release) => {
           const status = releaseStatus(state, release)
-          const gate = catalogData().publicationGate(release.id, rules)
+          const gate = gateOf(state, release.id)
           return html`<li class="row row--between" data-release="${release.id}">
             <span><strong>${release.id}</strong><br /><span class="small muted">${m('release.detail', { source: release.source, count: release.courseCount })}</span></span>
             ${statusPill({ label: m(`status.${status}`), tone: TONE[status] })}

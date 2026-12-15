@@ -1,12 +1,12 @@
 import { createFormatters, html, statusPill } from '@highered/shared-ui'
 import { pausedNote } from '@highered/ui-kernel'
 import { PUBLICATION_CEILINGS } from '@highered/catalog'
-import { catalogData, releaseStatus } from './data.js'
+import { catalogData, gateOf, releaseStatus } from './data.js'
 import { gateMessage, plainOf } from './gate-copy.js'
 
 /** One draft measured against the gate: the numbers the rules compare, from the catalog records. */
 export const draftAgainstGate = (state, release) => {
-  const gate = catalogData().publicationGate(release.id, state.publicationRules)
+  const gate = gateOf(state, release.id)
   const published = gate.publishedRelease ? catalogData().releases().find((item) => item.id === gate.publishedRelease) : null
   const lost = published ? Math.max(0, published.courseCount - release.courseCount) : 0
   const dropPct = published ? (lost / published.courseCount) * 100 : 0

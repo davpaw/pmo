@@ -21,6 +21,24 @@ export const releaseStatus = (state, release) => {
   return proposal.status === 'approved' ? 'published' : 'declined'
 }
 
+/** A person's decision on a conflict: the value approved, or the conflict sent back. Only an approved value closes a conflict for the gate; a conflict sent back stays open. */
+export const conflictDecision = (state, conflictId) => (state.sourceDecisions ?? []).find((item) => item.conflictId === conflictId) ?? null
+export const isConflictOpen = (state, item) => item.status === 'review-required' && conflictDecision(state, item.id)?.decision !== 'approve'
+
+/** The conflicts still open after the manager's approved values. */
+export const openConflicts = (state) => catalogData().conflicts({ status: 'review-required' }).filter((item) => isConflictOpen(state, item))
+
+/** The publication gate for a draft, counting a conflict as closed once a person approved a value for it. The catalog service holds the rules; with no decision this is its answer unchanged. */
+export const gateOf = (state, releaseId) => {
+  const gate = catalogData().publicationGate(releaseId, state.publicationRules)
+  if (gate.openConflicts === undefined) return gate
+  const open = openConflicts(state).length
+  if (open === gate.openConflicts) return gate
+  const blockers = gate.blockers.filter((item) => !item.startsWith('open-conflicts'))
+  if (open > gate.rules.maxOpenConflicts) blockers.push(`open-conflicts:${open}>${gate.rules.maxOpenConflicts}`)
+  return { ...gate, openConflicts: open, blockers, allowed: blockers.length === 0 }
+}
+
 export const STATUS_CHIP = Object.freeze({
   draft: ['Draft', 'info'],
   'awaiting-registrar': ['Awaiting registrar', 'warn'],

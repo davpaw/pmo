@@ -1,7 +1,7 @@
-import { definePart, defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
+import { definePart, defineModule, personOf, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
 import { DEFAULT_PUBLICATION_RULES, applyPublicationRulesChange } from '@highered/catalog'
-import { CATALOG_ERRORS, catalogData, gateExceptionProposal, publicationProposal, releaseStatus } from './data.js'
+import { CATALOG_ERRORS, catalogData, conflictDecision, gateExceptionProposal, gateOf, openConflicts, publicationProposal, releaseStatus } from './data.js'
 import { renderPublicationRules, renderReleases } from './views.js'
 import { renderSourceReview } from './source-review-view.js'
 import { catalogManagerPlatform, registrarCatalogPlatform } from './api.js'
@@ -20,7 +20,7 @@ export const catalogPart = definePart({
   requires: [requestsPart],
   errors: CATALOG_ERRORS,
 
-  state: () => ({ publicationRules: DEFAULT_PUBLICATION_RULES, requests: [], publicationRuleErrors: [], gateExceptions: [], reviewConflictId: null }),
+  state: () => ({ publicationRules: DEFAULT_PUBLICATION_RULES, requests: [], publicationRuleErrors: [], gateExceptions: [], reviewConflictId: null, sourceDecisions: [] }),
   onRoleChange: () => ({ publicationRuleErrors: [] }),
 
   actions: (ctx) => ({
@@ -33,9 +33,9 @@ export const catalogPart = definePart({
       if (!release) return { ok: false, code: 'NOT_FOUND' }
       if (releaseStatus(state, release) === 'published') return ctx.refuse('RELEASE_CLOSED')
       if (releaseStatus(state, release) === 'awaiting-registrar') return ctx.refuse('RELEASE_REQUESTED')
-      const gate = catalogData().publicationGate(releaseId, state.publicationRules)
+      const gate = gateOf(state, releaseId)
       if (!gate.allowed) return ctx.refuse('PUBLICATION_BLOCKED')
-      const proposal = publicationProposal({ id: ctx.newId('prop'), release, gate, conflicts: catalogData().conflicts({ status: 'review-required' }), now: ctx.nowIso() })
+      const proposal = publicationProposal({ id: ctx.newId('prop'), release, gate, conflicts: openConflicts(state), now: ctx.nowIso() })
       ctx.set({
         requests: [{ releaseId, proposalId: proposal.id }, ...state.requests.filter((item) => item.releaseId !== releaseId)],
         ...ctx.services.requests.propose(proposal),
@@ -50,7 +50,7 @@ export const catalogPart = definePart({
       const state = ctx.get()
       const release = catalogData().release(releaseId)
       if (!release || releaseStatus(state, release) !== 'draft') return { ok: false, code: 'NOT_FOUND' }
-      const gate = catalogData().publicationGate(releaseId, state.publicationRules)
+      const gate = gateOf(state, releaseId)
       if (gate.allowed) return { ok: false, code: 'NOT_NEEDED' }
       if (state.gateExceptions.some((item) => item.releaseId === releaseId)) return ctx.refuse('RELEASE_REQUESTED')
       if (confirmed !== true) return { ok: false, code: 'CONFIRMATION_REQUIRED' }
@@ -71,6 +71,34 @@ export const catalogPart = definePart({
       if (!catalogData().conflicts().some((item) => item.id === conflictId)) return { ok: false, code: 'NOT_FOUND' }
       ctx.set({ reviewConflictId: conflictId })
       return { ok: true }
+    },
+
+    /**
+     * A person's decision on source conflicts: approve one source's value for the draft, or send the conflict back to the department.
+     * It needs a confirmation and a reason, is recorded once per conflict with the person's name, and never comes from the assistant.
+     * One call may carry several conflicts (the bulk case); each is recorded on its own.
+     */
+    decideConflicts(conflictIds, choice, note, confirmed) {
+      if (!ctx.can('release.request')) return ctx.denied()
+      const state = ctx.get()
+      const ids = [...new Set(conflictIds ?? [])]
+      const conflicts = ids.map((id) => catalogData().conflicts({ status: 'review-required' }).find((item) => item.id === id))
+      if (ids.length === 0 || conflicts.some((item) => !item)) return { ok: false, code: 'NOT_FOUND' }
+      if (ids.some((id) => conflictDecision(state, id))) return { ok: false, code: 'ALREADY_DECIDED' }
+      const source = choice === 'send-back' ? null : String(choice ?? '').replace(/^approve:/, '')
+      if (source !== null && (!String(choice).startsWith('approve:') || conflicts.some((item) => !item.values.some((value) => value.source === source)))) return { ok: false, code: 'UNKNOWN_CHOICE' }
+      if (confirmed !== true) return { ok: false, code: 'CONFIRMATION_REQUIRED' }
+      if (ctx.degraded()) return ctx.paused()
+      const text = ctx.reasonOf(note)
+      if (text.length < 3) return ctx.fail('ACCESS_REASON_REQUIRED', { flash: ctx.flash('A reason is required to decide.', 'warn').flash })
+      const at = ctx.nowIso(), by = personOf(state.role)
+      const made = conflicts.map((item) => ({
+        conflictId: item.id, courseId: item.courseId, field: item.field, decision: source === null ? 'send-back' : 'approve',
+        source, value: source === null ? null : item.values.find((value) => value.source === source).value, reason: text, by, at,
+      }))
+      for (const item of made) ctx.set(ctx.record(item.decision === 'approve' ? 'catalog.source_value_approved' : 'catalog.source_sent_back', item.conflictId, `${item.courseId} ${item.field}: ${item.decision === 'approve' ? `${item.source} value ${item.value} approved` : 'sent back'}. ${text}`))
+      ctx.set({ sourceDecisions: [...made, ...state.sourceDecisions], ...ctx.flash(source === null ? 'Sent back to the department' : 'Value approved for the draft') })
+      return { ok: true, decided: made.length }
     },
 
     /** Only the registrar moves the gate. It applies to new requests; one already sent keeps what it was checked against. */
@@ -96,6 +124,7 @@ export const catalogPart = definePart({
   bindings: {
     click: { 'review-conflict': (store, el) => { const result = store.reviewConflict(el.dataset.id); return result.ok ? store.navigate('source-review') : result } },
     submit: {
+      'source-decision': (store, form) => { const data = new FormData(form); return store.decideConflicts(data.getAll('conflict').map(String), String(data.get('choice') ?? ''), String(data.get('reason') ?? ''), data.get('confirm') === 'yes') },
       'request-publication': (store, form) => new FormData(form).get('confirm') === 'yes' ? store.requestPublication(form.dataset.id) : { ok: false, code: 'CONFIRMATION_REQUIRED' },
       'gate-exception': (store, form) => { const data = new FormData(form); return store.requestGateException(form.dataset.id, String(data.get('note') ?? ''), data.get('confirm') === 'yes') },
       'publication-rules': (store, form) => {
