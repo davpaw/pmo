@@ -4,6 +4,8 @@
  */
 
 export const STUDENT = Object.freeze({ id: 'student-1', name: 'Alex Rivera', program: 'Biology B.S.', term: 'Fall 2026' })
+/** The campus time zone. Class and appointment times are the campus wall clock; the screen shows them in the student's own zone. */
+export const CAMPUS_TIME_ZONE = 'America/New_York'
 export const STUDENT_AID_DISBURSEMENT_READ = 'highered.student-aid.disbursement'
 export const GOVERNMENT_AID_CARD = Object.freeze({ postedCents: 310000, nextDepositCents: 310000, nextDepositOn: '2026-12-18' })
 

@@ -1,9 +1,9 @@
 import { button, eyebrow, html, statusPill } from '@highered/shared-ui'
-import { STUDENT, selectedOptionFor } from './data.js'
+import { CAMPUS_TIME_ZONE, selectedOptionFor } from './data.js'
 import { scheduleMessage } from './schedule-copy.js'
 import { renderDueNotices } from './due-view.js'
 import { renderRegistrationFull } from './registration-view.js'
-import { addDays, eventsFor, formattersFor, itemsOn, plainDayText, registrationOpen, shownDay, timeRange, todayKey, weekDays } from './schedule-model.js'
+import { addDays, eventsFor, formattersFor, flagsOf, itemsOn, plainDayText, registrationOpen, sameZone, shownDay, termLabel, timeRange, todayKey, weekDays } from './schedule-model.js'
 
 /**
  * The Schedule route (a day view and a week view), the Today card on Home, and the Registration and important events
@@ -18,10 +18,20 @@ const text = (state) => (id, values) => scheduleMessage(state, id, values)
 /** A day key as the student's locale writes it. Day keys are already in the student's time zone, so they format as dates. */
 const dayText = (state, key, options) => formattersFor(state).date(key, options)
 
-const itemList = (state, items) => html`<ul class="plain stack">${items.map((item) => html`<li data-kind="${item.kind}" data-item="${item.id}">
+const flagLines = (state, flag) => [
+  ...flag.overlaps.map((other) => html`<span data-flag="overlap">${statusPill({ label: text(state)('schedule.conflict', { title: other.title }), tone: 'danger' })}</span>`),
+  ...flag.tight.map((other) => html`<span data-flag="tight">${statusPill({ label: text(state)('schedule.backToBack', { title: other.title }), tone: 'warn' })}</span>`),
+]
+
+const itemList = (state, items) => {
+  const flags = flagsOf(items)
+  return html`<ul class="plain stack">${items.map((item) => html`<li data-kind="${item.kind}" data-item="${item.id}">
   <div class="row row--between"><strong>${timeRange(state, item)}</strong>${statusPill({ label: text(state)(`kind.${item.kind}`), tone: KIND_TONE[item.kind] })}</div>
-  <span>${item.title}${item.place && html` <small class="muted">${item.place}</small>`}</span>
+  <span>${item.title}</span>
+  <small class="muted" data-place>${item.place ? text(state)('schedule.location', { place: item.place }) : text(state)('schedule.noLocation')}</small>
+  ${flagLines(state, flags.get(item.id))}
 </li>`)}</ul>`
+}
 
 const toggle = (state, view) => html`<div class="row" role="group" aria-label="${text(state)('view.label')}">
   ${VIEWS.map((id) => html`<button type="button" class="ds-button ds-button--${view === id ? 'primary' : 'secondary'}" data-action="schedule-view" data-view="${id}" aria-pressed="${String(view === id)}">${text(state)(`view.${id}`)}</button>`)}
@@ -40,7 +50,7 @@ const dayView = (state, key, today, events) => {
   const items = itemsOn(state, key, events)
   return html`<section class="card" data-day="${key}" aria-labelledby="schedule-range">
     ${key === today && html`<p>${statusPill({ label: text(state)('schedule.today'), tone: 'info' })}</p>`}
-    ${items.length ? itemList(state, items) : html`<p class="muted">${text(state)('schedule.empty')}</p>`}
+    ${items.length ? itemList(state, items) : html`<p class="muted" data-empty>${text(state)('schedule.emptyDay', { date: plainDayText(state, key, { weekday: 'long', month: 'long', day: 'numeric' }) })}</p>`}
   </section>`
 }
 
@@ -53,6 +63,12 @@ const weekView = (state, days, today, events) => html`<div class="grid">${days.m
   </section>`
 })}</div>`
 
+/** One line above the days when the shown day or week has items that overlap. Each overlapping pair counts once. */
+const overlapNote = (state, days, events) => {
+  const count = days.reduce((total, day) => total + [...flagsOf(itemsOn(state, day, events)).values()].reduce((sum, flag) => sum + flag.overlaps.length, 0), 0) / 2
+  return count ? html`<p role="status" data-overlap-count="${count}">${statusPill({ label: text(state)('schedule.conflictCount', { count }), tone: 'danger' })}</p>` : ''
+}
+
 export const renderSchedule = (state) => {
   const t = text(state)
   const view = VIEWS.includes(state.scheduleView) ? state.scheduleView : 'day'
@@ -62,11 +78,12 @@ export const renderSchedule = (state) => {
     ? t('schedule.weekOf', { start: plainDayText(state, days[0], { month: 'long', day: 'numeric' }), end: plainDayText(state, days[6], { month: 'long', day: 'numeric', year: 'numeric' }) })
     : dayText(state, key, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
   return html`<div class="stack" data-schedule-view="${view}">
-    <header>${eyebrow({ text: STUDENT.term })}<h1>${t('schedule.title')}</h1><p class="muted">${t('schedule.intro')}</p></header>
+    <header>${eyebrow({ text: termLabel(state, key) })}<h1>${t('schedule.title')}</h1><p class="muted">${t('schedule.intro')}</p>${sameZone(state) ? '' : html`<p class="muted" data-zone-note>${t('schedule.zoneNote', { zone: formattersFor(state).timeZone, campus: CAMPUS_TIME_ZONE })}</p>`}</header>
     <div class="row row--between">${toggle(state, view)}${moves(state, view)}</div>
     <h2 id="schedule-range" aria-live="polite">${range}</h2>
+    ${overlapNote(state, view === 'week' ? days : [key], events)}
     ${view === 'week' ? weekView(state, days, today, events) : dayView(state, key, today, events)}
-    <p>${button({ label: t('registration.link'), data: { action: 'navigate', route: 'registration' } })}</p>
+    <p>${button({ label: t('schedule.toRegistration'), data: { action: 'navigate', route: 'registration' } })}</p>
   </div>`
 }
 

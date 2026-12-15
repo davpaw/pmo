@@ -1,6 +1,6 @@
 import { createFormatters } from '@highered/shared-ui'
 import { readPreferences } from '@highered/shared-personalization'
-import { DATED_EVENTS, ENROLLED_CLASSES, scheduleGroupFor } from './data.js'
+import { CAMPUS_TIME_ZONE, DATED_EVENTS, ENROLLED_CLASSES, scheduleGroupFor } from './data.js'
 import { plainOf, scheduleMessage } from './schedule-copy.js'
 
 /**
@@ -64,7 +64,7 @@ const requestEvents = (state, timeZone) => (state.proposals || []).flatMap((prop
 export const eventsFor = (state) => {
   const today = todayKey(state), timeZone = formattersFor(state).timeZone
   const fixed = DATED_EVENTS.map((event) => ({
-    id: event.id, kind: event.kind, day: addDays(today, event.offsetDays), start: event.start ?? '', end: event.end ?? '',
+    id: event.id, kind: event.kind, ...inStudentZone(state, addDays(today, event.offsetDays), event.start ?? '', event.end ?? ''),
     title: scheduleMessage(state, `event.${event.id}`), place: event.place ? scheduleMessage(state, `place.${event.place}`) : '',
   }))
   return [...fixed, ...requestEvents(state, timeZone)].sort((a, b) => a.day.localeCompare(b.day) || a.start.localeCompare(b.start))
@@ -72,8 +72,9 @@ export const eventsFor = (state) => {
 
 /** What is on one day: all-day items first, then by start time. */
 export const itemsOn = (state, key, events = eventsFor(state)) => {
-  const token = DAY_TOKENS[weekdayOf(key)]
-  const classes = ENROLLED_CLASSES.filter((item) => item.days.includes(token)).map((item) => ({ id: item.id, kind: 'class', day: key, start: item.start, end: item.end, title: `${item.code} · ${item.title}`, place: item.place }))
+  // A class meets on a campus day; in another time zone it can fall on the day before or after, so three campus days are tried.
+  const classes = [addDays(key, -1), key, addDays(key, 1)].flatMap((campusDay) => ENROLLED_CLASSES.filter((item) => item.days.includes(DAY_TOKENS[weekdayOf(campusDay)]))
+    .map((item) => ({ id: item.id, kind: 'class', ...inStudentZone(state, campusDay, item.start, item.end), title: `${item.code} · ${item.title}`, place: item.place }))).filter((item) => item.day === key)
   return [...classes, ...events.filter((event) => event.day === key)].sort((a, b) => a.start.localeCompare(b.start) || a.title.localeCompare(b.title))
 }
 
@@ -85,14 +86,60 @@ export const registrationOpen = (state) => {
 
 export const hasOptions = (state) => scheduleGroupFor(state).options.length > 0
 
-/** Clock text for a campus wall-clock time in the student's locale. */
-export const clockText = (value, locale) => (/^\d{2}:\d{2}$/.test(String(value)) ? new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone: 'UTC' }).format(new Date(`2000-01-01T${value}:00Z`)) : '')
+/** Clock text for a wall-clock time as written, in the student's locale. */
+export const clockText = (value, locale, timeZone = 'UTC', zoneName = false) => (/^\d{2}:\d{2}$/.test(String(value))
+  ? new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone, ...(zoneName ? { timeZoneName: 'short' } : {}) }).format(new Date(`2000-01-01T${value}:00Z`)) : '')
 
-/** The one-line time range of an item, or the all-day label. */
+const offsetOf = (instant, zone) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zone, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }).formatToParts(new Date(instant)).map((part) => [part.type, Number(part.value)]))
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(instant / 1000) * 1000
+}
+/** The instant a campus wall-clock time on a day is, so it can be shown in any time zone. */
+export const campusInstant = (day, time) => {
+  const guess = Date.parse(`${day}T${time}:00Z`)
+  return guess - offsetOf(guess - offsetOf(guess, CAMPUS_TIME_ZONE), CAMPUS_TIME_ZONE)
+}
+export const sameZone = (state) => formattersFor(state).timeZone === CAMPUS_TIME_ZONE
+const zoneAbbreviation = (instant, locale, zone) => new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: 'short' }).formatToParts(new Date(instant)).find((part) => part.type === 'timeZoneName')?.value ?? zone
+
+/**
+ * A campus wall-clock time span on a campus day, as it falls in the student's time zone: the student's day, the two clocks
+ * and the start instant (for naming the zone). In the campus zone it is the same day and clocks.
+ */
+export const inStudentZone = (state, campusDay, start, end = '') => {
+  if (!/^\d{2}:\d{2}$/.test(start ?? '')) return { day: campusDay, start: '', end: '', startAt: null }
+  if (sameZone(state)) return { day: campusDay, start, end, startAt: null }
+  const zone = formattersFor(state).timeZone, from = localParts(campusInstant(campusDay, start), zone)
+  const to = /^\d{2}:\d{2}$/.test(end ?? '') ? localParts(campusInstant(campusDay, end), zone) : null
+  return { day: from.day, start: from.time, end: to ? to.time : '', startAt: campusInstant(campusDay, start) }
+}
+
+/** The one-line time range of an item in the student's time zone, or the all-day label. The zone is named when it is not the campus's. */
 export const timeRange = (state, item) => {
-  const { locale } = formattersFor(state)
   if (!item.start) return scheduleMessage(state, 'schedule.allDay')
-  return item.end ? `${clockText(item.start, locale)}–${clockText(item.end, locale)}` : clockText(item.start, locale)
+  const { locale, timeZone } = formattersFor(state)
+  const range = item.end ? `${clockText(item.start, locale)}–${clockText(item.end, locale)}` : clockText(item.start, locale)
+  return item.startAt ? `${range} ${zoneAbbreviation(item.startAt, locale, timeZone)}` : range
+}
+
+/** The term the shown day falls in, named from the calendar: January to May spring, June and July summer, August on fall. */
+export const termOf = (day) => { const month = Number(day.slice(5, 7)); return { season: month <= 5 ? 'spring' : month <= 7 ? 'summer' : 'fall', year: day.slice(0, 4) } }
+export const termLabel = (state, day) => { const { season, year } = termOf(day); return scheduleMessage(state, `schedule.term.${season}`, { year }) }
+
+const minutes = (clock) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5))
+/**
+ * Overlaps and back-to-back items among a day's timed items, by item id. An item with no end time takes 30 minutes. Items in
+ * the same place that touch are not flagged; items in different places with under 10 minutes between them are.
+ */
+export const flagsOf = (items) => {
+  const timed = items.filter((item) => /^\d{2}:\d{2}$/.test(item.start ?? '')).map((item) => ({ item, from: minutes(item.start), to: /^\d{2}:\d{2}$/.test(item.end ?? '') && minutes(item.end) > minutes(item.start) ? minutes(item.end) : /^\d{2}:\d{2}$/.test(item.end ?? '') ? 24 * 60 : minutes(item.start) + 30 }))
+  const flags = new Map(items.map((item) => [item.id, { overlaps: [], tight: [] }]))
+  for (const a of timed) for (const b of timed) {
+    if (a === b) continue
+    if (a.from < b.to && b.from < a.to) flags.get(a.item.id).overlaps.push(b.item)
+    else if (b.from >= a.to && b.from - a.to < 10 && a.item.place !== b.item.place) flags.get(b.item.id).tight.push(a.item)
+  }
+  return flags
 }
 
 /** Plain-text lines for a day, for the assistant: time and title, in the student's language. */

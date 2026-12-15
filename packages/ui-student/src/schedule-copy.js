@@ -1,6 +1,7 @@
 import { createMessages, toHtml } from '@highered/shared-ui'
 import { readPreferences } from '@highered/shared-personalization'
 import { REGISTRATION_MESSAGES } from './registration-copy.js'
+import { SCHEDULE_DETAIL_MESSAGES } from './schedule-detail-copy.js'
 
 /**
  * Whole messages for the Schedule route and the Registration and important events widget (G-036). Dates and times are
@@ -13,7 +14,6 @@ export const SCHEDULE_MESSAGES = {
     'schedule.intro': 'Your classes and appointments, from the courses you are enrolled in.',
     'schedule.today': 'Today',
     'schedule.thisWeek': 'This week',
-    'schedule.empty': 'Nothing is scheduled.',
     'schedule.allDay': 'All day',
     'schedule.weekOf': '{start} to {end}',
     'schedule.dayCount': '{count, plural, =0 {Nothing scheduled} one {# item} other {# items}}',
@@ -62,7 +62,6 @@ export const SCHEDULE_MESSAGES = {
     'schedule.intro': 'Sus clases y citas, según los cursos en los que está inscrito.',
     'schedule.today': 'Hoy',
     'schedule.thisWeek': 'Esta semana',
-    'schedule.empty': 'No hay nada programado.',
     'schedule.allDay': 'Todo el día',
     'schedule.weekOf': '{start} a {end}',
     'schedule.dayCount': '{count, plural, =0 {Nada programado} one {# actividad} other {# actividades}}',
@@ -108,7 +107,7 @@ export const SCHEDULE_MESSAGES = {
   },
 }
 
-for (const language of Object.keys(SCHEDULE_MESSAGES)) Object.assign(SCHEDULE_MESSAGES[language], REGISTRATION_MESSAGES[language])
+for (const language of Object.keys(SCHEDULE_MESSAGES)) Object.assign(SCHEDULE_MESSAGES[language], REGISTRATION_MESSAGES[language], SCHEDULE_DETAIL_MESSAGES[language])
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }
 /** Plain text of an escaped message, for places that escape once themselves (assistant answers, view models). */
