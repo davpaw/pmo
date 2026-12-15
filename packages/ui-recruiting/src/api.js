@@ -6,6 +6,8 @@ import { renderApiRecord } from '@highered/ui-kernel'
 // have no connected operation here and never call the demonstration actions.
 const resource = (id, label, path) => Object.freeze({ id, label, path })
 const cohort = resource('recruiting-cohort', 'Consent-aware pipeline', '/v1/recruiting/cohort')
+/** The one platform read behind the pipeline, the targets and the connected Cohorts screen: the prospects the server holds, counted by stage. */
+export const recruitingCohortRead = cohort
 const proposals = resource('recruiting-proposals', 'Your campaign proposals', '/v1/platform/proposals')
 const inbox = resource('recruiting-inbox', 'Decisions', '/v1/platform/inbox')
 export const recruitingResources = Object.freeze({

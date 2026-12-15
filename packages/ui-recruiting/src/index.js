@@ -13,7 +13,7 @@ import { funnelIntent, stuckIntent, widenIntent } from './pipeline-assistant.js'
 import { campaignText } from './campaign-copy.js'
 import { LIST_FILTERS } from './catalog.js'
 import { patchFromFields, renderCampaigns, renderCohorts, renderPipeline, renderTargets } from './views.js'
-import { recruitingApi, recruitingResources } from './api.js'
+import { recruitingApi, recruitingCohortRead, recruitingResources } from './api.js'
 
 export * from './data.js'
 export { patchFromFields } from './views.js'
@@ -518,7 +518,8 @@ const targetsIntent = { id: 'targets', match: /target|setting|configure|limit|ki
 export const recruitingModule = defineModule({
   headerLayout: 'rail',
   id: 'recruiter',
-  platform: { roles: ['recruiter'], routes: recruitingResources.recruiter, domain: recruitingApi },
+  // Cohorts draws its own view from the same cohort read the pipeline uses (8.22.11): the platform holds no cohort definitions to list.
+  platform: { roles: ['recruiter'], routes: recruitingResources.recruiter, domain: recruitingApi, screens: { cohorts: { reads: [recruitingCohortRead] } } },
   requires: [recruitingPart],
   role: roleOf('recruiter', 'pipeline'),
   routes: [ROUTES.pipeline, ROUTES.campaigns, ROUTES.targets, ROUTES.cohorts],

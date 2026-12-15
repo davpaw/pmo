@@ -1,6 +1,7 @@
 import { button, html, raw } from '@highered/shared-ui'
 import { pausedNote } from '@highered/ui-kernel'
 import { RECRUITING_FIELDS, REPORT_FIELDS } from './catalog.js'
+import { renderCohortsConnected } from './connected-cohorts-view.js'
 import { CAMPAIGN_MESSAGES, campaignText, dateOf, listOf, numberOf } from './campaign-copy.js'
 
 /**
@@ -66,6 +67,8 @@ const previewCard = (state, preview) => {
 }
 
 export const renderCohortsScreen = (state) => {
+  // A connected session (it holds server reads) draws the platform's counts, never the demonstration's local cohort service.
+  if (state.resources) return renderCohortsConnected(state)
   const say = (id, values) => campaignText(state, id, values)
   const preview = state.cohortPreview, published = state.publishedCohorts ?? []
   const problem = state.cohortProblem && state.cohortProblem !== 'COHORT_CONFIRM_REQUIRED' ? (has(`cohorts.error.${state.cohortProblem}`) ? say(`cohorts.error.${state.cohortProblem}`) : say('cohorts.error.OTHER')) : ''

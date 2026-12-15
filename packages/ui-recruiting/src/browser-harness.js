@@ -24,7 +24,7 @@ export const PAGE_CHECKS = `
   const named = (label, scope = '#app') => { for (const control of document.querySelectorAll(scope + ' button, ' + scope + ' select, ' + scope + ' input:not([type=hidden]), ' + scope + ' textarea')) check(control.labels?.length || control.textContent.trim() || control.getAttribute('aria-label'), label + ': a control has no name: ' + control.outerHTML.slice(0, 80)) }
 `
 
-export const runInChrome = async (t, { path, probe, widths = [320, 1024], fixture }) => {
+export const runInChrome = async (t, { path, probe, widths = [320, 1024], fixture, query = '' }) => {
   const root = fileURLToPath(new URL('..', import.meta.url)), workspace = fileURLToPath(new URL('../../../', import.meta.url))
   const server = await createServer({ configFile: false, root, logLevel: 'silent', define: { 'import.meta.env.VITE_PLATFORM_API_URL': JSON.stringify(''), 'import.meta.env.VITE_PLATFORM_DEV_TOKEN': 'undefined' }, server: { host: '127.0.0.1', port: 0, fs: { allow: [workspace] } }, plugins: [{ name: 'acceptance-fixture', configureServer(vite) {
     if (fixture) fixture(vite)
@@ -51,7 +51,7 @@ export const runInChrome = async (t, { path, probe, widths = [320, 1024], fixtur
   const results = []
   for (const width of widths) {
     await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 600 })
-    await call('Page.navigate', { url: `http://127.0.0.1:${server.httpServer.address().port}${path}?w=${width}` })
+    await call('Page.navigate', { url: `http://127.0.0.1:${server.httpServer.address().port}${path}?w=${width}${query ? `&${query}` : ''}` })
     results.push({ width, ...JSON.parse(await until(async () => { const text = await evaluate('document.querySelector("#result")?.textContent'); return text && text !== 'PENDING' ? text : null })) })
   }
   return results
