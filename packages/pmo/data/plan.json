@@ -5930,6 +5930,16 @@
               "tags": ["ui", "desktop"],
               "acceptance": ["Every module renders with the rail layout at 768px and wider", "No module needs a header option to keep working", "Existing suite journeys pass", "npm run pmo -- check passes"],
               "onboarding": "none"
+            },
+            {
+              "id": "8.2.10", "title": "Give every connected route one page heading", "summary": "Reported by the 8.21.10, 8.25.7, 8.25.10, 8.30.2, 8.15.x and 8.27.35 workers: when a module's screen is drawn by the kernel shell from a resource, the page has an h2 card heading and no h1, so each worker's real-Chrome test could only check that heading levels are not skipped. Have the kernel draw the route's label as the page h1 for connected routes that do not draw their own, keep one h1 per page, and test every role module.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "The kernel is shared by every role module; heading changes must not break any module's tests or its own h1." },
+              "value": { "score": 3, "why": "A screen reader user finds one page title on every screen, as the design rules require." },
+              "tags": ["accessibility", "kernel"],
+              "acceptance": ["Every connected route has exactly one h1, and a module that draws its own h1 does not get a second.", "Every role module's navigation and screen tests pass, in English and Spanish.", "The kernel tests check one h1 for resource-drawn and module-drawn routes."],
+              "onboarding": "none"
             }
           ]
         },
@@ -7085,6 +7095,17 @@
               "tags": ["screen-review", "i18n", "accessibility", "followup"],
               "acceptance": ["The screen was opened in real Chrome in English and Spanish, left to right and right to left, at 200% text, as the catalog manager and as the registrar, with no clipped text, overlap or lost controls.", "Each defect found is fixed or recorded as a scoped follow-up.", "The evidence names the browser version and the views checked."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.15.19", "title": "Serve catalog drafts, source conflicts and gate settings from the platform to the connected catalog screens", "summary": "8.15.12 to 8.15.14 built the registrar Releases, Source review and Publication gate screens in demonstration mode only, because the platform has no read for drafts, open conflicts or gate settings, so the connected screens still say unavailable. Add the reads (drafts with their conflicts and both source values, the gate limits with who changed them and when) and the governed decision and limit-change requests, and draw them in the connected screens with the same comparison, confirmation and ledger behaviour.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "ui-catalog"], "dependsOn": ["8.15.12", "8.15.13", "8.15.14"],
+              "scope": { "crossModuleReason": "The reads and decisions are platform-server work units; the connected screens that show them are in ui-catalog." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Publication decisions change what students see in the catalog; they must stay governed, audited and role-gated, with values from the college's records." },
+              "value": { "score": 3, "why": "Connected registrars currently see an unavailable notice where the demonstration shows the release review." },
+              "tags": ["catalog", "governance"],
+              "acceptance": ["Connected, Releases, Source review and Publication gate show the server's drafts, conflicts and gate settings instead of an unavailable notice.", "A decision or a limit change is a governed request with a confirmation, a reason where needed and an audit entry.", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
             }
           ]
         },
@@ -7483,6 +7504,17 @@
               "value": { "score": 4, "why": "The five checks give staff a clear daily routine if each leads to a next step." },
               "tags": ["screen-review", "ai-assist", "i18n"],
               "acceptance": ["Each check shows count, amount and a plain description in separate elements.", "An as-of time is shown from the server and a refresh is possible.", "A nonzero check leads to a stated-reason flow to the accounts.", "Currency and counts use locale formatting.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.18.26", "title": "Serve the aid eligibility trend, gate read and gate edit to the connected financial aid screens", "summary": "8.18.13 and 8.18.14 left the connected server variant unchanged: the platform supplies no trend or last-term comparison, no route to a case list with a stated reason, no read of the impact gate and no operation to edit it. Add those reads and the governed gate change, record the gate history with who and when, and draw them in the connected Eligibility and Impact gate screens.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "ui-money"], "dependsOn": ["8.18.13", "8.18.14"],
+              "scope": { "crossModuleReason": "The reads and the gate change are platform-server work units; the connected screens are in ui-money." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Eligibility counts describe students; counts under 5 stay masked, opening a case needs a stated reason, and a gate change is audited." },
+              "value": { "score": 3, "why": "Connected aid directors see the same limit, trend and history the demonstration shows." },
+              "tags": ["money", "governance"],
+              "acceptance": ["Connected, Eligibility shows a last-term comparison and status counts with small counts masked.", "Connected, the Impact gate shows the limit with who set it and when, and a valid change is a governed request recorded in the history.", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
               "onboarding": "none"
             }
           ]
@@ -7944,6 +7976,17 @@
               "questions": [{ "id": "cohort-read", "ask": "Is there an existing platform read for published cohorts, or does this step add one?", "why": "The screen cannot show server data without a read.", "blocking": false, "default": "Add a read under src/contracts first, then connect the screen in this step." }],
               "acceptance": ["Connected to the platform server, the recruiter Cohorts route draws server data, not 'This screen is not yet connected to a service.' and no local fixture", "The route is listed in platform.screens with its read", "A browser-level test opens the route through the connected host and fails if fixture data or the not-connected line appears", "The demo (no platform URL) renders exactly as before"],
               "onboarding": "none"
+            },
+            {
+              "id": "8.22.12", "title": "Connect recruiter cohort describing and publishing, and serve published cohort definitions and approval due times", "summary": "8.22.11 connected the Cohorts screen to the audience total and stage counts only. The platform has no read for published cohort definitions, so none are listed, and connected describe and publish are not built. 8.22.3 derived the approval due time as 24 hours after the request because the platform has no due-time field. Add a read of published cohort definitions, governed describe and publish requests with the cohort-publish approval, and a due time on approval requests, and draw them in the connected recruiter screens.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "ui-recruiting"], "dependsOn": ["8.22.11", "8.22.3"],
+              "scope": { "crossModuleReason": "The reads, requests and due time are platform-server work units; the connected recruiter screens are in ui-recruiting." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Publishing a cohort reaches outreach; it must stay a governed request with approval, audit and consent rules, and counts under 10 must stay masked." },
+              "value": { "score": 3, "why": "A connected recruiter can describe and publish cohorts and sees real due times instead of a derived one." },
+              "tags": ["recruiting", "governance"],
+              "acceptance": ["Connected, published cohort definitions are listed from the server and a cohort can be described and sent for publish approval.", "Approval requests carry a due time from the platform, shown instead of the derived 24 hours.", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
             }
           ]
         },
@@ -8116,6 +8159,17 @@
               "value": { "score": 4, "why": "Faster and safer hold clearing with clear checklists, across programs rather than one." },
               "tags": ["screen-review", "ai-assist", "i18n"],
               "acceptance": ["A program and term can be chosen and the counts update, with a not-loaded state if data are missing.", "Each checklist shows its items and owners from server fields.", "A drafted reason is editable and a hold clears only after the registrar confirms an effect statement.", "Holds owned by another office show no clear action.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.23.14", "title": "Serve enrollment pipeline, seat counts and checklist items to the connected registrar Enrollment screen", "summary": "8.23.13 built the registrar Enrollment screen with a program and term switcher, seat counts, definitions and checklists with owners, but the platform has no per-program or per-term pipeline read, no seat counts and no checklist items or owners, so the connected screen only gained the hold owner split. Add those reads and draw them in the connected screen, with hold age from the placed date.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "ui-registrar"], "dependsOn": ["8.23.13"],
+              "scope": { "crossModuleReason": "The reads are platform-server work units; the connected Enrollment screen is in ui-registrar." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Counts and checklists describe students; they must come from the college's records, small counts must be masked, and no student is named without a stated reason." },
+              "value": { "score": 3, "why": "The connected registrar sees real seats and checklists instead of proposal forms only." },
+              "tags": ["registrar"],
+              "acceptance": ["Connected, the program and term switcher changes the counts, and a pair with no data shows a not-loaded state.", "Checklist items show their owner, and a hold shows its age.", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
               "onboarding": "none"
             }
           ]
@@ -9147,6 +9201,17 @@
               "tags": ["student", "schedule"],
               "acceptance": ["The connected Schedule offers Add to my calendar and the file has the classes, finals and appointments with their time zones.", "No request is made when the file is created, and times equal the times shown for a student whose time zone differs from the campus.", "The action passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.27.46", "title": "Add a consent scope for sharing a support booking with the staff who decide it", "summary": "8.27.30 recorded the student's explicit confirmation as consent for sharing a support booking with advising staff, because there is no consent scope for it and ui-requests was out of scope. Add a consent scope for sharing a support appointment with the staff who decide it, show it in the Privacy screen with its own switch, and check it before a booking reaches staff.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "ui-student"], "dependsOn": ["8.27.30", "8.27.33"],
+              "scope": { "crossModuleReason": "The consent scope and its check are platform-server; the switch is on the student Privacy screen in ui-student." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "A consent scope gates a student's data reaching staff; it must default to the college's policy and be audited." },
+              "value": { "score": 3, "why": "The student controls whether a booking is shared with staff, like every other permission." },
+              "tags": ["privacy", "support"],
+              "acceptance": ["A named consent scope for sharing a support appointment exists and the Privacy screen shows its switch and what stops when it is off.", "A booking does not reach staff when the scope is off, and the student is told why.", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
             }
           ]
         },
@@ -9225,6 +9290,16 @@
               "value": { "score": 3, "why": "A registrar sees what is due, why and with what effect, and writes a clear reason faster." },
               "tags": ["screen-review", "ai-assist", "i18n"],
               "acceptance": ["An empty inbox states what was read and when, and what kinds of request are routed to this office.", "Each waiting request shows who asked, the effect, due time and who decides, from server fields only.", "A drafted reason can be edited and is recorded only when the registrar confirms the decision.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.30.4", "title": "Answer Where is my request? from the student's own requests", "summary": "8.30.2 built the student Requests screen but not a Where is my request? answer, because that assistant logic lives in ui-student. Add the answer: given a question about a request, the assistant finds the student's own matching requests, says who has it, when it is due and what happens next, and only proposes a new request when none matches. It reads only the student's own requests and never decides.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student"], "dependsOn": ["8.30.2"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Reads the student's own requests; the assistant proposes and never decides." },
+              "value": { "score": 3, "why": "A student can ask in plain words where a request stands." },
+              "tags": ["student", "assistant", "requests"],
+              "acceptance": ["Asking about a request in English or Spanish returns the student's own matching requests with who has it, when it is due and what happens next.", "When none matches the assistant says so and offers to start one.", "Another student's requests are never shown."],
               "onboarding": "none"
             }
           ]
