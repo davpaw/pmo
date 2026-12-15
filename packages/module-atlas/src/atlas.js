@@ -1,6 +1,6 @@
 import { definePart, html, raw } from '@highered/ui-kernel'
 import atlasData from '../../../src/contracts/module-atlas.generated.json' with { type: 'json' }
-import { COVERED_STATE_IDS, NO_SCREEN, PLATFORM_STATE_INFO, SCREEN_STATE_IDS, STATE_INFO, contractScreens, contractState, labelOf, screenState } from './state-labels.js'
+import { COVERED_STATE_IDS, NO_SCREEN, PLATFORM_STATE_INFO, SCREEN_STATE_IDS, STATE_INFO, contractScreens, contractState, labelOf, screenLabelOf, screenState } from './state-labels.js'
 
 /**
  * The Module atlas: every designed module for every role, on one host view (#/atlas). It belongs to no role and grants
@@ -222,7 +222,7 @@ export const cellDrawer = (state, drawer, meta) => {
     title: `${module.label} · ${role.label}`,
     body: html`${id ? html`<p>${stateChip(id, meta)}</p>` : ''}
       <h3>Screens</h3>
-      ${cell.pilotPages.length ? html`<ul>${cell.pilotPages.map((page) => html`<li><a href="${screenHref(page.href, meta)}">${page.label}</a> <code>${page.href}</code> ${stateText(screenState(page.href), meta)}</li>`)}</ul>` : html`<p class="muted">None.</p>`}
+      ${cell.pilotPages.length ? html`<ul>${cell.pilotPages.map((page) => html`<li><a href="${screenHref(page.href, meta)}">${screenLabelOf(page.label)}</a> <code>${page.href}</code> ${stateText(screenState(page.href), meta)}</li>`)}</ul>` : html`<p class="muted">None.</p>`}
       ${delivery && api ? html`<p>Data source: step ${api.step}, <span class="atlas-step atlas-step--${api.status === 'complete' ? 'complete' : 'open'}">${api.status}</span>${api.status === 'complete' ? ' (platform API)' : ' (fixtures until it completes)'}.</p>` : ''}
       ${delivery ? html`<h3>Demo routes</h3>${cell.demoRoutes.length ? html`<ul>${cell.demoRoutes.map((route) => html`<li>${route.persona}: <code>${route.href}</code></li>`)}</ul>` : html`<p class="muted">None.</p>`}` : ''}
       <h3>Platform access</h3>

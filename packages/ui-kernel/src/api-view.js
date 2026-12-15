@@ -6,6 +6,7 @@ import { shellMessage as t } from './shell-copy.js'
 import { renderConnectionStatus } from './mobile-runtime.js'
 import { mobileMessage } from './mobile-copy.js'
 import { renderReadNotice } from './reads.js'
+import { routeLabelText } from './route-label.js'
 import { READ_PARAMETER_TYPES } from '../../../src/contracts/contextual-read.js'
 import { READ_PRESENTERS } from './read-presenters.js'
 import { activeStateLabel, hostViewEntryText, renderStateLabel, roleEntryText } from './state-label.js'
@@ -161,7 +162,7 @@ export const renderApiApp = (state, meta, tools = '') => {
         : state.connection.needsRefresh ? mobileMessage('refreshNeeded', state.preferences?.language || state.locale)
           : state.connection.uncertain ? mobileMessage('uncertain', state.preferences?.language || state.locale)
             : state.busy ? mobileMessage('busy', state.preferences?.language || state.locale) : ''
-  const navigation = html`<nav class="rail" aria-label="${t(state, 'main')}">${ready ? (meta.routes[state.role] || []).map(route => html`<button type="button" class="rail-item" data-action="navigate" data-route="${route.id}" ${route.id === state.route ? raw('aria-current="page"') : ''}>${route.label}</button>`) : ''}</nav>`
+  const navigation = html`<nav class="rail" aria-label="${t(state, 'main')}">${ready ? (meta.routes[state.role] || []).map(route => html`<button type="button" class="rail-item" data-action="navigate" data-route="${route.id}" ${route.id === state.route ? raw('aria-current="page"') : ''}>${routeLabelText(route.label, state)}</button>`) : ''}</nav>`
   return html`<a class="skip" href="#main">${t(state, 'skip')}</a>
     ${compact ? renderCompactHeader(state, {
       stateLabel: activeStateLabel(state, meta, hostView), placeholder: t(state, 'askCollege'), homeRoute: meta.roles.find(role => role.id === state.role)?.landing, disabledReason: requestBlocked,

@@ -1,5 +1,6 @@
 import { html } from '@highered/shared-ui'
 import { shellMessage, sourceText } from './shell-copy.js'
+import { routeLabelText } from './route-label.js'
 
 /**
  * Honest states for data read from the platform. A screen must never turn
@@ -165,7 +166,7 @@ export const renderSessionBanner = (state, meta) => {
   const session = state.session
   if (!session) return ''
   const routes = meta.routes[session.place.role] || []
-  const screen = routes.find((route) => route.id === session.place.route)?.label || sourceText('thisScreen')
+  const screen = routeLabelText(routes.find((route) => route.id === session.place.route)?.label, state) || sourceText('thisScreen')
   const expired = session.kind === 'expired'
   return html`<div class="banner" role="alert" data-session="${session.kind}">
     <p><strong>${expired ? shellMessage(state, 'sessionEnded') : shellMessage(state, 'secondConfirmation')}</strong>

@@ -1,3 +1,5 @@
+import { routeLabelText } from './route-label.js'
+
 /**
  * An assistant that routes a plain-language question to a screen the role can
  * open. Each role module declares its own intents, so a module only answers
@@ -20,10 +22,11 @@ export const routeAssistant = ({ placeholder, intents, hint }) => {
     const intent = intents.find((entry) => entry.id === id)
     const item = ctx.routes().find((entry) => entry.id === intent.route)
     if (!item) return { ok: true, patch: { answer: { ...base, title: 'That is not part of your role', lines: ['Your role cannot open that screen. Ask the person who owns it.'] } } }
+    const screen = routeLabelText(item.label, ctx.get?.())
     const detail = intent.describe?.(ctx, item) || {
-      title: `Open ${item.label}`,
-      lines: [`This question is answered on the ${item.label} screen.`],
-      action: { label: `Open ${item.label}`, route: item.id },
+      title: `Open ${screen}`,
+      lines: [`This question is answered on the ${screen} screen.`],
+      action: { label: `Open ${screen}`, route: item.id },
     }
     return { ok: true, patch: { answer: { ...base, ...detail } } }
   }

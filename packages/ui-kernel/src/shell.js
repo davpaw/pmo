@@ -5,6 +5,7 @@ import { renderDisplayMenu, renderDisplayControls } from './preferences.js'
 import { shellMessage as t, shellError, shellFlash, sourceText } from './shell-copy.js'
 import { askBox, demoBar, html, raw, railLayout, toHtml } from '@highered/shared-ui'
 import { renderSessionBanner } from './reads.js'
+import { routeLabelText } from './route-label.js'
 import { activeStateLabel, hostViewEntryText, renderStateLabel, roleEntryText } from './state-label.js'
 
 const roleOf = (state, meta) => meta.roles.find((role) => role.id === state.role) || meta.roles[0]
@@ -67,7 +68,7 @@ const renderRail = (state, meta) => {
   return html`<nav class="rail" aria-label="${t(state, 'main')}">
     <p class="rail-who">${role.person}<small>${role.title}</small></p>
     ${meta.routes[state.role].map((item) => html`<button type="button" class="rail-item" data-action="navigate" data-route="${item.id}"
-      ${state.route === item.id ? raw('aria-current="page"') : ''}><span aria-hidden="true">${item.icon}</span>${item.label}</button>`)}
+      ${state.route === item.id ? raw('aria-current="page"') : ''}><span aria-hidden="true">${item.icon}</span>${routeLabelText(item.label, state)}</button>`)}
   </nav>`
 }
 

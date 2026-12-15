@@ -6,6 +6,7 @@ export {
 export { OUTCOME, bar, chip, money, pausedNote, renderTimeline, when } from './ui.js'
 export { definePart, defineModule } from './part.js'
 export { platformPart } from './platform.js'
+export { isRouteLabel, isRouteMessage, routeLabel, routeLabelText } from './route-label.js'
 export { routeAssistant } from './assistant.js'
 export { createHost } from './host.js'
 export { renderApp, renderAppHtml } from './shell.js'

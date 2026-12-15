@@ -59,3 +59,16 @@ test('standalone platform entry enforces the same audience on refresh and never 
   assert.doesNotMatch(renderAppHtml(store.getState(), store.meta), /atlas-matrix|plan steps complete/)
   assert.deepEqual([...new Set(requests)], ['/v1/platform/atlas/session'])
 })
+
+test('a route label supplied as a message is recorded by its key and shown by the Atlas as that key', async () => {
+  const { routeLabel } = await import('@highered/ui-kernel')
+  const { screenLabelOf } = await import('./state-labels.js')
+  const page = (label) => ({ id: 'decisions', label, href: '#/policy/decisions' })
+  const first = routeLabel('route.decisions', { 'en-US': 'Decisions', 'es-US': 'Decisiones' })
+  const renamed = routeLabel('route.decisions', { 'en-US': 'Rulings', 'es-US': 'Fallos' })
+  // The generator writes route.label with JSON.stringify: renaming the words leaves the registry unchanged.
+  assert.equal(JSON.stringify(page(first)), JSON.stringify(page(renamed)))
+  assert.deepEqual(JSON.parse(JSON.stringify(page(first))).label, { messageKey: 'route.decisions' })
+  assert.equal(screenLabelOf(JSON.parse(JSON.stringify(first))), 'route.decisions')
+  assert.equal(screenLabelOf('Decisions'), 'Decisions')
+})

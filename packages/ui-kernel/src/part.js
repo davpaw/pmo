@@ -1,3 +1,5 @@
+import { isRouteLabel } from './route-label.js'
+
 /**
  * A part is the unit of composition. A role module is a part that also owns a
  * role: its routes, views, grants and assistant. A domain is a part with no
@@ -32,6 +34,7 @@ export const definePart = (part) => {
     if (!routes.length) throw new Error(`Module ${frozen.id} needs at least one route`)
     if (!routes.some((route) => route.id === role.landing)) throw new Error(`Module ${frozen.id} lands on a route it does not have: ${role.landing}`)
     for (const route of routes) {
+      if (route.label !== undefined && !isRouteLabel(route.label)) throw new Error(`Module ${frozen.id} gives route ${route.id} a label that is neither text nor a route label message`)
       if (typeof views[route.id] !== 'function') throw new Error(`Module ${frozen.id} has no view for route ${route.id}`)
     }
     for (const [unitId, unit] of Object.entries(frozen.reads || {})) {

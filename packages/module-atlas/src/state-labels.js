@@ -49,9 +49,12 @@ export const screenState = (href) => {
 }
 
 /** Every screen the contract knows, with its role, label, href and state. */
+/** A screen's label as the registry records it: text for a plain label, or the message key (`{ messageKey }`, step 8.27.39) when the module supplies a translated message. */
+export const screenLabelOf = (label) => (typeof label === 'string' ? label : label?.messageKey ?? '')
+
 export const contractScreens = () => [
-  ...atlasData.cells.flatMap((cell) => cell.pilotPages.map((page) => ({ role: cell.role, id: page.id, label: page.label, href: page.href, state: contractState(`${cell.module}|${cell.role}`) }))),
-  ...atlasData.crossModuleRoutes.map((route) => ({ role: route.role, id: route.id, label: route.label, href: route.href, state: screenState(route.href) })),
+  ...atlasData.cells.flatMap((cell) => cell.pilotPages.map((page) => ({ role: cell.role, id: page.id, label: screenLabelOf(page.label), href: page.href, state: contractState(`${cell.module}|${cell.role}`) }))),
+  ...atlasData.crossModuleRoutes.map((route) => ({ role: route.role, id: route.id, label: screenLabelOf(route.label), href: route.href, state: screenState(route.href) })),
 ]
 
 export const labelOf = (id) => [...STATE_INFO, NO_SCREEN].find((state) => state.id === id)?.label
