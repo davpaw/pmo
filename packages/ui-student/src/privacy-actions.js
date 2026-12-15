@@ -1,5 +1,5 @@
 import { CONSENT_SCOPES } from '@highered/ui-requests'
-import { emptyPrivacyUi } from './privacy-view.js'
+import { CONNECTED_SCOPES, emptyPrivacyUi } from './privacy-view.js'
 import { ACCESS_REPORTS_PATH, CONSENT_PATH, bodyOf, privacyShown } from './privacy-server-view.js'
 
 /**
@@ -9,6 +9,7 @@ import { ACCESS_REPORTS_PATH, CONSENT_PATH, bodyOf, privacyShown } from './priva
  */
 const SUGGESTION_MAX = 280
 const known = (scope) => CONSENT_SCOPES.some((item) => item.id === scope)
+const savable = (scope) => CONNECTED_SCOPES.some((item) => item.id === scope)
 const notify = (store, notice) => store.setViewState({ privacyNotice: notice })
 
 export const privacyBindings = {
@@ -34,7 +35,7 @@ export const privacyBindings = {
     // Connected: one switch. The server replaces the person's scopes, so the held scopes the screen does not list are kept.
     'privacy-toggle': async (store, el) => {
       const scope = el.dataset.scope, state = store.getState(), consent = bodyOf(state.resources?.consent)
-      if (!state.remote || !known(scope) || !Array.isArray(consent?.scopes)) return { ok: false, code: 'NOT_ALLOWED' }
+      if (!state.remote || !savable(scope) || !Array.isArray(consent?.scopes)) return { ok: false, code: 'NOT_ALLOWED' }
       const held = new Set(consent.scopes), enabled = !held.has(scope)
       if (enabled) held.add(scope); else held.delete(scope)
       const response = await store.change(CONSENT_PATH, { scopes: [...held] }, 'PUT')

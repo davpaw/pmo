@@ -42,7 +42,7 @@ const probe = async () => {
       check(!/Your permissions|Who accessed your record|Save permissions|What you allow|not yet connected|no se ha conectado|todavía no está conectad/i.test(main().textContent), `${label}: a generic resource card or the not-connected line is shown`)
       check(!main().querySelector('form[data-form=api-consent]'), `${label}: the generic consent form is drawn`)
       const switches = [...document.querySelectorAll('[data-scope-row] [role=switch]')]
-      check(switches.length === 5, `${label}: expected five switches`)
+      check(switches.length === 6, `${label}: expected six switches`)
       for (const control of switches) {
         const names = control.getAttribute('aria-labelledby').split(' ').map(id => document.getElementById(id)?.textContent.trim())
         check(names.length === 2 && names.every(Boolean) && names[0] !== names[1], `${label}: a switch is not named by its permission and state`)
@@ -57,6 +57,15 @@ const probe = async () => {
       check(document.querySelector('[data-stops=registration]'), `${label}: the features that stop are not listed`)
       check(words.history.test(main().textContent), `${label}: the change is not in the history`)
       fits('saved')
+      // 8.27.46: the support appointment sharing switch: named, off by default with what stops, saved through the consent endpoint.
+      const support = document.querySelector('[data-scope=\"support-appointment\"][data-action=privacy-toggle]')
+      check(support && /Sharing support appointments with staff|Compartir citas de apoyo con el personal/.test(document.getElementById('privacy-label-support').textContent), `${label}: the support sharing switch is missing or not named`)
+      check(document.getElementById('privacy-state-support').textContent === words.off && /booking, moving and cancelling|reservar, mover y cancelar/.test(document.querySelector('[data-stops=support]')?.textContent ?? ''), `${label}: the support switch is not off with what stops`)
+      fits('support off'); named('support off')
+      support.click()
+      await until(() => document.getElementById('privacy-state-support')?.textContent === words.on && !document.querySelector('[data-stops=support]') && /apoyo|support/.test(document.querySelector('[data-privacy-notice=saved]')?.textContent ?? ''), 'support on')
+      check((await (await fetch('/fixture/state')).json()).scopes.includes('support-appointment'), `${label}: the server did not receive the support scope`)
+      fits('support on'); named('support on')
       // A report is filed through the governed path and shown as waiting.
       const open = [...document.querySelectorAll('[data-action=privacy-report-open][data-entry=acc-7]')]
       check(open.length === 1 && words.report.test(open[0].textContent), `${label}: the report control is missing or not named`)

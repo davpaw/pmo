@@ -1,5 +1,6 @@
 import { button, html } from '@highered/shared-ui'
 import { CONSENT_SCOPES, fieldChips } from '@highered/ui-requests'
+import { SUPPORT_APPOINTMENT_CONSENT_SCOPE } from '../../../src/contracts/support-appointment-consent.js'
 import { acceptanceText } from './acceptance-copy.js'
 import { plainOf } from './schedule-copy.js'
 import { formattersFor } from './schedule-model.js'
@@ -11,7 +12,11 @@ import { formattersFor } from './schedule-model.js'
  * suggestion to change a permission only points here, so the change happens when the student turns the switch.
  */
 export const text = (state, id, values) => acceptanceText(state, id, values)
-export const scopeKey = (id) => (id === 'records-release' ? 'records' : String(id).replace('ai-context:', ''))
+/** The scope for sharing a support appointment with staff (8.27.46): a staff-facing choice the connected platform holds, listed beside the record-access switch. */
+export const SUPPORT_SCOPE = Object.freeze({ id: SUPPORT_APPOINTMENT_CONSENT_SCOPE })
+/** Every switch the connected Privacy screen can save: the shared scopes and the support appointment scope. */
+export const CONNECTED_SCOPES = Object.freeze([...CONSENT_SCOPES, SUPPORT_SCOPE])
+export const scopeKey = (id) => (id === 'records-release' ? 'records' : id === SUPPORT_APPOINTMENT_CONSENT_SCOPE ? 'support' : String(id).replace('ai-context:', ''))
 export const emptyPrivacyUi = () => ({ reporting: null })
 export const privacyUiOf = (state) => ({ ...emptyPrivacyUi(), ...state.privacyUi })
 export const scopeName = (state, id) => text(state, `privacy.scope.${scopeKey(id)}.label`)

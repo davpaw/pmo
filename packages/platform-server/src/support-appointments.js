@@ -1,4 +1,5 @@
 import { createEvent } from '../../../src/contracts/event.js'
+import { SUPPORT_APPOINTMENT_CONSENT_SCOPE, SUPPORT_CONSENT_REQUIRED } from '../../../src/contracts/support-appointment-consent.js'
 
 /**
  * Support appointments (step 8.27.30): server-held slots for advising, the learning center and peer tutoring, and a
@@ -16,7 +17,11 @@ import { createEvent } from '../../../src/contracts/event.js'
  *     no need text is stored at all, so none can reach staff or the ledger;
  *   - a decline carries a reason the student reads on their own appointment; the reason is not copied to the audit trail;
  *   - the audit trail holds ids and codes only; the person who asked cannot decide their own request.
- * A store that cannot be read is an error at startup, never an empty store.
+ * A booking, a reschedule and a cancel of a confirmed appointment reach staff, so each needs the student's consent scope
+ * `support-appointment` (step 8.27.46), read from the consent store through `consentFor`, never from the request. With no
+ * consent source the store refuses, so a caller that forgot to wire one shares nothing. Taking back a request the office
+ * has not seen needs no consent. When the student turns the scope off, what already waits is withdrawn from the staff queue
+ * (and cannot be decided) until it is turned on again; the student still reads their own appointments. A store that cannot be read is an error at startup, never an empty store.
  */
 export const SUPPORT_APPOINTMENTS_KEY = 'support-appointments-v1'
 export const SUPPORT_TYPES = Object.freeze(['advising', 'learning-center', 'tutoring'])
@@ -68,7 +73,7 @@ export const slotsFrom = (nowIso) => {
 
 const ACTIVE = new Set(['requested', 'confirmed'])
 
-export const createSupportAppointmentStore = ({ storage, key = SUPPORT_APPOINTMENTS_KEY, audit = null, now = () => new Date().toISOString() } = {}) => {
+export const createSupportAppointmentStore = ({ storage, key = SUPPORT_APPOINTMENTS_KEY, audit = null, now = () => new Date().toISOString(), consentFor = () => [] } = {}) => {
   if (!storage) throw new TypeError('createSupportAppointmentStore needs storage.')
   const load = () => {
     const raw = storage.getItem(key)
@@ -107,6 +112,11 @@ export const createSupportAppointmentStore = ({ storage, key = SUPPORT_APPOINTME
   })
   const requireStudent = (studentId) => { if (!studentId) throw new SupportAppointmentError('A support request comes from the signed-in student.', 'SUPPORT_PERSON_REQUIRED', 403) }
   const requireConfirmed = (confirmed) => { if (confirmed !== true) throw new SupportAppointmentError('The student confirms the request before it is sent.', 'CONFIRMATION_REQUIRED') }
+  /** Sharing with staff needs the student's own consent; the answer says why and nothing has been written or sent. */
+  const shares = (studentId) => consentFor(studentId).includes(SUPPORT_APPOINTMENT_CONSENT_SCOPE)
+  const requireConsent = (studentId) => {
+    if (!shares(studentId)) throw new SupportAppointmentError('Turn on sharing support appointments in your privacy settings first. Nothing was sent to staff.', SUPPORT_CONSENT_REQUIRED, 409)
+  }
   const find = (studentId, id) => {
     const item = typeof id === 'string' && ITEM_ID.test(id) ? items.find((candidate) => candidate.id === id && candidate.studentId === studentId) : null
     // Another student's appointment answers exactly like one that does not exist.
@@ -117,7 +127,7 @@ export const createSupportAppointmentStore = ({ storage, key = SUPPORT_APPOINTME
 
   /** The checks of a booking, a reschedule and a cancel, with no write: the gate runs them when a request is drafted and each action runs them again when it is carried out. */
   const checkBook = (studentId, { type, slotId: id, confirmed } = {}) => {
-    requireStudent(studentId); requireConfirmed(confirmed)
+    requireStudent(studentId); requireConfirmed(confirmed); requireConsent(studentId)
     if (!SUPPORT_TYPES.includes(type)) throw new SupportAppointmentError('Choose a kind of support.', 'SUPPORT_TYPE_INVALID')
     const slot = takeable(studentId, id, type)
     // A slot that is held or reserved for someone else answers like one that is not offered.
@@ -129,7 +139,7 @@ export const createSupportAppointmentStore = ({ storage, key = SUPPORT_APPOINTME
     return slot
   }
   const checkReschedule = (studentId, id, { slotId: toId, confirmed } = {}) => {
-    requireStudent(studentId); requireConfirmed(confirmed)
+    requireStudent(studentId); requireConfirmed(confirmed); requireConsent(studentId)
     const item = find(studentId, id)
     // Only an appointment the office has accepted is moved; a request still waiting is withdrawn and asked for again.
     if (item.status !== 'confirmed') throw new SupportAppointmentError('Only a confirmed appointment can be moved.', 'APPOINTMENT_NOT_CONFIRMED', 409)
@@ -143,6 +153,8 @@ export const createSupportAppointmentStore = ({ storage, key = SUPPORT_APPOINTME
     requireStudent(studentId); requireConfirmed(confirmed)
     const item = find(studentId, id)
     if (!ACTIVE.has(item.status)) throw new SupportAppointmentError('This appointment is no longer active.', 'APPOINTMENT_NOT_ACTIVE', 409)
+    // Only a confirmed appointment goes to staff to be cancelled; taking back a waiting request shares nothing.
+    if (item.status === 'confirmed') requireConsent(studentId)
     if (item.pending) throw new SupportAppointmentError('A change to this appointment is already waiting for a decision.', 'CHANGE_ALREADY_REQUESTED', 409)
     return item
   }
@@ -162,21 +174,21 @@ export const createSupportAppointmentStore = ({ storage, key = SUPPORT_APPOINTME
     /** The student's own appointments, soonest first; declined and cancelled ones stay listed so the outcome is visible. */
     listFor: (studentId) => items.filter((item) => item.studentId === studentId).map(own).sort((a, b) => a.slot.startAt.localeCompare(b.slot.startAt)),
     /** What waits for a deciding role: the appointment, the student's id, the kind and the time. Nothing the student wrote. */
-    queue: (actorRoles, actorId) => items.filter((item) => item.studentId !== actorId && (item.status === 'requested' || (item.status === 'confirmed' && item.pending)) && DECIDING_ROLES[item.type].some((role) => actorRoles.includes(role))).map((item) => ({
+    queue: (actorRoles, actorId) => items.filter((item) => item.studentId !== actorId && shares(item.studentId) && (item.status === 'requested' || (item.status === 'confirmed' && item.pending)) && DECIDING_ROLES[item.type].some((role) => actorRoles.includes(role))).map((item) => ({
       id: item.id, studentId: item.studentId, type: item.type, change: item.status === 'confirmed' && item.pending ? item.pending.kind : 'book', slot: { startAt: item.pending?.kind === 'reschedule' ? item.pending.startAt : item.startAt, endAt: item.pending?.kind === 'reschedule' ? item.pending.endAt : item.endAt }, ...(item.pending?.kind === 'reschedule' ? { from: { startAt: item.startAt, endAt: item.endAt } } : {}), requestedAt: item.pending?.requestedAt ?? item.requestedAt,
     })),
     book(studentId, { type, slotId: id, confirmed } = {}) {
       const slot = checkBook(studentId, { type, slotId: id, confirmed })
       const item = { id: `sa-${pad(items.length + 1, 6)}`, studentId, type, slotId: slot.id, startAt: slot.startAt, endAt: slot.endAt, status: 'requested', requestedAt: now(), pending: null, decidedAt: null }
       persist([...items, item])
-      record('support.appointment_requested', studentId, item, { slotId: slot.id, consent: 'confirmed-by-student' })
+      record('support.appointment_requested', studentId, item, { slotId: slot.id, consent: 'confirmed-by-student', consentScope: SUPPORT_APPOINTMENT_CONSENT_SCOPE })
       return own(item)
     },
     reschedule(studentId, id, { slotId: toId, confirmed } = {}) {
       const { item, slot } = checkReschedule(studentId, id, { slotId: toId, confirmed })
       const next = { ...item, outcome: null, pending: { kind: 'reschedule', slotId: slot.id, startAt: slot.startAt, endAt: slot.endAt, requestedAt: now() } }
       replace(item, next)
-      record('support.appointment_change_requested', studentId, next, { change: 'reschedule', slotId: slot.id, fromSlotId: item.slotId })
+      record('support.appointment_change_requested', studentId, next, { change: 'reschedule', slotId: slot.id, fromSlotId: item.slotId, consentScope: SUPPORT_APPOINTMENT_CONSENT_SCOPE })
       return own(next)
     },
     cancel(studentId, id, { confirmed } = {}) {
@@ -190,7 +202,7 @@ export const createSupportAppointmentStore = ({ storage, key = SUPPORT_APPOINTME
       }
       const next = { ...item, outcome: null, pending: { kind: 'cancel', requestedAt: now() } }
       replace(item, next)
-      record('support.appointment_change_requested', studentId, next, { change: 'cancel', slotId: item.slotId })
+      record('support.appointment_change_requested', studentId, next, { change: 'cancel', slotId: item.slotId, consentScope: SUPPORT_APPOINTMENT_CONSENT_SCOPE })
       return own(next)
     },
     /**
@@ -206,7 +218,7 @@ export const createSupportAppointmentStore = ({ storage, key = SUPPORT_APPOINTME
         decider(input.type)
         const item = { id: `sa-${pad(items.length + 1, 6)}`, studentId, type: input.type, slotId: slot.id, startAt: slot.startAt, endAt: slot.endAt, status: 'confirmed', requestedAt: at, pending: null, decidedAt: at, outcome: { decision: 'accept', change: 'book', decidedAt: at } }
         persist([...items, item])
-        record('support.appointment_requested', studentId, item, { slotId: slot.id, consent: 'confirmed-by-student', via: 'proposal' })
+        record('support.appointment_requested', studentId, item, { slotId: slot.id, consent: 'confirmed-by-student', consentScope: SUPPORT_APPOINTMENT_CONSENT_SCOPE, via: 'proposal' })
         record('support.appointment_decided', approverId, item, { change: 'book', decision: 'accept', via: 'proposal' })
         return own(item)
       }
@@ -231,7 +243,7 @@ export const createSupportAppointmentStore = ({ storage, key = SUPPORT_APPOINTME
     /** Staff accept or decline the one thing waiting on an appointment: a booking, a move or a cancel. */
     decide(actorId, actorRoles, id, { decision, confirmed, reason } = {}) {
       const item = typeof id === 'string' && ITEM_ID.test(id) ? items.find((candidate) => candidate.id === id) : null
-      if (!item || !DECIDING_ROLES[item.type].some((role) => actorRoles.includes(role))) throw new SupportAppointmentError('No such appointment.', 'APPOINTMENT_NOT_FOUND', 404)
+      if (!item || !shares(item.studentId) || !DECIDING_ROLES[item.type].some((role) => actorRoles.includes(role))) throw new SupportAppointmentError('No such appointment.', 'APPOINTMENT_NOT_FOUND', 404)
       if (item.studentId === actorId) throw new SupportAppointmentError('Someone else decides a request about your own appointment.', 'SEPARATION_OF_DUTIES', 403)
       if (!DECISIONS.includes(decision)) throw new SupportAppointmentError('Decide accept or decline.', 'SUPPORT_DECISION_INVALID')
       // The deciding person confirms, and a decline says why in words the student can read (kept on the appointment, never in the audit trail).

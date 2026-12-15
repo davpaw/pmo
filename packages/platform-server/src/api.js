@@ -284,7 +284,7 @@ export const createPlatformApi = ({
     })
   const accessReports = createAccessReportStore({ storage: storage.records, audit, now, entriesOf: accessEntriesOf })
   const accessReportReads = createAccessReportReadHandlers(accessReports)
-  const supportAppointments = createSupportAppointmentStore({ storage: storage.records, audit, now })
+  const supportAppointments = createSupportAppointmentStore({ storage: storage.records, audit, now, consentFor: (personId) => consent.scopesFor(personId) })
   // The slot read and the three requests are registered work units (8.27.40); the store they act on is this one.
   const supportReads = createSupportReadHandlers(supportAppointments)
   const supportGuards = createSupportPayloadGuards(supportAppointments)

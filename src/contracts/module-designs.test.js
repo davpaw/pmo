@@ -77,7 +77,7 @@ test('the money policies are valid, and each decision names its own approver', (
 
 test('the services policies are valid, and each decision names its own approver', () => {
   assert.deepEqual(validateServicesPolicies(), [])
-  assert.equal(SERVICES_POLICIES.length, 19)
+  assert.equal(SERVICES_POLICIES.length, 20)
   const healthConsent = SERVICES_POLICIES.find((policy) => policy.id === 'student-health.record-consent')
   assert.equal(healthConsent.consentScope, 'student-health:agent')
   assert.equal(healthConsent.effect, 'require_consent')

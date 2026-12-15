@@ -14,7 +14,7 @@ const slot = (type, day, hour) => ({ id: `slot-${type}-${day.replaceAll('-', '')
 const OPEN = { advising: [slot('advising', '2026-12-16', '14'), slot('advising', '2026-12-17', '16')], tutoring: [slot('tutoring', '2026-12-16', '17')], 'learning-center': [] }
 
 /** A stand-in for the platform that answers as the real one does: only the signed-in student's appointments, only open times. */
-const platform = ({ appointments = [], slotsStatus = 200, appointmentsStatus = 200, bookStatus = 201, open = OPEN } = {}) => {
+const platform = ({ appointments = [], slotsStatus = 200, appointmentsStatus = 200, bookStatus = 201, bookCode = null, open = OPEN } = {}) => {
   const server = { appointments: structuredClone(appointments), calls: [], open }
   server.fetchImpl = async (url, options = {}) => {
     const parsed = new URL(url), path = parsed.pathname, method = options.method ?? 'GET', body = options.body ? JSON.parse(options.body) : null
@@ -24,7 +24,7 @@ const platform = ({ appointments = [], slotsStatus = 200, appointmentsStatus = 2
     if (path === '/v1/platform/support-slots') return slotsStatus === 200 ? response({ type: parsed.searchParams.get('type'), slots: server.open[parsed.searchParams.get('type')] ?? [] }) : response({ error: { code: 'X' } }, slotsStatus)
     if (path === '/v1/platform/support-appointments' && method === 'GET') return appointmentsStatus === 200 ? response({ appointments: server.appointments }) : response({ error: { code: 'X' } }, appointmentsStatus)
     if (path === '/v1/platform/support-appointments' && method === 'POST') {
-      if (bookStatus !== 201) return response({ error: { code: bookStatus === 409 ? 'SLOT_NOT_AVAILABLE' : 'X' } }, bookStatus)
+      if (bookStatus !== 201) return response({ error: { code: bookCode ?? (bookStatus === 409 ? 'SLOT_NOT_AVAILABLE' : 'X') } }, bookStatus)
       const found = Object.values(server.open).flat().find((item) => item.id === body.slotId)
       const made = { id: 'sa-000001', type: body.type, status: 'requested', slot: { id: found.id, startAt: found.startAt, endAt: found.endAt }, requestedAt: '2026-12-10T15:00:00.000Z' }
       server.appointments.push(made)
@@ -203,4 +203,26 @@ test('the demonstration offers no times and sends nothing', () => {
   const html = renderAppHtml(store.getState(), store.meta)
   assert.doesNotMatch(html, /data-support-booking|data-slot=|data-support-appointments/)
   assert.equal(store.getState().remote ?? false, false)
+})
+
+// Step 8.27.46: with the sharing scope off the platform refuses, nothing reaches the office, and the student is told why and where to turn it on.
+test('a request refused for want of the sharing permission says why, sends nothing and points to Privacy, in both languages', async () => {
+  for (const [language, said, button] of [['en-US', /Nothing was sent to the office\. Sharing support appointments with staff is turned off/, 'Open Privacy'], ['es-US', /No se envió nada a la oficina\. Compartir las citas de apoyo con el personal está desactivado/, 'Abrir Privacidad']]) {
+    const server = platform({ bookStatus: 409, bookCode: 'CONSENT_REQUIRED' })
+    const store = await connect(server, language)
+    await click(store, 'booking-pick', { slot: OPEN.advising[0].id })
+    const refused = await click(store, 'booking-confirm')
+    assert.equal(refused.status, 409)
+    const html = page(store)
+    assert.match(html, /data-booking-notice="refused" data-booking-notice-code="CONSENT_REQUIRED"/, language)
+    assert.match(html, said, language)
+    assert.ok(html.includes(`data-action="navigate" data-route="trust">${button}</button>`), language)
+    assert.doesNotMatch(html, /data-appointment=|data-booking-review/, 'no appointment was made')
+    assert.equal(server.appointments.length, 0)
+  }
+})
+
+test('both catalogs hold the same booking keys, including the sharing refusal', () => {
+  assert.deepEqual(Object.keys(SUPPORT_BOOKING_MESSAGES['es-US']).sort(), Object.keys(SUPPORT_BOOKING_MESSAGES['en-US']).sort())
+  for (const language of ['en-US', 'es-US']) for (const key of ['sbook.notice.CONSENT_REQUIRED', 'sbook.privacy']) assert.ok(SUPPORT_BOOKING_MESSAGES[language][key], `${language} ${key}`)
 })

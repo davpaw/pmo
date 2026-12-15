@@ -42,6 +42,20 @@ const probe = async () => {
       check(offered.length === 2 && offered.every(id => /^slot-advising-/.test(id)), `${label}: expected the server's two advising times, got ${offered}`)
       check(!document.querySelector('[data-slot=slot-advising-20261219-1400]'), `${label}: a time the server did not offer is shown`)
       fits('screen'); named('screen')
+      // 8.27.46: with the sharing permission off the platform refuses; the student is told why and nothing reaches the office.
+      await fetch('/fixture/share?on=0', { method: 'POST' })
+      document.querySelector('[data-action=booking-pick]').click()
+      await until(() => document.querySelector('[data-booking-review=book]'), 'consent review')
+      document.querySelector('[data-action=booking-confirm]').click()
+      await until(() => document.querySelector('[data-booking-notice-code=CONSENT_REQUIRED]'), 'consent refusal')
+      check(/Nothing was sent to the office|No se envió nada a la oficina/.test(main().textContent), `${label}: the refusal does not say nothing was sent`)
+      check(/Sharing support appointments with staff|Compartir las citas de apoyo con el personal/.test(main().textContent), `${label}: the refusal does not say why`)
+      const toPrivacy = document.querySelector('[data-booking-notice-code=CONSENT_REQUIRED] + p [data-action=navigate][data-route=trust]')
+      check(toPrivacy && /Open Privacy|Abrir Privacidad/.test(toPrivacy.textContent), `${label}: the way to turn it on is missing`)
+      const afterRefusal = await (await fetch('/fixture/state')).json()
+      check(afterRefusal.requests.length === 0 && afterRefusal.appointments.length === 2, `${label}: something reached the office with the permission off`)
+      fits('consent refused'); named('consent refused')
+      await fetch('/fixture/share?on=1', { method: 'POST' })
       // A booking: pick opens a review, nothing is sent until the student confirms.
       document.querySelector('[data-action=booking-pick]').click()
       await until(() => document.querySelector('[data-booking-review=book]'), 'review')
@@ -92,7 +106,7 @@ test('connected Support offers the server\'s times, books, reschedules and cance
       { id: 'sa-000001', type: 'advising', status: 'confirmed', slot: slot('advising', '2026-12-18', '14'), requestedAt: '2026-12-09T15:00:00.000Z' },
       { id: 'sa-000002', type: 'tutoring', status: 'confirmed', slot: slot('tutoring', '2026-12-21', '17'), requestedAt: '2026-12-09T15:00:00.000Z' },
     ],
-    requests: [],
+    requests: [], shares: true,
   })
   let held = fresh()
   const server = await createServer({ configFile: false, root, logLevel: 'silent', server: { host: '127.0.0.1', port: 0 }, plugins: [{ name: 'connected-support-booking-fixture', configureServer(vite) { vite.middlewares.use(async (req, res, next) => {
@@ -100,6 +114,7 @@ test('connected Support offers the server\'s times, books, reschedules and cance
     const send = (body, status = 200) => { res.statusCode = status; res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(body)) }
     if (path === '/fixture/reset') { held = fresh(); return send({ ok: true }) }
     if (path === '/fixture/state') return send(held)
+    if (path === '/fixture/share') { held.shares = new URL(req.url, 'http://localhost').searchParams.get('on') === '1'; return send({ ok: true }) }
     if (path.startsWith('/v1/')) {
       let raw = ''; for await (const chunk of req) raw += chunk
       const body = raw ? JSON.parse(raw) : null
@@ -111,6 +126,7 @@ test('connected Support offers the server\'s times, books, reschedules and cance
       }
       if (path === '/v1/platform/support-appointments' && req.method === 'GET') return send({ appointments: held.appointments })
       if (req.method === 'POST' && path.startsWith('/v1/platform/support-appointments')) {
+        if (!held.shares) return send({ error: { code: 'CONSENT_REQUIRED' } }, 409)
         held.requests.push({ path, body })
         if (path === '/v1/platform/support-appointments') { const found = Object.values(held.open).flat().find(item => item.id === body.slotId); const made = { id: 'sa-000100', type: body.type, status: 'requested', slot: found, requestedAt: '2026-12-10T15:00:00.000Z' }; held.appointments.push(made); return send({ appointment: made }, 201) }
         const [, id, action] = /\/(sa-\d{6})\/(reschedule|cancel)$/.exec(path), item = held.appointments.find(candidate => candidate.id === id)

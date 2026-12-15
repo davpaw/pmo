@@ -6,8 +6,14 @@ import { SERVICES_POLICIES } from '../../../src/contracts/services-policies.js'
 import { ACTORS, TEST_POLICIES, createHarness as baseHarness } from './test-harness.js'
 import { BOOKING_UNIT, CANCEL_UNIT, RESCHEDULE_UNIT, SLOTS_UNIT, SUPPORT_REQUEST_UNITS } from './support-units.js'
 import { RESERVED_FOR } from './support-appointments.js'
+import { SUPPORT_APPOINTMENT_CONSENT_SCOPE } from '../../../src/contracts/support-appointment-consent.js'
 
-const createHarness = () => baseHarness({ seedPolicies: [...TEST_POLICIES, ...SERVICES_POLICIES.filter((policy) => policy.id.startsWith('support.appointment-requests.'))] })
+const createHarness = ({ consented = true } = {}) => {
+  const h = baseHarness({ seedPolicies: [...TEST_POLICIES, ...SERVICES_POLICIES.filter((policy) => policy.id.startsWith('support.appointment-requests.'))] })
+  // 8.27.46: sharing with staff needs the student's consent scope; these tests are about the gate, so both students have turned it on.
+  if (consented) for (const id of ['student-1', 'student-2']) h.api.consent.set(id, [SUPPORT_APPOINTMENT_CONSENT_SCOPE])
+  return h
+}
 
 // Step 8.27.40: the slot read and the three appointment requests are registered work units that run through the proposal gate.
 const APPTS = '/v1/platform/support-appointments'

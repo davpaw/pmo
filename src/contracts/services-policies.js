@@ -1,6 +1,7 @@
 import { HEALTH_CONSENT_SCOPE, HEALTH_READ_CONSENT, HEALTH_WORK_UNITS } from './student-health.js'
 export { HEALTH_READ_CONSENT }
 import { createPolicy, validatePolicy } from './policy.js'
+import { SUPPORT_APPOINTMENT_CONSENT_SCOPE, SUPPORT_APPOINTMENT_UNITS } from './support-appointment-consent.js'
 import { OWNER_DECISION_UNITS, OWNER_INTAKE_UNITS } from './gw-mcp-work-units.js'
 
 /**
@@ -27,6 +28,16 @@ export const SERVICES_POLICIES = Object.freeze([
     explanation: `Requires ${role}; the student confirmed the request and nobody decides their own.`,
     dependsOn: [{ type: 'module', id: 'support' }, { type: 'role', id: role }],
   })),
+  // 8.27.46: sharing a support appointment request with the deciding staff needs the student's own consent. No default is granted: the college requires it, so it is off until the student turns it on.
+  policy({
+    id: 'support.appointment-requests.consent',
+    title: 'Sharing a support appointment request with staff needs the student\u2019s consent',
+    kind: 'consent', effect: 'require_consent', consentScope: SUPPORT_APPOINTMENT_CONSENT_SCOPE,
+    appliesTo: { workUnitIds: [...SUPPORT_APPOINTMENT_UNITS] },
+    objective: 'A booking, move or cancel reaches the advisor or support coach only with the student\u2019s consent.',
+    explanation: 'The student turns on sharing support appointments in their privacy settings; until then nothing is sent to staff.',
+    dependsOn: [{ type: 'module', id: 'support' }],
+  }),
   policy({
     id: 'student-health.record-consent',
     title: 'Health requests need the student’s consent',

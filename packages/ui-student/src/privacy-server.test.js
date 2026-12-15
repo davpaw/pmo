@@ -7,6 +7,7 @@ import { PRIVACY_MESSAGES } from './privacy-copy.js'
 import { PRIVACY_SERVER_MESSAGES } from './privacy-server-copy.js'
 import { privacyBindings } from './privacy-actions.js'
 import { scopeKey } from './privacy-view.js'
+import { SUPPORT_APPOINTMENT_CONSENT_SCOPE as SUPPORT } from '../../../src/contracts/support-appointment-consent.js'
 
 // Step 8.27.33: the connected Privacy screen is drawn from the consent, the access log and the access reports, with no generic resource cards.
 const response = (body, status = 200) => ({ status, json: async () => body })
@@ -169,4 +170,41 @@ test('the demonstration is unchanged: no connection, no server screen', () => {
   demo.navigate('trust')
   const html = renderAppHtml(demo.getState(), demo.meta)
   assert.doesNotMatch(html, /data-privacy="server"|privacy-toggle/); assert.match(html, /data-action="toggle-consent"/); assert.match(html, /data-log-entry="log-seed-2"/)
+})
+
+// Step 8.27.46: the named scope for sharing a support appointment with staff has its own switch and says what stops when it is off.
+test('the support appointment sharing switch is listed with what it releases, never shares and what stops, in both languages', async () => {
+  for (const [language, label, stops] of [['en-US', 'Sharing support appointments with staff', /While this is off, these stop working: booking, moving and cancelling a confirmed appointment/], ['es-US', 'Compartir citas de apoyo con el personal', /Mientras esto esté desactivado, dejan de funcionar: reservar, mover y cancelar una cita confirmada/]]) {
+    const html = page(await connect(platform(), language))
+    assert.match(html, new RegExp(`data-scope-row="${SUPPORT}"`), language)
+    assert.ok(html.includes(`<strong id="privacy-label-support">${label}</strong>`), language)
+    assert.match(html, /aria-labelledby="privacy-label-support privacy-state-support"/)
+    assert.match(html, new RegExp(`data-action="privacy-toggle" data-scope="${SUPPORT}"`))
+    assert.match(html, stops, language)
+    assert.match(html, /data-stops="support"/)
+  }
+  for (const language of ['en-US', 'es-US']) for (const part of ['label', 'releases', 'hidden', 'stops']) assert.ok(PRIVACY_MESSAGES[language][`privacy.scope.support.${part}`], `${language} ${part}`)
+  assert.deepEqual(Object.keys(PRIVACY_MESSAGES['es-US']).sort(), Object.keys(PRIVACY_MESSAGES['en-US']).sort())
+})
+
+test('turning the support switch on saves the scope with the other held scopes, shows it on and in the history, and off again stops it', async () => {
+  const server = platform({ scopes: ['ai-context:registration'] })
+  const store = await connect(server)
+  assert.match(page(store), /id="privacy-state-support">Off</)
+  assert.equal((await click(store, 'privacy-toggle', { scope: SUPPORT })).status, 200)
+  assert.deepEqual(server.calls.find(([method, path]) => method === 'PUT' && path === '/v1/platform/consent'), ['PUT', '/v1/platform/consent', { scopes: ['ai-context:registration', SUPPORT] }])
+  let html = page(store)
+  assert.match(html, /id="privacy-state-support">On</); assert.doesNotMatch(html, /data-stops="support"/)
+  assert.match(html, /data-privacy-notice="saved"[^>]*>Sharing support appointments with staff is on and saved/); assert.match(html, /Sharing support appointments with staff turned on/)
+  await click(store, 'privacy-toggle', { scope: SUPPORT })
+  html = page(store)
+  assert.match(html, /id="privacy-state-support">Off</); assert.match(html, /data-stops="support"/)
+  assert.deepEqual(server.scopes, ['ai-context:registration'])
+})
+
+test('the switch reflects only the signed-in student\'s own consent as the server returns it', async () => {
+  const store = await connect(platform({ scopes: [SUPPORT] }))
+  assert.match(page(store), /id="privacy-state-support">On</)
+  assert.match(page(await connect(platform({ scopes: [] }))), /id="privacy-state-support">Off</)
+  assert.equal((await click(await connect(platform()), 'privacy-toggle', { scope: 'support-appointment:other' })).code, 'NOT_ALLOWED')
 })

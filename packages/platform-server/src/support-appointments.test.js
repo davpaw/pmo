@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createHarness } from './test-harness.js'
+import { createHarness as baseHarness } from './test-harness.js'
+import { SUPPORT_APPOINTMENT_CONSENT_SCOPE } from '../../../src/contracts/support-appointment-consent.js'
 import { ALL_DECIDING_ROLES, RESERVED_FOR, SUPPORT_TYPES, createSupportAppointmentStore, slotsFrom } from './support-appointments.js'
 
 // Step 8.27.30: server-held support slots, and a governed booking, reschedule and cancel for the student's own appointment.
@@ -8,6 +9,13 @@ const SLOTS = '/v1/platform/support-slots'
 const APPTS = '/v1/platform/support-appointments'
 const slots = async (h, who, type = 'advising') => (await h.call(who, 'GET', SLOTS, { query: { type } })).body.slots
 const book = (h, who, body) => h.call(who, 'POST', APPTS, { body: { confirmed: true, ...body } })
+const SCOPE = SUPPORT_APPOINTMENT_CONSENT_SCOPE
+/** 8.27.46: sharing with staff needs the student's consent scope; unless a test is about that, both students have turned it on. */
+const createHarness = ({ consented = true } = {}) => {
+  const h = baseHarness()
+  if (consented) for (const id of ['student-1', 'student-2']) h.api.consent.set(id, [SCOPE])
+  return h
+}
 const memory = () => { const data = new Map(); return { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) } }
 
 test('only slots the server holds are offered: a type, in the future, none reserved for another student', async () => {
@@ -177,7 +185,7 @@ test('the store survives a restart, and an unreadable store stops the server ins
   assert.throws(() => createSupportAppointmentStore({ storage: { getItem: () => '{bad', setItem() {} } }), /unreadable/)
   assert.throws(() => createSupportAppointmentStore({ storage: { getItem: () => '{}', setItem() {} } }), /expected shape/)
   assert.throws(() => createSupportAppointmentStore({}), /needs storage/)
-  const failing = createSupportAppointmentStore({ storage: { ...memory(), setItem() { throw new Error('disk full') } } })
+  const failing = createSupportAppointmentStore({ storage: { ...memory(), setItem() { throw new Error('disk full') } }, consentFor: () => [SCOPE] })
   assert.throws(() => failing.book('student-1', { type: 'advising', slotId: failing.openSlots('student-1', 'advising')[0].id, confirmed: true }), /disk full/)
   assert.equal(failing.listFor('student-1').length, 0, 'a failed write leaves memory matching disk')
   assert.ok(ALL_DECIDING_ROLES.includes('advisor') && ALL_DECIDING_ROLES.includes('support-coach'))
@@ -248,4 +256,86 @@ test('a decision needs the deciding person\'s confirmation, a decline needs a re
   await h.call('advisor-1', 'POST', `${APPTS}/${second.id}/decide`, { body: { decision: 'decline', confirmed: true, reason: 'That time is taken.' } })
   const kept = (await h.call('student-1', 'GET', APPTS)).body.appointments.find((item) => item.id === second.id)
   assert.deepEqual([kept.status, kept.outcome.change, kept.outcome.reason], ['confirmed', 'reschedule', 'That time is taken.'])
+})
+
+// Step 8.27.46: the consent scope for sharing a support appointment with the staff who decide it.
+const turn = (h, who, scopes) => h.call(who, 'PUT', '/v1/platform/consent', { body: { scopes } })
+
+test('the scope is named, off until the student turns it on, and a booking with it off sends nothing to staff and says why', async () => {
+  const h = createHarness({ consented: false })
+  assert.equal(SCOPE, 'support-appointment')
+  assert.deepEqual((await h.call('student-1', 'GET', '/v1/platform/consent')).body.scopes, [], 'no default is granted in code')
+  const open = await slots(h, 'student-1')
+  const refused = await book(h, 'student-1', { type: 'advising', slotId: open[0].id })
+  assert.equal(refused.status, 409)
+  assert.equal(refused.body.error.code, 'CONSENT_REQUIRED')
+  assert.deepEqual((await h.call('student-1', 'GET', APPTS)).body.appointments, [], 'nothing was written')
+  assert.deepEqual((await h.call('advisor-1', 'GET', APPTS)).body.queue, [], 'nothing reached the advisor')
+  assert.equal((await slots(h, 'student-1')).length, open.length, 'the slot is not held')
+  assert.equal(h.api.audit.query({ type: 'support.appointment_requested' }).length, 0)
+  // Turning it on lets the same request through, and the audit event names the scope.
+  assert.equal((await turn(h, 'student-1', [SCOPE])).status, 200)
+  const made = await book(h, 'student-1', { type: 'advising', slotId: open[0].id })
+  assert.equal(made.status, 201)
+  assert.equal(h.api.audit.query({ type: 'support.appointment_requested' })[0].event.payload.consentScope, SCOPE)
+})
+
+test('reschedule and cancel of a confirmed appointment need the scope; taking back a waiting request does not', async () => {
+  const h = createHarness()
+  const open = await slots(h, 'student-1')
+  const first = (await book(h, 'student-1', { type: 'advising', slotId: open[0].id })).body.appointment
+  const second = (await book(h, 'student-1', { type: 'advising', slotId: open[1].id })).body.appointment
+  await h.call('advisor-1', 'POST', `${APPTS}/${first.id}/decide`, { body: { decision: 'accept', confirmed: true } })
+  assert.equal((await turn(h, 'student-1', [])).status, 200)
+  for (const [path, body] of [[`${APPTS}/${first.id}/reschedule`, { slotId: open[2].id, confirmed: true }], [`${APPTS}/${first.id}/cancel`, { confirmed: true }]]) {
+    const refused = await h.call('student-1', 'POST', path, { body })
+    assert.deepEqual([refused.status, refused.body.error.code], [409, 'CONSENT_REQUIRED'], path)
+  }
+  assert.equal((await h.call('student-1', 'GET', APPTS)).body.appointments.find((item) => item.id === first.id).pending, undefined, 'no change was requested')
+  const withdrawn = await h.call('student-1', 'POST', `${APPTS}/${second.id}/cancel`, { body: { confirmed: true } })
+  assert.equal(withdrawn.status, 202)
+  assert.equal(withdrawn.body.appointment.status, 'cancelled', 'a request the office has not seen can be taken back with the scope off')
+})
+
+test('turning the scope off withdraws what waits from the staff queue and from a decision; turning it on restores it', async () => {
+  const h = createHarness()
+  const open = await slots(h, 'student-1')
+  const made = (await book(h, 'student-1', { type: 'advising', slotId: open[0].id })).body.appointment
+  assert.equal((await h.call('advisor-1', 'GET', APPTS)).body.queue.length, 1)
+  await turn(h, 'student-1', [])
+  assert.deepEqual((await h.call('advisor-1', 'GET', APPTS)).body.queue, [])
+  assert.deepEqual((await h.call('advisor-1', 'GET', INBOX)).body.supportAppointmentQueue, [])
+  assert.equal((await h.call('advisor-1', 'POST', `${APPTS}/${made.id}/decide`, { body: { decision: 'accept', confirmed: true } })).status, 404)
+  assert.equal((await h.call('student-1', 'GET', APPTS)).body.appointments.length, 1, 'the student still reads their own appointment')
+  await turn(h, 'student-1', [SCOPE])
+  assert.equal((await h.call('advisor-1', 'GET', APPTS)).body.queue.length, 1)
+  assert.equal((await h.call('advisor-1', 'POST', `${APPTS}/${made.id}/decide`, { body: { decision: 'accept', confirmed: true } })).status, 200)
+})
+
+test('consent is the signed-in student\'s own: a request body cannot supply it and another student\'s consent is never read or used', async () => {
+  const h = createHarness({ consented: false })
+  const open = await slots(h, 'student-1')
+  await turn(h, 'student-2', [SCOPE])
+  const forged = await h.call('student-1', 'POST', APPTS, { body: { type: 'advising', slotId: open[0].id, confirmed: true, consentScopes: [SCOPE], consent: true, studentId: 'student-2' } })
+  assert.equal(forged.body.error.code, 'CONSENT_REQUIRED', 'student-2 consenting does not speak for student-1')
+  assert.deepEqual((await h.call('student-1', 'GET', '/v1/platform/consent')).body.scopes, [], 'student-1 reads only their own consent')
+  const history = (await h.call('student-1', 'GET', '/v1/platform/consent')).body.history
+  assert.equal(history.length, 0, 'student-2\'s grant is not in student-1\'s history')
+  assert.equal((await h.call('student-2', 'GET', '/v1/platform/consent')).body.scopes.includes(SCOPE), true)
+  // The store has no way to be handed consent per call.
+  const store = createSupportAppointmentStore({ storage: memory() })
+  assert.throws(() => store.book('student-1', { type: 'advising', slotId: open[0].id, confirmed: true }), (error) => error.code === 'CONSENT_REQUIRED', 'with no consent source nothing is shared')
+})
+
+test('through the proposal gate: the consent policy requires the scope and nothing reaches the approval queue without it', async () => {
+  const { SERVICES_POLICIES } = await import('../../../src/contracts/services-policies.js')
+  const { SUPPORT_APPOINTMENT_UNITS } = await import('../../../src/contracts/support-appointment-consent.js')
+  const policy = SERVICES_POLICIES.find((item) => item.id === 'support.appointment-requests.consent')
+  assert.equal(policy.consentScope, SCOPE); assert.equal(policy.effect, 'require_consent')
+  assert.deepEqual(policy.appliesTo.workUnitIds, SUPPORT_APPOINTMENT_UNITS)
+  const h = createHarness({ consented: false })
+  const open = await slots(h, 'student-1')
+  const refused = await h.call('student-1', 'POST', '/v1/support/appointment-booking', { body: { payload: { type: 'advising', slotId: open[0].id, confirmed: true } } })
+  assert.equal(refused.body.error.code, 'CONSENT_REQUIRED')
+  assert.deepEqual((await h.call('advisor-1', 'GET', INBOX)).body.supportAppointmentQueue, [])
 })

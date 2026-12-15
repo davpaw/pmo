@@ -23,7 +23,8 @@ const notice = (state, ui) => {
   if (!item) return ''
   if (item.kind === 'refused') {
     const key = `sbook.notice.${item.code}`, known = acceptanceText(state, key) !== key
-    return html`<p role="alert" data-booking-notice="refused"><span class="ds-pill ds-pill--danger">${m(state, known ? key : 'sbook.notice.other')}</span></p>`
+    return html`<p role="alert" data-booking-notice="refused" data-booking-notice-code="${known ? item.code : 'other'}"><span class="ds-pill ds-pill--danger">${m(state, known ? key : 'sbook.notice.other')}</span></p>
+      ${item.code === 'CONSENT_REQUIRED' ? html`<p><button type="button" class="ds-button ds-button--secondary" data-action="navigate" data-route="trust">${m(state, 'sbook.privacy')}</button></p>` : ''}`
   }
   return html`<p role="status" data-booking-notice="${item.kind}">${m(state, `sbook.notice.${item.kind}`, { type: typeName(state, item.type), when: whenText(state, item.at) })}</p>`
 }

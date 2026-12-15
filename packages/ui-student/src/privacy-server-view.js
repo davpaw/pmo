@@ -2,7 +2,7 @@ import { button, html } from '@highered/shared-ui'
 import { CONSENT_SCOPES, requestResources } from '@highered/ui-requests'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { plainOf } from './schedule-copy.js'
-import { emptyPrivacyUi, scopeName, suggestion, switchRow, text, when } from './privacy-view.js'
+import { CONNECTED_SCOPES, SUPPORT_SCOPE, emptyPrivacyUi, scopeName, suggestion, switchRow, text, when } from './privacy-view.js'
 
 /**
  * The connected Privacy screen (8.27.33). It draws only what the platform returns: the person's permissions and their
@@ -25,8 +25,8 @@ export const privacyShown = (state) => {
   const consent = bodyOf(held(state, 'consent')), view = state.viewState ?? {}
   return {
     ...state,
-    consent: Object.fromEntries(CONSENT_SCOPES.map((scope) => [scope.id, Array.isArray(consent?.scopes) && consent.scopes.includes(scope.id)])),
-    consentHistory: (Array.isArray(consent?.history) ? consent.history : []).filter((item) => CONSENT_SCOPES.some((scope) => scope.id === item.scope)),
+    consent: Object.fromEntries(CONNECTED_SCOPES.map((scope) => [scope.id, Array.isArray(consent?.scopes) && consent.scopes.includes(scope.id)])),
+    consentHistory: (Array.isArray(consent?.history) ? consent.history : []).filter((item) => CONNECTED_SCOPES.some((scope) => scope.id === item.scope)),
     privacySuggestion: view.privacySuggestion ?? null,
     privacyUi: { ...emptyPrivacyUi(), ...view.privacyUi },
   }
@@ -90,7 +90,7 @@ export const renderPrivacyConnected = (state) => {
     </section>
     <section class="card" aria-labelledby="staff-title">
       <h2 id="staff-title">${text(state, 'privacy.staff.title')}</h2><p class="muted">${text(state, 'privacy.staff.intro')}</p>
-      <ul class="plain consent-list">${staff ? switchRow(shown, staff, 'privacy-toggle') : ''}</ul>
+      <ul class="plain consent-list">${staff ? switchRow(shown, staff, 'privacy-toggle') : ''}${switchRow(shown, SUPPORT_SCOPE, 'privacy-toggle')}</ul>
       <p class="notice">${text(state, 'privacy.staff.note')}</p>
     </section>` : html`<section class="card" aria-labelledby="consent-title"><h2 id="consent-title">${text(state, 'privacy.assistant.title')}</h2><p role="status" data-privacy-consent="${consentCode}">${text(state, consentCode === 'loading' ? 'privacy.server.loading' : 'privacy.server.consentUnavailable')}</p></section>`}
     <section class="card" aria-labelledby="log-title">
