@@ -28,3 +28,6 @@ packages/pmo/public/data/live.json
 .vercel
 
 .local-recovery/
+
+# Spreadsheets dropped in by other processes (test datasets). A spreadsheet that belongs here is added with git add -f.
+*.xlsx
