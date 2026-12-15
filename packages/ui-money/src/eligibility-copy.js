@@ -1,5 +1,5 @@
 /**
- * Whole messages for the Eligibility screen (G-036), shared by the Impact gate screen for the list of threshold changes.
+ * Whole messages for the Eligibility screen (G-036), with the list of threshold changes sent.
  * Numbers are formatted by the caller. Status keys come from the review queue; each has a label and a one-line
  * definition so a count is never a raw key.
  */

@@ -5,6 +5,7 @@ import { DEFAULT_PLAN_TERMS, PLAN_TERM_LIMITS } from '@highered/finance-operatio
 import { SAP_TERM_LIMITS } from '../../../src/contracts/money-policies.js'
 import { AID_TERMS_MESSAGES } from './aid-terms-copy.js'
 import { ELIGIBILITY_MESSAGES } from './eligibility-copy.js'
+import { IMPACT_GATE_MESSAGES } from './impact-gate-copy.js'
 import { AID_TERMS, STATUS_CHIP, aidData, changeStatus, currentRule, eligibilityData, financeData, ruleText } from './data.js'
 
 const errorsOf = (list) => list.length > 0 && html`<div class="notice notice--warn" role="alert"><ul class="plain">${list.map((item) => html`<li>${item}</li>`)}</ul></div>`
@@ -122,24 +123,53 @@ export const renderEligibility = (state) => {
 export const renderImpactGate = (state) => {
   const gate = state.impactGate
   const director = state.role === 'aid-director'
-  return html`<section aria-labelledby="gate-h">
-    <h2 id="gate-h">Impact gate</h2>
+  const messages = createMessages(IMPACT_GATE_MESSAGES, state.preferences || {})
+  const t = (id, values) => messages.message(id, values)
+  const number = (value, options) => new Intl.NumberFormat(messages.locale, options).format(value)
+  const when = (value) => new Intl.DateTimeFormat(messages.locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: state.preferences?.timeZone || 'UTC' }).format(new Date(value))
+  const max = number(IMPACT_GATE_CEILING)
+  const rule = eligibilityText(state).rule
+  // The limit as a number of students: the whole students a share of those with coursework allows.
+  const considered = eligibilityData().simulate(currentRule(state), currentRule(state)).considered
+  const allowed = (pct) => Math.floor((pct / 100) * considered)
+  const draftText = state.impactGateDraft
+  const draft = draftText === null || draftText === '' ? Number.NaN : Number(draftText)
+  const shown = draftText ?? gate.maxNewlyAtRiskPct
+  return html`<section aria-labelledby="gate-h" data-impact-gate>
+    <h1 id="gate-h">${t('title')}</h1>
     ${pausedNote(state)}
-    ${errorsOf(state.eligibilityRuleErrors)}
-    ${director ? html`<form class="card" data-form="impact-gate">
-        <h3>How many students a change may newly put at risk</h3>
+    ${state.impactGateError && html`<div class="notice notice--warn" role="alert" data-gate-error="${state.impactGateError}"><p>${t(`error.${state.impactGateError}`, { max })}</p></div>`}
+    ${director ? html`<p>${t('intro')}</p>
+      <button type="button" class="btn" data-action="navigate" data-route="eligibility">${t('intro.link')}</button>
+      <div class="card" data-gate-current>
+        <h3>${t('current.title')}</h3>
+        <p data-gate-value>${t('current.value', { pct: number(gate.maxNewlyAtRiskPct) })}</p>
+        <p class="small muted" data-gate-setby>${state.impactGateSet ? t('current.setBy', { who: state.impactGateSet.by, when: when(state.impactGateSet.at) }) : t('current.start')}</p>
+        <p class="small muted" data-gate-headcount>${t('current.headcount', { count: allowed(gate.maxNewlyAtRiskPct), total: number(considered) })}</p>
+        <p class="small muted">${t('current.applies')}</p>
+      </div>
+      <form class="card" data-form="impact-gate" novalidate>
         <div class="fields">
-          <div class="field"><label for="gate-pct">Share of students, in percent</label>
-            <input id="gate-pct" name="maxNewlyAtRiskPct" type="number" min="0" max="${IMPACT_GATE_CEILING}" step="0.5" value="${gate.maxNewlyAtRiskPct}" /></div>
+          <div class="field"><label for="gate-pct">${t('field.label')}</label>
+            <input id="gate-pct" name="maxNewlyAtRiskPct" type="number" min="0" max="${IMPACT_GATE_CEILING}" step="0.5" value="${shown}" data-change="impact-gate-draft" /></div>
         </div>
-        <p class="small muted">The most allowed is ${IMPACT_GATE_CEILING}%. It applies to new proposals; one already sent keeps what it was checked against.</p>
-        ${button({ label: 'Save', kind: 'primary', type: 'submit' })}
+        <p class="small muted">${t('field.help', { max })}</p>
+        ${Number.isFinite(draft) && draft >= 0 && draft <= IMPACT_GATE_CEILING && html`<p data-gate-typed aria-live="polite">${t('field.headcount', { count: allowed(draft), total: number(considered) })}</p>`}
+        ${Number.isFinite(draft) && draft > IMPACT_GATE_CEILING && html`<p data-gate-typed="over" aria-live="polite">${t('field.over', { max })}</p>`}
+        <p class="small muted">${t('field.recorded')}</p>
+        ${button({ label: t('field.save'), kind: 'primary', type: 'submit' })}
       </form>
-      <div class="card"><h3>Changes</h3>${renderChanges(state)}</div>`
+      <div class="card" data-gate-checks>
+        <h3>${t('checks.title')}</h3>
+        ${state.impactGateChecks.length === 0
+          ? html`<p class="small muted">${t('checks.none')}</p>`
+          : html`<ul class="plain">${state.impactGateChecks.map((item) => html`<li data-check="${item.id}" data-outcome="${item.outcome}"><div class="row row--between"><span>${rule(item.rule)}</span>${statusPill({ label: t(`checks.${item.outcome}`), tone: item.outcome === 'passed' ? 'ok' : 'warn' })}</div>
+            <span class="small muted">${t('checks.detail', { count: typeof item.newlyAtRisk === 'number' && !(item.newlyAtRisk > 0 && item.newlyAtRisk < SMALL_COUNT) ? number(item.newlyAtRisk) : toHtml(t('count.floor', { count: number(SMALL_COUNT) })), pct: number(item.limitPct), when: when(item.at) })}</span></li>`)}</ul>`}
+      </div>`
       : html`<div class="card">
-        <h3>What the director allows</h3>
-        <p>A threshold change may newly put up to ${gate.maxNewlyAtRiskPct}% of students at risk.</p>
-        <p class="small muted">Only the aid director changes this, so a reviewer cannot loosen the check on their own proposal.</p>
+        <h3>${t('reviewer.title')}</h3>
+        <p>${t('reviewer.value', { pct: number(gate.maxNewlyAtRiskPct) })}</p>
+        <p class="small muted">${t('reviewer.note')}</p>
       </div>`}
   </section>`
 }

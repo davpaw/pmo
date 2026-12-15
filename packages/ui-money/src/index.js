@@ -2,7 +2,7 @@ import { moneyPlatform } from './api.js'
 export { moneyApi, moneyResources } from './api.js'
 import { definePart, defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
-import { DEFAULT_IMPACT_GATE, applyImpactGateChange, applyEligibilityRuleChange } from '@highered/aid-eligibility'
+import { DEFAULT_IMPACT_GATE, IMPACT_GATE_CEILING, applyImpactGateChange, applyEligibilityRuleChange } from '@highered/aid-eligibility'
 import { DEFAULT_PLAN_TERMS, applyPlanTermsChange, evaluatePlanRequest } from '@highered/finance-operations'
 import { ACCOUNTS_ERRORS, ELIGIBILITY_ERRORS, changeStatus, currentRule, eligibilityData, ruleProposal } from './data.js'
 import { renderAccounts, renderAidTerms, renderDisbursement, renderEligibility, renderImpactGate, renderMultiYear, renderPlanCheck, renderPlanTerms, renderReconciliation } from './views.js'
@@ -24,8 +24,8 @@ export const eligibilityPart = definePart({
   requires: [requestsPart],
   errors: ELIGIBILITY_ERRORS,
 
-  state: () => ({ impactGate: DEFAULT_IMPACT_GATE, eligibilityChanges: [], eligibilityPreview: null, eligibilityRuleErrors: [] }),
-  onRoleChange: () => ({ eligibilityRuleErrors: [], eligibilityPreview: null }),
+  state: () => ({ impactGate: DEFAULT_IMPACT_GATE, impactGateSet: null, impactGateDraft: null, impactGateError: null, impactGateChecks: [], eligibilityChanges: [], eligibilityPreview: null, eligibilityRuleErrors: [] }),
+  onRoleChange: () => ({ eligibilityRuleErrors: [], eligibilityPreview: null, impactGateDraft: null, impactGateError: null }),
 
   actions: (ctx) => ({
     /** Check a proposed threshold against the ranges and the director's gate, and show the modeled effect. Nothing is sent. */
@@ -51,11 +51,13 @@ export const eligibilityPart = definePart({
       if (result.rule.minGpa === current.minGpa && result.rule.minPace === current.minPace) return ctx.refuse('ELIGIBILITY_UNCHANGED')
       if (state.eligibilityChanges.some((item) => item.rule.minGpa === result.rule.minGpa && item.rule.minPace === result.rule.minPace && changeStatus(state, item) === 'awaiting-director')) return ctx.refuse('ELIGIBILITY_REQUESTED')
       const simulation = eligibilityData().simulate(current, result.rule)
-      if (!withinGate(simulation, state.impactGate)) return ctx.refuse('ELIGIBILITY_BLOCKED')
+      // Every proposal that reaches the check is listed, blocked or passed. The modeled count is already a floor when small.
+      const check = (outcome) => ({ impactGateChecks: [{ id: ctx.newId('check'), rule: result.rule, outcome, newlyAtRisk: simulation.newlyAtRisk, limitPct: state.impactGate.maxNewlyAtRiskPct, at: ctx.nowIso() }, ...state.impactGateChecks] })
+      if (!withinGate(simulation, state.impactGate)) { ctx.set(check('blocked')); return ctx.refuse('ELIGIBILITY_BLOCKED') }
       const change = { id: ctx.newId('elig'), rule: result.rule, proposalId: null }
       const proposal = ruleProposal({ id: ctx.newId('prop'), change, current, simulation, gate: state.impactGate, now: ctx.nowIso() })
       change.proposalId = proposal.id
-      ctx.set({ eligibilityChanges: [change, ...state.eligibilityChanges], eligibilityPreview: null, eligibilityRuleErrors: [], ...ctx.services.requests.propose(proposal), ...ctx.flash('Sent to the aid director') })
+      ctx.set({ ...check('passed'), eligibilityChanges: [change, ...state.eligibilityChanges], eligibilityPreview: null, eligibilityRuleErrors: [], ...ctx.services.requests.propose(proposal), ...ctx.flash('Sent to the aid director') })
       return { ok: true, changeId: change.id, proposalId: proposal.id }
     },
 
@@ -65,21 +67,32 @@ export const eligibilityPart = definePart({
       if (ctx.degraded()) return ctx.paused()
       const state = ctx.get()
       const result = applyImpactGateChange(state.impactGate, patch)
-      if (!result.ok) return ctx.fail('ELIGIBILITY_RULE_REJECTED', { eligibilityRuleErrors: result.errors, ...ctx.flash(result.errors[0], 'warn') })
+      if (!result.ok) return ctx.fail('ELIGIBILITY_RULE_REJECTED', { eligibilityRuleErrors: result.errors, impactGateError: Number.isFinite(patch.maxNewlyAtRiskPct) && patch.maxNewlyAtRiskPct > IMPACT_GATE_CEILING ? 'over-ceiling' : 'invalid', ...ctx.flash(result.errors[0], 'warn') })
       if (result.gate.maxNewlyAtRiskPct === state.impactGate.maxNewlyAtRiskPct) {
-        ctx.set({ eligibilityRuleErrors: [], ...ctx.flash('Nothing changed') })
+        ctx.set({ eligibilityRuleErrors: [], impactGateError: null, impactGateDraft: null, ...ctx.flash('Nothing changed') })
         return { ok: true, changed: false }
       }
       ctx.set({
-        impactGate: result.gate, eligibilityRuleErrors: [],
+        impactGate: result.gate, impactGateSet: { by: ctx.actor(), at: ctx.nowIso() }, impactGateDraft: null, impactGateError: null, eligibilityRuleErrors: [],
         ...ctx.record('policy.eligibility_impact_gate_changed', 'impactGate', `Impact gate changed from ${state.impactGate.maxNewlyAtRiskPct}% to ${result.gate.maxNewlyAtRiskPct}% of students newly at risk`),
         ...ctx.flash('Impact gate saved'),
       })
       return { ok: true, changed: true }
     },
+
+    /** What the director has typed in the limit field, so the screen can show it as a number of students before it is saved. */
+    draftImpactGate(raw) {
+      if (!ctx.can('rules.eligibility')) return ctx.denied()
+      const text = String(raw ?? '').trim()
+      ctx.set({ impactGateDraft: text === '' ? null : text, impactGateError: null, eligibilityRuleErrors: [] })
+      return { ok: true }
+    },
   }),
 
   bindings: {
+    change: {
+      'impact-gate-draft': (store, element) => store.draftImpactGate(element.value),
+    },
     submit: {
       'eligibility-rule': (store, form, event) => {
         const data = new FormData(form)
