@@ -9080,6 +9080,69 @@
               "tags": ["i18n", "kernel"],
               "acceptance": ["A module can supply route labels as translated messages and the kernel shows the one for the person's language.", "Renaming a label no longer fails the Atlas registry test, and the registry still lists every route.", "Every role module's navigation is re-tested in English and Spanish."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.27.40", "title": "Register the support slot and appointment requests as work units", "summary": "8.27.30 added support slots, booking, reschedule and cancel as role-gated platform routes with their own role-matrix test, because registering work units touches about 17 files outside its scope (the work-unit registry, agent registry, access policy fixture, authorization matrix, onboarding needs, work-floor answers and the metadata lock; see the 8.81.6 precedent). Register the slot read and the three requests as work units and move them onto the proposal gate, keeping the routes' behaviour and privacy rules.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["8.27.30"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Moves a student's booking path onto the shared gate; another student's appointments and held slots must stay invisible." },
+              "value": { "score": 3, "why": "Puts support booking under the same policy, audit and matrix checks as every other governed request." },
+              "tags": ["student", "support", "governance"],
+              "acceptance": ["The slot read, booking, reschedule and cancel are registered with access policy, audit, consent and authorization-matrix rows, and the tests that count work units pass.", "The existing support-appointment tests pass unchanged, including the privacy and role-matrix tests.", "Another student's appointment, a held slot and a reserved slot still answer like one that does not exist."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.27.41", "title": "Let advising and support staff accept or decline support appointment requests", "summary": "8.27.30 added the decide route that lets the advisor (advising) or the support coach (learning center, tutoring) accept or decline a booking, reschedule or cancel request, but no screen shows the waiting requests. Draw them in the shared decision inbox with accept and decline that need a reason where declining and a confirmation, showing only the request and the slot, never the student's other records.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "ui-requests"], "dependsOn": ["8.27.30"],
+              "scope": { "crossModuleReason": "The waiting requests are returned by platform-server on the inbox; the deciding screen is the shared decision inbox in ui-requests." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Staff see a student's request; the view must show only that request and be limited to the deciding role." },
+              "value": { "score": 3, "why": "Until staff can answer, a student's request stays waiting." },
+              "tags": ["support", "governance"],
+              "acceptance": ["The advisor sees waiting advising requests and the support coach sees waiting learning-center and tutoring requests, and no one sees the other's.", "Accept and decline need a confirmation, decline needs a reason, and the student sees the outcome.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.27.42", "title": "List the registration calendar setting in .env.example", "summary": "8.27.34 added REGISTRATION_CALENDAR_JSON, one dated setting with a window per term that student-registration reads at startup and the setup orchestrator records. It is not listed in .env.example because that file was outside the step. List it with a plain explanation, an example shape with obviously fake dates, and a note that a change needs a restart, and keep a test that fails when the example and the adapter's key name differ.",
+              "status": "roadmap", "kind": "build", "modules": ["setup-orchestrator"], "dependsOn": ["8.27.34"],
+              "scope": { "extra": [".env.example"] },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Documentation of one non-secret setting." },
+              "value": { "score": 2, "why": "A person setting up a college finds the setting where every other one is listed." },
+              "tags": ["setup"],
+              "acceptance": [".env.example lists the setting with a plain explanation, a fake example and the restart note.", "A test fails if the example's key name differs from the adapter's."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.27.43", "title": "Generate each student's registration options from the college's rules and the student's own limits", "summary": "8.27.34 shows the options the college recorded for the term, and met is the college's own statement. Generate options for the student instead, from published sections and the student's own limits, using the schedule optimizer, and show for each rule whether it is met by this option. Keep saving a pick as the existing schedule-plan request that registers nothing.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "schedule-optimizer"], "dependsOn": ["8.27.34"],
+              "scope": { "crossModuleReason": "Options are produced by schedule-optimizer and served by platform-server's registration read." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Generated options guide a student's registration; they must use published sections only and state which rules they meet, never invent a limit." },
+              "value": { "score": 4, "why": "Each student gets options that fit their own classes and limits instead of the college's generic list." },
+              "tags": ["student", "registration", "scheduling"],
+              "acceptance": ["Options are generated from published sections and the student's own limits, and each states which must-meet and nice-to-have rules it meets.", "An option that would break a must-meet rule is never offered.", "Saving a pick still saves a plan and registers nothing, proved by a test."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.27.44", "title": "Let the student ask the assistant about the schedule in Spanish", "summary": "Found in 8.27.36: the assistant does not recognise the Spanish question ¿Cuál es mi horario hoy?, so the real-Chrome test asks in English in every language. Teach the schedule questions (today, tomorrow, this week, next class, add to my calendar) in Spanish with the same answers, using the existing question patterns, and test both languages.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student"], "dependsOn": ["8.27.36"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Wording only; the assistant keeps proposing and never decides." },
+              "value": { "score": 3, "why": "A Spanish-speaking student gets the same answers by asking in their own language." },
+              "tags": ["i18n", "student", "assistant"],
+              "acceptance": ["The schedule questions are understood in Spanish and answer in Spanish with the same content as English.", "The real-Chrome calendar test asks in the student's language in both languages.", "Unrecognised questions still say so in the student's language."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.27.45", "title": "Add the Add to my calendar action to the connected student Schedule", "summary": "8.27.36 added Add to my calendar to the demonstration Schedule and the assistant answer. The connected Schedule route is the server's schedule card, so it has no action. Build the file from the connected schedule read, including finals, instructors and rooms when the college publishes them (8.27.35) and support appointments (8.27.30), with the same time zone rules and no request when the file is made.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student"], "dependsOn": ["8.27.36", "8.27.35", "8.27.30"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "The file holds the student's schedule; it is built locally and never uploaded." },
+              "value": { "score": 3, "why": "A connected student keeps their real day in a phone or calendar app." },
+              "tags": ["student", "schedule"],
+              "acceptance": ["The connected Schedule offers Add to my calendar and the file has the classes, finals and appointments with their time zones.", "No request is made when the file is created, and times equal the times shown for a student whose time zone differs from the campus.", "The action passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
             }
           ]
         },
