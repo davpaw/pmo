@@ -18,7 +18,11 @@ export { renderSchedule }
 /** The registration route: the whole Registration and important events widget. */
 /** The privacy route: connected, the screen is drawn from the platform's consent, access log and access reports (8.27.33). */
 export const renderPrivacyRoute = (state) => (state.resources ? renderPrivacyConnected(state) : renderPrivacy(state))
-export const renderRegistrationRoute = (state) => (state.resources ? renderRegistrationConnected(state) : renderRegistration(state))
+/**
+ * Registration and events. In the demonstration it also holds the offer and its task checklist above the dates (8.27.28): below
+ * 768px Home is the mobile shell, which holds no records, so the Your offer card opens the offer here. Same component as Home.
+ */
+export const renderRegistrationRoute = (state) => (state.resources ? renderRegistrationConnected(state) : html`${state.acceptance ? html`<div class="stack">${renderAcceptance(state)}</div>` : ''}${renderRegistration(state)}`)
 
 /** The offer is the one card that is urgent while something in it still needs the student: an answer, or a task it opened. */
 const offerIsUrgent = (state) => Boolean(state.acceptance) && noticesFor(state).some((notice) => notice.level !== 'expired')

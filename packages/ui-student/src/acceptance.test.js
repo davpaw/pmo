@@ -170,7 +170,7 @@ test('the assistant points at the screen and never accepts or saves for the stud
   let state = store.getState()
   assert.equal(state.answer.kind, 'info')
   assert.match(state.answer.lines.join(' '), /do not accept for you/)
-  assert.equal(state.answer.action.route, 'home')
+  assert.equal(state.answer.action.route, 'registration')
   assert.equal(state.acceptance.status, 'open')
   store.ask('Set my dorm preferences')
   state = store.getState()

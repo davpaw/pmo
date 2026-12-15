@@ -34,6 +34,8 @@ const probe = async () => {
     await store.ready
     const root = document.querySelector('#app')
     mountHost({ root, store })
+    // 8.27.28: narrow Home is the mobile shell (mobile-home-browser.test.js); this test is about the compact header every other screen keeps.
+    store.navigate('schedule'); await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     const input = () => document.querySelector('#intent-input')
     const menu = () => document.querySelector('#header-menu')
     check(innerWidth === 320, 'Fixture did not use the mobile viewport')
@@ -135,6 +137,8 @@ test('student menu preserves drafts, focus and preferences and gates connected r
     assert.equal(result.error, undefined, result.error)
     assert.equal(result.ok, true)
     if (mode === 'demo') {
+      // 8.27.28: the probe may end on Home, which is the mobile shell on narrow screens; the compact header is on the other screens.
+      await evaluate('window.headerFixtureStore.navigate("schedule"); new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
       await evaluate('document.querySelector("#header-menu-toggle").focus()')
       await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', text: '\r' })
       await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter' })

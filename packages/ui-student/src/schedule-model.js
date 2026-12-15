@@ -32,6 +32,9 @@ export const plainDayText = (state, key, options = { weekday: 'long', month: 'sh
 /** The student's today, from the clock the host last gave the module and the student's time zone. */
 export const todayKey = (state) => localParts(state.scheduleNow ?? new Date().toISOString(), formattersFor(state).timeZone).day
 
+/** The student's clock time now (HH:MM) in the student's time zone. */
+export const clockNow = (state) => localParts(state.scheduleNow ?? new Date().toISOString(), formattersFor(state).timeZone).time
+
 /** The day on screen: the one the student moved to, else today. */
 export const shownDay = (state) => state.scheduleDate ?? todayKey(state)
 

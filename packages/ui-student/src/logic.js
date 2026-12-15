@@ -51,6 +51,11 @@ export const interpret = (text) => {
   if (/\b(owe|balance|bill|tuition due|pay)\b/.test(t)) return 'owe'
   if (/where.*request|request.*status|status of/.test(t)) return 'status'
   if (/left|remain|still need|graduat/.test(t)) return 'left'
+  // Spanish questions the mobile home suggests (8.27.28), read without accents like the schedule questions above.
+  if (/\bmi oferta\b|\bmi admision\b/.test(es)) return 'offer'
+  if (/\b(cuanto debo|lo que debo|mi saldo|saldo pendiente|mi factura)\b/.test(es)) return 'owe'
+  if (/\bmi solicitud\b|\bmis solicitudes\b|\bestado de (mi|la) solicitud\b/.test(es)) return 'status'
+  if (/\bme falta(n)?\b|\bpara graduarme\b|\bcreditos que faltan\b/.test(es)) return 'left'
   return 'next'
 }
 
@@ -139,7 +144,7 @@ export const answerFor = (ctx, kind, utterance) => {
       // The question only points at the step: focusing it opens its section, and the student confirms any action themselves.
       if (next && FOCUS_STOPS.includes(next.id)) ctx.set({ acceptanceUi: { ...state.acceptanceUi, focus: next.id } })
       return {
-        answer: { kind: 'info', utterance, title: say('assistant.journeyTitle'), lines: [...lines, say('assistant.journeyNote')], action: { label: say('assistant.open'), route: 'home' }, scopesUsed: scopes, at },
+        answer: { kind: 'info', utterance, title: say('assistant.journeyTitle'), lines: [...lines, say('assistant.journeyNote')], action: { label: say('assistant.open'), route: 'registration' }, scopesUsed: scopes, at },
         lastAI: { question: utterance, ...minimizationFor(scopes) },
       }
     }
@@ -200,7 +205,7 @@ export const answerFor = (ctx, kind, utterance) => {
     }[kind]
     const title = say({ offer: 'offer.title', dorm: 'housing.title', id: 'id.title', meal: 'meal.title' }[kind])
     return {
-      answer: { kind: 'info', utterance, title, lines, ...(acc ? { action: { label: say(kind === 'dorm' ? 'assistant.housingOpenScreen' : 'assistant.open'), route: kind === 'dorm' ? 'housing' : 'home' } } : {}), scopesUsed: scopes, at },
+      answer: { kind: 'info', utterance, title, lines, ...(acc ? { action: { label: say(kind === 'dorm' ? 'assistant.housingOpenScreen' : 'assistant.open'), route: kind === 'dorm' ? 'housing' : 'registration' } } : {}), scopesUsed: scopes, at },
       lastAI: { question: utterance, ...minimizationFor(scopes) },
     }
   }
@@ -234,12 +239,17 @@ export const answerFor = (ctx, kind, utterance) => {
   }
 }
 
+/** The kind of answer each mobile card asks for. */
+export const CARD_KINDS = Object.freeze({ 'next-class': 'schedule', offer: 'offer', balance: 'owe', decision: 'status', degree: 'left' })
+
 /** The student assistant, as the module plugs it into the host. */
 export const studentAssistant = {
   placeholder: 'Ask or tell me anything, e.g. “What do I owe?”',
   interpret,
-  ask(ctx, utterance) {
-    const result = answerFor(ctx, interpret(utterance), utterance)
+  // `about` is the mobile card the question was asked from (8.2.8): the card names its subject, so the answer does not depend on the
+  // words or the language of the question. It adds no authority: the same consent check and the same governed paths apply (G-037).
+  ask(ctx, utterance, about) {
+    const result = answerFor(ctx, CARD_KINDS[about?.card] ?? interpret(utterance), utterance)
     const patch = { answer: result.answer, lastAI: result.lastAI ?? ctx.get().lastAI }
     if (result.proposal) {
       Object.assign(patch, ctx.services.requests.propose(result.proposal), ctx.flash('Request sent to your advisor'))

@@ -29,6 +29,7 @@ import { emptyUi } from './acceptance-view.js'
 import { FOCUS_STOPS } from './journey-model.js'
 import { ASSIGNMENT_UNIT, AVAILABLE_UNIT, residencesOf } from './housing-model.js'
 import { renderHousing } from './housing-view.js'
+import { studentMobile } from './mobile-home.js'
 import { renderAcademicSupport } from './support-view.js'
 import { supportBindings } from './support-actions.js'
 import { supportBookingBindings } from './support-booking-actions.js'
@@ -200,6 +201,8 @@ export const studentModule = defineModule({
   },
   reads: STUDENT_READ_UNITS,
   grants: [],
+  // The mobile home (8.27.28): four summary cards plus the AI section, below 768px, in place of the compact header on Home.
+  mobile: studentMobile({ ...STUDENT_READS, offer: 'highered.enrollment.offer' }, 'highered.registration.schedule'),
   assistant: studentAssistant,
   answerExtras,
   drawers,

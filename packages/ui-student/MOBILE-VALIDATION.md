@@ -28,6 +28,18 @@ The owner confirmed on December 4, 2026 that no physical iOS or Android test dev
 
 Observed local runs on December 4, 2026 used desktop Chromium emulation on macOS. Unit and browser outputs are repeatable through the commands above. Screenshots for visual review can be written to a temporary directory with `MOBILE_SCREENSHOT_DIR`; they contain fixture data only. These checks do not validate physical device installation, Safari behavior, hardware keyboards/notches, or OS standalone lifecycle.
 
+## Student mobile home — step 8.27.28
+
+Below 768px the student's Home is the shared mobile shell (steps 8.2.7, 8.2.8): the role label as the one h1, a hamburger for navigation, view-as and display choices, the AI section first (ask box and one suggested question per card), then five condensed cards: next class, balance, your offer, open decision and degree progress. Each card summarises a screen the student already has, from the same models (`src/mobile-home.js`), and has an ask action and an open action. Other screens keep the compact header. The shell holds no records, so the offer and its task checklist, which used to be on Home, are also drawn on Registration and events (the same component), which the Your offer card and the assistant's Open my offer button open. The connected host still renders the compact header on Home (limit recorded by 8.2.8).
+
+Checks, all automated and local (desktop Chrome emulation, no physical device):
+
+- `npm --workspace @highered/ui-student test` runs `src/mobile-home.test.js`: at most five cards, each opening a student route and naming the reads of its screen (a denied read withholds the card), English/Spanish key parity of the card messages, summaries with locale-formatted dates, times and amounts, and an answer for every card, with and without the card context.
+- `src/mobile-home-browser.test.js` mounts the real host in headless Chrome at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text. It asserts one h1, no horizontal overflow, every control named, the AI section before the cards, five cards, and that each card's ask shows an answer that says which card it is about and each card's open action reaches its screen.
+- `src/rail-browser.test.js` was updated deliberately: narrow Home is now the mobile shell, and every other narrow screen keeps the compact header; wide screens keep the rail.
+
+G-036: card words are whole en-US/es-US messages (`src/mobile-copy.js`); dates, times and amounts use the shared formatters; text size, language and direction come from the saved preferences. G-037: the assistant only explains and drafts; a card ask carries its context to `assistant.ask` and runs the same consent check and governed paths, so no new authority exists. Not covered: physical devices (step 5.3.6).
+
 ## Installation and cache boundary
 
 Student, advisor and suite Vite configurations opt into a shared build plugin. Build output contains a manifest, token-derived PNG icons (180/192/512px), and a service worker tied to the public file hashes. Development/HMR is never cached by that worker. Use a production build and a secure origin for installation checks; loopback HTTP is suitable for desktop local checks. A phone's loopback address refers to the phone itself.

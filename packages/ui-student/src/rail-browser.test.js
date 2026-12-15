@@ -40,7 +40,9 @@ const probe = async () => {
           check(!shown('.compact-topbar'), `${label}: the compact header is shown beside the rail`)
           check([...document.querySelectorAll('.ds-rail .rail-item')].length >= 10, `${label}: the rail does not list the routes`)
         } else {
-          check(!shown('.ds-rail') && !shown('.ds-demo-bar') && shown('.compact-topbar'), `${label}: mobile is not the compact header`)
+          // 8.27.28: on Home the student declares mobile cards, so narrow Home is the mobile shell; every other screen keeps the compact header.
+          if (route === 'home') check(shown('.ds-mobile') && !shown('.ds-rail') && !shown('.ds-demo-bar') && !shown('.compact-topbar'), `${label}: narrow Home is not the mobile shell`)
+          else check(!shown('.ds-rail') && !shown('.ds-demo-bar') && shown('.compact-topbar'), `${label}: mobile is not the compact header`)
         }
         fits(label)
       }
@@ -57,7 +59,7 @@ const probe = async () => {
   } catch (error) { result({ error: error.stack }) }
 }
 
-for (const [want, width] of [['wide', 768], ['wide', 1024], ['wide', 1440], ['narrow', 320], ['narrow', 390], ['narrow', 767]]) test(`the student ${want} view at ${width}px is the ${want === 'wide' ? 'rail layout' : 'unchanged compact header'}, in two languages and both directions, in a real browser`, { skip: !chrome, timeout: 90000 }, async t => {
+for (const [want, width] of [['wide', 768], ['wide', 1024], ['wide', 1440], ['narrow', 320], ['narrow', 390], ['narrow', 767]]) test(`the student ${want} view at ${width}px is the ${want === 'wide' ? 'rail layout' : 'mobile home with the compact header on other screens'}, in two languages and both directions, in a real browser`, { skip: !chrome, timeout: 90000 }, async t => {
   const WIDTH = width
   const root = fileURLToPath(new URL('..', import.meta.url)), workspace = fileURLToPath(new URL('../../../', import.meta.url))
   const server = await createServer({ configFile: false, root, logLevel: 'silent', define: { 'import.meta.env.VITE_PLATFORM_API_URL': JSON.stringify(''), 'import.meta.env.VITE_PLATFORM_DEV_TOKEN': 'undefined' }, server: { host: '127.0.0.1', port: 0, fs: { allow: [workspace] } }, plugins: [{ name: 'header-fixture', configureServer(vite) { vite.middlewares.use(async (req, res, next) => {

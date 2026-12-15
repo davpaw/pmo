@@ -139,7 +139,7 @@ test('asking what to do next answers from the checklist, names the next step and
   assert.match(answer.lines[0], /Next: Pay your enrollment deposit/)
   assert.match(answer.lines.join(' '), /0 of 4 steps are done/)
   assert.match(answer.lines.join(' '), /I do not finish steps for you/)
-  assert.equal(answer.action.route, 'home')
+  assert.equal(answer.action.route, 'registration')
   assert.equal(store.getState().acceptance.tasks.deposit.status, 'open')
 })
 

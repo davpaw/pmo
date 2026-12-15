@@ -17,12 +17,15 @@ const probe = async () => {
     const { mountHost } = await import('@highered/ui-kernel/bootstrap')
     const store = createHost({ modules: [studentModule], preferences: { language: 'en-US', locale: 'en-US', textSize: 1, dir: 'ltr' } })
     await store.ready
+    const offerRoute = innerWidth < 768 ? 'registration' : 'home'
     const root = document.querySelector('#app')
     mountHost({ root, store })
     const fits = label => { check(document.documentElement.scrollWidth <= innerWidth + 1, `${label}: horizontal overflow at ${innerWidth}px (${document.documentElement.scrollWidth})`) }
     const card = () => document.querySelector('[data-acceptance]')
     const named = label => { for (const control of card().querySelectorAll('input:not([type=hidden]), select, button')) check(control.labels?.length || control.textContent.trim() || control.getAttribute('aria-label'), `${label}: a control has no name`) }
     const click = selector => { const el = card().querySelector(selector); check(el, `missing ${selector}`); el.click() }
+    // 8.27.28: below 768px Home is the mobile shell, so the offer is opened from the Your offer card (Registration and events).
+    if (innerWidth < 768) { store.navigate('registration'); await frame() }
     check(card()?.dataset.acceptance === 'open', 'Home does not show the open offer')
     fits('offer'); named('offer')
     if (new URL(location.href).searchParams.get('mode') === 'keyboard') { result({ ok: true, width: innerWidth }); return }
@@ -51,7 +54,7 @@ const probe = async () => {
     check(dorms().querySelector('[data-housing-saved]'), 'Saving did not show the saved request')
     check(/not a room assignment/.test(dorms().textContent), 'The saved request does not say it is not an assignment')
     fits('saved')
-    store.navigate('home'); await frame()
+    store.navigate(offerRoute); await frame()
     check(card().querySelector('[data-id-card]') && card().querySelectorAll('li[data-plan]').length === 4, 'The ID card preview or the four plans are missing')
     fits('id and plans'); named('id and plans')
     click('[data-action="id-request"]')
@@ -67,7 +70,7 @@ const probe = async () => {
     check(dues().querySelector('.ds-pill') && /▲|○|■/.test(dues().textContent), 'The due level has no word or glyph')
     fits('registration')
     for (const control of dues().querySelectorAll('button')) check(control.textContent.trim(), 'A due-date link has no name')
-    store.navigate('home'); await frame()
+    store.navigate(offerRoute); await frame()
     for (const [language, dir] of [['es-US', 'ltr'], ['en-US', 'rtl'], ['es-US', 'rtl']]) {
       store.setPreferences({ language, dir, textSize: 2 }); await frame()
       fits(`${language}/${dir}/large`); named(`${language}/${dir}`)
@@ -79,6 +82,13 @@ const probe = async () => {
       check(box.left >= -1 && box.right <= innerWidth + 1, `${language}/${dir}/large: the due list leaves the viewport`)
       check([...dues().querySelectorAll('*')].every(el => el.getBoundingClientRect().right <= innerWidth + 1), `${language}/${dir}/large: something in the due list overflows`)
       store.navigate('home'); await frame()
+      if (innerWidth < 768) {
+        // 8.27.28: narrow Home is the mobile shell; the offer is one of its cards and opens Registration and events.
+        check(document.querySelector('.ds-mobile [data-card-id=offer] [data-action=navigate][data-route=registration]'), `${language}/${dir}/large: the mobile home has no offer card`)
+        fits(`${language}/${dir}/large/mobile home`)
+        store.navigate('registration'); await frame()
+        continue
+      }
       const toggles = [...document.querySelectorAll('[data-action="home-toggle"]')]
       check(toggles.length === 3 && toggles.every(el => el.textContent.trim() && el.getAttribute('aria-expanded') === 'false'), `${language}/${dir}/large: the collapsed Home cards have no named toggle`)
       check(document.querySelector('[data-home-card="offer"][data-open="true"]'), `${language}/${dir}/large: the urgent offer card is not the open one`)
