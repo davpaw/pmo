@@ -1,4 +1,5 @@
 import { html } from '@highered/shared-ui'
+import { renderServerDecisions } from './decisions-view.js'
 import { SMALL_COUNT } from '@highered/programs'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 
@@ -68,6 +69,7 @@ export const programsApi = Object.freeze({
   if (id===programsResources.rules.id) return html`<p role="status">${t.rules}</p><p>${t.execution}</p>`
   if ([programsResources.requests.id,programsResources.inbox.id].includes(id)) {
    const rows=list(state,id), decisions=id===programsResources.inbox.id && ready(state,id)
+   if (id===programsResources.inbox.id) return html`${result(state)}<p>${t.execution}</p>${renderServerDecisions(state,rows,{decisions})}`
    return html`${result(state)}<p>${t.execution}</p>${rows.length ? rows.map(proposal=>card(proposal,state,decisions)) : html`<p>${t.none}</p>`}${id===programsResources.requests.id && hasRole(state,'curriculum-lead') && ready(state,id) ? requestForm(state,'program-review') : ''}`
   }
  },

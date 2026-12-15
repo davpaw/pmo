@@ -2,11 +2,12 @@ import { reviewPart, reviewPlatform } from '@highered/ui-review'
 import { programsPlatform } from './api.js'
 export { programsApi, programsPlatform, programsResources } from './api.js'
 import { definePart, defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
-import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
+import { decisionInboxRoute, decisionQueueIntent, requestsPart } from '@highered/ui-requests'
 import { DEFAULT_REVIEW_RULES, applyReviewRulesChange } from '@highered/programs'
 import { PROGRAMS_ERRORS, programsData, reviewProposal, revisionStatus } from './data.js'
 import { renderImpact, renderRevisions, renderRules } from './views.js'
 import { renderProgramReviews } from './review-view.js'
+import { renderProgramsDecisions } from './decisions-view.js'
 
 export * from './data.js'
 export { renderCommitteeReview } from './committee-review.js'
@@ -81,6 +82,14 @@ export const programsPart = definePart({
       'select-revision': (store, el) => store.selectRevision(el.dataset.id),
       'open-impact': (store, el) => { if (store.selectRevision(el.dataset.id).ok) store.navigate('impact') },
       'request-review': (store, el) => store.requestReview(el.dataset.id),
+      // The assistant's drafted reason goes into the reason box only; the person still reads it, changes it and chooses Approve or Decline.
+      'programs-use-draft': (_store, el) => {
+        const field = el.closest('article')?.querySelector('textarea')
+        if (!field) return { ok: false, code: 'NO_REASON_FIELD' }
+        field.value = el.dataset.reason ?? ''
+        field.focus?.()
+        return { ok: true }
+      },
     },
     submit: {
       'rules-configure': (store, form) => {
@@ -98,6 +107,8 @@ const ROUTES = Object.freeze({
   reviews: Object.freeze({ id: 'program-reviews', label: 'Program reviews', icon: '✓' }),
 })
 
+/** "Where does it stand", "why did it come here", "summarize": the Decisions screen answers these in its assistant draft, which decides nothing. */
+const standingIntent = { id: 'standing', match: /why|stand|status|summar|draft|came here|route/, route: 'inbox' }
 const rulesIntent = { id: 'rules', match: /rule|threshold|escalat|limit|dean|who reviews|setting/, route: 'rules' }
 
 /** Curriculum lead module: open a revision, see how many students it would newly affect, and send it for review. */
@@ -136,12 +147,12 @@ const reviewerModule = (id, role, who, extra = {}) => defineModule({
   requires: [programsPart],
   role: roleOf(role, 'inbox'),
   routes: [decisionInboxRoute, ROUTES.rules],
-  views: { inbox: renderDecisionInbox, rules: renderRules },
+  views: { inbox: renderProgramsDecisions, rules: renderRules },
   grants: extra.grants || [],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “What needs my decision?”',
     hint: 'For example: what needs my decision, or who reviews a large change.',
-    intents: [decisionQueueIntent, rulesIntent],
+    intents: [decisionQueueIntent, standingIntent, rulesIntent],
   }),
   tour: extra.tour || [`Decide ${who} with a reason. The curriculum lead sees it, and nothing is approved before you decide.`],
 })

@@ -45,6 +45,12 @@ export const reviewProposal = ({ id, report, now }) => ({
     { rule: 'Counts below five are shown as a band, never as a list of students', outcome: 'pass' },
     { rule: 'The person who proposes a change cannot approve it', outcome: 'pass' },
   ],
+  // The structured fields behind the figures above, so a screen can format them for the person's locale (G-036).
+  facts: {
+    revisionId: report.revisionId, program: report.majorName, courseId: report.courseId, requestedByRole: 'curriculum-lead',
+    students: report.counts.students, alreadyCompleted: report.counts.alreadyCompleted, newlyRequired: report.counts.newlyRequired,
+    threshold: report.approval.threshold, escalated: report.approval.escalated, catalogReleaseId: report.catalogReleaseId,
+  },
   decision: null, closedReason: null,
   timeline: [
     { at: now, label: `${personOf('curriculum-lead')} asked for review` },
