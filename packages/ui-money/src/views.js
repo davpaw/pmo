@@ -1,8 +1,9 @@
-import { button, html, statusPill } from '@highered/shared-ui'
+import { button, createFormatters, createMessages, html, statusPill } from '@highered/shared-ui'
 import { pausedNote } from '@highered/ui-kernel'
 import { ELIGIBILITY_RULE_LIMITS, IMPACT_GATE_CEILING } from '@highered/aid-eligibility'
 import { DEFAULT_PLAN_TERMS, PLAN_TERM_LIMITS } from '@highered/finance-operations'
 import { SAP_TERM_LIMITS } from '../../../src/contracts/money-policies.js'
+import { AID_TERMS_MESSAGES } from './aid-terms-copy.js'
 import { AID_TERMS, STATUS_CHIP, aidData, changeStatus, currentRule, eligibilityData, financeData, ruleText } from './data.js'
 
 const errorsOf = (list) => list.length > 0 && html`<div class="notice notice--warn" role="alert"><ul class="plain">${list.map((item) => html`<li>${item}</li>`)}</ul></div>`
@@ -256,27 +257,52 @@ export const renderMultiYear = (state) => {
   </section>`
 }
 
-export const renderAidTerms = (state) => {
-  const { timeframe, requirements, renewalTerms } = AID_TERMS
+/**
+ * The terms come from the institution policy data. The policy data names no source document or effective date for a
+ * term, so each shows as not supplied unless the caller passes `{ terms, provenance }` from the server:
+ * { timeframe, requirements: { [id]: ... }, renewalTerms: { [award]: ... } }, each { source?, effectiveFrom? }.
+ */
+export const renderAidTerms = (state, { terms = AID_TERMS, provenance = {} } = {}) => {
+  const { timeframe, requirements, renewalTerms } = terms
   const { maxAttemptedCredits: limit } = SAP_TERM_LIMITS
+  const messages = createMessages(AID_TERMS_MESSAGES, state.preferences || {})
+  const formats = createFormatters(state.preferences || {})
+  const number = (value, options) => new Intl.NumberFormat(formats.locale, options).format(value)
+  const day = (value) => new Intl.DateTimeFormat(formats.locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value))
+  const t = (id, values) => messages.message(id, values)
   const awards = Object.entries(renewalTerms)
-  return html`<section aria-labelledby="terms-aid-h">
-    <h2 id="terms-aid-h">Timeframe and renewal terms</h2>
+  const origin = (entry) => html`<p class="small muted" data-term-source>${entry?.source ? t('term.source', { source: entry.source }) : t('term.sourceNone')}</p>
+    <p class="small muted" data-term-effective>${entry?.effectiveFrom ? t('term.effective', { date: day(entry.effectiveFrom) }) : t('term.effectiveNone')}</p>`
+  const measure = (item) => t(`requirement.${item.source.kind}`, { name: item.source.counterId || item.source.tier || item.source.metric })
+  return html`<section aria-labelledby="terms-aid-h" data-aid-terms>
+    <h1 id="terms-aid-h">${t('title')}</h1>
     ${pausedNote(state)}
-    <div class="card">
-      <h3>Maximum timeframe</h3>
-      <p>${timeframe ? html`Aid stops at ${timeframe.maxAttemptedCredits} credits attempted.` : 'No maximum timeframe is set, so it is not measured.'}</p>
-      <p class="small muted">It may be set from ${limit.min} to ${limit.max} credits attempted.</p>
+    <p>${t('intro')}</p>
+    <p class="small muted">${t('terms.noStudents')}</p>
+    <div class="card" data-term="timeframe">
+      <h3>${t('timeframe.title')}</h3>
+      ${timeframe
+        ? html`<p data-term-value>${t('timeframe.set', { credits: number(timeframe.maxAttemptedCredits) })}</p>${origin(provenance.timeframe)}`
+        : html`<p data-term-value="unset"><strong>${t('timeframe.unset')}</strong></p><p data-term-consequence>${t('timeframe.consequence')}</p>`}
+      <p class="small muted" data-term-where>${t('timeframe.where', { min: number(limit.min), max: number(limit.max) })}</p>
+      <p class="small muted" data-term-help>${t('timeframe.help')}</p>
     </div>
-    <div class="card">
-      <h3>Further requirements</h3>
-      ${requirements.length ? html`<ul class="plain">${requirements.map((item) => html`<li>${item.label || item.id}: ${item.operator === 'gte' ? 'at least' : item.operator === 'lte' ? 'at most' : 'exactly'} ${item.value}</li>`)}</ul>` : html`<p class="small muted">None are set.</p>`}
-      <p class="small muted">Up to ${SAP_TERM_LIMITS.requirements.max} counters or tiers from the degree audit. A measure the audit cannot supply for a student is named and skipped, not failed.</p>
+    <div class="card" data-term="requirements">
+      <h3>${t('requirements.title')}</h3>
+      <p data-term-skipped>${t('requirements.skipped')}</p>
+      ${requirements.length
+        ? html`<ul class="plain">${requirements.map((item) => html`<li data-requirement="${item.id}">${t(`requirement.${item.operator}`, { label: item.label || item.id, value: number(item.value) })}<br /><span class="small muted">${measure(item)}</span>${origin(provenance.requirements?.[item.id])}</li>`)}</ul>`
+        : html`<p data-term-value="unset"><strong>${t('requirements.unset')}</strong></p><p data-term-consequence>${t('requirements.consequence')}</p>`}
+      <p class="small muted" data-term-where>${t('requirements.where', { max: number(SAP_TERM_LIMITS.requirements.max) })}</p>
+      <p class="small muted" data-term-help>${t('requirements.help')}</p>
     </div>
-    <div class="card">
-      <h3>Renewal terms by award</h3>
-      ${awards.length ? html`<ul class="plain">${awards.map(([name, terms]) => html`<li>${name}: ${[terms.minGpa !== undefined && `GPA at least ${terms.minGpa}`, terms.minPace !== undefined && `pace at least ${terms.minPace}%`].filter(Boolean).join(' and ')}</li>`)}</ul>` : html`<p class="small muted">No award has its own terms; each uses the institution rule.</p>`}
-      <p class="small muted">An award, or a kind of award such as Scholarship, may have its own thresholds. These are part of the institution policy data set up with the college, not changed here.</p>
+    <div class="card" data-term="renewal">
+      <h3>${t('renewal.title')}</h3>
+      ${awards.length
+        ? html`<div class="table-wrap"><table><caption>${t('renewal.caption')}</caption><thead><tr><th scope="col">${t('renewal.award')}</th><th scope="col">${t('renewal.gpa')}</th><th scope="col">${t('renewal.pace')}</th></tr></thead><tbody>${awards.map(([name, award]) => html`<tr data-award="${name}"><th scope="row">${name}</th><td>${award.minGpa === undefined ? t('renewal.inherit') : number(award.minGpa, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td>${award.minPace === undefined ? t('renewal.inherit') : t('renewal.percent', { value: number(award.minPace) })}</td></tr>`)}</tbody></table></div>
+          ${awards.map(([name]) => html`<div data-award-origin="${name}">${origin(provenance.renewalTerms?.[name])}</div>`)}`
+        : html`<p data-term-value="unset"><strong>${t('renewal.unset')}</strong></p><p data-term-consequence>${t('renewal.consequence')}</p>`}
+      <p class="small muted" data-term-where>${t('renewal.where')}</p>
     </div>
   </section>`
 }
