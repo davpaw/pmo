@@ -1,10 +1,11 @@
 import { html } from '@highered/shared-ui'
 import { definePart, defineModule, personOf, roleOf, routeAssistant } from '@highered/ui-kernel'
-import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
+import { decisionQueueIntent, requestsPart } from '@highered/ui-requests'
 import {
   DEFAULT_TARGET_KINDS, addTargetKind, applyKindChange, campaignReport, checkDraft, clonePackage, composePackage, decidePackage, dispatchPackage, exportReport, removeTargetKind, revisePackage, routeApproval, sendGate,
 } from '@highered/recruiting'
-import { RECRUITING_ERRORS, audienceOf, campaignProposal, campaignStatus, cohortBuilder } from './data.js'
+import { RECRUITING_ERRORS, audienceOf, campaignProposal, campaignStatus, cohortBuilder, SAMPLE_PROPOSAL_ID, sampleCampaignProposal } from './data.js'
+import { renderCampaignDecisions } from './approver-view.js'
 import { APPROVER_ORGS, PACKAGE_ORG, REGISTRY } from './campaign-fixtures.js'
 import { renderPackageReview } from './package-view.js'
 import { patchFromFields, renderCampaigns, renderCohorts, renderPipeline, renderTargets } from './views.js'
@@ -15,6 +16,17 @@ export { patchFromFields } from './views.js'
 
 const MAX_NAME = 80
 const text = (value, limit) => String(value ?? '').trim().slice(0, limit)
+
+/**
+ * The demonstration holds one sample campaign request so the approver's queue shows what a request looks like. It is built by
+ * the real campaign rules, goes to the queue through the requests service, and is seeded once. A host connected to a platform
+ * never builds local state, so it never seeds this.
+ */
+const sampleRequest = (ctx) => {
+  if (ctx.get().proposals.some((proposal) => proposal.id === SAMPLE_PROPOSAL_ID)) return {}
+  const { ledger, ...patch } = ctx.services.requests.propose(sampleCampaignProposal(DEFAULT_TARGET_KINDS[0], ctx.nowIso()))
+  return patch
+}
 
 /**
  * Recruiting domain: the target kinds (international, medical, staff, professor
@@ -50,7 +62,7 @@ export const recruitingPart = definePart({
     cohortPreview: null,
     publishedCohorts: cohortBuilder().cohorts(),
   }),
-  onRoleChange: (ctx) => ({ now: ctx.nowIso(), reportExport: null, cloneProblems: [], draftProblems: [], packageProblems: [], reviewProblem: null, targetErrors: [] }),
+  onRoleChange: (ctx) => ({ now: ctx.nowIso(), reportExport: null, cloneProblems: [], draftProblems: [], packageProblems: [], reviewProblem: null, targetErrors: [], ...sampleRequest(ctx) }),
 
   actions: (ctx) => {
     const canReport = () => ctx.can('campaign.create') || ctx.can('package.review')
@@ -439,14 +451,16 @@ export const recruitingModule = defineModule({
   ],
 })
 
+const DECISIONS_ROUTE = Object.freeze({ id: 'inbox', label: 'Decisions', icon: '✓' })
+
 const approverModule = (id, role, route, who) => defineModule({
   headerLayout: 'rail',
   id,
   platform: { roles: [role], routes: recruitingResources[role], domain: recruitingApi },
   requires: [recruitingPart],
   role: roleOf(role, route),
-  routes: [decisionInboxRoute, ROUTES.targets],
-  views: { inbox: (state, meta) => html`${renderDecisionInbox(state, meta)}${renderPackageReview(state)}`, targets: renderTargets },
+  routes: [DECISIONS_ROUTE, ROUTES.targets],
+  views: { inbox: (state) => html`${renderCampaignDecisions(state)}${renderPackageReview(state)}`, targets: renderTargets },
   grants: ['target.limits', 'package.review'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “What needs my decision?”',

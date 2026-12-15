@@ -56,9 +56,33 @@ export const campaignProposal = ({ id, kind, campaign, audience, now }) => ({
     { rule: 'Duplicate records are left out', outcome: 'pass' },
     { rule: 'The recruiter cannot approve their own campaign', outcome: 'pass' },
   ],
+  // The facts the approver's queue shows, as fields rather than sentences (the view words them, G-036).
+  campaign: {
+    name: campaign.name, kindId: kind.id, kindLabel: kind.label, channel: campaign.channel, subject: campaign.subject, body: campaign.body,
+    requester: personOf('recruiter'), audienceSize: audience.size, matched: audience.matched, excludedDuplicates: audience.excludedDuplicates,
+    excludedNoConsent: audience.excludedNoConsent, limit: kind.autoSendBelow, threshold: audience.approval.threshold, notices: kind.notices,
+    dueAt: new Date(Date.parse(now) + 24 * 3_600_000).toISOString(), campaignId: campaign.id, sample: Boolean(campaign.sample),
+  },
   decision: null, closedReason: null,
   timeline: [
     { at: now, label: `${personOf('recruiter')} asked to send this campaign` },
     { at: now, label: `Policy: ${roleLabel(audience.approval.approverRole).toLowerCase()} approval required` },
   ],
 })
+
+export const SAMPLE_PROPOSAL_ID = 'prop-sample-campaign'
+
+/**
+ * A request the demonstration holds so the approver's queue is never empty: a real campaign for the Student kind, built by
+ * the same rules as one a recruiter creates. It is marked as a sample and is the only request of its kind the demo seeds.
+ */
+export const sampleCampaignProposal = (kind, now) => {
+  const channel = 'email'
+  const audience = audienceOf(kind, channel)
+  const campaign = {
+    id: 'cmp-sample', sample: true, name: 'Fall deadline reminder', channel,
+    subject: 'Fall applications close March 1',
+    body: 'Applications for the fall term close on March 1. Start early so we can help you finish. You can stop these messages at any time with the unsubscribe link in this message.',
+  }
+  return campaignProposal({ id: SAMPLE_PROPOSAL_ID, kind, campaign, audience, now })
+}
