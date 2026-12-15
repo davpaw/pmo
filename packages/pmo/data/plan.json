@@ -9286,6 +9286,17 @@
               "tags": ["student", "support", "governance"],
               "acceptance": ["A booking, reschedule or cancel is filed through the gate and shows as waiting until staff decide, and the slot is held meanwhile.", "The accepted or declined outcome shows with the decline reason, and an approved request can be carried out.", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.27.53", "title": "Give the support coach the decision inbox so they can accept or decline support requests", "summary": "8.27.41 returns waiting learning-center and tutoring requests to the support coach and draws them in the shared decision inbox, but the support coach has no screen that mounts the inbox (only the advisor's does), so those requests cannot be answered in the suite. Mount the shared decision inbox for the support-coach role, with the same confirmation and decline-reason rules, and show only that role's requests. Check first which module serves the support coach in the suite and re-scope on a plan branch if it is outside this step's scope.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-suite", "ui-requests"], "dependsOn": ["8.27.41"],
+              "scope": { "crossModuleReason": "The suite decides which module the support coach role mounts; the inbox they mount is in ui-requests." },
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "The support coach sees a student's request; the view must show only that request and only the coach's kinds." },
+              "value": { "score": 3, "why": "Learning-center and tutoring requests stay waiting until the coach can answer them." },
+              "tags": ["support", "governance"],
+              "acceptance": ["The support coach sees waiting learning-center and tutoring requests and never advising requests.", "Accept and decline need a confirmation and decline needs a reason, and the student sees the outcome.", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
             }
           ]
         },
@@ -11140,6 +11151,17 @@
               "value": { "score": 4, "why": "A test that fails and passes at random trains everyone to rerun and ignore red checks, and costs a rerun on nearly every pull request." },
               "tags": ["ci", "flaky-test", "atlas"],
               "acceptance": ["The test asserts everything it asserts today, including that the credential is protected and the destination restored with secure cookies.", "The test passes in twenty consecutive runs locally and in ten consecutive runs on the CI runner, with the run links recorded in the step notes.", "The cause of the Inspected target navigated or closed error is explained in the step notes."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.80.9", "title": "Stop the suite's real Chrome tests from failing under load", "summary": "Workers repeatedly saw the same ui-suite and ui-student real-Chrome tests fail or time out when the machine or CI is busy and pass when rerun alone: the real server identity change test, the live journeys test (a 15 second wait), the mobile-browser temp-directory cleanup (ENOTEMPTY, the same cause fixed for the Atlas test in 8.80.8), the rollout server start, and the profile browser tests. Apply the 8.80.8 fixes (retry profile removal, wait for the final page and retry read-only waits across a late page replacement) and size each wait for load, without weakening any assertion, and prove stability with repeated runs.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-suite", "ui-student"], "dependsOn": ["8.80.8"],
+              "scope": { "crossModuleReason": "The failing real-Chrome tests live in both packages and share a harness." },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Test code only; no assertion may be weakened." },
+              "value": { "score": 4, "why": "Every pull request currently needs manual reruns of unrelated browser tests." },
+              "tags": ["tests", "reliability"],
+              "acceptance": ["Each named test passes in ten consecutive runs on the CI runner, with run links in the step notes.", "No assertion is removed or loosened, and the cause of each is explained in the step notes.", "Profile removal retries and late-replacement waits are shared in one helper."],
               "onboarding": "none"
             }
           ]
