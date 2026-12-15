@@ -1,20 +1,34 @@
-import { emptyRegistrationUi } from './registration-model.js'
+import { ACTION_PATHS } from './connected-actions.js'
+import { emptyRegistrationUi, registrationOf, serverOptionsOf } from './registration-model.js'
 import { registrationUiOf } from './registration-view.js'
 import { scheduleGroupFor } from './data.js'
 
 /**
  * Picking an option opens a confirmation that states the effect; saving it is the module's choose-option action. Picking
- * and cancelling only change what is shown.
+ * and cancelling only change what is shown. Connected, the options are the college's, and saving is the existing
+ * schedule-plan request (a proposal the student confirms under Your requests): it saves a plan and registers nothing.
  */
 const keep = (store, ui) => (store.getState().remote ? store.setViewState({ registrationUi: ui }) : store.setRegistrationUi(ui))
+const GOAL = 'Save my schedule plan'
+const connectedOptions = (state) => serverOptionsOf(state, registrationOf(state))
 
 export const registrationBindings = {
   click: {
     'registration-pick': (store, el) => {
       const state = store.getState()
-      if (!scheduleGroupFor(state).options.some((option) => option.id === el.dataset.option)) return { ok: false, code: 'UNKNOWN_OPTION' }
-      return keep(store, { ...registrationUiOf(state), pending: el.dataset.option })
+      const options = state.remote ? connectedOptions(state) : scheduleGroupFor(state).options
+      if (!options.some((option) => option.id === el.dataset.option)) return { ok: false, code: 'UNKNOWN_OPTION' }
+      return keep(store, { ...registrationUiOf(state), pending: el.dataset.option, notice: null })
     },
-    'registration-cancel': (store) => keep(store, emptyRegistrationUi()),
+    'registration-cancel': (store) => keep(store, { ...emptyRegistrationUi(), sent: registrationUiOf(store.getState()).sent }),
+    'registration-plan-send': async (store, el) => {
+      const state = store.getState(), ui = registrationUiOf(state), registration = registrationOf(state)
+      const option = connectedOptions(state).find((item) => item.id === el.dataset.option)
+      if (!state.remote || !registration || !option || ui.pending !== option.id) return { ok: false, code: 'NOT_CONFIRMED' }
+      const response = await store.change(ACTION_PATHS.schedulePlan, { payload: { term: registration.term, optionId: option.id, sections: option.sections, ...(option.credits === null ? {} : { credits: option.credits }) }, goal: GOAL })
+      const sent = response?.status === 202, code = response?.body?.error?.code ?? response?.code ?? 'other'
+      keep(store, sent ? { pending: null, sent: option.id, notice: { kind: 'sent', id: option.id } } : { ...ui, pending: null, notice: { kind: 'refused', code } })
+      return sent ? { ok: true } : { ok: false, code }
+    },
   },
 }

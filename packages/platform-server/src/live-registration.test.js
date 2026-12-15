@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createRegistrationReadHandlersFromPublished, REGISTRATION_PUBLISHED_ENTITIES } from '../../student-registration/src/index.js'
+import { createRegistrationReadHandlersFromPublished, parseRegistrationCalendar, REGISTRATION_PUBLISHED_ENTITIES } from '../../student-registration/src/index.js'
 import { liveReadHandlers } from './live-handlers.js'
 import { createHarness } from './test-harness.js'
 
-const harness = () => {
+const harness = (calendar) => {
   let h
-  const live = liveReadHandlers({ getImports: () => h?.api.imports, entities: REGISTRATION_PUBLISHED_ENTITIES, build: createRegistrationReadHandlersFromPublished })
+  const live = liveReadHandlers({ getImports: () => h?.api.imports, entities: REGISTRATION_PUBLISHED_ENTITIES, build: calendar ? (source, options) => createRegistrationReadHandlersFromPublished(source, { ...options, calendar, now: () => new Date('2026-11-10T12:00:00Z') }) : createRegistrationReadHandlersFromPublished })
   h = createHarness({ apiOptions: { readHandlers: live } })
   return h
 }
@@ -93,4 +93,49 @@ test('a published hold shows on the student’s schedule and stops them register
   const released = await h.call('student-1', 'GET', '/v1/registration/schedule')
   assert.deepEqual(released.body.data.holds.map((hold) => hold.label), ['Overdue book'])
   assert.equal(released.body.data.canRegister, true, 'a hold that does not block does not stop registration')
+})
+
+const CALENDAR = parseRegistrationCalendar(JSON.stringify({ terms: [{
+  term: 'F26', timeZone: 'America/New_York', opens: '2026-11-02T08:00', closes: '2026-12-18T17:00', advising: '2026-10-20', paymentDue: '2026-12-01',
+  options: [
+    { id: 'A', name: 'Mornings', sections: ['F26-CS101-01'], rules: [{ id: 'credits', level: 'must', met: true, label: '12 to 18 credits' }, { id: 'friday', level: 'nice', met: true, label: 'Friday off' }] },
+    { id: 'B', name: 'Not published', sections: ['F26-CS999-01'], rules: [] },
+  ],
+}] })).windows
+
+test('the schedule read serves the college\'s registration dates and the options its published sections support, to the student only', async () => {
+  const h = harness(CALENDAR)
+  await loadAll(h)
+  const mine = await h.call('student-1', 'GET', '/v1/registration/schedule')
+  assert.equal(mine.status, 200)
+  const { registration } = mine.body.data
+  assert.equal(registration.term, 'F26'); assert.equal(registration.timeZone, 'America/New_York')
+  assert.deepEqual(registration.dates.map((date) => [date.id, date.day]), [['advising-check-in', '2026-10-20'], ['registration-opens', '2026-11-02'], ['payment-due', '2026-12-01'], ['registration-closes', '2026-12-18']])
+  assert.deepEqual(registration.options.map((option) => [option.id, option.credits, option.courses[0].days, option.courses[0].start]), [['A', 3, ['Tu', 'Th'], '09:30']])
+  assert.deepEqual(registration.withheldOptions, ['B'])
+  assert.deepEqual(registration.options[0].rules.map((rule) => [rule.id, rule.level, rule.met]), [['credits', 'must', true], ['friday', 'nice', true]])
+  assert.doesNotMatch(JSON.stringify(registration), /instructor|studentId/i)
+  // A student with no classes still gets the dates, because that is when they most need them.
+  const nobody = await h.call('student-2', 'GET', '/v1/registration/schedule')
+  assert.equal(nobody.body.data.found, false)
+  assert.equal(nobody.body.data.registration.dates.length, 4)
+})
+
+test('with no registration setting the read serves no dates and no options, and never the demonstration ones', async () => {
+  const h = harness([])
+  await loadAll(h)
+  const mine = await h.call('student-1', 'GET', '/v1/registration/schedule')
+  assert.equal(mine.body.data.registration, null)
+  assert.doesNotMatch(JSON.stringify(mine.body), /BIO 310|registration-opens/)
+})
+
+test('saving a pick is the existing schedule-plan request: it is proposed for review and registers nothing', async () => {
+  const h = harness(CALENDAR)
+  await loadAll(h)
+  const before = await h.call('student-1', 'GET', '/v1/registration/schedule')
+  const sent = await h.call('student-1', 'POST', '/v1/registration/schedule-plan', { body: { payload: { term: 'F26', optionId: 'A', sections: ['F26-CS101-01'], credits: 3 }, goal: 'Save my schedule plan' } })
+  assert.equal(sent.status, 202, JSON.stringify(sent.body))
+  const after = await h.call('student-1', 'GET', '/v1/registration/schedule')
+  assert.deepEqual(after.body.data.meetings, before.body.data.meetings, 'the registered classes are unchanged')
+  assert.equal(after.body.data.credits, before.body.data.credits)
 })

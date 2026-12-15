@@ -1,5 +1,6 @@
 import { defaultDataset } from '@highered/synthetic-data'
 import { createRegistrationReadHandlers, createRegistrationService } from './service.js'
+import { REGISTRATION_CALENDAR_ENV, parseRegistrationCalendar } from './registration-calendar.js'
 
 /**
  * Published imports, read by the registration service.
@@ -125,10 +126,20 @@ export const REGISTRATION_PUBLISHED_ENTITIES = Object.freeze(['sections', 'enrol
 let baseDataset
 const demonstrationDataset = () => (baseDataset ||= defaultDataset())
 
-/** Read handlers over what was published, or over the demonstration data when nothing was. */
-export const createRegistrationReadHandlersFromPublished = (source, { holdDecisions = null, env = process.env } = {}) => {
+/** The college's course credits by course id, from what it published; unknown for a course it did not. */
+const creditsFromPublished = (source) => {
+  const credits = new Map((source?.datasetRows('courses') ?? []).map((course) => [courseKey(course.course_code), Number(course.credits)]))
+  return (courseId) => (credits.has(courseKey(courseId)) && Number.isFinite(credits.get(courseKey(courseId))) ? credits.get(courseKey(courseId)) : null)
+}
+
+/**
+ * Read handlers over what was published, or over the demonstration data when nothing was. The registration windows come from
+ * the college's dated setting (`calendar`, default the REGISTRATION_CALENDAR_JSON environment setting); none is served when it
+ * is unset or unusable.
+ */
+export const createRegistrationReadHandlersFromPublished = (source, { holdDecisions = null, env = process.env, calendar = parseRegistrationCalendar(env[REGISTRATION_CALENDAR_ENV]).windows, now } = {}) => {
   const base = demonstrationDataset()
   const tables = source ? registrationTablesFromPublished(source) : null
   if (tables && holdDecisions) tables.holds = holdDecisions()
-  return createRegistrationReadHandlers(createRegistrationService(tables ? { ...base, tables: { ...base.tables, ...tables } } : base), { env })
+  return createRegistrationReadHandlers(createRegistrationService(tables ? { ...base, tables: { ...base.tables, ...tables } } : base), { env, calendar, creditsOf: creditsFromPublished(source), ...(now ? { now } : {}) })
 }

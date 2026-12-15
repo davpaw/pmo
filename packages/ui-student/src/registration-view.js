@@ -18,9 +18,9 @@ export const registrationUiOf = (state) => ({ ...emptyRegistrationUi(), ...(stat
 
 const dayText = (state, key) => formattersFor(state).date(key, { weekday: 'short', month: 'short', day: 'numeric' })
 const monthYear = (state, value) => { const [year, month] = String(value).split('-').map(Number); return new Intl.DateTimeFormat(formattersFor(state).locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(year, month - 1, 1))) }
-const ruleText = (state, rule) => t(state)(`registration.rule.${rule.id}`, { count: rule.count ?? 0, date: rule.finish ? monthYear(state, rule.finish) : '' })
+const ruleText = (state, rule) => rule.label ?? t(state)(`registration.rule.${rule.id}`, { count: rule.count ?? 0, date: rule.finish ? monthYear(state, rule.finish) : '' })
 
-const eventRow = (state, event, past) => html`<li data-event="${event.id}" data-past="${String(past)}">
+export const eventRow = (state, event, past) => html`<li data-event="${event.id}" data-past="${String(past)}">
   <div class="row row--between"><strong>${dayText(state, event.day)}${event.start && html` · ${timeRange(state, event)}`}</strong>
     <span class="chips">${!past && statusPill({ label: t(state)('registration.countdown', { days: event.days }), tone: event.days <= 3 ? 'warn' : 'neutral' })}${statusPill({ label: t(state)(`kind.${event.kind}`), tone: KIND_TONE[event.kind] })}</span></div>
   <span>${event.title}${event.place && html` <small class="muted">${event.place}</small>`}</span>
@@ -41,22 +41,23 @@ const metCell = (state, rule) => (rule ? html`<td style="text-align:start">${chi
 
 const checkLine = (state, item) => html`<li>${chip(t(state)(`registration.check.${item.outcome}`), item.outcome === 'pass' ? 'ok' : 'info')} ${t(state)(`registration.check.${item.id}`)}${item.seats && html` <small>${t(state)('registration.check.seatsLeft', item.seats)}</small>`}</li>`
 
-const compare = (state, group, selected) => {
-  const say = t(state), options = group.options, span = options.length + 1
+/** The comparison table, for the demonstration's options or the college's (`held` names and rule words are shown as written). */
+export const compare = (state, group, selected, { savedKey = 'registration.saved', captionKey = 'registration.compareCaption' } = {}) => {
+  const say = t(state), options = group.options, span = options.length + 1, traced = options.some((option) => option.trace.length)
   const section = (level, title) => ruleIds(options, level).length ? html`<tbody data-rules="${level}"><tr><th colspan="${span}" style="text-align:start">${say(title)}</th></tr>
     ${ruleIds(options, level).map((id) => html`<tr data-rule="${id}"><th scope="row" style="text-align:start">${ruleText(state, ruleOf(options.find((option) => ruleOf(option, id)), id))}</th>${options.map((option) => metCell(state, ruleOf(option, id)))}</tr>`)}</tbody>` : ''
   return html`<div class="table-wrap" role="region" tabindex="0" aria-label="${say('registration.scroll')}"><table class="data" data-registration-compare style="min-inline-size:44rem">
-    <caption style="text-align:start">${say('registration.compareCaption')}</caption>
-    <thead><tr><th scope="col" style="text-align:start"><span class="sr-only">${say('registration.compareTitle')}</span></th>${options.map((option) => html`<th scope="col" style="text-align:start" data-option-head="${option.id}">${say('registration.optionHead', { id: option.id, name: say(`registration.name.${option.id}`) })}</th>`)}</tr></thead>
-    <tbody><tr><th scope="row" style="text-align:start">${say('registration.row.credits')}</th>${options.map((option) => html`<td style="text-align:start" data-credits="${option.id}">${formattersFor(state).number(option.credits)}</td>`)}</tr>
+    <caption style="text-align:start">${say(captionKey)}</caption>
+    <thead><tr><th scope="col" style="text-align:start"><span class="sr-only">${say('registration.compareTitle')}</span></th>${options.map((option) => html`<th scope="col" style="text-align:start" data-option-head="${option.id}">${say('registration.optionHead', { id: option.id, name: option.held ? option.name : say(`registration.name.${option.id}`) })}</th>`)}</tr></thead>
+    <tbody><tr><th scope="row" style="text-align:start">${say('registration.row.credits')}</th>${options.map((option) => html`<td style="text-align:start" data-credits="${option.id}">${option.credits === null ? say('registration.server.noCredits') : formattersFor(state).number(option.credits)}</td>`)}</tr>
       <tr><th scope="row" style="text-align:start">${say('registration.row.classes')}</th>${options.map((option) => html`<td style="text-align:start"><ul class="plain">${option.courses.map((course) => html`<li><strong>${course.code}</strong> <small>${course.time}</small></li>`)}</ul></td>`)}</tr></tbody>
     ${section('must', 'registration.row.must')}${section('nice', 'registration.row.nice')}
     <tbody data-rules="note"><tr><th scope="row" style="text-align:start">${say('registration.row.know')}</th>${options.map((option) => {
       const notes = option.rules.filter((rule) => rule.level === 'note')
       return html`<td style="text-align:start">${notes.length ? html`<ul class="plain">${notes.map((rule) => html`<li>${ruleText(state, rule)}</li>`)}</ul>` : html`<span class="muted">${say('registration.noneKnow')}</span>`}</td>`
     })}</tr>
-      <tr><th scope="row" style="text-align:start">${say('registration.row.checks')}</th>${options.map((option) => html`<td style="text-align:start"><details><summary>${say('registration.row.checks')}</summary><ul class="plain">${option.trace.map((item) => checkLine(state, item))}</ul></details></td>`)}</tr>
-      <tr><th scope="row" style="text-align:start">${say('registration.row.choose')}</th>${options.map((option) => html`<td style="text-align:start"><button type="button" class="ds-button ds-button--${selected === option.id ? 'primary' : 'secondary'}" data-action="registration-pick" data-option="${option.id}" aria-pressed="${String(selected === option.id)}">${say(selected === option.id ? 'registration.saved' : 'registration.use', { id: option.id })}</button></td>`)}</tr></tbody>
+      ${traced ? html`<tr><th scope="row" style="text-align:start">${say('registration.row.checks')}</th>${options.map((option) => html`<td style="text-align:start"><details><summary>${say('registration.row.checks')}</summary><ul class="plain">${option.trace.map((item) => checkLine(state, item))}</ul></details></td>`)}</tr>` : ''}
+      <tr><th scope="row" style="text-align:start">${say('registration.row.choose')}</th>${options.map((option) => html`<td style="text-align:start"><button type="button" class="ds-button ds-button--${selected === option.id ? 'primary' : 'secondary'}" data-action="registration-pick" data-option="${option.id}" aria-pressed="${String(selected === option.id)}">${say(selected === option.id ? savedKey : 'registration.use', { id: option.id })}</button></td>`)}</tr></tbody>
   </table></div>`
 }
 

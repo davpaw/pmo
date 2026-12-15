@@ -1,6 +1,7 @@
 import { createServiceFacade, defaultDataset } from '@highered/synthetic-data'
 import { evaluatePrerequisites } from '@highered/catalog'
 import { campusTimeZoneFromEnvironment } from './campus-time-zone.js'
+import { registrationFor } from './registration-calendar.js'
 
 export const WORKSPACE_ID = 'registration'
 
@@ -138,14 +139,17 @@ const DAYS = new Set(DAY_ORDER)
  * Read handlers for the platform API. A student reaches only their own
  * schedule; section search is open to anyone with the workspace.
  */
-export const createRegistrationReadHandlers = (service = createRegistrationService(), { env = process.env } = {}) => Object.freeze({
+export const createRegistrationReadHandlers = (service = createRegistrationService(), { env = process.env, calendar = null, creditsOf = () => null, now = () => new Date() } = {}) => Object.freeze({
   'highered.registration.schedule': ({ subject }) => {
     const mine = service.schedule(subject)
     const waitlist = service.waitlist(subject)
-    if (!mine.meetings.length && !waitlist.length) return { found: false, message: 'No registered classes are on file for this person.' }
+    // The college's dated registration window and schedule options (registration-calendar.js); null when it has recorded none.
+    const sectionOf = (id) => service.sections().find((item) => item.id === id) ?? null
+    const registration = calendar?.length ? registrationFor(calendar, { now: now(), sectionOf, creditsOf }) : null
+    if (!mine.meetings.length && !waitlist.length) return { found: false, message: 'No registered classes are on file for this person.', registration }
     const holds = service.holds(subject)
     // campusTimeZone is the recorded setting ({ zone, source }) or null: the platform never assumes a zone.
-    return { found: true, ...mine, waitlist, holds, canRegister: !holds.some((item) => item.blocksRegistration), campusTimeZone: campusTimeZoneFromEnvironment(env) }
+    return { found: true, ...mine, waitlist, holds, canRegister: !holds.some((item) => item.blocksRegistration), campusTimeZone: campusTimeZoneFromEnvironment(env), registration }
   },
   'highered.registration.course-search': ({ query = {} }) => {
     const courseId = typeof query.courseId === 'string' ? query.courseId.toUpperCase().replace(/[^A-Z0-9]/g, '') : undefined

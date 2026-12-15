@@ -4,6 +4,7 @@ export * from './continuing-education-registration.js'
 export * from './service.js'
 export * from './published.js'
 export * from './campus-time-zone.js'
+export * from './registration-calendar.js'
 
 export const studentRegistrationModule = {
   name: '@highered/student-registration',
