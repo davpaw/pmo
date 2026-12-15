@@ -9105,6 +9105,7 @@
             {
               "id": "8.27.42", "title": "List the registration calendar setting in .env.example", "summary": "8.27.34 added REGISTRATION_CALENDAR_JSON, one dated setting with a window per term that student-registration reads at startup and the setup orchestrator records. It is not listed in .env.example because that file was outside the step. List it with a plain explanation, an example shape with obviously fake dates, and a note that a change needs a restart, and keep a test that fails when the example and the adapter's key name differ.",
               "status": "roadmap", "kind": "build", "modules": ["setup-orchestrator"], "dependsOn": ["8.27.34"],
+              "dismissedPullRequests": [{ "number": 1250, "reason": "Closed unmerged and superseded by PR 1255, which delivered 8.27.34 and is verified merged on main. The owner approved this dismissal." }],
               "scope": { "extra": [".env.example"] },
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Documentation of one non-secret setting." },
@@ -9116,6 +9117,7 @@
             {
               "id": "8.27.43", "title": "Generate each student's registration options from the college's rules and the student's own limits", "summary": "8.27.34 shows the options the college recorded for the term, and met is the college's own statement. Generate options for the student instead, from published sections and the student's own limits, using the schedule optimizer, and show for each rule whether it is met by this option. Keep saving a pick as the existing schedule-plan request that registers nothing.",
               "status": "roadmap", "kind": "build", "modules": ["platform-server", "schedule-optimizer"], "dependsOn": ["8.27.34"],
+              "dismissedPullRequests": [{ "number": 1250, "reason": "Closed unmerged and superseded by PR 1255, which delivered 8.27.34 and is verified merged on main. The owner approved this dismissal." }],
               "scope": { "crossModuleReason": "Options are produced by schedule-optimizer and served by platform-server's registration read." },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Generated options guide a student's registration; they must use published sections only and state which rules they meet, never invent a limit." },
