@@ -20,7 +20,7 @@ export const catalogPart = definePart({
   requires: [requestsPart],
   errors: CATALOG_ERRORS,
 
-  state: () => ({ publicationRules: DEFAULT_PUBLICATION_RULES, requests: [], publicationRuleErrors: [], gateExceptions: [] }),
+  state: () => ({ publicationRules: DEFAULT_PUBLICATION_RULES, requests: [], publicationRuleErrors: [], gateExceptions: [], reviewConflictId: null }),
   onRoleChange: () => ({ publicationRuleErrors: [] }),
 
   actions: (ctx) => ({
@@ -66,6 +66,13 @@ export const catalogPart = definePart({
       return { ok: true, proposalId: proposal.id }
     },
 
+    /** Remembers which conflict the manager chose on Releases, so Source review opens on its comparison. It changes no record. */
+    reviewConflict(conflictId) {
+      if (!catalogData().conflicts().some((item) => item.id === conflictId)) return { ok: false, code: 'NOT_FOUND' }
+      ctx.set({ reviewConflictId: conflictId })
+      return { ok: true }
+    },
+
     /** Only the registrar moves the gate. It applies to new requests; one already sent keeps what it was checked against. */
     setPublicationRules(patch) {
       if (!ctx.can('rules.catalog')) return ctx.denied()
@@ -87,8 +94,9 @@ export const catalogPart = definePart({
   }),
 
   bindings: {
-    click: { 'request-publication': (store, el) => store.requestPublication(el.dataset.id) },
+    click: { 'review-conflict': (store, el) => { const result = store.reviewConflict(el.dataset.id); return result.ok ? store.navigate('source-review') : result } },
     submit: {
+      'request-publication': (store, form) => new FormData(form).get('confirm') === 'yes' ? store.requestPublication(form.dataset.id) : { ok: false, code: 'CONFIRMATION_REQUIRED' },
       'gate-exception': (store, form) => { const data = new FormData(form); return store.requestGateException(form.dataset.id, String(data.get('note') ?? ''), data.get('confirm') === 'yes') },
       'publication-rules': (store, form) => {
         const read = (name) => { const raw = String(new FormData(form).get(name) ?? '').trim(); return raw === '' ? Number.NaN : Number(raw) }
