@@ -46,13 +46,13 @@ export const renderHome = (state) => {
     </section>`
   return html`<div class="stack">
     <section class="card card--hero" aria-labelledby="next-title">
-      <p class="eyebrow">Your next move</p>
+      <p class="eyebrow">${acceptanceView(state, 'home.eyebrow')}</p>
       <h1 id="next-title">${move.title}</h1>
       <p>${move.detail}</p>
       <div class="row">
         ${move.action?.route && html`<button type="button" class="btn btn--primary" data-action="navigate" data-route="${move.action.route}">${move.action.label}</button>`}
         ${move.action?.ask && html`<button type="button" class="btn btn--primary" data-action="ask-preset" data-text="${move.action.ask}">${move.action.label}</button>`}
-        <button type="button" class="btn" data-action="open-drawer" data-topic="next-move">Why this first?</button>
+        <button type="button" class="btn" data-action="open-drawer" data-topic="next-move">${acceptanceView(state, 'home.why')}</button>
         ${consentChip(move.scopes)}
       </div>
     </section>

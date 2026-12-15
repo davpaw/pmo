@@ -71,7 +71,7 @@ test('registration dates and events are their own route, linked from Schedule, a
   assert.match(page(store), /data-route="registration"/)
   store.navigate('registration')
   const html = page(store)
-  assert.match(html, /<main id="main"/)
+  assert.match(html, /<main[^>]* id="main"/)
   assert.ok(store.meta.routes.student.some((route) => route.id === 'registration'))
 })
 

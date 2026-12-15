@@ -143,7 +143,7 @@ const connectedDomain = Object.freeze({
 })
 
 export const studentModule = defineModule({
-  headerLayout: 'compact',
+  headerLayout: 'rail',
   platform: {
     roles: ['student'], domain: connectedDomain,
     // Preferences draws its own view; it reads the offer only to know whether text reminders are on.

@@ -17,7 +17,7 @@ const rig = async ({ readOnly = false, authenticated = true } = {}) => {
   return { store, calls }
 }
 
-test('the student header is compact, its navigation/settings live in the menu, and a module that names no layout gets the same default (8.52.8)', () => {
+test('the student keeps the compact header for narrow screens with its navigation/settings in the menu, adds the rail for desktop (8.27.27), and a module that names no layout gets the compact default (8.52.8)', () => {
   const store = createHost({ modules: [studentModule, other] })
   const out = view(store), header = out.slice(out.indexOf('<header'), out.indexOf('</header>'))
   assert.match(header, /compact-topbar/)
@@ -25,7 +25,8 @@ test('the student header is compact, its navigation/settings live in the menu, a
   assert.match(header, /id="header-menu"/)
   for (const route of STUDENT_ROUTES) assert.ok(header.includes(`data-route="${route.id}"`))
   for (const id of ['theme-select', 'language-select', 'text-size-select', 'motion-select', 'role-select']) assert.ok(header.includes(`id="${id}"`))
-  assert.doesNotMatch(out.slice(out.indexOf('</header>')), /class="rail"/)
+  assert.match(out, /<aside class="ds-rail"/)
+  assert.match(out, /class="ds-shell"/)
   store.setRole('other')
   const regular = view(store)
   assert.match(regular, /compact-topbar/)

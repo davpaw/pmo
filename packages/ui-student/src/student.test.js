@@ -20,7 +20,7 @@ test('every route renders and the rail lists them all', () => {
   for (const route of store.meta.routes.student) {
     store.navigate(route.id)
     const html = page(store)
-    assert.match(html, /<main id="main"/, route.id)
+    assert.match(html, /<main[^>]* id="main"/, route.id)
     assert.match(html, new RegExp(`data-route="${route.id}"`), route.id)
   }
 })
