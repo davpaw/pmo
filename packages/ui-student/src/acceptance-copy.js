@@ -7,6 +7,7 @@ import { HOME_MESSAGES } from './home-copy.js'
 import { SUPPORT_MESSAGES } from './support-copy.js'
 import { MONEY_MESSAGES } from './money-copy.js'
 import { PREFERENCES_MESSAGES } from './preferences-copy.js'
+import { DEGREE_MESSAGES } from './degree-copy.js'
 
 /**
  * Whole messages for accepting an offer and giving housing preferences (G-036). Dates and amounts are formatted by the
@@ -390,7 +391,7 @@ export const ACCEPTANCE_MESSAGES = {
 }
 
 // The journey's words join the acceptance catalogs, so one fallback and one key-parity test cover both.
-for (const language of Object.keys(ACCEPTANCE_MESSAGES)) Object.assign(ACCEPTANCE_MESSAGES[language], JOURNEY_MESSAGES[language], HOUSING_MESSAGES[language], HOME_MESSAGES[language], SUPPORT_MESSAGES[language], MONEY_MESSAGES[language], PREFERENCES_MESSAGES[language])
+for (const language of Object.keys(ACCEPTANCE_MESSAGES)) Object.assign(ACCEPTANCE_MESSAGES[language], JOURNEY_MESSAGES[language], HOUSING_MESSAGES[language], HOME_MESSAGES[language], SUPPORT_MESSAGES[language], MONEY_MESSAGES[language], PREFERENCES_MESSAGES[language], DEGREE_MESSAGES[language])
 
 const cache = new Map()
 const preferencesOf = (state) => state.preferences ?? readPreferences()

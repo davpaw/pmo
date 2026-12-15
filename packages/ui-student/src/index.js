@@ -7,7 +7,9 @@ import { STUDENT, STUDENT_AID_DISBURSEMENT_READ, scheduleGroupFor } from './data
 import { nextMoveFor, studentAssistant } from './logic.js'
 import { renderHome, renderRegistrationRoute, renderRequests, renderSchedule, renderTrust } from './views.js'
 import { addDays, shownDay } from './schedule-model.js'
-import { renderProgress } from './views-money.js'
+import { renderProgress } from './degree-view.js'
+import { degreeBindings } from './degree-actions.js'
+import { emptyDegreeUi } from './degree-model.js'
 import { renderMoney } from './money-view.js'
 import { moneyBindings } from './money-actions.js'
 import { PLAN_CHECK_UNIT } from './money-model.js'
@@ -128,8 +130,8 @@ const smsOf = (form) => ({ smsOn: form.elements.smsOn?.checked === true, smsNumb
 const connectedDomain = Object.freeze({
   ...studentProfileDomain,
   bindings: {
-    click: { ...studentProfileDomain.bindings.click, ...preferencesBindings.click, ...supportBindings.click, ...moneyBindings.click },
-    submit: { ...studentProfileDomain.bindings.submit, ...preferencesBindings.submit, ...supportBindings.submit },
+    click: { ...studentProfileDomain.bindings.click, ...preferencesBindings.click, ...supportBindings.click, ...moneyBindings.click, ...degreeBindings.click },
+    submit: { ...studentProfileDomain.bindings.submit, ...preferencesBindings.submit, ...supportBindings.submit, ...degreeBindings.submit },
     change: { ...studentProfileDomain.bindings.change, ...preferencesBindings.change },
   },
 })
@@ -143,6 +145,8 @@ export const studentModule = defineModule({
       preferences: { reads: [apiRead('highered.enrollment.offer')] },
       // The dorm screen draws its own view: which residences exist and how open they are, where the student lives, and their own request.
       // The Support screen draws its own view: the kinds of support, a draft the student confirms, and their support requests (the proposals the platform holds).
+      // Degree progress draws its own view from the audit and offers a what-if and a draft of next term.
+      progress: { reads: [apiRead(STUDENT_READS.progress)] },
       // The Money screen draws its own view from the account, the aid summary and the plan check, and offers pay or a plan as requests.
       money: { reads: [apiRead(STUDENT_READS.balance), apiRead(STUDENT_READS.aid), apiRead(PLAN_CHECK_UNIT), apiRead(STUDENT_READS.aidDisbursement)] },
       'academic-support': { reads: [requestResources.proposals, apiRead('highered.support.case-status')] },
@@ -152,7 +156,6 @@ export const studentModule = defineModule({
       home: [requestResources.proposals, apiRead('highered.enrollment.offer'), { ...apiRead('highered.housing.housing-request'), label: 'Your housing request' }],
       schedule: [apiRead('highered.registration.schedule')],
       requests: [requestResources.proposals],
-      progress: [apiRead(STUDENT_READS.progress)],
       trust: [requestResources.consent, requestResources.access],
       profile: [profileResource, profileAccessResource],
     },
@@ -180,7 +183,7 @@ export const studentModule = defineModule({
   answerExtras,
   drawers,
   // scheduleNow is the clock when the screen last showed today; scheduleDate is the day the student moved to (null: today).
-  state: (ctx) => ({ supportUi: emptySupportUi(), supportRequests: [], homeOpen: {}, acceptance: initialAcceptance(ctx.nowIso()), acceptanceUi: emptyUi(), selectedOption: null, scheduleView: 'day', scheduleDate: null, scheduleNow: ctx.nowIso(), lastAI: null, localProfile: { version: 0, profile: { personId: STUDENT.id, names: { legal: { full: STUDENT.name } } } } }),
+  state: (ctx) => ({ degreeUi: emptyDegreeUi(), degreePlans: [], supportUi: emptySupportUi(), supportRequests: [], homeOpen: {}, acceptance: initialAcceptance(ctx.nowIso()), acceptanceUi: emptyUi(), selectedOption: null, scheduleView: 'day', scheduleDate: null, scheduleNow: ctx.nowIso(), lastAI: null, localProfile: { version: 0, profile: { personId: STUDENT.id, names: { legal: { full: STUDENT.name } } } } }),
   actions: (ctx) => ({
     // The Support draft and request in the demonstration; connected, the draft is the host's view state and the request a proposal.
     setSupportUi(ui) { if (ctx.get().role !== 'student') return { ok: false }; ctx.set({ supportUi: ui }); return { ok: true } },
@@ -188,6 +191,13 @@ export const studentModule = defineModule({
       const state = ctx.get()
       if (state.role !== 'student' || !payload?.supportType) return { ok: false, code: 'NOT_CONFIRMED' }
       ctx.set({ supportRequests: [{ id: ctx.newId('support'), status: 'awaiting_approval', at: ctx.nowIso() }, ...(state.supportRequests ?? [])].slice(0, 20), supportUi: { ...emptySupportUi(), notice: { kind: 'sentDemo' } } })
+      return { ok: true }
+    },
+    setDegreeUi(ui) { if (ctx.get().role !== 'student') return { ok: false }; ctx.set({ degreeUi: ui }); return { ok: true } },
+    addDegreePlan(courses) {
+      const state = ctx.get()
+      if (state.role !== 'student' || !courses?.length) return { ok: false, code: 'NOT_CONFIRMED' }
+      ctx.set({ degreePlans: [{ id: ctx.newId('plan'), courses: courses.slice(0, 20), at: ctx.nowIso() }, ...(state.degreePlans ?? [])].slice(0, 5), degreeUi: { ...emptyDegreeUi(), notice: { kind: 'sentDemo' } } })
       return { ok: true }
     },
     notePreferences({ status, issues, stored }) { ctx.set({ prefsStatus: status, prefsIssues: issues, prefsStored: stored }); return { ok: true } },
@@ -300,7 +310,7 @@ export const studentModule = defineModule({
     change: preferencesBindings.change,
     click: {
       ...profileBindings.click,
-      ...preferencesBindings.click, ...supportBindings.click,
+      ...preferencesBindings.click, ...supportBindings.click, ...degreeBindings.click,
       'home-toggle': (store, el) => store.toggleHomeCard(el.dataset.card),
       'choose-option': (store, el) => store.chooseOption(el.dataset.option),
       'offer-ask': (store, el) => store.offerAsk({ decision: el.dataset.decision, ...smsOf(el.closest('form')) }),
@@ -323,7 +333,7 @@ export const studentModule = defineModule({
       },
     },
     submit: {
-      ...profileBindings.submit, ...preferencesBindings.submit, ...supportBindings.submit,
+      ...profileBindings.submit, ...preferencesBindings.submit, ...supportBindings.submit, ...degreeBindings.submit,
       'housing-preferences': (store, form) => store.saveHousing(housingValues(new FormData(form))),
       'sms-settings': (store, form) => { const { smsOn, smsNumber } = smsOf(form); return store.setSmsOptIn({ on: smsOn, number: smsNumber }) },
     },

@@ -70,4 +70,8 @@ test('student experience uses the real launcher and server authorization with no
   const money = renderAppHtml(store.getState(), store.meta)
   assert.match(money, /data-money-status="none"/); assert.match(money, /No bill is on file for you/)
   assert.doesNotMatch(money, /Alex Rivera|Fixture data|not yet connected|data-money-actions/)
+  // Step 8.27.14: Degree progress draws from the real audit read; this identity has no academic record, so it says so plainly.
+  store.navigate('progress'); await store.load()
+  const degree = renderAppHtml(store.getState(), store.meta)
+  assert.match(degree, /data-degree-status="(none|unavailable)"/); assert.doesNotMatch(degree, /Biology|Alex Rivera|Fixture data|not yet connected|data-degree-whatif/)
 })

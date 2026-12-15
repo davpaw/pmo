@@ -16,7 +16,7 @@ const pathOf = (id) => GW_MCP_WORK_UNIT_REGISTRY.find((unit) => unit.id === id).
 export const ACTION_PATHS = Object.freeze({
   acceptance: pathOf('highered.enrollment.acceptance'), housing: pathOf('highered.housing.housing-preference'), card: pathOf('highered.identity.first-card'),
   plan: pathOf('highered.dining.plan-choice'), task: pathOf('highered.enrollment.onboarding-task'), appointment: pathOf('highered.support.appointment'),
-  payment: pathOf('highered.finances.payment'), paymentPlan: pathOf('highered.finances.payment-plan'),
+  academicPlan: pathOf('highered.academics.academic-plan'), payment: pathOf('highered.finances.payment'), paymentPlan: pathOf('highered.finances.payment-plan'),
 })
 const PHOTO_REF = /^[A-Za-z0-9][A-Za-z0-9:_./-]{2,199}$/
 
