@@ -1,5 +1,6 @@
 import { createMessages, toHtml } from '@highered/shared-ui'
 import { readPreferences } from '@highered/shared-personalization'
+import { REGISTRATION_MESSAGES } from './registration-copy.js'
 
 /**
  * Whole messages for the Schedule route and the Registration and important events widget (G-036). Dates and times are
@@ -37,7 +38,6 @@ export const SCHEDULE_MESSAGES = {
     'place.virtual': 'Virtual',
     'registration.title': 'Registration and important events',
     'registration.link': 'Registration and events',
-    'registration.intro': 'Registration dates, appointments and deadlines from your open requests.',
     'registration.events': 'Dates',
     'registration.none': 'No dated events.',
     'registration.past': 'Past',
@@ -45,12 +45,6 @@ export const SCHEDULE_MESSAGES = {
     'registration.closed': 'Registration is closed, so there is no choice to make.',
     'registration.compare': 'Compare options',
     'registration.viewSchedule': 'Open your schedule',
-    'registration.options': 'Options',
-    'registration.credits': '{count, plural, one {# credit} other {# credits}}',
-    'registration.option': 'Option {id} · {name}',
-    'registration.trace': 'Rule trace',
-    'registration.use': 'Use option {id}',
-    'registration.saved': 'Saved as your plan',
     'registration.generated': 'New: generated after your advisor approved the change',
     'home.today': 'Today',
     'home.todayEmpty': 'Nothing is scheduled today.',
@@ -93,7 +87,6 @@ export const SCHEDULE_MESSAGES = {
     'place.virtual': 'Virtual',
     'registration.title': 'Inscripción y fechas importantes',
     'registration.link': 'Inscripción y fechas',
-    'registration.intro': 'Fechas de inscripción, citas y plazos de sus solicitudes abiertas.',
     'registration.events': 'Fechas',
     'registration.none': 'No hay fechas programadas.',
     'registration.past': 'Pasada',
@@ -101,12 +94,6 @@ export const SCHEDULE_MESSAGES = {
     'registration.closed': 'La inscripción está cerrada, así que no hay nada que elegir.',
     'registration.compare': 'Comparar opciones',
     'registration.viewSchedule': 'Abrir su horario',
-    'registration.options': 'Opciones',
-    'registration.credits': '{count, plural, one {# crédito} other {# créditos}}',
-    'registration.option': 'Opción {id} · {name}',
-    'registration.trace': 'Reglas aplicadas',
-    'registration.use': 'Usar la opción {id}',
-    'registration.saved': 'Guardada como su plan',
     'registration.generated': 'Nuevo: generado después de que su asesor aprobó el cambio',
     'home.today': 'Hoy',
     'home.todayEmpty': 'Hoy no hay nada programado.',
@@ -120,6 +107,8 @@ export const SCHEDULE_MESSAGES = {
     'assistant.open': 'Abrir horario',
   },
 }
+
+for (const language of Object.keys(SCHEDULE_MESSAGES)) Object.assign(SCHEDULE_MESSAGES[language], REGISTRATION_MESSAGES[language])
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }
 /** Plain text of an escaped message, for places that escape once themselves (assistant answers, view models). */

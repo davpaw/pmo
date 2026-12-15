@@ -7,8 +7,11 @@ import { STUDENT, STUDENT_AID_DISBURSEMENT_READ, scheduleGroupFor } from './data
 import { nextMoveFor, studentAssistant } from './logic.js'
 import { renderHome, renderRegistrationRoute, renderRequests, renderSchedule, renderTrust } from './views.js'
 import { addDays, shownDay } from './schedule-model.js'
+import { scheduleMessage } from './schedule-copy.js'
 import { renderProgress } from './degree-view.js'
 import { degreeBindings } from './degree-actions.js'
+import { registrationBindings } from './registration-actions.js'
+import { emptyRegistrationUi } from './registration-model.js'
 import { emptyDegreeUi } from './degree-model.js'
 import { renderMoney } from './money-view.js'
 import { moneyBindings } from './money-actions.js'
@@ -130,7 +133,7 @@ const smsOf = (form) => ({ smsOn: form.elements.smsOn?.checked === true, smsNumb
 const connectedDomain = Object.freeze({
   ...studentProfileDomain,
   bindings: {
-    click: { ...studentProfileDomain.bindings.click, ...preferencesBindings.click, ...supportBindings.click, ...moneyBindings.click, ...degreeBindings.click },
+    click: { ...studentProfileDomain.bindings.click, ...preferencesBindings.click, ...supportBindings.click, ...moneyBindings.click, ...degreeBindings.click, ...registrationBindings.click },
     submit: { ...studentProfileDomain.bindings.submit, ...preferencesBindings.submit, ...supportBindings.submit, ...degreeBindings.submit },
     change: { ...studentProfileDomain.bindings.change, ...preferencesBindings.change },
   },
@@ -183,7 +186,7 @@ export const studentModule = defineModule({
   answerExtras,
   drawers,
   // scheduleNow is the clock when the screen last showed today; scheduleDate is the day the student moved to (null: today).
-  state: (ctx) => ({ degreeUi: emptyDegreeUi(), degreePlans: [], supportUi: emptySupportUi(), supportRequests: [], homeOpen: {}, acceptance: initialAcceptance(ctx.nowIso()), acceptanceUi: emptyUi(), selectedOption: null, scheduleView: 'day', scheduleDate: null, scheduleNow: ctx.nowIso(), lastAI: null, localProfile: { version: 0, profile: { personId: STUDENT.id, names: { legal: { full: STUDENT.name } } } } }),
+  state: (ctx) => ({ registrationUi: emptyRegistrationUi(), degreeUi: emptyDegreeUi(), degreePlans: [], supportUi: emptySupportUi(), supportRequests: [], homeOpen: {}, acceptance: initialAcceptance(ctx.nowIso()), acceptanceUi: emptyUi(), selectedOption: null, scheduleView: 'day', scheduleDate: null, scheduleNow: ctx.nowIso(), lastAI: null, localProfile: { version: 0, profile: { personId: STUDENT.id, names: { legal: { full: STUDENT.name } } } } }),
   actions: (ctx) => ({
     // The Support draft and request in the demonstration; connected, the draft is the host's view state and the request a proposal.
     setSupportUi(ui) { if (ctx.get().role !== 'student') return { ok: false }; ctx.set({ supportUi: ui }); return { ok: true } },
@@ -193,6 +196,7 @@ export const studentModule = defineModule({
       ctx.set({ supportRequests: [{ id: ctx.newId('support'), status: 'awaiting_approval', at: ctx.nowIso() }, ...(state.supportRequests ?? [])].slice(0, 20), supportUi: { ...emptySupportUi(), notice: { kind: 'sentDemo' } } })
       return { ok: true }
     },
+    setRegistrationUi(ui) { if (ctx.get().role !== 'student') return { ok: false }; ctx.set({ registrationUi: ui }); return { ok: true } },
     setDegreeUi(ui) { if (ctx.get().role !== 'student') return { ok: false }; ctx.set({ degreeUi: ui }); return { ok: true } },
     addDegreePlan(courses) {
       const state = ctx.get()
@@ -302,7 +306,7 @@ export const studentModule = defineModule({
     chooseOption(id) {
       const option = scheduleGroupFor(ctx.get()).options.find((item) => item.id === id)
       if (!option) return { ok: false, code: 'UNKNOWN_OPTION' }
-      ctx.set({ selectedOption: id, ...ctx.flash(`Option ${id} saved. You confirm it when registration opens.`) })
+      ctx.set({ selectedOption: id, registrationUi: emptyRegistrationUi(), ...ctx.flash(scheduleMessage(ctx.get(), 'registration.flash', { id })) })
       return { ok: true }
     },
   }),
@@ -310,7 +314,7 @@ export const studentModule = defineModule({
     change: preferencesBindings.change,
     click: {
       ...profileBindings.click,
-      ...preferencesBindings.click, ...supportBindings.click, ...degreeBindings.click,
+      ...preferencesBindings.click, ...supportBindings.click, ...degreeBindings.click, ...registrationBindings.click,
       'home-toggle': (store, el) => store.toggleHomeCard(el.dataset.card),
       'choose-option': (store, el) => store.chooseOption(el.dataset.option),
       'offer-ask': (store, el) => store.offerAsk({ decision: el.dataset.decision, ...smsOf(el.closest('form')) }),
