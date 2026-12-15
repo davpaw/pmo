@@ -9174,7 +9174,7 @@
               "id": "8.27.43", "title": "Generate each student's registration options from the college's rules and the student's own limits", "summary": "8.27.34 shows the options the college recorded for the term, and met is the college's own statement. Generate options for the student instead, from published sections and the student's own limits, using the schedule optimizer, and show for each rule whether it is met by this option. Keep saving a pick as the existing schedule-plan request that registers nothing.",
               "status": "roadmap", "kind": "build", "modules": ["platform-server", "schedule-optimizer"], "dependsOn": ["8.27.34"],
               "dismissedPullRequests": [{ "number": 1250, "reason": "Closed unmerged and superseded by PR 1255, which delivered 8.27.34 and is verified merged on main. The owner approved this dismissal." }],
-              "scope": { "crossModuleReason": "Options are produced by schedule-optimizer and served by platform-server's registration read." },
+              "scope": { "crossModuleReason": "Options are produced by schedule-optimizer and served by platform-server's registration read; the platform-server tests declare the two modules they exercise (student-registration and schedule-optimizer) as dev dependencies, which also changes package-lock.json.", "extra": ["package-lock.json"] },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Generated options guide a student's registration; they must use published sections only and state which rules they meet, never invent a limit." },
               "value": { "score": 4, "why": "Each student gets options that fit their own classes and limits instead of the college's generic list." },
