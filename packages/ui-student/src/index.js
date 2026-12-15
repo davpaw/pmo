@@ -5,13 +5,14 @@ import { defineModule, readGate, roleOf } from '@highered/ui-kernel'
 import { consentChip, fieldChips, minimizationFor, requestsPart, scopeLabel } from '@highered/ui-requests'
 import { STUDENT, STUDENT_AID_DISBURSEMENT_READ, scheduleGroupFor } from './data.js'
 import { nextMoveFor, studentAssistant } from './logic.js'
-import { renderHome, renderRegistrationRoute, renderRequests, renderSchedule } from './views.js'
+import { renderHome, renderPrivacyRoute, renderRegistrationRoute, renderRequests, renderSchedule } from './views.js'
 import { addDays, shownDay } from './schedule-model.js'
 import { scheduleMessage } from './schedule-copy.js'
 import { renderProgress } from './degree-view.js'
 import { degreeBindings } from './degree-actions.js'
 import { privacyBindings } from './privacy-actions.js'
-import { emptyPrivacyUi, renderPrivacy } from './privacy-view.js'
+import { emptyPrivacyUi } from './privacy-view.js'
+import { ACCESS_REPORTS_PATH, PRIVACY_READS } from './privacy-server-view.js'
 import { SCHEDULE_UNIT as REGISTRATION_SCHEDULE_UNIT } from './registration-server-view.js'
 import { registrationBindings } from './registration-actions.js'
 import { emptyRegistrationUi } from './registration-model.js'
@@ -135,9 +136,11 @@ const smsOf = (form) => ({ smsOn: form.elements.smsOn?.checked === true, smsNumb
 
 const connectedDomain = Object.freeze({
   ...studentProfileDomain,
+  // A student may also file an access report (8.27.33); the server accepts it only for an entry in their own access log.
+  allows: (path, method) => (method === 'POST' && path === ACCESS_REPORTS_PATH) || studentProfileDomain.allows(path, method),
   bindings: {
     click: { ...studentProfileDomain.bindings.click, ...preferencesBindings.click, ...supportBindings.click, ...moneyBindings.click, ...degreeBindings.click, ...registrationBindings.click, ...privacyBindings.click },
-    submit: { ...studentProfileDomain.bindings.submit, ...preferencesBindings.submit, ...supportBindings.submit, ...degreeBindings.submit },
+    submit: { ...studentProfileDomain.bindings.submit, ...preferencesBindings.submit, ...supportBindings.submit, ...degreeBindings.submit, ...privacyBindings.submit },
     change: { ...studentProfileDomain.bindings.change, ...preferencesBindings.change },
   },
 })
@@ -153,6 +156,8 @@ export const studentModule = defineModule({
       // The Support screen draws its own view: the kinds of support, a draft the student confirms, and their support requests (the proposals the platform holds).
       // Degree progress draws its own view from the audit and offers a what-if and a draft of next term.
       progress: { reads: [apiRead(STUDENT_READS.progress)] },
+      // Privacy draws its own view from the consent, the access log and the student's access reports; no resource cards.
+      trust: { reads: PRIVACY_READS },
       // Registration draws the registration schedule read: whether the student can register, their classes, waitlist and holds.
       registration: { reads: [apiRead(REGISTRATION_SCHEDULE_UNIT)] },
       // The Money screen draws its own view from the account, the aid summary and the plan check, and offers pay or a plan as requests.
@@ -164,7 +169,6 @@ export const studentModule = defineModule({
       home: [requestResources.proposals, apiRead('highered.enrollment.offer'), { ...apiRead('highered.housing.housing-request'), label: 'Your housing request' }],
       schedule: [apiRead('highered.registration.schedule')],
       requests: [requestResources.proposals],
-      trust: [requestResources.consent, requestResources.access],
       profile: [profileResource, profileAccessResource],
     },
   },
@@ -181,7 +185,7 @@ export const studentModule = defineModule({
     progress: readGate(STUDENT_READS.progress, renderProgress),
     money: readGate([STUDENT_READS.balance, STUDENT_READS.aid], renderMoney),
     'academic-support': renderAcademicSupport,
-    trust: renderPrivacy,
+    trust: renderPrivacyRoute,
     profile: state => html`<section class="card"><h1>${profileMessage(state, 'title')}</h1>${renderProfile(state.localProfile, state)}</section>`,
     preferences: renderPreferences,
   },

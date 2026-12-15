@@ -46,6 +46,7 @@ import { WorkspaceError, createWorkspaceRegistry } from './workspace-registry.js
 import { AssignmentError, createAssignmentStore } from './assignment-store.js'
 import { AuthorizationError, createAuthorizationStore } from './authorization-store.js'
 import { ConsentError, createConsentStore } from './consent-store.js'
+import { AccessReportError, DECIDING_ROLES as ACCESS_REPORT_DECIDERS, createAccessReportStore } from './access-reports.js'
 import { unitServedStatus } from './coverage.js'
 import { PolicyWorkflowError, createPolicyRegistry } from './policy-lifecycle.js'
 import { createPolicyFindings } from './policy-findings.js'
@@ -264,6 +265,20 @@ export const createPlatformApi = ({
   const events = createEventLog({ storage: storage.ledger, key: EVENTS_KEY })
   const consent = createConsentStore({ storage: storage.records, audit, now })
   const authorizations = createAuthorizationStore({ storage: storage.records, audit, now, workUnits })
+  // The entries of a person's own access log: every staff and proxy access that names them, with who, what, and why.
+  // A proxy's reason is the purpose the student signed. Each entry has the id of its ledger position, so it can be reported.
+  const accessEntriesOf = (personId) => audit.entries()
+    .filter((entry) => ['access.cross_subject', 'access.proxy'].includes(entry.event?.type) && entry.event.entityRefs?.some((ref) => ref.type === 'person' && ref.id === personId))
+    .map((entry) => {
+      const { payload = {} } = entry.event
+      // Newer entries hold a reference; entries written before the free-text store hold the reason itself.
+      const reason = payload.reasonRef ? freeText.read(payload.reasonRef) : payload.reason
+      const shown = { id: `acc-${entry.seq}`, at: entry.event.at, byActorId: payload.byPersonId ?? entry.event.actor.id, workUnitId: payload.workUnitId, mode: payload.mode, reason }
+      return entry.event.type === 'access.proxy'
+        ? { ...shown, reason: authorizations.purposeOf(payload.authorizationId), via: 'proxy', authorizationId: payload.authorizationId }
+        : shown
+    })
+  const accessReports = createAccessReportStore({ storage: storage.records, audit, now, entriesOf: accessEntriesOf })
   const imports = createImportStore({ storage: storage.records, audit, now })
   const profiles = createPersonProfileStore({ storage: storage.records, audit, now, sourceFor: (id) => {
     const students = imports.datasetRows('students').filter(row => String(row.student_id) === id)
@@ -919,20 +934,16 @@ export const createPlatformApi = ({
 
   // Who has looked at my record: every staff and proxy access entry that names me, with who, what, and why.
   // A proxy's reason is the purpose the student signed.
-  route('GET', '/v1/platform/access-log', anyone, ({ actor, query }) => {
-    const entries = audit.entries()
-      .filter((entry) => ['access.cross_subject', 'access.proxy'].includes(entry.event?.type) && entry.event.entityRefs?.some((ref) => ref.type === 'person' && ref.id === actor.id))
-      .map((entry) => {
-        const { payload = {} } = entry.event
-        // Newer entries hold a reference; entries written before the free-text store hold the reason itself.
-        const reason = payload.reasonRef ? freeText.read(payload.reasonRef) : payload.reason
-        const shown = { at: entry.event.at, byActorId: payload.byPersonId ?? entry.event.actor.id, workUnitId: payload.workUnitId, mode: payload.mode, reason }
-        return entry.event.type === 'access.proxy'
-          ? { ...shown, reason: authorizations.purposeOf(payload.authorizationId), via: 'proxy', authorizationId: payload.authorizationId }
-          : shown
-      })
-    return respond(200, { accesses: entries.slice(-intParam(query.limit, 100, MAX_PAGE)) })
-  })
+  route('GET', '/v1/platform/access-log', anyone, ({ actor, query }) => respond(200, { accesses: accessEntriesOf(actor.id).slice(-intParam(query.limit, 100, MAX_PAGE)) }))
+
+  // Access reports (8.27.33): a student challenges one entry of their own log; the privacy office (access administrator) decides it.
+  // The student reads only their own reports. The deciding role sees the one reported entry and the student's note, never another person's record.
+  route('GET', '/v1/platform/access-reports', anyone, ({ actor }) => respond(200, {
+    reports: accessReports.listFor(actor.id),
+    ...(hasRole(actor, ...ACCESS_REPORT_DECIDERS) ? { queue: accessReports.queue(actor.id) } : {}),
+  }))
+  route('POST', '/v1/platform/access-reports', requireRole('student'), ({ actor, body }) => respond(201, { report: accessReports.file(actor.id, { entryId: body.entryId, note: body.note }) }), { writes: true })
+  route('POST', '/v1/platform/access-reports/:id/decide', requireRole(...ACCESS_REPORT_DECIDERS), ({ actor, params, body }) => respond(200, { report: accessReports.decide(actor.id, params.id, { decision: body.decision, rationale: body.rationale }) }), { writes: true })
 
   // authorizations: the student signs one for a parent, guardian or sponsor; the proxy can see what they were given
   route('GET', '/v1/platform/authorizations', anyone, ({ actor }) => respond(200, {
@@ -1170,7 +1181,12 @@ export const createPlatformApi = ({
   }, { writes: true })
 
   // consent: self-service only
-  route('GET', '/v1/platform/consent', anyone, ({ actor }) => respond(200, consent.get(actor.id)), { lti: { action: 'self' } })
+  // The person's own history rides with their current choices: each grant and withdrawal the ledger holds for them, newest first (8.27.33).
+  const consentHistoryOf = (personId) => audit.entries()
+    .filter((entry) => ['consent.granted', 'consent.withdrawn'].includes(entry.event?.type) && entry.event.entityRefs?.some((ref) => ref.type === 'person' && ref.id === personId))
+    .flatMap((entry) => (entry.event.payload?.scopes ?? []).map((scope) => ({ at: entry.event.at, scope, enabled: entry.event.type === 'consent.granted' })))
+    .reverse().slice(0, 50)
+  route('GET', '/v1/platform/consent', anyone, ({ actor }) => respond(200, { ...consent.get(actor.id), history: consentHistoryOf(actor.id) }), { lti: { action: 'self' } })
   route('PUT', '/v1/platform/educator/grades/:id', requireRole('educator'), ({ actor, params, body }) => respond(200, educatorGrades.write(actor.id, { classId: params.id, entries: body.entries, source: 'educator', assignmentId: body.assignmentId })), { writes: true })
   route('POST', '/v1/platform/educator/grades/:id/assignments', requireRole('educator'), ({ actor, params, body }) => respond(201, educatorGrades.addAssignment(actor.id, { classId: params.id, title: body.title })), { writes: true })
   // Grades from the learning management system: stage for review, then the instructor confirms row by row.
@@ -1458,6 +1474,8 @@ export const createPlatformApi = ({
     return respond(200, {
       actorId: actor.id,
       queue: waiting.map((record) => projectProposal(actor, record)),
+      // The privacy office's reports of an access a student did not expect (8.27.33): the deciding role sees them with its other waiting work.
+      ...(hasRole(actor, ...ACCESS_REPORT_DECIDERS) ? { accessReportQueue: accessReports.queue(actor.id) } : {}),
       recent: recent.map((record) => projectProposal(actor, record)),
       ...(workflow.queue.length || workflow.recent.length ? { workflowQueue: workflow.queue, workflowRecent: workflow.recent, workflowDictionary: workflow.dictionary } : {}),
     })
@@ -1919,6 +1937,7 @@ export const createPlatformApi = ({
     if (error instanceof LmsImportError) return failure({ NOT_YOUR_CLASS: 403, CLASS_LOCKED: 409, LMS_NOT_CONFIGURED: 409, IMPORT_NOT_FOUND: 404, LMS_READ_FAILED: 502, LMS_STORE_CORRUPT: 503 }[error.code] ?? 400, error.code, error.message)
     if (error instanceof GradeError) return failure(error.code === 'NOT_YOUR_CLASS' ? 403 : error.code === 'CLASS_LOCKED' ? 409 : error.code === 'GRADE_STORE_CORRUPT' ? 503 : 400, error.code, error.message)
     if (error instanceof ConsentError) return failure(400, error.code, error.message)
+    if (error instanceof AccessReportError) return failure(error.status, error.code, error.message)
     if (error instanceof NotificationError) return failure(error.code === 'NOTIFICATION_NOT_FOUND' ? 404 : error.code === 'NOTIFICATION_STORAGE_UNAVAILABLE' ? 503 : 400, error.code, error.message)
     if (error instanceof AuthorizationError) return failure(error.status, error.code, error.message)
     if (error instanceof AssignmentError) return failure(error.status, error.code, error.message)
@@ -1931,7 +1950,7 @@ export const createPlatformApi = ({
 
   const executionsInFlight = new Set()
   const api = {
-    audit, eventStore, dictionary, consent, authorizations, assignments, privateWorkspaces, policies, policyCatalog, policyFindings, policyAssurance, institutionAccess, proposals, imports, profiles, state, freeText, retention, workflows, notifications: notifier,
+    audit, eventStore, dictionary, consent, authorizations, accessReports, assignments, privateWorkspaces, policies, policyCatalog, policyFindings, policyAssurance, institutionAccess, proposals, imports, profiles, state, freeText, retention, workflows, notifications: notifier,
     /** An owner calls after its successful decision is persisted. Disconnected owners are refused, not simulated. */
     recordOwnerDecision: (owner, id) => serviceEvents.record(owner, id),
     /** Consent a server-side caller (for example an AIRouter egress) must use for this person. */

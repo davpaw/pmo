@@ -7,6 +7,8 @@ import { scheduleMessage } from './schedule-copy.js'
 import { QUESTIONS } from './data.js'
 import { nextMoveFor } from './logic.js'
 import { renderRegistrationConnected } from './registration-server-view.js'
+import { renderPrivacy } from './privacy-view.js'
+import { renderPrivacyConnected } from './privacy-server-view.js'
 import { renderRegistration, renderSchedule, renderTodayCard } from './schedule-screen.js'
 import { renderAcceptance } from './acceptance-view.js'
 import { renderDueBanner, noticesFor } from './due-view.js'
@@ -14,6 +16,8 @@ import { acceptanceText, acceptanceView } from './acceptance-copy.js'
 
 export { renderSchedule }
 /** The registration route: the whole Registration and important events widget. */
+/** The privacy route: connected, the screen is drawn from the platform's consent, access log and access reports (8.27.33). */
+export const renderPrivacyRoute = (state) => (state.resources ? renderPrivacyConnected(state) : renderPrivacy(state))
 export const renderRegistrationRoute = (state) => (state.resources ? renderRegistrationConnected(state) : renderRegistration(state))
 
 /** The offer is the one card that is urgent while something in it still needs the student: an answer, or a task it opened. */

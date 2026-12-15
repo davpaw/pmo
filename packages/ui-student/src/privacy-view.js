@@ -10,26 +10,26 @@ import { formattersFor } from './schedule-model.js'
  * off says which features stop; an access entry shows who, what, why and when and can be reported; and an assistant
  * suggestion to change a permission only points here, so the change happens when the student turns the switch.
  */
-const text = (state, id, values) => acceptanceText(state, id, values)
+export const text = (state, id, values) => acceptanceText(state, id, values)
 export const scopeKey = (id) => (id === 'records-release' ? 'records' : String(id).replace('ai-context:', ''))
 export const emptyPrivacyUi = () => ({ reporting: null })
 export const privacyUiOf = (state) => ({ ...emptyPrivacyUi(), ...state.privacyUi })
-const scopeName = (state, id) => text(state, `privacy.scope.${scopeKey(id)}.label`)
-const when = (state, at) => formattersFor(state).dateTime(at)
+export const scopeName = (state, id) => text(state, `privacy.scope.${scopeKey(id)}.label`)
+export const when = (state, at) => formattersFor(state).dateTime(at)
 
-const switchRow = (state, scope) => {
+export const switchRow = (state, scope, action = 'toggle-consent') => {
   const key = scopeKey(scope.id), on = Boolean(state.consent[scope.id])
   return html`<li class="consent" data-scope-row="${scope.id}">
     <div><strong id="privacy-label-${key}">${scopeName(state, scope.id)}</strong>
       <p>${text(state, `privacy.scope.${key}.releases`)}</p>
       <p class="muted">${text(state, 'privacy.hidden', { what: text(state, `privacy.scope.${key}.hidden`) })}</p>
       ${on ? '' : html`<p data-stops="${key}" role="note">${text(state, 'privacy.stops', { what: text(state, `privacy.scope.${key}.stops`) })}</p>`}</div>
-    <button type="button" class="switch" role="switch" aria-checked="${String(on)}" aria-labelledby="privacy-label-${key} privacy-state-${key}" data-action="toggle-consent" data-scope="${scope.id}">
+    <button type="button" class="switch" role="switch" aria-checked="${String(on)}" aria-labelledby="privacy-label-${key} privacy-state-${key}" data-action="${action}" data-scope="${scope.id}">
       <span class="switch-text" id="privacy-state-${key}">${text(state, on ? 'privacy.on' : 'privacy.off')}</span></button>
   </li>`
 }
 
-const suggestion = (state) => {
+export const suggestion = (state) => {
   const item = state.privacySuggestion
   if (!item || !CONSENT_SCOPES.some((scope) => scope.id === item.scope)) return ''
   const on = Boolean(state.consent[item.scope]), scope = scopeName(state, item.scope)
