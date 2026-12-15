@@ -51,7 +51,7 @@ test('a question that needs a missing permission offers to turn it on; Requests 
   const html = page(store)
   assert.match(html, /Needs Financial permission/)
   assert.match(html, /data-action="grant-and-ask" data-scope="ai-context:financial"/)
-  assert.match(html, /Turn on Financial and ask/)
+  assert.match(html, /Choose whether to turn on Financial/)
   assert.match(html, /Show Requests/)
   store.toggleHomeCard('requests')
   assert.match(page(store), /<h2 id="open-title">Requests<\/h2>/)

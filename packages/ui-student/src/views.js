@@ -1,7 +1,7 @@
 import { html } from '@highered/shared-ui'
-import { chip, renderTimeline, when } from '@highered/ui-kernel'
+import { renderTimeline } from '@highered/ui-kernel'
 import {
-  CONSENT_SCOPES, REQUEST_ERRORS, consentChip, fieldChips, renderImpact, scopeLabel, statusChip, statusLine,
+  REQUEST_ERRORS, consentChip, renderImpact, scopeLabel, statusChip, statusLine,
 } from '@highered/ui-requests'
 import { scheduleMessage } from './schedule-copy.js'
 import { QUESTIONS } from './data.js'
@@ -88,42 +88,3 @@ export const renderRequests = (state) => {
       <button type="button" class="btn btn--primary" data-action="ask-preset" data-text="Switch me to computer science and graduate by May 2029">Try: switch to computer science</button></section>`}
   </div>`
 }
-
-
-export const renderTrust = (state) => html`<div class="stack">
-  <header><h1>Privacy and permissions</h1>
-    <p class="muted">You decide what the assistant can use and who can open your record. Changes apply right away.</p></header>
-  <section class="card" aria-labelledby="consent-title">
-    <h2 id="consent-title">What the assistant may use</h2>
-    <ul class="plain consent-list">
-      ${CONSENT_SCOPES.map((scope) => {
-        const on = Boolean(state.consent[scope.id])
-        return html`<li class="consent">
-          <div><strong id="label-${scope.id.replace(/[^a-z]/g, '-')}">${scope.label}</strong>
-            <p>${scope.releases}</p><p class="muted">Never shared: ${scope.hidden}</p></div>
-          <button type="button" class="switch" role="switch" aria-checked="${String(on)}" aria-labelledby="label-${scope.id.replace(/[^a-z]/g, '-')}" data-action="toggle-consent" data-scope="${scope.id}">
-            <span class="switch-text">${on ? 'On' : 'Off'}</span></button>
-        </li>`
-      })}
-    </ul>
-    ${state.consentHistory.length > 0 && html`<details><summary>Permission history</summary>
-      <ul class="plain">${state.consentHistory.map((item) => html`<li>${when(item.at)} · ${scopeLabel(item.scope)} turned ${item.enabled ? 'on' : 'off'}</li>`)}</ul></details>`}
-  </section>
-  <section class="card" aria-labelledby="saw-title">
-    <h2 id="saw-title">What the assistant saw last time</h2>
-    ${state.lastAI ? html`<p>Question: “${state.lastAI.question}”</p>
-      <h3>Sent</h3><div class="chips">${fieldChips(state.lastAI.sent, 'ok')}</div>
-      <h3>Held back</h3><div class="chips">${fieldChips(state.lastAI.withheld, 'neutral')}</div>`
-      : html`<p class="muted">Ask a question and the exact fields used will appear here.</p>`}
-  </section>
-  <section class="card" aria-labelledby="log-title">
-    <h2 id="log-title">Who opened your record</h2>
-    <ol class="log">
-      ${state.accessLog.map((entry) => html`<li>
-        <div class="row row--between"><strong>${entry.actor}</strong>${chip(entry.outcome, entry.outcome.startsWith('denied') ? 'danger' : 'ok')}</div>
-        <p>${entry.what}</p><p class="muted">Reason: ${entry.reason} · <time datetime="${entry.at}">${when(entry.at)}</time></p>
-      </li>`)}
-    </ol>
-    <p class="notice">Health records are kept apart. Advisors, administrators and auditors cannot open them.</p>
-  </section>
-</div>`

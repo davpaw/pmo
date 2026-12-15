@@ -5,11 +5,13 @@ import { defineModule, readGate, roleOf } from '@highered/ui-kernel'
 import { consentChip, fieldChips, minimizationFor, requestsPart, scopeLabel } from '@highered/ui-requests'
 import { STUDENT, STUDENT_AID_DISBURSEMENT_READ, scheduleGroupFor } from './data.js'
 import { nextMoveFor, studentAssistant } from './logic.js'
-import { renderHome, renderRegistrationRoute, renderRequests, renderSchedule, renderTrust } from './views.js'
+import { renderHome, renderRegistrationRoute, renderRequests, renderSchedule } from './views.js'
 import { addDays, shownDay } from './schedule-model.js'
 import { scheduleMessage } from './schedule-copy.js'
 import { renderProgress } from './degree-view.js'
 import { degreeBindings } from './degree-actions.js'
+import { privacyBindings } from './privacy-actions.js'
+import { emptyPrivacyUi, renderPrivacy } from './privacy-view.js'
 import { registrationBindings } from './registration-actions.js'
 import { emptyRegistrationUi } from './registration-model.js'
 import { emptyDegreeUi } from './degree-model.js'
@@ -133,7 +135,7 @@ const smsOf = (form) => ({ smsOn: form.elements.smsOn?.checked === true, smsNumb
 const connectedDomain = Object.freeze({
   ...studentProfileDomain,
   bindings: {
-    click: { ...studentProfileDomain.bindings.click, ...preferencesBindings.click, ...supportBindings.click, ...moneyBindings.click, ...degreeBindings.click, ...registrationBindings.click },
+    click: { ...studentProfileDomain.bindings.click, ...preferencesBindings.click, ...supportBindings.click, ...moneyBindings.click, ...degreeBindings.click, ...registrationBindings.click, ...privacyBindings.click },
     submit: { ...studentProfileDomain.bindings.submit, ...preferencesBindings.submit, ...supportBindings.submit, ...degreeBindings.submit },
     change: { ...studentProfileDomain.bindings.change, ...preferencesBindings.change },
   },
@@ -176,7 +178,7 @@ export const studentModule = defineModule({
     progress: readGate(STUDENT_READS.progress, renderProgress),
     money: readGate([STUDENT_READS.balance, STUDENT_READS.aid], renderMoney),
     'academic-support': renderAcademicSupport,
-    trust: renderTrust,
+    trust: renderPrivacy,
     profile: state => html`<section class="card"><h1>${profileMessage(state, 'title')}</h1>${renderProfile(state.localProfile, state)}</section>`,
     preferences: renderPreferences,
   },
@@ -186,7 +188,7 @@ export const studentModule = defineModule({
   answerExtras,
   drawers,
   // scheduleNow is the clock when the screen last showed today; scheduleDate is the day the student moved to (null: today).
-  state: (ctx) => ({ registrationUi: emptyRegistrationUi(), degreeUi: emptyDegreeUi(), degreePlans: [], supportUi: emptySupportUi(), supportRequests: [], homeOpen: {}, acceptance: initialAcceptance(ctx.nowIso()), acceptanceUi: emptyUi(), selectedOption: null, scheduleView: 'day', scheduleDate: null, scheduleNow: ctx.nowIso(), lastAI: null, localProfile: { version: 0, profile: { personId: STUDENT.id, names: { legal: { full: STUDENT.name } } } } }),
+  state: (ctx) => ({ privacyUi: emptyPrivacyUi(), privacySuggestion: null, accessReports: [], registrationUi: emptyRegistrationUi(), degreeUi: emptyDegreeUi(), degreePlans: [], supportUi: emptySupportUi(), supportRequests: [], homeOpen: {}, acceptance: initialAcceptance(ctx.nowIso()), acceptanceUi: emptyUi(), selectedOption: null, scheduleView: 'day', scheduleDate: null, scheduleNow: ctx.nowIso(), lastAI: null, localProfile: { version: 0, profile: { personId: STUDENT.id, names: { legal: { full: STUDENT.name } } } } }),
   actions: (ctx) => ({
     // The Support draft and request in the demonstration; connected, the draft is the host's view state and the request a proposal.
     setSupportUi(ui) { if (ctx.get().role !== 'student') return { ok: false }; ctx.set({ supportUi: ui }); return { ok: true } },
@@ -194,6 +196,21 @@ export const studentModule = defineModule({
       const state = ctx.get()
       if (state.role !== 'student' || !payload?.supportType) return { ok: false, code: 'NOT_CONFIRMED' }
       ctx.set({ supportRequests: [{ id: ctx.newId('support'), status: 'awaiting_approval', at: ctx.nowIso() }, ...(state.supportRequests ?? [])].slice(0, 20), supportUi: { ...emptySupportUi(), notice: { kind: 'sentDemo' } } })
+      return { ok: true }
+    },
+    setPrivacyUi(ui) { if (ctx.get().role !== 'student') return { ok: false }; ctx.set({ privacyUi: ui }); return { ok: true } },
+    // An assistant suggestion to change a permission is only remembered here; the permission changes when the student turns the switch.
+    suggestPermission(scope, question) {
+      const state = ctx.get()
+      if (state.role !== 'student' || !Object.hasOwn(state.consent ?? {}, scope)) return { ok: false, code: 'UNKNOWN_SCOPE' }
+      ctx.set({ privacySuggestion: { scope, text: String(question ?? '').slice(0, 280) } })
+      return { ok: true }
+    },
+    dismissSuggestion() { ctx.set({ privacySuggestion: null }); return { ok: true } },
+    reportAccess(entry, note) {
+      const state = ctx.get()
+      if (state.role !== 'student' || !state.accessLog?.some((item) => item.id === entry) || state.accessReports?.some((item) => item.entry === entry)) return { ok: false, code: 'NOT_REPORTABLE' }
+      ctx.set({ accessReports: [{ entry, note: String(note).slice(0, 500), at: ctx.nowIso() }, ...(state.accessReports ?? [])].slice(0, 50), privacyUi: emptyPrivacyUi() })
       return { ok: true }
     },
     setRegistrationUi(ui) { if (ctx.get().role !== 'student') return { ok: false }; ctx.set({ registrationUi: ui }); return { ok: true } },
@@ -314,7 +331,7 @@ export const studentModule = defineModule({
     change: preferencesBindings.change,
     click: {
       ...profileBindings.click,
-      ...preferencesBindings.click, ...supportBindings.click, ...degreeBindings.click, ...registrationBindings.click,
+      ...preferencesBindings.click, ...supportBindings.click, ...degreeBindings.click, ...registrationBindings.click, ...privacyBindings.click,
       'home-toggle': (store, el) => store.toggleHomeCard(el.dataset.card),
       'choose-option': (store, el) => store.chooseOption(el.dataset.option),
       'offer-ask': (store, el) => store.offerAsk({ decision: el.dataset.decision, ...smsOf(el.closest('form')) }),
@@ -331,13 +348,9 @@ export const studentModule = defineModule({
       'schedule-today': (store) => store.showScheduleToday(),
       withdraw: (store, el) => store.withdrawRequest(el.dataset.id),
       'toggle-consent': (store, el) => store.toggleConsent(el.dataset.scope),
-      'grant-and-ask': (store, el) => {
-        if (!store.getState().consent[el.dataset.scope]) store.toggleConsent(el.dataset.scope)
-        store.ask(el.dataset.text)
-      },
     },
     submit: {
-      ...profileBindings.submit, ...preferencesBindings.submit, ...supportBindings.submit, ...degreeBindings.submit,
+      ...profileBindings.submit, ...preferencesBindings.submit, ...supportBindings.submit, ...degreeBindings.submit, ...privacyBindings.submit,
       'housing-preferences': (store, form) => store.saveHousing(housingValues(new FormData(form))),
       'sms-settings': (store, form) => { const { smsOn, smsNumber } = smsOf(form); return store.setSmsOptIn({ on: smsOn, number: smsNumber }) },
     },
