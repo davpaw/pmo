@@ -1,0 +1,141 @@
+import { button, createFormatters, decisionCard, html } from '@highered/shared-ui'
+import { renderApiRecord } from '@highered/ui-kernel'
+import { renderProposalReasoning } from './proposal-reasoning.js'
+import { decisionTitle, renderDecisionHeader } from './decision-header.js'
+import { plainOf, requestsMessage as m, requestsText as text } from './requests-copy.js'
+import { NEED_MAX, approversOf, decidedAt, decidersOf, draftFrom, effectsOf, isOpen, kindsFor, reasonOf, requestsUiOf } from './requests-model.js'
+
+/**
+ * The student's Requests screen, drawn from the proposals the platform returns: what the student can ask for, a way to say it
+ * in their own words and review a draft, and each request with who decides, when a decision is due, the effect the server
+ * states and, once decided, the reason. Only the server's fields are used; where it sends none the card says so. Dates and
+ * lists use the shared formatters and every sentence is a whole translated message (G-036).
+ */
+const known = new Set(['registrar', 'advisor', 'department-chair', 'aid-director', 'financial_aid_reviewer', 'student', 'support-coach', 'housing-coordinator', 'admissions-director', 'executive'])
+const humanize = (role) => String(role).replace(/[-_]+/g, ' ').replace(/^./, (first) => first.toUpperCase())
+const roleName = (state, role) => (known.has(role) ? text(state, `role.${role}`) : humanize(role))
+const dateOf = (state, value) => { try { return typeof value === 'string' && Number.isFinite(Date.parse(value)) ? plainOf(createFormatters(state?.preferences ?? {}).dateTime(value)) : '' } catch { return '' } }
+const listOf = (state, roles) => plainOf(createFormatters(state?.preferences ?? {}).list(roles.map((role) => roleName(state, role))))
+
+const kindLine = (state, kind) => html`<li class="card stack" data-request-kind="${kind.id}">
+  <h4>${m(state, `kind.${kind.id}`)}</h4>
+  <p>${m(state, `kind.${kind.id}.desc`)}</p>
+  <p class="muted">${m(state, 'draft.whoValue', { who: text(state, `kind.${kind.id}.who`) })}</p>
+  ${button({ label: text(state, 'requests.askAbout', { kind: text(state, `kind.${kind.id}`) }), data: { action: 'ask-preset', text: text(state, `kind.${kind.id}.ask`), kind: kind.id } })}
+</li>`
+
+export const renderKinds = (state) => {
+  const kinds = kindsFor(state)
+  return kinds.length
+    ? html`<ul class="plain grid" data-request-kinds>${kinds.map((kind) => kindLine(state, kind))}</ul>`
+    : html`<p data-request-kinds="none">${m(state, 'requests.noKinds')}</p>`
+}
+
+const errorLine = (state, ui) => ui.error ? html`<p id="requests-error" role="alert"><span class="ds-pill ds-pill--danger">${m(state, `draft.error.${ui.error === 'tooLong' ? 'tooLong' : 'needText'}`, { max: NEED_MAX })}</span></p>` : ''
+
+/** The draft the student reviews before it goes to the assistant: labelled fields, what is missing, what conflicts. */
+const draftReview = (state, ui, proposals) => {
+  const draft = draftFrom(ui.text, proposals, state)
+  if (!draft.kind) return html`<section class="card stack" role="status" data-request-draft="unknown"><h3>${m(state, 'draft.review')}</h3><p>${m(state, 'draft.unknown')}</p>
+    <div class="row">${button({ label: text(state, 'draft.edit'), data: { action: 'requests-edit' } })}</div></section>`
+  const flags = [...draft.missing.map((id) => ({ id: `missing-${id}`, line: m(state, `draft.missing.${id}`) })), ...draft.conflicts.map((id) => ({ id: `conflict-${id}`, line: m(state, `draft.conflict.${id}`) }))]
+  return html`<section class="card stack" role="group" aria-labelledby="requests-review-title" data-request-draft="${draft.kind.id}">
+    <h3 id="requests-review-title">${m(state, 'draft.review')}</h3>
+    <dl class="api-facts">
+      <div><dt>${m(state, 'draft.kind')}</dt><dd>${m(state, `kind.${draft.kind.id}`)}</dd></div>
+      <div><dt>${m(state, 'draft.what')}</dt><dd data-draft-what>${draft.text}</dd></div>
+      <div><dt>${m(state, 'draft.effect')}</dt><dd>${m(state, `kind.${draft.kind.id}.effect`)}</dd></div>
+      <div><dt>${m(state, 'draft.who')}</dt><dd>${m(state, 'draft.whoValue', { who: text(state, `kind.${draft.kind.id}.who`) })}</dd></div>
+    </dl>
+    <section aria-labelledby="requests-check-title" data-draft-checks><h4 id="requests-check-title">${m(state, 'draft.conflicts')}</h4>
+      ${flags.length ? html`<ul>${flags.map((flag) => html`<li data-draft-flag="${flag.id}">${flag.line}</li>`)}</ul>` : html`<p>${m(state, 'draft.noConflicts')}</p>`}
+      <p class="muted">${m(state, 'draft.holds')}</p></section>
+    <p class="muted">${m(state, 'draft.sendHint')}</p>
+    <div class="row">
+      ${button({ label: text(state, 'draft.send'), kind: 'primary', data: { action: 'requests-send' } })}
+      ${button({ label: text(state, 'draft.edit'), data: { action: 'requests-edit' } })}
+    </div></section>`
+}
+
+const draftSection = (state, proposals) => {
+  const ui = requestsUiOf(state)
+  return html`<section class="stack" aria-labelledby="requests-say-title" data-request-draft-area>
+    <h3 id="requests-say-title">${m(state, 'draft.title')}</h3>
+    ${ui.notice?.kind === 'sent' ? html`<p role="status" data-request-notice="sent">${m(state, 'draft.sent')}</p>` : ''}
+    ${ui.notice?.kind === 'refused' ? html`<p role="alert" data-request-notice="refused"><span class="ds-pill ds-pill--danger">${m(state, 'draft.error.refused', { code: ui.notice.code })}</span></p>` : ''}
+    <form data-form="requests-draft" class="stack" novalidate>
+      <label for="requests-need">${m(state, 'draft.label')}</label>
+      <textarea id="requests-need" name="need" rows="3" maxlength="${NEED_MAX + 200}" aria-describedby="requests-need-hint${ui.error ? ' requests-error' : ''}">${ui.text}</textarea>
+      <p class="muted" id="requests-need-hint">${m(state, 'draft.hint', { max: NEED_MAX })}</p>
+      ${errorLine(state, ui)}
+      <div class="row">${button({ label: text(state, 'draft.button'), kind: 'primary', type: 'submit' })}</div>
+    </form>
+    ${ui.drafted ? draftReview(state, ui, proposals) : ''}
+  </section>`
+}
+
+/** Where a request is: sent, with whoever decides, and decided, in order, from the server's own fields. */
+const timeline = (proposal, state) => {
+  const status = proposal.status, sent = dateOf(state, proposal.createdAt), due = dateOf(state, proposal.expiresAt)
+  const deciders = decidersOf(proposal), approvers = approversOf(proposal), when = dateOf(state, decidedAt(proposal))
+  const items = [html`<li data-step="sent">${sent ? m(state, 'card.sent', { when: sent }) : m(state, 'card.sentUnknown')}</li>`]
+  if (['awaiting_approval', 'drafted', 'policy_checked', 'simulated'].includes(status)) {
+    items.push(html`<li data-step="with" aria-current="step">${deciders.length ? m(state, 'card.with', { who: listOf(state, deciders) }) : m(state, 'card.withUnknown')}</li>`)
+    items.push(html`<li data-step="due">${due ? m(state, 'card.due', { when: due }) : m(state, 'card.dueUnknown')}</li>`)
+  } else if (['approved', 'executed'].includes(status)) {
+    items.push(html`<li data-step="decided">${when ? m(state, 'card.approvedOn', { when }) : m(state, 'card.approved')}${approvers.length ? html` · ${m(state, 'card.decidedBy', { who: listOf(state, approvers) })}` : ''}</li>`)
+    if (status === 'executed') items.push(html`<li data-step="done">${m(state, 'card.executed')}</li>`)
+  } else if (status === 'rejected') items.push(html`<li data-step="decided">${when ? m(state, 'card.rejectedOn', { when }) : m(state, 'card.rejected')}</li>`)
+  else if (status === 'expired') items.push(html`<li data-step="decided">${due ? m(state, 'card.expiredOn', { when: due }) : m(state, 'card.expired')}</li>`)
+  else if (status === 'withdrawn') items.push(html`<li data-step="decided">${m(state, 'card.withdrawn')}</li>`)
+  return html`<ol class="plain" data-request-timeline aria-label="${text(state, 'card.timeline')}">${items}</ol>`
+}
+
+const effectBlock = (proposal, state) => {
+  const notices = effectsOf(proposal)
+  return html`<div data-request-effect><h5>${m(state, 'card.effect')}</h5>
+    ${notices.length ? html`<ul>${notices.map((notice) => html`<li>${notice}</li>`)}</ul>` : html`<p>${m(state, 'card.effectNone')}</p>`}
+    <p class="muted">${m(state, 'card.effectLimits')}</p></div>`
+}
+
+const reasonBlock = (proposal, state) => {
+  if (isOpen(proposal) && proposal.status !== 'approved') return ''
+  const reason = reasonOf(proposal)
+  if (reason.text) return html`<p data-request-reason>${m(state, 'card.reason')}: ${reason.text}</p>`
+  return ['approved', 'rejected', 'executed'].includes(proposal.status) ? html`<p data-request-reason="open">${m(state, 'card.reasonOpen')}</p>` : ''
+}
+
+/** One of the student's own requests, with the same decision form and values the platform's other cards send. */
+export const studentRequestCard = (proposal, state) => {
+  const decidable = Boolean(proposal.revision && proposal.intent)
+  const actions = proposal.status === 'awaiting_approval'
+    ? [{ id: 'approve', label: text(state, 'card.approve'), kind: 'approve' }, { id: 'reject', label: text(state, 'card.decline'), kind: 'decline' }]
+    : proposal.status === 'approved' ? [{ id: 'execute', label: text(state, 'card.executeAction'), kind: 'primary' }] : []
+  return decisionCard({
+    id: proposal.id, title: decisionTitle(proposal), headingLevel: 4,
+    body: html`${renderDecisionHeader(proposal, state)}
+      <section aria-label="${text(state, 'card.timeline')}">${timeline(proposal, state)}${effectBlock(proposal, state)}${reasonBlock(proposal, state)}</section>
+      ${button({ label: text(state, 'card.details'), data: { action: 'api-detail', id: proposal.id } })}
+      ${proposal.intent ? html`<details><summary>${m(state, 'card.recordDetails')}</summary>${renderApiRecord(proposal, 0, state?.preferences)}</details>` : ''}
+      ${decidable ? renderProposalReasoning(proposal, state) : ''}`,
+    withForm: decidable, form: { kind: 'api-decision', data: { id: proposal.id, revision: proposal.revision }, maxlength: 2000 },
+    reasonId: `reason-${proposal.id}`, reasonName: 'rationale', reasonLabel: text(state, 'card.reasonLabel'), actions,
+    note: proposal.status === 'approved' ? html`<p>${m(state, 'card.executeNote')}</p>` : '',
+  })
+}
+
+/** The whole connected Requests screen. */
+export const renderRequestsScreen = (data, state) => {
+  const proposals = Array.isArray(data?.proposals) ? data.proposals : []
+  const open = proposals.filter(isOpen).slice().reverse(), decided = proposals.filter((item) => !isOpen(item)).slice().reverse()
+  return html`<div class="stack" data-requests-screen="connected">
+    <p>${m(state, 'requests.intro')}</p>
+    ${draftSection(state, proposals)}
+    ${proposals.length === 0 ? html`<section class="stack" aria-labelledby="requests-empty-title" data-requests-empty>
+      <h3 id="requests-empty-title">${m(state, 'requests.empty')}</h3><p>${m(state, 'requests.emptyHelp')}</p>
+      <h4>${m(state, 'requests.kinds')}</h4>${renderKinds(state)}</section>` : html`
+      ${open.length ? html`<section class="stack" aria-labelledby="requests-open-title" data-requests-open><h3 id="requests-open-title">${m(state, 'requests.open')}</h3>${open.map((item) => studentRequestCard(item, state))}</section>` : ''}
+      ${decided.length ? html`<section class="stack" aria-labelledby="requests-decided-title" data-requests-decided><h3 id="requests-decided-title">${m(state, 'requests.decided')}</h3>${decided.map((item) => studentRequestCard(item, state))}</section>` : ''}
+      <details data-requests-more><summary>${m(state, 'requests.startAnother')}</summary>${renderKinds(state)}</details>`}
+  </div>`
+}

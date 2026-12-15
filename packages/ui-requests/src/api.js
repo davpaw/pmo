@@ -4,6 +4,8 @@ import { renderApiRecord } from '@highered/ui-kernel'
 import { renderProposalReasoning } from './proposal-reasoning.js'
 import { decisionTitle, renderDecisionHeader } from './decision-header.js'
 import { renderWorkflowReview, workflowReviewAllows, workflowReviewBindings } from './workflow-review.js'
+import { renderRequestsScreen, studentRequestCard } from './requests-view.js'
+import { requestsBindings } from './requests-actions.js'
 
 export const requestResources = Object.freeze({
   proposals: { id: 'proposals', label: 'Your requests', path: '/v1/platform/proposals' },
@@ -31,8 +33,8 @@ const proposalCard = (proposal, state) => {
 export const apiRequests = Object.freeze({
   allows: (path, method) => workflowReviewAllows(path, method) || (path === '/v1/platform/consent' && method === 'PUT') || (/^\/v1\/platform\/proposals\/[^/?#]+\/(approve|reject|execute)$/.test(path) && method === 'POST') || (/^\/v1\/platform\/proposals\/[^/?#]+$/.test(path) && method === 'GET'),
   render(id, data, state) {
-    if (id === 'detail') return data.review ? renderWorkflowReview(data.review, { detail: true, actorId: state.actor?.id }) : proposalCard(data.proposal, state)
-    if (id === 'proposals') return data.proposals?.length ? html`${data.proposals.map((item) => proposalCard(item, state))}` : html`<p>You have no requests on file.</p>`
+    if (id === 'detail') return data.review ? renderWorkflowReview(data.review, { detail: true, actorId: state.actor?.id }) : state.role === 'student' ? studentRequestCard(data.proposal, state) : proposalCard(data.proposal, state)
+    if (id === 'proposals') return renderRequestsScreen(data, state)
     if (id === 'inbox') return html`<h3>Waiting for a decision</h3>${data.queue?.length ? data.queue.map((item) => proposalCard(item, state)) : html`<p>No decisions are waiting.</p>`}<h3>Recent decisions</h3>${(data.recent || []).map((item) => proposalCard(item, state))}${data.workflowQueue?.length || data.workflowRecent?.length ? html`<section aria-label="Workflow configuration reviews">${(data.workflowQueue || []).map(review => renderWorkflowReview(review))}${(data.workflowRecent || []).map(review => renderWorkflowReview(review))}</section>` : ''}`
     if (id === 'consent') {
       const held = new Set(data.scopes || [])
@@ -42,9 +44,10 @@ export const apiRequests = Object.freeze({
     return undefined
   },
   bindings: {
-    click: { ...workflowReviewBindings.click, 'api-detail': (store, el) => store.loadDetail(`/v1/platform/proposals/${encodeURIComponent(el.dataset.id)}`) },
+    click: { ...workflowReviewBindings.click, ...requestsBindings.click, 'api-detail': (store, el) => store.loadDetail(`/v1/platform/proposals/${encodeURIComponent(el.dataset.id)}`) },
     submit: {
       ...workflowReviewBindings.submit,
+      ...requestsBindings.submit,
       'api-consent': (store, form) => store.change('/v1/platform/consent', { scopes: [...form.querySelectorAll('input[name=scope]:checked')].map(input => input.value) }, 'PUT'),
       'api-decision': (store, form, event) => {
         const action = event.submitter?.value
