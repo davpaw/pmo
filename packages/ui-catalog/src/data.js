@@ -1,4 +1,4 @@
-import { createCatalogService } from '@highered/catalog'
+import { PUBLICATION_CEILINGS, createCatalogService } from '@highered/catalog'
 import { personOf } from '@highered/ui-kernel'
 
 export const CATALOG_ERRORS = Object.freeze({
@@ -37,6 +37,17 @@ export const gateOf = (state, releaseId) => {
   const blockers = gate.blockers.filter((item) => !item.startsWith('open-conflicts'))
   if (open > gate.rules.maxOpenConflicts) blockers.push(`open-conflicts:${open}>${gate.rules.maxOpenConflicts}`)
   return { ...gate, openConflicts: open, blockers, allowed: blockers.length === 0 }
+}
+
+/** Which typed gate values are out of range: not a whole number of zero or more, or above the ceiling the platform enforces. The ceilings stay in the catalog package. */
+export const rangeProblems = (values) => {
+  const problems = {}
+  for (const [key, ceiling] of Object.entries(PUBLICATION_CEILINGS)) {
+    const text = String(values[key] ?? '').trim(), number = Number(text)
+    if (text === '' || !Number.isInteger(number) || number < 0) problems[key] = 'whole'
+    else if (number > ceiling) problems[key] = 'ceiling'
+  }
+  return problems
 }
 
 export const STATUS_CHIP = Object.freeze({

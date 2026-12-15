@@ -34,27 +34,67 @@ export const renderPublicationRules = (state) => {
   const asked = failing && (state.gateExceptions ?? []).find((item) => item.releaseId === failing.release.id)
   const lastLine = change ? m('lastSet.changed', { date: plainOf(format.date(change.at)), actor: change.actor }) : m('lastSet.default')
   const result = (ok) => statusPill({ label: m(ok ? 'status.pass' : 'status.fail'), tone: ok ? 'ok' : 'warn' })
+  const check = state.gateCheck
+  const typed = (key) => check?.values?.[key] ?? String(rules[key])
+  const problem = (key) => check?.errors?.[key]
+  const ceilings = { conflicts: PUBLICATION_CEILINGS.maxOpenConflicts, drop: PUBLICATION_CEILINGS.maxCourseDropPct }
+  const reason = (key) => problem(key) === 'whole' ? m('error.whole')
+    : key === 'maxOpenConflicts' ? m('error.ceilingConflicts', { value: n(Number(typed(key))), max: n(ceilings.conflicts) })
+      : m('error.ceilingDrop', { value: pct(Number(typed(key))), max: pct(ceilings.drop) })
+  const candidate = check && Object.keys(check.errors).length === 0 ? { conflicts: Number(check.values.maxOpenConflicts), drop: Number(check.values.maxCourseDropPct) } : null
+  const nowBlocked = drafts.filter((item) => !item.conflictsOk || !item.dropOk)
+  const proposed = failing && !failing.conflictsOk ? failing : null
+  const proposal = proposed && proposed.gate.openConflicts <= ceilings.conflicts ? proposed.gate.openConflicts : null
+  const field = (id, key, labelId, rangeId, max) => html`<div class="field"><label for="${id}">${m(labelId)}</label>
+    <input id="${id}" name="${key}" type="number" inputmode="numeric" min="0" max="${max}" step="1" value="${typed(key)}" aria-describedby="${problem(key) ? `${id}-range ${id}-error` : `${id}-range`}" aria-invalid="${problem(key) ? 'true' : 'false'}" />
+    <p class="small muted" id="${id}-range">${m(rangeId, { max: n(max) })}</p>
+    ${problem(key) && html`<p class="notice notice--warn" id="${id}-error" role="alert" data-error="${key}">${reason(key)}</p>`}</div>`
+  const history = state.publicationGateHistory ?? []
   return html`<section aria-labelledby="gate-h">
-    <h2 id="gate-h">${m('title')}</h2>
+    <h1 id="gate-h">${m('title')}</h1>
     ${pausedNote(state)}
-    ${state.publicationRuleErrors.length > 0 && html`<div class="notice notice--warn" role="alert"><ul class="plain">${state.publicationRuleErrors.map((item) => html`<li>${item}</li>`)}</ul></div>`}
-    ${registrar ? html`<form class="card" data-form="publication-rules">
-        <h3>${m('registrar.heading')}</h3>
+    <div class="card" data-gate-current>
+      <h2>${m('current.heading')}</h2>
+      <p>${m('current.rule', { conflicts: n(rules.maxOpenConflicts), drop: pct(rules.maxCourseDropPct) })}</p>
+      <p class="small muted">${lastLine}</p>
+      <p class="small" data-define-conflict>${m('define.conflict')}</p>
+      <p class="small muted">${m('define.over')}</p>
+    </div>
+    ${registrar ? html`<form class="card" data-form="publication-rules" novalidate>
+        <h2>${m('registrar.heading')}</h2>
         <div class="fields">
-          <div class="field"><label for="rule-conflicts">${m('registrar.conflicts')}</label>
-            <input id="rule-conflicts" name="maxOpenConflicts" type="number" min="0" max="${PUBLICATION_CEILINGS.maxOpenConflicts}" step="1" value="${rules.maxOpenConflicts}" /></div>
-          <div class="field"><label for="rule-drop">${m('registrar.drop')}</label>
-            <input id="rule-drop" name="maxCourseDropPct" type="number" min="0" max="${PUBLICATION_CEILINGS.maxCourseDropPct}" step="1" value="${rules.maxCourseDropPct}" /></div>
+          ${field('rule-conflicts', 'maxOpenConflicts', 'registrar.conflicts', 'registrar.range.conflicts', ceilings.conflicts)}
+          ${field('rule-drop', 'maxCourseDropPct', 'registrar.drop', 'registrar.range.drop', ceilings.drop)}
         </div>
-        <p class="small muted">${m('registrar.help', { conflicts: n(PUBLICATION_CEILINGS.maxOpenConflicts), drop: pct(PUBLICATION_CEILINGS.maxCourseDropPct) })}</p>
-        <p class="small muted">${lastLine}</p>
-        <button type="submit" class="btn btn--primary">${m('registrar.save')}</button>
-      </form>`
+        <p class="small muted">${m('registrar.ceiling', { conflicts: n(ceilings.conflicts), drop: pct(ceilings.drop) })}</p>
+        <p class="small muted" id="rule-ceiling-note">${m('registrar.applies')}</p>
+        <label><input type="checkbox" name="confirm" value="yes" required aria-invalid="${check?.confirmMissing ? 'true' : 'false'}" aria-describedby="${check?.confirmMissing ? 'rule-confirm-error' : 'rule-ceiling-note'}" /> ${m('registrar.confirm')}</label>
+        ${check?.confirmMissing && html`<p class="notice notice--warn" id="rule-confirm-error" role="alert" data-error="confirm">${m('error.confirm')}</p>`}
+        <p><button type="submit" class="btn" name="intent" value="check">${m('registrar.check')}</button>
+        <button type="submit" class="btn btn--primary" name="intent" value="save">${m('registrar.save')}</button></p>
+      </form>
+      <div class="card" data-gate-preview aria-live="polite">
+        <h2>${m('preview.heading')}</h2>
+        ${drafts.length === 0 ? html`<p class="small muted">${m('preview.none')}</p>` : html`
+          <p data-held>${m('preview.held', { blocked: nowBlocked.length, courses: nowBlocked.reduce((total, item) => total + item.release.courseCount, 0) })}</p>
+          ${candidate ? html`<ul class="plain">${drafts.map((item) => {
+            const passes = item.gate.openConflicts <= candidate.conflicts && (!item.published || item.dropPct <= candidate.drop)
+            return html`<li data-preview="${item.release.id}">${m(passes ? 'preview.passes' : 'preview.blocked', { id: item.release.id, found: item.gate.openConflicts, lost: n(item.lost), total: n(item.total), pct: pct(item.dropPct), conflicts: n(candidate.conflicts), drop: pct(candidate.drop) })}</li>`
+          })}</ul>
+          <p class="small muted">${m('preview.source', { releases: [...new Set(drafts.flatMap((item) => [item.release.id, item.published?.id].filter(Boolean)))].join(', ') })}</p>
+          <p class="small muted">${m('preview.unsaved')}</p>` : html`<p class="small muted">${m('preview.prompt')}</p>`}
+          ${proposed && html`<div data-assistant-proposal>
+            <p>${proposal === null ? m('preview.noProposal', { max: n(ceilings.conflicts), id: proposed.release.id }) : m('preview.proposal', { value: n(proposal), id: proposed.release.id })}</p>
+            ${proposal !== null && html`<form data-form="gate-use-proposal">
+              <input type="hidden" name="maxOpenConflicts" value="${proposal}" />
+              <input type="hidden" name="maxCourseDropPct" value="${typed('maxCourseDropPct')}" />
+              <button type="submit" class="btn">${m('preview.use')}</button>
+            </form>`}
+          </div>`}`}
+      </div>`
       : html`<div class="card">
-        <h3>${m('manager.heading')}</h3>
-        <p>${m('manager.rule', { conflicts: n(rules.maxOpenConflicts), drop: pct(rules.maxCourseDropPct) })}</p>
+        <h2>${m('manager.heading')}</h2>
         <p class="small muted">${m('manager.readonly')}</p>
-        <p class="small muted">${lastLine}</p>
       </div>
       <div class="card" aria-labelledby="gate-status-h">
         <h3 id="gate-status-h">${m('status.heading')}</h3>
@@ -77,5 +117,10 @@ export const renderPublicationRules = (state) => {
           <label><input type="checkbox" name="confirm" value="yes" required /> ${m('exception.confirm')}</label>
           <button type="submit" class="btn btn--primary">${m('exception.send')}</button>
         </form>`) : ''}`}
+
+    <div class="card" data-gate-history>
+      <h2>${m('history.heading')}</h2>
+      ${history.length === 0 ? html`<p class="small muted">${m('history.none')}</p>` : html`<ul class="plain">${history.map((item) => html`<li>${m('history.entry', { date: plainOf(format.date(item.at)), actor: item.by, conflicts: n(item.maxOpenConflicts), drop: pct(item.maxCourseDropPct) })}</li>`)}</ul>`}
+    </div>
   </section>`
 }

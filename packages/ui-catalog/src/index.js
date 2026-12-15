@@ -1,7 +1,7 @@
 import { definePart, defineModule, personOf, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
 import { DEFAULT_PUBLICATION_RULES, applyPublicationRulesChange } from '@highered/catalog'
-import { CATALOG_ERRORS, catalogData, conflictDecision, gateExceptionProposal, gateOf, openConflicts, publicationProposal, releaseStatus } from './data.js'
+import { CATALOG_ERRORS, catalogData, conflictDecision, gateExceptionProposal, gateOf, openConflicts, publicationProposal, rangeProblems, releaseStatus } from './data.js'
 import { renderPublicationRules, renderReleases } from './views.js'
 import { renderSourceReview } from './source-review-view.js'
 import { catalogManagerPlatform, registrarCatalogPlatform } from './api.js'
@@ -20,8 +20,8 @@ export const catalogPart = definePart({
   requires: [requestsPart],
   errors: CATALOG_ERRORS,
 
-  state: () => ({ publicationRules: DEFAULT_PUBLICATION_RULES, requests: [], publicationRuleErrors: [], gateExceptions: [], reviewConflictId: null, sourceDecisions: [] }),
-  onRoleChange: () => ({ publicationRuleErrors: [] }),
+  state: () => ({ publicationRules: DEFAULT_PUBLICATION_RULES, requests: [], publicationRuleErrors: [], gateExceptions: [], reviewConflictId: null, sourceDecisions: [], gateCheck: null, publicationGateHistory: [] }),
+  onRoleChange: () => ({ publicationRuleErrors: [], gateCheck: null }),
 
   actions: (ctx) => ({
     /** The catalog manager asks the registrar to publish a draft. The gate in force now must be met. */
@@ -101,19 +101,32 @@ export const catalogPart = definePart({
       return { ok: true, decided: made.length }
     },
 
+    /** The registrar tries values before saving: which are out of range, and what they would do. It changes no rule and writes no record. */
+    checkPublicationRules(raw, flags = {}) {
+      if (!ctx.can('rules.catalog')) return ctx.denied()
+      const values = valuesOf(ctx.get().publicationRules, raw)
+      const errors = rangeProblems(values)
+      ctx.set({ gateCheck: { values, errors, confirmMissing: Boolean(flags.confirmMissing) } })
+      return { ok: Object.keys(errors).length === 0 && !flags.confirmMissing, errors }
+    },
+
     /** Only the registrar moves the gate. It applies to new requests; one already sent keeps what it was checked against. */
     setPublicationRules(patch) {
       if (!ctx.can('rules.catalog')) return ctx.denied()
       if (ctx.degraded()) return ctx.paused()
       const state = ctx.get()
       const result = applyPublicationRulesChange(state.publicationRules, patch)
-      if (!result.ok) return ctx.fail('CATALOG_RULE_REJECTED', { publicationRuleErrors: result.errors, ...ctx.flash(result.errors[0], 'warn') })
+      if (!result.ok) {
+        const values = valuesOf(state.publicationRules, patch)
+        return ctx.fail('CATALOG_RULE_REJECTED', { publicationRuleErrors: result.errors, gateCheck: { values, errors: rangeProblems(values), confirmMissing: false }, ...ctx.flash(result.errors[0], 'warn') })
+      }
       if (JSON.stringify(result.rules) === JSON.stringify(state.publicationRules)) {
-        ctx.set({ publicationRuleErrors: [], ...ctx.flash('Nothing changed') })
+        ctx.set({ publicationRuleErrors: [], gateCheck: null, ...ctx.flash('Nothing changed') })
         return { ok: true, changed: false }
       }
       ctx.set({
-        publicationRules: result.rules, publicationRuleErrors: [],
+        publicationRules: result.rules, publicationRuleErrors: [], gateCheck: null,
+        publicationGateHistory: [{ at: ctx.nowIso(), by: ctx.actor(), maxOpenConflicts: result.rules.maxOpenConflicts, maxCourseDropPct: result.rules.maxCourseDropPct }, ...state.publicationGateHistory],
         ...ctx.record('policy.publication_gate_changed', 'publicationRules', `Publication gate changed to ${result.rules.maxOpenConflicts} open conflicts and ${result.rules.maxCourseDropPct}% course drop`),
         ...ctx.flash('Publication gate saved'),
       })
@@ -127,13 +140,24 @@ export const catalogPart = definePart({
       'source-decision': (store, form) => { const data = new FormData(form); return store.decideConflicts(data.getAll('conflict').map(String), String(data.get('choice') ?? ''), String(data.get('reason') ?? ''), data.get('confirm') === 'yes') },
       'request-publication': (store, form) => new FormData(form).get('confirm') === 'yes' ? store.requestPublication(form.dataset.id) : { ok: false, code: 'CONFIRMATION_REQUIRED' },
       'gate-exception': (store, form) => { const data = new FormData(form); return store.requestGateException(form.dataset.id, String(data.get('note') ?? ''), data.get('confirm') === 'yes') },
-      'publication-rules': (store, form) => {
-        const read = (name) => { const raw = String(new FormData(form).get(name) ?? '').trim(); return raw === '' ? Number.NaN : Number(raw) }
+      'publication-rules': (store, form, event) => {
+        const data = new FormData(form)
+        const raw = { maxOpenConflicts: String(data.get('maxOpenConflicts') ?? ''), maxCourseDropPct: String(data.get('maxCourseDropPct') ?? '') }
+        if (event?.submitter?.value !== 'save') return store.checkPublicationRules(raw)
+        if (data.get('confirm') !== 'yes') return store.checkPublicationRules(raw, { confirmMissing: true })
+        const read = (name) => { const text = raw[name].trim(); return text === '' ? Number.NaN : Number(text) }
         return store.setPublicationRules({ maxOpenConflicts: read('maxOpenConflicts'), maxCourseDropPct: read('maxCourseDropPct') })
       },
+      'gate-use-proposal': (store, form) => { const data = new FormData(form); return store.checkPublicationRules({ maxOpenConflicts: String(data.get('maxOpenConflicts') ?? ''), maxCourseDropPct: String(data.get('maxCourseDropPct') ?? '') }) },
     },
   },
 })
+
+/** The two values as text, from what was typed (or the patch), falling back to the rules in force. Not-a-number is the empty text. */
+const valuesOf = (rules, raw) => Object.fromEntries(['maxOpenConflicts', 'maxCourseDropPct'].map((key) => {
+  const value = raw?.[key] ?? rules[key]
+  return [key, typeof value === 'number' ? (Number.isNaN(value) ? '' : String(value)) : String(value ?? '')]
+}))
 
 export const CATALOG_ROUTES = Object.freeze({
   releases: Object.freeze({ id: 'releases', label: 'Releases', icon: '▤' }),
