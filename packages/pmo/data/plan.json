@@ -3694,6 +3694,17 @@
               "tags": ["pmo", "reliability"],
               "acceptance": ["pmo prs sync succeeds on a repository with more than 1000 pull requests, with a test using a fixture of that size.", "The timeout is configurable, and a timeout still leaves state unresolved rather than verified.", "The change is contributed to the PMO source repository and its receipt recorded."],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.90", "title": "Ignore spreadsheet files so test datasets dropped in the repository do not dirty the tree", "summary": "A test dataset built by another process (a courses and grades data catalog, .xlsx) was written into docs/ and, as an untracked file and later a deleted tracked one, made pmo start refuse to run because the tree was not clean. Add *.xlsx to .gitignore so spreadsheets that other processes drop into the repository are not reported as changes. A spreadsheet that belongs in the repository is added deliberately with git add -f, as the existing docs/2026-2027_Courses_&_Grades_Data_Catalog_04-29-2026.xlsx already is (it stays tracked).",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "scope": { "extra": [".gitignore"] },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "A one-line ignore rule; a file that must be tracked needs git add -f." },
+              "value": { "score": 2, "why": "Every step start is blocked while an untracked or deleted spreadsheet sits in the working tree." },
+              "tags": ["repository", "hygiene"],
+              "acceptance": [".gitignore lists *.xlsx and a new spreadsheet in docs/ no longer appears in git status.", "The already tracked docs/2026-2027_Courses_&_Grades_Data_Catalog_04-29-2026.xlsx stays tracked and unchanged."],
+              "onboarding": "none"
             }
           ]
         },
