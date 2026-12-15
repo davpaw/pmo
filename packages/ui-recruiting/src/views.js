@@ -3,6 +3,7 @@ import { bar, pausedNote } from '@highered/ui-kernel'
 import { CHANNELS, POOLS } from '@highered/recruiting'
 import { renderPackageComposer, renderPackageLibrary } from './package-view.js'
 import { renderGovernanceReport } from './report-view.js'
+import { renderApprovalLimits } from './limits-view.js'
 import { STATUS_CHIP, audienceOf, campaignStatus, cohortBuilder, pipelineOf } from './data.js'
 
 const list = (text) => String(text ?? '').split(',').map((item) => item.trim()).filter(Boolean)
@@ -208,6 +209,7 @@ const addForm = () => html`<form class="card" data-form="target-add">
 export const renderTargets = (state) => {
   const kind = activeKind(state)
   const recruiter = state.role === 'recruiter'
+  if (!recruiter) return renderApprovalLimits(state)
   const mine = kind.approverRole === state.role
   return html`<section aria-labelledby="targets-h">
     <h2 id="targets-h">Targets</h2>

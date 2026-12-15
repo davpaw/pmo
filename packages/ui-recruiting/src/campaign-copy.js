@@ -1,5 +1,6 @@
 import { createMessages, toHtml } from '@highered/shared-ui'
 import { APPROVER_MESSAGES } from './approver-copy.js'
+import { LIMITS_MESSAGES } from './limits-copy.js'
 
 /**
  * Whole messages for the campaign package views (step 8.52.10, G-036). No sentence is assembled from fragments, plurals are
@@ -480,7 +481,7 @@ export const CAMPAIGN_MESSAGES = {
   },
 }
 
-for (const language of Object.keys(CAMPAIGN_MESSAGES)) Object.assign(CAMPAIGN_MESSAGES[language], APPROVER_MESSAGES[language])
+for (const language of Object.keys(CAMPAIGN_MESSAGES)) Object.assign(CAMPAIGN_MESSAGES[language], APPROVER_MESSAGES[language], LIMITS_MESSAGES[language])
 
 const cache = new Map()
 const messagesFor = (state) => {

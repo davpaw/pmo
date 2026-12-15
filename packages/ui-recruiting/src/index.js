@@ -8,6 +8,8 @@ import { RECRUITING_ERRORS, audienceOf, campaignProposal, campaignStatus, cohort
 import { renderCampaignDecisions } from './approver-view.js'
 import { APPROVER_ORGS, PACKAGE_ORG, REGISTRY } from './campaign-fixtures.js'
 import { renderPackageReview } from './package-view.js'
+import { renderApprovalLimits } from './limits-view.js'
+import { campaignText } from './campaign-copy.js'
 import { patchFromFields, renderCampaigns, renderCohorts, renderPipeline, renderTargets } from './views.js'
 import { recruitingApi, recruitingResources } from './api.js'
 
@@ -59,14 +61,44 @@ export const recruitingPart = definePart({
     dispatchProblems: [],
     draftProblems: [],
     targetErrors: [],
+    limitHistory: [],
+    limitPending: null,
+    limitPreview: null,
     cohortPreview: null,
     publishedCohorts: cohortBuilder().cohorts(),
   }),
-  onRoleChange: (ctx) => ({ now: ctx.nowIso(), reportExport: null, cloneProblems: [], draftProblems: [], packageProblems: [], reviewProblem: null, targetErrors: [], ...sampleRequest(ctx) }),
+  onRoleChange: (ctx) => ({ now: ctx.nowIso(), reportExport: null, cloneProblems: [], draftProblems: [], packageProblems: [], reviewProblem: null, targetErrors: [], limitPending: null, limitPreview: null, ...sampleRequest(ctx) }),
 
   actions: (ctx) => {
     const canReport = () => ctx.can('campaign.create') || ctx.can('package.review')
     const kindOf = (id) => ctx.get().targetKinds.find((kind) => kind.id === id)
+
+    const wholeNumber = (value) => (String(value ?? '').trim() === '' ? NaN : Number(value))
+    const configure = (id, patch = {}, { raised = false } = {}) => {
+      const state = ctx.get()
+      const kind = kindOf(id)
+      if (!kind) return { ok: false, code: 'NOT_FOUND' }
+      const limitChange = 'autoSendBelow' in patch
+      if (limitChange && (!ctx.can('target.limits') || kind.approverRole !== state.role)) return ctx.denied()
+      if (Object.keys(patch).some((key) => key !== 'autoSendBelow') && !ctx.can('target.configure')) return ctx.denied()
+      if (ctx.degraded()) return ctx.paused()
+      const result = applyKindChange(state.targetKinds, id, patch)
+      if (!result.ok) return ctx.fail('TARGET_REJECTED', { targetErrors: result.errors, ...ctx.flash(result.errors[0].message, 'warn') })
+      const changed = Object.keys(patch).filter((key) => JSON.stringify(patch[key]) !== JSON.stringify(kind[key]))
+      if (changed.length === 0) {
+        ctx.set({ targetErrors: [], ...ctx.flash('Nothing changed') })
+        return { ok: true, changed }
+      }
+      const limitMoved = changed.includes('autoSendBelow')
+      const detail = limitMoved ? ` (approval limit ${kind.autoSendBelow} to ${patch.autoSendBelow}${raised ? ', raise confirmed' : ''})` : ''
+      ctx.set({
+        targetKinds: result.kinds, targetErrors: [],
+        ...(limitMoved ? { limitHistory: [{ kindId: id, kindLabel: kind.label, from: kind.autoSendBelow, to: patch.autoSendBelow, at: ctx.nowIso(), by: personOf(state.role), raised }, ...state.limitHistory] } : {}),
+        ...ctx.record(raised ? 'policy.limit_raised' : 'policy.target_configured', id, `${kind.label}: changed ${changed.join(', ')}${detail}`),
+        ...ctx.flash(limitMoved ? campaignText(state, raised ? 'flash.raised' : 'flash.saved', { kind: kind.label }) : `${kind.label} settings saved`),
+      })
+      return { ok: true, changed }
+    }
 
     return {
       selectTarget(id) {
@@ -76,27 +108,43 @@ export const recruitingPart = definePart({
       },
 
       /** Recruiters change filters, channels and notices. Only the approver of a kind changes its approval limit. */
-      configureTarget(id, patch = {}) {
-        const state = ctx.get()
+      configureTarget(id, patch = {}) { return configure(id, patch) },
+
+      /** Read-only: what a limit would do to today's audiences. Nothing changes and nothing is recorded. */
+      previewLimit(id, value) {
         const kind = kindOf(id)
         if (!kind) return { ok: false, code: 'NOT_FOUND' }
-        const limitChange = 'autoSendBelow' in patch
-        if (limitChange && (!ctx.can('target.limits') || kind.approverRole !== state.role)) return ctx.denied()
-        if (Object.keys(patch).some((key) => key !== 'autoSendBelow') && !ctx.can('target.configure')) return ctx.denied()
+        if (!ctx.can('target.limits') || kind.approverRole !== ctx.get().role) return ctx.denied()
+        const checked = applyKindChange(ctx.get().targetKinds, id, { autoSendBelow: wholeNumber(value) })
+        if (!checked.ok) return ctx.fail('TARGET_REJECTED', { targetErrors: checked.errors, limitPreview: null })
+        ctx.set({ targetErrors: [], limitPending: null, limitPreview: { kindId: id, value: wholeNumber(value) } })
+        return { ok: true }
+      },
+
+      /** The approver's limit form. Lowering saves at once; raising waits for confirmLimit, because it lets larger campaigns go unreviewed. */
+      requestLimit(id, value) {
+        const kind = kindOf(id)
+        if (!kind) return { ok: false, code: 'NOT_FOUND' }
+        if (!ctx.can('target.limits') || kind.approverRole !== ctx.get().role) return ctx.denied()
+        const next = wholeNumber(value)
+        const checked = applyKindChange(ctx.get().targetKinds, id, { autoSendBelow: next })
+        if (!checked.ok) return ctx.fail('TARGET_REJECTED', { targetErrors: checked.errors, limitPending: null, limitPreview: null })
+        if (next <= kind.autoSendBelow) { ctx.set({ limitPending: null, limitPreview: null }); return configure(id, { autoSendBelow: next }) }
         if (ctx.degraded()) return ctx.paused()
-        const result = applyKindChange(state.targetKinds, id, patch)
-        if (!result.ok) return ctx.fail('TARGET_REJECTED', { targetErrors: result.errors, ...ctx.flash(result.errors[0].message, 'warn') })
-        const changed = Object.keys(patch).filter((key) => JSON.stringify(patch[key]) !== JSON.stringify(kind[key]))
-        if (changed.length === 0) {
-          ctx.set({ targetErrors: [], ...ctx.flash('Nothing changed') })
-          return { ok: true, changed }
-        }
-        ctx.set({
-          targetKinds: result.kinds, targetErrors: [],
-          ...ctx.record('policy.target_configured', id, `${kind.label}: changed ${changed.join(', ')}`),
-          ...ctx.flash(`${kind.label} settings saved`),
-        })
-        return { ok: true, changed }
+        ctx.set({ limitPending: { kindId: id, value: next }, limitPreview: null, targetErrors: [] })
+        return { ok: true, needsConfirmation: true }
+      },
+
+      confirmLimit() {
+        const pending = ctx.get().limitPending
+        if (!pending) return { ok: false, code: 'NOT_FOUND' }
+        ctx.set({ limitPending: null })
+        return configure(pending.kindId, { autoSendBelow: pending.value }, { raised: true })
+      },
+
+      cancelLimit() {
+        ctx.set({ limitPending: null, limitPreview: null })
+        return { ok: true }
       },
 
       addTarget(input = {}) {
@@ -383,6 +431,8 @@ export const recruitingPart = definePart({
       'report-replay': (store, el) => store.replaySend(el.dataset.id),
       'report-export': (store, el) => store.exportGovernance(el.dataset.format),
       'remove-target': (store, el) => store.removeTarget(el.dataset.id),
+      'confirm-limit': (store) => store.confirmLimit(),
+      'cancel-limit': (store) => store.cancelLimit(),
     },
     submit: {
       'report-filter': (store, form) => store.filterReport(Object.fromEntries(new FormData(form))),
@@ -403,8 +453,9 @@ export const recruitingPart = definePart({
         return store.composePackage({ cohortId: data.get('cohort'), channels, sectionIds: data.getAll('section'), mediaByChannel })
       },
       'campaign-create': (store, form) => store.createCampaign(form.dataset.id, Object.fromEntries(new FormData(form))),
-      'target-configure': (store, form) => {
+      'target-configure': (store, form, event) => {
         const fields = Object.fromEntries(new FormData(form))
+        if (form.dataset.scope === 'limit') return event?.submitter?.value === 'preview' ? store.previewLimit(form.dataset.id, fields.autoSendBelow) : store.requestLimit(form.dataset.id, fields.autoSendBelow)
         const kind = store.getState().targetKinds.find((item) => item.id === form.dataset.id)
         return store.configureTarget(form.dataset.id, patchFromFields(kind, fields, form.dataset.scope))
       },
