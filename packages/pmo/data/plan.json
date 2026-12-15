@@ -7814,6 +7814,17 @@
               "tags": ["screen-review", "ai-assist", "i18n"],
               "acceptance": ["The field states its unit and what it counts, and the committee page uses the same words.", "A preview shows how many past changes would have reached the dean at the entered value, from existing data, before Save.", "A proposed value from the assistant is only filled in; the dean must press Save, and the change is audited.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.21.18", "title": "Let a curriculum reviewer ask for more information on a proposal as a governed request", "summary": "8.21.10 shows Ask for more information disabled with a reason, because no governed work unit exists and the server inbox lacks the program, course and threshold of a proposal. Add the work unit that asks the proposer for more information with a reason, add those fields to the inbox, and enable the action and show the fields in the Decisions screen.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "ui-programs"], "dependsOn": ["8.21.10"],
+              "scope": { "crossModuleReason": "The ask is a platform-server work unit and the inbox fields come from the server; the Decisions screen is in ui-programs." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "A new governed request reaches a proposer; it needs access policy, audit and a reason, and must not reveal other proposals." },
+              "value": { "score": 3, "why": "A reviewer who cannot decide yet has no way to ask, so they decline or wait." },
+              "tags": ["programs", "governance"],
+              "acceptance": ["Ask for more information needs a reason and a confirmation, is audited, and reaches the proposer.", "Connected rows show program, course and threshold from the server, or say not provided.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
             }
           ]
         },
@@ -8372,6 +8383,17 @@
               "value": { "score": 5, "why": "Schedulers explore what-ifs quickly and send only scenarios that meet the registrar's gate." },
               "tags": ["screen-review", "ai-assist", "i18n"],
               "acceptance": ["Baseline and scenario results are shown together with the difference, and affected sections are listed from the server's data.", "The room picker is searchable with building and capacity; selecting several rooms works.", "A sentence fills the assumptions as a draft; Update and Send to the registrar need the scheduler's confirmation.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.25.11", "title": "Serve the scheduling gate and scenario results from the platform", "summary": "8.25.7 and 8.25.10 could not show the gate limit, each request's unassigned share and hard violations, or a room picker with building and capacity in connected mode, because the platform has no gate read, records no result summary on the scenario proposal, and has no room read. Add the gate read, a result summary recorded on the scenario proposal, and a room read, and draw them in the connected scheduler and registrar views.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "ui-scheduler"], "dependsOn": ["8.25.7", "8.25.10"],
+              "scope": { "crossModuleReason": "The reads are platform-server work units; the connected views that show them are in ui-scheduler." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Scenario results guide registrar decisions; they must come from the college's records and never be invented." },
+              "value": { "score": 3, "why": "Connected registrars and schedulers currently see a notice instead of the limit, the results and the rooms." },
+              "tags": ["scheduler"],
+              "acceptance": ["Connected, the registrar sees the gate limit, and each sent scenario shows its unassigned share and hard violations as recorded on the proposal.", "Connected, the scheduler picks rooms from a server list with building and capacity.", "Nothing is shown that the platform does not hold, and the screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
               "onboarding": "none"
             }
           ]
@@ -9024,6 +9046,39 @@
               "tags": ["ui-student", "schedule"],
               "questions": [{ "id": "range", "ask": "Export the shown week or the whole term?", "why": "Weekly classes repeat, so the file could use recurring events.", "blocking": false, "default": "Export the term's weekly classes as recurring events plus the dated events on the screen." }],
               "acceptance": ["An Add to my calendar button on Schedule downloads a valid calendar file with the classes, appointments and dated events, each with its time zone, location and title.", "The file is built in the browser, and no request is made when it is created.", "Times in the file equal the times shown on screen for a student whose time zone differs from the campus.", "The button and its confirmation are in the student's language and work at 200% text, left to right and right to left, in real Chrome."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.27.37", "title": "Register the access-report work unit and draw its queue for the access administrator", "summary": "8.27.33 added the student's access report as a dedicated governed store with routes, a role gate and audit, and returns the queue as accessReportQueue on the platform inbox for the access-admin role. It is not registered as a work unit (registry, agent registry, access policy fixture, authorization matrix, onboarding needs and work-floor answers; see the 8.81.6 precedent) and no screen draws the queue. Register it and draw the queue with uphold and dismiss decisions that need a reason and a confirmation.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "ui-requests"], "dependsOn": ["8.27.33"],
+              "scope": { "crossModuleReason": "The work unit lives in platform-server and its registry files; the deciding screen is the shared decision inbox in ui-requests." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Decisions about a person's record access are audited and role-gated; the queue must show only the reported entry and the student's note." },
+              "value": { "score": 3, "why": "Until a screen decides reports, a student's report has no way to be answered." },
+              "tags": ["privacy", "student", "governance"],
+              "acceptance": ["The access report is registered in the work-unit registry with access policy, audit, consent and authorization-matrix rows, and the existing tests that count work units pass.", "The access administrator sees the queue and can uphold or dismiss with a reason after a confirmation; the person who made the access cannot decide it.", "The student's report shows its decision and reason on the Privacy screen.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.27.38", "title": "List the campus time zone settings in .env.example", "summary": "8.27.35 added HIGHERED_CAMPUS_TIME_ZONE and HIGHERED_CAMPUS_TIME_ZONE_SOURCE, which student-registration reads from the environment and the setup orchestrator records. They are not listed in .env.example because that file was outside the step. List them there with a one-line explanation each, and keep a test that fails when the example and the adapter's key names differ.",
+              "status": "roadmap", "kind": "build", "modules": ["setup-orchestrator"], "dependsOn": ["8.27.35"],
+              "scope": { "extra": [".env.example"] },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Documentation of two non-secret settings." },
+              "value": { "score": 2, "why": "A person setting up a college finds the settings where every other one is listed." },
+              "tags": ["setup"],
+              "acceptance": [".env.example lists both settings with a plain explanation and no value that looks like a secret.", "A test fails if the example's key names differ from the adapter's."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.27.39", "title": "Translate route labels in the kernel and update the Atlas registry that records them", "summary": "The kernel does not translate route labels, so navigation labels such as Decisions and Targets stay in English in Spanish. Renaming a label also breaks the committed Atlas registry, which records route labels, so workers reverted renames in 8.18.14 and 8.22.3. Let a module give each route label as a translated message, have the kernel show the one for the person's language, and make the Atlas registry record the message key so a rename no longer needs a registry edit.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "module-atlas"],
+              "scope": { "crossModuleReason": "The kernel draws the labels and module-atlas generates the registry that records them.", "contracts": ["src/contracts/module-atlas.generated.json"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "The kernel is shared by every role module; every module's navigation is re-tested." },
+              "value": { "score": 3, "why": "Spanish-speaking people see English navigation today, and screens cannot be renamed without a registry change." },
+              "tags": ["i18n", "kernel"],
+              "acceptance": ["A module can supply route labels as translated messages and the kernel shows the one for the person's language.", "Renaming a label no longer fails the Atlas registry test, and the registry still lists every route.", "Every role module's navigation is re-tested in English and Spanish."],
               "onboarding": "none"
             }
           ]
@@ -11012,6 +11067,16 @@
               "questions": [{ "id": "lms", "ask": "Which LMS does the first college use?", "why": "The adapter is generic; the first real connection needs a named system and test account.", "blocking": false, "default": "Blackboard, as in the 8.81.10 examples; the step proves the wiring against the existing fixture only." }],
               "acceptance": ["With the settings present the launcher builds the LMS adapter and the import runs against it; with them absent the Educator sees that no LMS is connected and nothing fails.", "No credential value appears in logs, API responses or committed files; the setup notes name each secret reference and how it is rotated (G-031).", "A launcher test starts the real launcher with and without the settings and checks both outcomes."],
               "onboarding": "config"
+            },
+            {
+              "id": "8.81.13", "title": "Check the LMS connection when the Educator asks", "summary": "8.81.12 treats the LMS as connected when its settings are present and valid, without contacting it. Add a governed check the Educator can ask for that calls the LMS once, with a short timeout, and reports reachable, refused or unreachable in plain words, without logging or returning any credential or response body.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["8.81.12"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Makes an outbound call to an outside system with stored credentials; it must be rate limited, time limited and never echo a value." },
+              "value": { "score": 2, "why": "Settings that look right can still fail; a one-click check finds that before grades are due." },
+              "tags": ["educator", "lms", "setup"],
+              "acceptance": ["A check call reports reachable, refused or unreachable without a credential or response body in the output, logs or errors.", "The check is limited in rate and time, and a failing LMS does not stop the platform.", "A test against a local stand-in LMS covers all three outcomes."],
+              "onboarding": "none"
             }
           ]
         },
@@ -11049,6 +11114,16 @@
               "value": { "score": 3, "why": "A shorter, clearer gradebook, especially on a phone at large text." },
               "tags": ["educator", "navigation"],
               "acceptance": ["The rail has Classes, Gradebook, Intake, History and Class setup, and each renders on its own", "The finalize check and lock badge stay on the Gradebook route next to the grades", "The composed suite and the Atlas route table list the new routes and their tests pass", "Tests cover each route, en-US and es-US, and 320px"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.82.4", "title": "Show the Educator the LMS import source, connection and last run", "summary": "8.81.12 added GET /v1/platform/educator/lms, which says which LMS the launcher is connected to (system and host), names any missing settings and gives the import's last run. No screen draws it. Draw it in the Educator grade import screen so the teacher sees where grades come from, whether an LMS is connected, why not when it is not, and when the import last ran and how it ended. Show plain words, never a setting value.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-educator"], "dependsOn": ["8.81.12"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Read-only display of a status the platform already returns; no credential value is in the response." },
+              "value": { "score": 3, "why": "A teacher importing grades needs to know whether the import is connected and current before relying on it." },
+              "tags": ["educator", "lms"],
+              "acceptance": ["The import screen shows the LMS system and host, or says plainly that no LMS is connected and which setting names are missing.", "The last run shows its time, outcome and row count, or says there has been none.", "No setting value is shown, and the screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
               "onboarding": "none"
             }
           ]
