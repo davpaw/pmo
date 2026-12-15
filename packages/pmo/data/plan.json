@@ -8967,6 +8967,64 @@
               "tags": ["screen-review", "student", "i18n", "personalization"],
               "acceptance": ["The panel's wording is consistent American English and Spanish, with no sentence built from fragments.", "Locale is a labelled choice with an example date and number; time zones show city names and can be searched.", "Notification choices appear beside the text opt-in and are kept only with consent.", "Every role that uses the panel still passes its tests, in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.27.32", "title": "Fix the student Preferences screen overflowing sideways at narrow widths and large text", "summary": "Found in 8.27.27: the student Preferences screen is wider than the screen at 390px (418px of content) in the compact header, and at 200% text with right to left it is wider still (1219px at a 1024px window). Every other student screen fits in the same real-Chrome test, so Preferences is left out of it today. Find what sets the width, fix it in the student screen, and put Preferences back in the layout test. If the cause is the shared Preferences panel, that change belongs in 8.27.31 and this step only adds the test and the narrow fix that can be done here.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student"], "dependsOn": ["8.27.27"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "A layout fix on one screen; the real-Chrome test in 8.27.27 already measures overflow at six widths." },
+              "value": { "score": 3, "why": "A student on a phone or at large text cannot read the screen where they set language, text size and reminders without scrolling sideways." },
+              "tags": ["ui-student", "layout", "accessibility"],
+              "questions": [{ "id": "shared-cause", "ask": "If the overflow comes from the shared Preferences panel, fix it here or leave it to 8.27.31?", "why": "The shared panel is in shared-ui, outside this step's modules.", "blocking": false, "default": "Leave the shared part to 8.27.31 and record it in the notes; fix only what ui-student controls." }],
+              "acceptance": ["The student Preferences screen has no horizontal overflow at 320, 390, 767, 768, 1024 and 1440px, in English and Spanish, left to right and right to left, at 200% text, in real Chrome.", "Preferences is part of the student rail and compact layout test, so it cannot regress unnoticed.", "Any part of the cause that lives in the shared panel is named in the step notes and covered by 8.27.31."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.27.33", "title": "Draw the connected student Privacy screen with named switches and a reportable access log", "summary": "The demonstration Privacy screen (8.27.17) names each switch by its permission and state, says which features stop when one is off, shows who, what, why and when for each access and lets the student report an entry. The connected route still shows the platform's generic permission and access cards, because the module draws no connected view and the platform has no work unit to report an access. Add the access-report work unit (a governed request the privacy office decides, not a free write), add a connected Privacy view that reads the consent and access-log resources and writes consent through the existing consent endpoint, and draw it through platform.screens. Records the server holds (actors, reasons) are shown as held.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student", "platform-server"], "dependsOn": ["8.27.17"],
+              "scope": { "crossModuleReason": "The access report needs a new platform work unit and the connected view that offers it; the screen belongs to ui-student and the unit to platform-server." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Consent changes and a new report path touch privacy; the report must be a governed request with an audit entry and must not reveal other people's records." },
+              "value": { "score": 4, "why": "A connected student gets the same clear control over the assistant and staff access that the demonstration shows, and a way to challenge an access they did not expect." },
+              "tags": ["ui-student", "privacy", "platform"],
+              "questions": [{ "id": "who-decides", "ask": "Which office decides a reported access?", "why": "The report needs an owner and an audit trail.", "blocking": false, "default": "The privacy office (access administrator role) decides, through the existing decision inbox." }],
+              "acceptance": ["Connected, the student Privacy route is drawn by the module and shows no generic resource cards.", "Each switch is named by its permission and state, turning one off lists the features that stop, and the change is saved through the consent endpoint and shown in the history.", "Each access entry shows who, what, why and when and can be reported once; a report is a governed request with an audit entry and appears for the deciding role.", "An assistant suggestion to change a permission only opens this screen; nothing changes until the student turns the switch.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome through the connected host, and the demonstration is unchanged."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.27.34", "title": "Serve registration dates and schedule options to the connected student Registration screen", "summary": "The connected Registration route (8.27.21) draws the student's registered classes, credits, holds and waitlist. The platform holds no registration window dates and no schedule options, so the dated list, the days-left counts and the side-by-side comparison with a confirmed pick exist only in the demonstration (8.27.15). Add platform reads for the registration dates (opens, closes, advising, payment due) and for generated schedule options with their must-meet and nice-to-have rules, and draw them in the connected Registration view with the same comparison, confirmation and next-step links. Saving a pick goes through the existing schedule-plan request, which saves a plan and registers nothing.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student", "platform-server", "student-registration", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["8.27.21", "8.27.15"],
+              "scope": { "crossModuleReason": "The dates and options are new platform reads owned by student-registration and served by platform-server; the college supplies the window dates through setup; the screen belongs to ui-student." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Dates and options must come from the college's records, never invented; saving a pick must stay a plan request that registers nothing." },
+              "value": { "score": 4, "why": "Registration is the most deadline-driven decision a student makes; a connected student currently sees their classes but not when registration closes or what their options are." },
+              "tags": ["ui-student", "registration", "platform"],
+              "questions": [{ "id": "where-dates", "ask": "Where does the college supply registration window dates?", "why": "The setup orchestrator records the source and how it is rotated (G-031).", "blocking": false, "default": "A dated setting recorded by the setup orchestrator, one window per term." }],
+              "acceptance": ["A platform read returns the student's registration dates for the term, in the college's time zone, and the connected Registration view lists them in date order with past dates apart and a next step on each.", "A platform read returns schedule options with credits, meeting times and each rule as must meet or nice to have, and the connected view compares them on one table.", "Choosing an option shows its effect and saves it only after confirmation, as a schedule-plan request that registers nothing.", "The setup orchestrator records where the dates come from and how that source is changed (G-031).", "No demonstration date or option appears when connected; the demonstration is unchanged; the screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome through the connected host."],
+              "onboarding": "data"
+            },
+            {
+              "id": "8.27.35", "title": "Add instructors, rooms, finals and the campus time zone to the schedule read and the student Schedule screen", "summary": "The Schedule screen (8.27.16) converts class times from an assumed campus time zone (America/New_York in data.js) and shows no instructor, room link, map directions or finals, because the platform's schedule read carries none of them and no setting names the campus time zone. Add the campus time zone as a recorded setting, add instructor, room and final exam fields to the registration schedule read, and draw them on the Schedule screen with a clear final-exam entry on the calendar. Show only what the college has published.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student", "platform-server", "student-registration", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["8.27.16"],
+              "scope": { "crossModuleReason": "The fields are added to the registration schedule read (student-registration, platform-server), the time zone is a college setting recorded by setup, and the screen belongs to ui-student." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "A wrong campus time zone shifts every class time; it must be a recorded setting with a visible source, not a guess." },
+              "value": { "score": 3, "why": "Students ask where to be and who teaches the class; finals and the right time zone matter most for students who are away from campus." },
+              "tags": ["ui-student", "schedule", "platform"],
+              "questions": [{ "id": "map", "ask": "Link rooms to a map service?", "why": "A map link sends the room name to an outside service.", "blocking": false, "default": "No outside map link; show the building and room as text and a campus map URL only if the college supplies one." }],
+              "acceptance": ["The campus time zone is a setting the setup orchestrator records, with its source and how to change it; the screen uses it in place of the constant in data.js.", "The schedule read returns instructor, room and final exam fields where the college publishes them, and the Schedule screen shows them and says when a field is not published.", "A final exam appears on the calendar on its own date and time in the student's time zone.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome, and the demonstration is unchanged."],
+              "onboarding": "config"
+            },
+            {
+              "id": "8.27.36", "title": "Let the student add their schedule to a calendar", "summary": "Add an Add to my calendar action to the student Schedule screen that downloads the shown classes, appointments and finals as a standard calendar file, with each event in the campus time zone named explicitly so any calendar converts it correctly. The file is built in the browser from what the screen already holds; nothing is sent anywhere. The assistant can offer the same action in an answer about the schedule.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student"], "dependsOn": ["8.27.16"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "The file contains the student's schedule, so it is built locally and never uploaded; time zone handling is the main correctness risk." },
+              "value": { "score": 3, "why": "Students keep their day in a phone or calendar app; one download puts their classes there without retyping." },
+              "tags": ["ui-student", "schedule"],
+              "questions": [{ "id": "range", "ask": "Export the shown week or the whole term?", "why": "Weekly classes repeat, so the file could use recurring events.", "blocking": false, "default": "Export the term's weekly classes as recurring events plus the dated events on the screen." }],
+              "acceptance": ["An Add to my calendar button on Schedule downloads a valid calendar file with the classes, appointments and dated events, each with its time zone, location and title.", "The file is built in the browser, and no request is made when it is created.", "Times in the file equal the times shown on screen for a student whose time zone differs from the campus.", "The button and its confirmation are in the student's language and work at 200% text, left to right and right to left, in real Chrome."],
+              "onboarding": "none"
             }
           ]
         },
@@ -10802,6 +10860,16 @@
                 "docs/plans/ATLAS-MENU-LAYOUT.md"
               ],
               "notes": "Host-view-only grid keeps the hamburger at inline end and gives its dropdown viewport-bounded width using the full header as containing block. Narrow viewports preserve a top-row menu while identity/refresh wrap below. Popup height remains bounded and settings remain full width. Escape/outside dismissal also covers the existing Display menu. Real authenticated Chrome regression passes 32 English/Spanish, LTR/RTL, 100%/200% text cases at 320/469/938/1280px, plus theme/text-size changes, focus return and no document overflow. Kernel 145/145, Atlas 5/5, Atlas build and module attachment validation pass. Implementation delivery requires exact-head CI and main merge verification."
+            },
+            {
+              "id": "8.80.8", "title": "Stop the Atlas browser test from failing on CI", "summary": "The Module Atlas browser test Atlas challenges directly, protects the credential and restores its destination with secure cookies fails with Inspected target navigated or closed on most pull request runs and passes on rerun, so every pull request needs a manual rerun. Find why the inspected page is navigated during the test (the credential challenge redirects the page the test is inspecting), make the test wait for the navigation it causes or attach to the right target, and prove it stable by running it repeatedly on CI.",
+              "status": "roadmap", "kind": "build", "modules": ["module-atlas"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "A test-only change; the credential behaviour it protects must stay asserted and must not be weakened to make the test pass." },
+              "value": { "score": 4, "why": "A test that fails and passes at random trains everyone to rerun and ignore red checks, and costs a rerun on nearly every pull request." },
+              "tags": ["ci", "flaky-test", "atlas"],
+              "acceptance": ["The test asserts everything it asserts today, including that the credential is protected and the destination restored with secure cookies.", "The test passes in twenty consecutive runs locally and in ten consecutive runs on the CI runner, with the run links recorded in the step notes.", "The cause of the Inspected target navigated or closed error is explained in the step notes."],
+              "onboarding": "none"
             }
           ]
         },
@@ -10932,6 +11000,18 @@
               "tags": ["educator", "suite", "privacy"],
               "acceptance": ["In the composed suite the educator reads classes, rosters and grades through the server and writes grades and confirmed intake rows through it", "The rollout journey covers entry, finalize, a locked write refusal and another instructor's class", "The records privacy panel lists the applicable frameworks and controls", "Tests cover en-US, es-US, 320px and the verified-identity read"],
               "onboarding": "none"
+            },
+            {
+              "id": "8.81.12", "title": "Wire the LMS grade import settings into the platform launcher", "summary": "The Educator grade import from an LMS such as Blackboard (8.81.10) is built and the setup orchestrator records its settings, but the platform launcher does not read the HIGHERED_LMS_* settings, so a real LMS cannot be reached outside tests. Read the settings at launch (secret references, never values), build the LMS adapter when they are present, report plainly when they are not, and show the Educator the import's source and last run. Credentials stay in the secret store and the setup notes say how each is rotated.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["8.81.10"],
+              "scope": { "crossModuleReason": "The launcher in platform-server must read the settings that setup-orchestrator records and customer-onboarding lists for a new college." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Credentials for an outside system; they must never appear in logs, responses or the repository." },
+              "value": { "score": 3, "why": "Until the launcher reads the settings, the LMS import cannot be used with a real college LMS." },
+              "tags": ["educator", "lms", "setup"],
+              "questions": [{ "id": "lms", "ask": "Which LMS does the first college use?", "why": "The adapter is generic; the first real connection needs a named system and test account.", "blocking": false, "default": "Blackboard, as in the 8.81.10 examples; the step proves the wiring against the existing fixture only." }],
+              "acceptance": ["With the settings present the launcher builds the LMS adapter and the import runs against it; with them absent the Educator sees that no LMS is connected and nothing fails.", "No credential value appears in logs, API responses or committed files; the setup notes name each secret reference and how it is rotated (G-031).", "A launcher test starts the real launcher with and without the settings and checks both outcomes."],
+              "onboarding": "config"
             }
           ]
         },
