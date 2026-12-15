@@ -49,8 +49,9 @@ test('cohort builder surfaces map coverage and missing-location notices explicit
   store.navigate('cohorts')
   assert.equal(store.previewCohort({ domain: 'reports', prompt: 'show fa26 term rows', fields: 'term, headcount, basis' }).ok, true)
   const out = page(store)
-  assert.match(out, /Map projection/)
-  assert.match(out, /Missing coordinates/)
+  assert.match(out, /<h3[^>]*>Map<\/h3>/)
+  assert.match(out, /Without coordinates: \d+/)
+  assert.match(out, /left off the map/)
 })
 
 test('every target kind renders on every screen, for the recruiter and each approver', () => {

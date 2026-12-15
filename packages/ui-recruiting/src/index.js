@@ -11,6 +11,7 @@ import { renderPackageReview } from './package-view.js'
 import { renderApprovalLimits } from './limits-view.js'
 import { funnelIntent, stuckIntent, widenIntent } from './pipeline-assistant.js'
 import { campaignText } from './campaign-copy.js'
+import { LIST_FILTERS } from './catalog.js'
 import { patchFromFields, renderCampaigns, renderCohorts, renderPipeline, renderTargets } from './views.js'
 import { recruitingApi, recruitingResources } from './api.js'
 
@@ -64,12 +65,14 @@ export const recruitingPart = definePart({
     targetErrors: [],
     limitHistory: [],
     campaignDraft: null,
+    targetPreview: null,
+    cohortProblem: null,
     limitPending: null,
     limitPreview: null,
     cohortPreview: null,
     publishedCohorts: cohortBuilder().cohorts(),
   }),
-  onRoleChange: (ctx) => ({ now: ctx.nowIso(), reportExport: null, cloneProblems: [], draftProblems: [], packageProblems: [], reviewProblem: null, targetErrors: [], limitPending: null, limitPreview: null, campaignDraft: null, ...sampleRequest(ctx) }),
+  onRoleChange: (ctx) => ({ now: ctx.nowIso(), reportExport: null, cloneProblems: [], draftProblems: [], packageProblems: [], reviewProblem: null, targetErrors: [], limitPending: null, limitPreview: null, campaignDraft: null, targetPreview: null, cohortProblem: null, ...sampleRequest(ctx) }),
 
   actions: (ctx) => {
     const canReport = () => ctx.can('campaign.create') || ctx.can('package.review')
@@ -94,7 +97,7 @@ export const recruitingPart = definePart({
       const limitMoved = changed.includes('autoSendBelow')
       const detail = limitMoved ? ` (approval limit ${kind.autoSendBelow} to ${patch.autoSendBelow}${raised ? ', raise confirmed' : ''})` : ''
       ctx.set({
-        targetKinds: result.kinds, targetErrors: [],
+        targetKinds: result.kinds, targetErrors: [], targetPreview: null,
         ...(limitMoved ? { limitHistory: [{ kindId: id, kindLabel: kind.label, from: kind.autoSendBelow, to: patch.autoSendBelow, at: ctx.nowIso(), by: personOf(state.role), raised }, ...state.limitHistory] } : {}),
         ...ctx.record(raised ? 'policy.limit_raised' : 'policy.target_configured', id, `${kind.label}: changed ${changed.join(', ')}${detail}`),
         ...ctx.flash(limitMoved ? campaignText(state, raised ? 'flash.raised' : 'flash.saved', { kind: kind.label }) : `${kind.label} settings saved`),
@@ -105,7 +108,7 @@ export const recruitingPart = definePart({
     return {
       selectTarget(id) {
         if (!kindOf(id)) return { ok: false, code: 'NOT_FOUND' }
-        ctx.set({ activeKindId: id, draftProblems: [], targetErrors: [], campaignDraft: null })
+        ctx.set({ activeKindId: id, draftProblems: [], targetErrors: [], campaignDraft: null, targetPreview: null })
         return { ok: true }
       },
 
@@ -159,6 +162,25 @@ export const recruitingPart = definePart({
         return { ok: true }
       },
 
+      /**
+       * Read-only: who the settings in the form would reach, counted by the recruiting service, before anything is saved. The
+       * same rules as saving apply, so a change the domain would refuse shows its reason here. Nothing is recorded or changed.
+       */
+      previewTarget(id, patch = {}) {
+        if (!ctx.can('target.configure')) return ctx.denied()
+        const state = ctx.get(), kind = kindOf(id)
+        if (!kind) return { ok: false, code: 'NOT_FOUND' }
+        const result = applyKindChange(state.targetKinds, id, patch)
+        if (!result.ok) return ctx.fail('TARGET_REJECTED', { targetErrors: result.errors, targetPreview: { kindId: id, patch, rows: [] } })
+        const next = result.kinds.find((item) => item.id === id)
+        const rows = next.channels.map((channel) => {
+          const audience = audienceOf(next, channel)
+          return { channel, matched: audience.matched, excludedDuplicates: audience.excludedDuplicates, excludedNoConsent: audience.excludedNoConsent, size: audience.size, approvalRequired: audience.approval.required, before: kind.channels.includes(channel) ? audienceOf(kind, channel).size : null }
+        })
+        ctx.set({ targetErrors: [], targetPreview: { kindId: id, patch, rows } })
+        return { ok: true, rows }
+      },
+
       addTarget(input = {}) {
         if (!ctx.can('target.configure')) return ctx.denied()
         if (ctx.degraded()) return ctx.paused()
@@ -166,7 +188,7 @@ export const recruitingPart = definePart({
         if (!result.ok) return ctx.fail('TARGET_REJECTED', { targetErrors: result.errors, ...ctx.flash(result.errors[0].message, 'warn') })
         const added = result.kinds.at(-1)
         ctx.set({
-          targetKinds: result.kinds, activeKindId: added.id, targetErrors: [],
+          targetKinds: result.kinds, activeKindId: added.id, targetErrors: [], targetPreview: null,
           ...ctx.record('policy.target_added', added.id, `${added.label}: new target kind, approval required for every campaign`),
           ...ctx.flash(`${added.label} added`),
         })
@@ -180,7 +202,7 @@ export const recruitingPart = definePart({
         const result = removeTargetKind(ctx.get().targetKinds, id)
         if (!result.ok) return ctx.fail('TARGET_REJECTED', { targetErrors: result.errors, ...ctx.flash(result.errors[0].message, 'warn') })
         ctx.set({
-          targetKinds: result.kinds, activeKindId: ctx.get().activeKindId === id ? result.kinds[0].id : ctx.get().activeKindId, targetErrors: [],
+          targetKinds: result.kinds, activeKindId: ctx.get().activeKindId === id ? result.kinds[0].id : ctx.get().activeKindId, targetErrors: [], targetPreview: null,
           ...ctx.record('policy.target_removed', id, `${kind.label}: target kind removed`),
           ...ctx.flash(`${kind.label} removed`, 'warn'),
         })
@@ -406,14 +428,14 @@ export const recruitingPart = definePart({
 
       previewCohort(input = {}) {
         if (ctx.degraded()) return ctx.paused()
-        const fields = text(input.fields, 200).split(',').map((field) => field.trim()).filter(Boolean)
+        const fields = (Array.isArray(input.fields) ? input.fields : text(input.fields, 200).split(',')).map((field) => String(field).trim()).filter(Boolean)
         const result = cohortBuilder().cohortPreview({
           domain: text(input.domain, 40) || 'recruiting',
           prompt: text(input.prompt, 600),
           selectedFields: fields,
         })
-        if (!result.ok) return ctx.fail('COHORT_REJECTED', { ...ctx.flash(result.reason || 'The cohort request was refused.', 'warn') })
-        ctx.set({ cohortPreview: result, ...ctx.flash(`Preview ready: ${result.count} rows`) })
+        if (!result.ok) return ctx.fail('COHORT_REJECTED', { cohortProblem: result.code ?? 'OTHER', ...ctx.flash(campaignText(ctx.get(), ['PROMPT_REQUIRED', 'POLICY_REFUSAL'].includes(result.code) ? `cohorts.error.${result.code}` : 'cohorts.error.OTHER'), 'warn') })
+        ctx.set({ cohortPreview: result, cohortProblem: null, ...ctx.flash(`Preview ready: ${result.count} rows`) })
         return { ok: true, count: result.count }
       },
 
@@ -422,10 +444,12 @@ export const recruitingPart = definePart({
         if (ctx.degraded()) return ctx.paused()
         const state = ctx.get()
         if (!state.cohortPreview?.ok) return ctx.refuse('COHORT_PREVIEW_REQUIRED')
+        // The form always sends whether the recruiter ticked the review box; callers that send nothing use the governed path as before.
+        if (input.confirmed === false) return ctx.fail('COHORT_CONFIRM_REQUIRED', { cohortProblem: 'COHORT_CONFIRM_REQUIRED', ...ctx.flash(campaignText(state, 'publish.confirmRequired'), 'warn') })
         const published = cohortBuilder().publishCohort({ name: text(input.name, 80), previewResult: state.cohortPreview })
         if (!published.ok) return ctx.refuse(published.code === 'NAME_REQUIRED' ? 'COHORT_NAME_REQUIRED' : 'COHORT_PREVIEW_REQUIRED')
         ctx.set({
-          publishedCohorts: cohortBuilder().cohorts(),
+          publishedCohorts: cohortBuilder().cohorts(), cohortProblem: null,
           ...ctx.record('cohort.published', published.cohort.id, `${published.cohort.name}: ${published.cohort.count} rows from ${published.cohort.domain}, version ${published.cohort.version}`),
           ...ctx.flash(`Published ${published.cohort.name} (${published.cohort.id} v${published.cohort.version})`),
         })
@@ -467,14 +491,16 @@ export const recruitingPart = definePart({
       },
       'campaign-create': (store, form) => store.createCampaign(form.dataset.id, Object.fromEntries(new FormData(form))),
       'target-configure': (store, form, event) => {
-        const fields = Object.fromEntries(new FormData(form))
+        const data = new FormData(form), fields = Object.fromEntries(data)
+        for (const key of LIST_FILTERS) fields[key] = data.getAll(key)
         if (form.dataset.scope === 'limit') return event?.submitter?.value === 'preview' ? store.previewLimit(form.dataset.id, fields.autoSendBelow) : store.requestLimit(form.dataset.id, fields.autoSendBelow)
         const kind = store.getState().targetKinds.find((item) => item.id === form.dataset.id)
-        return store.configureTarget(form.dataset.id, patchFromFields(kind, fields, form.dataset.scope))
+        const patch = patchFromFields(kind, fields, form.dataset.scope)
+        return event?.submitter?.value === 'preview' ? store.previewTarget(form.dataset.id, patch) : store.configureTarget(form.dataset.id, patch)
       },
       'target-add': (store, form) => store.addTarget(Object.fromEntries(new FormData(form))),
-      'cohort-preview': (store, form) => store.previewCohort(Object.fromEntries(new FormData(form))),
-      'cohort-publish': (store, form) => store.publishCohort(Object.fromEntries(new FormData(form))),
+      'cohort-preview': (store, form) => { const data = new FormData(form); return store.previewCohort({ ...Object.fromEntries(data), fields: data.getAll('field') }) },
+      'cohort-publish': (store, form) => { const data = new FormData(form); return store.publishCohort({ name: data.get('name'), confirmed: data.get('confirm') === 'on' }) },
     },
   },
 })
