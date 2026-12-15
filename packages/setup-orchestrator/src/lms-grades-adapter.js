@@ -68,6 +68,9 @@ export const lmsGradesSetupAdapter = {
       file: config.file?.enabled ? { entities: ['class_assignments', 'class_grades'], note: 'The instructor uploads the file, reviews each row against the roster and confirms it before it becomes a record.' } : null,
       api: config.api?.enabled ? { endpoint: config.api.endpoint, direction: 'read' } : null,
       credentialReferences: config.api?.enabled ? { HIGHERED_LMS_APP_KEY: config.api.appKeyReference, HIGHERED_LMS_APP_SECRET: config.api.appSecretReference } : {},
+      // Step 8.81.12: each secret by its reference and the name the platform launcher reads it under (never a value), and how it is rotated.
+      secrets: config.api?.enabled ? CREDENTIALS.map(({ envKey, label }) => ({ name: envKey, label, reference: envKey === 'HIGHERED_LMS_APP_KEY' ? config.api.appKeyReference : config.api.appSecretReference, rotation: LMS_GRADES_ROTATION })) : [],
+      launcher: { reads: [...LMS_GRADES_ENV], when: 'at start; restart the platform after any change', absent: 'The Educator is told no learning management system is connected, and nothing fails. Some but not all set is reported by name in the launcher log and to the Educator.', logsValues: false },
       rotation: rotationSummary(run, credentials(run)), rotationGuide: LMS_GRADES_ROTATION,
       failureMode: 'With neither path configured the platform reads nothing from the learning management system. A failed or stale read stages no rows. An import never overwrites a class that is waiting for the registrar or final, and every row needs the instructor\'s confirmation.',
     } }

@@ -172,6 +172,8 @@ export const createPlatformApi = ({
   // Grades from a learning management system (8.81.10). Absent means neither path is configured and nothing is read.
   lmsGrades = {},
   lmsReadApi = undefined,
+  /** Names of LMS settings that are absent or unusable, supplied by the launcher so the Educator is told plainly (8.81.12). Never values. */
+  lmsNotConnected = {},
   /** Trusted domain adapters for approved outbound actions; never supplied by a request. */
   deliveryHandlers = {},
   /** Where approved action packages go (outbox-destination.js). Without one set up they are created and wait, with an alert. */
@@ -1189,6 +1191,7 @@ export const createPlatformApi = ({
   route('GET', '/v1/platform/consent', anyone, ({ actor }) => respond(200, { ...consent.get(actor.id), history: consentHistoryOf(actor.id) }), { lti: { action: 'self' } })
   route('PUT', '/v1/platform/educator/grades/:id', requireRole('educator'), ({ actor, params, body }) => respond(200, educatorGrades.write(actor.id, { classId: params.id, entries: body.entries, source: 'educator', assignmentId: body.assignmentId })), { writes: true })
   route('POST', '/v1/platform/educator/grades/:id/assignments', requireRole('educator'), ({ actor, params, body }) => respond(201, educatorGrades.addAssignment(actor.id, { classId: params.id, title: body.title })), { writes: true })
+  route('GET', '/v1/platform/educator/lms', requireRole('educator'), ({ actor }) => respond(200, lmsImport.status(actor.id, lmsNotConnected)))
   // Grades from the learning management system: stage for review, then the instructor confirms row by row.
   route('POST', '/v1/platform/educator/lms/:id/file', requireRole('educator'), ({ actor, params, body }) => respond(200, lmsImport.stageFile(actor.id, { classId: params.id, kind: body.kind, csv: body.csv })), { writes: true })
   route('POST', '/v1/platform/educator/lms/:id/api', requireRole('educator'), async ({ actor, params }) => respond(200, await lmsImport.stageApi(actor.id, { classId: params.id })), { writes: true })

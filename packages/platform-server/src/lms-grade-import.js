@@ -22,6 +22,7 @@ export const MAX_CSV_BYTES = 200 * 1024
 export const MAX_ROWS = 500
 export const STAGE_TTL_MS = 60 * 60 * 1000
 export const STAGED_STORE = 'lms-staged-v1'
+export const LAST_RUN_STORE = 'lms-last-run-v1'
 const API_TIMEOUT_MS = 10000
 const GRADE_HEADERS = ['class_code', 'student_id', 'assignment_code', 'grade']
 const ASSIGNMENT_HEADERS = ['class_code', 'assignment_code', 'title']
@@ -91,6 +92,9 @@ export const createLmsGradeImport = ({ grades, storage, audit = null, now = () =
   let staged = load()
   const save = (next) => { storage.setItem(STAGED_STORE, JSON.stringify(next)); staged = next }
   const live = () => Object.fromEntries(Object.entries(staged).filter(([, item]) => Date.parse(now()) - Date.parse(item.createdAt) < STAGE_TTL_MS))
+  // The last run per instructor: when, by which path, and what came of it. Counts only, no names, grades or credentials.
+  const lastRuns = () => { try { const parsed = JSON.parse(storage.getItem(LAST_RUN_STORE) ?? '{}'); return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {} } catch { return {} } }
+  const noteRun = (actorId, run) => { try { storage.setItem(LAST_RUN_STORE, JSON.stringify({ ...lastRuns(), [actorId]: { at: now(), ...run } })) } catch { /* the run itself matters more than its note */ } }
   const record = (type, actorId, classId, payload) => audit?.append({ event: createEvent({ type, entityRefs: [{ type: 'class', id: String(classId).slice(0, 40) }], actor: { kind: 'person', id: actorId }, at: now(), payload }) })
   const refuse = (actorId, classId, code, message, details) => { record('educator.lms.refused', actorId, classId, { code }); throw new LmsImportError(message, code, details) }
 
@@ -145,11 +149,29 @@ export const createLmsGradeImport = ({ grades, storage, audit = null, now = () =
     const counts = {}
     for (const item of items) counts[item.status] = (counts[item.status] ?? 0) + 1
     record('educator.lms.staged', actorId, classId, { importId, via, kind, rows: items.length, counts })
+    noteRun(actorId, { classId, via, kind, outcome: 'staged', rows: items.length })
     return { importId, classId, via, kind, expiresInMinutes: STAGE_TTL_MS / 60000, counts, rows: items }
   }
 
+  /** Hosts only: the address's host is shown, never the full address or any credential. */
+  const hostOf = (value) => { try { return new URL(value).hostname } catch { return null } }
   const CONFIRMABLE = { grades: ['new', 'changed'], assignments: ['new'] }
   return {
+    /**
+     * Where this college's grades can come from and what the instructor last did with it. `configured` means the settings
+     * are present, not that the system answered. Names, a host and counts only; never a key, a secret or a full address.
+     */
+    status(actorId, { missing = [], invalid = [] } = {}) {
+      const api = typeof config.api?.url === 'string' && config.api.url.startsWith('https://') && Boolean(config.api.appKey) && Boolean(config.api.appSecret)
+      const file = config.file?.enabled === true
+      return {
+        configured: api || file,
+        sources: { api: api ? { system: 'Blackboard', host: hostOf(config.api.url) } : null, file },
+        notConnected: api ? null : { missing: [...missing], invalid: [...invalid] },
+        lastRun: lastRuns()[actorId] ?? null,
+      }
+    },
+
     /** Stage an uploaded file. `kind` is "grades" (class_grades template) or "assignments" (class_assignments template). */
     stageFile(actorId, { classId, kind = 'grades', csv } = {}) {
       guard(actorId, classId, 'file')
@@ -165,6 +187,7 @@ export const createLmsGradeImport = ({ grades, storage, audit = null, now = () =
       let rows
       try { rows = await readApi({ url: config.api.url, appKey: config.api.appKey, appSecret: config.api.appSecret, classId, fetchImpl }) } catch (error) {
         // A failed or stale read stages nothing; neither the error text nor the credentials are returned.
+        noteRun(actorId, { classId, via: 'api', kind: 'grades', outcome: 'failed', rows: 0 })
         refuse(actorId, classId, 'LMS_READ_FAILED', 'The learning management system could not be read. Nothing was staged.', error instanceof LmsImportError ? error.details : undefined)
       }
       if (!Array.isArray(rows) || rows.length === 0 || rows.length > MAX_ROWS) refuse(actorId, classId, 'LMS_READ_FAILED', 'The learning management system returned no usable rows. Nothing was staged.')
@@ -194,6 +217,7 @@ export const createLmsGradeImport = ({ grades, storage, audit = null, now = () =
       const remaining = Object.fromEntries(Object.entries(live()).filter(([id]) => id !== importId))
       save(remaining)
       record('educator.lms.confirmed', actorId, classId, { importId, via: item.via, kind: item.kind, written })
+      noteRun(actorId, { classId, via: item.via, kind: item.kind, outcome: 'confirmed', rows: written })
       return { classId, importId, via: item.via, kind: item.kind, written, source: 'lms' }
     },
   }

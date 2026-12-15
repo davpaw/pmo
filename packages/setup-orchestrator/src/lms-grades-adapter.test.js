@@ -26,6 +26,12 @@ test('the file path needs the college authorization; the API path records an add
   assert.deepEqual(resources.file.entities, ['class_assignments', 'class_grades'])
   assert.deepEqual(resources.credentialReferences, { HIGHERED_LMS_APP_KEY: 'vault://college/lms/app-key', HIGHERED_LMS_APP_SECRET: 'vault://college/lms/app-secret' })
   assert.match(resources.rotationGuide, /revoke the old key and secret/)
+  // 8.81.12: each secret is named with its reference and rotation, and what the launcher reads; no value appears anywhere.
+  assert.deepEqual(resources.secrets.map((item) => [item.name, item.reference]), [['HIGHERED_LMS_APP_KEY', 'vault://college/lms/app-key'], ['HIGHERED_LMS_APP_SECRET', 'vault://college/lms/app-secret']])
+  for (const item of resources.secrets) assert.match(item.rotation, /Create a replacement application key and secret/)
+  assert.deepEqual(resources.launcher.reads, ['HIGHERED_LMS_URL', 'HIGHERED_LMS_APP_KEY', 'HIGHERED_LMS_APP_SECRET'])
+  assert.equal(resources.launcher.logsValues, false)
+  assert.deepEqual(adapter.install(fresh()).resources.secrets, [])
 })
 
 test('a raw credential is refused, a replaced one must be confirmed revoked, and an address cannot hold a secret', () => {

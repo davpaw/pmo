@@ -113,6 +113,7 @@ import { createDiningActionHandlers, createDiningDecisionOwner, createDiningRead
 import { createAcceptanceGate } from '../packages/platform-server/src/acceptance-gate.js'
 import { createEmailAdapter, createLogmapSmsAdapter, createSimulatedOutbox, REMINDER_ENV } from '../packages/platform-server/src/reminder-channels.js'
 import { createReminderService } from '../packages/platform-server/src/reminders.js'
+import { describeLmsSettings, lmsSettingsFromEnvironment } from '../packages/platform-server/src/lms-settings.js'
 import { createInboundSms } from '../packages/platform-server/src/sms-inbound.js'
 import { createParkingReadHandlers, createParkingPermitView, recordFinePaid } from '../packages/parking/src/index.js'
 import { createSafetyReadHandlers, createSafetyService, recordDisclosureDecided } from '../packages/safety/src/index.js'
@@ -681,10 +682,15 @@ for (const id of ['highered.support.case-routing', 'highered.support.case-status
   const service = createSupportService({ ...dataset, tables: { ...dataset.tables, supportCases: tables.supportCases.map((row) => ({ ...row, consentToShare: [...(tables.caseConsents || [])].reverse().find((record) => record.caseId === row.id)?.granted || false })) } })
   return createSupportReadHandlers(service)
 })
+// Grades from the learning management system (8.81.12): the settings arrive from the secret store under HIGHERED_LMS_*; names and a host are
+// reported, values never. Without them the import reports 'not connected' to the instructor and nothing fails.
+const lms = lmsSettingsFromEnvironment(process.env)
 // A ledger shorter than its checkpoint stops the start, before anything is written, with the recovery step.
 try {
 api = createPlatformApi({
   storage,
+  lmsGrades: lms.lmsGrades,
+  lmsNotConnected: { missing: lms.state.missing, invalid: lms.state.invalid },
   ltiToolKey: ltiToolKeySettingsFromEnvironment(process.env),
   ltiRegistrationSeed: process.env.PLATFORM_LTI_REGISTRATIONS_FILE ? parseLtiRegistrationsFile(fs.readFileSync(process.env.PLATFORM_LTI_REGISTRATIONS_FILE, 'utf8')) : [],
   authenticator: combineAuthenticators(...[oidc, signIn, devAuthenticator].filter(Boolean)),
@@ -771,6 +777,7 @@ server.listen(port, host, () => {
   console.log(`Scheduling agent: ${!Object.keys(agentRunners).length ? 'none (it needs a live model or demonstration data)' : agentMode}${agentMode === 'replay' && Object.keys(agentRunners).length ? ` (${Object.keys(agentRecordings.entries).length} recordings; no model is called)` : agentMode === 'author' ? ' (writing demo fixtures, not a live model)' : ''}`)
   for (const line of [...ai.issues, ...ai.warnings]) console.log(`  note: ${line}`)
   if (oidc) console.log(`Sign-in: ${process.env.PLATFORM_OIDC_ISSUER} (${oidc.keyCount()} signing keys${signIn ? '; browser sign-in on' : ''})`)
+  console.log(describeLmsSettings(lms.state))
   api.policyAssurance.startScheduler()
   if (reminderMinutes > 0) {
     reminderTimer = setInterval(() => reminders.run().catch(() => console.error('A reminder pass failed; the next one will try again.')), reminderMinutes * 60_000)
