@@ -9,6 +9,7 @@ import { renderCampaignDecisions } from './approver-view.js'
 import { APPROVER_ORGS, PACKAGE_ORG, REGISTRY } from './campaign-fixtures.js'
 import { renderPackageReview } from './package-view.js'
 import { renderApprovalLimits } from './limits-view.js'
+import { funnelIntent, stuckIntent, widenIntent } from './pipeline-assistant.js'
 import { campaignText } from './campaign-copy.js'
 import { patchFromFields, renderCampaigns, renderCohorts, renderPipeline, renderTargets } from './views.js'
 import { recruitingApi, recruitingResources } from './api.js'
@@ -62,12 +63,13 @@ export const recruitingPart = definePart({
     draftProblems: [],
     targetErrors: [],
     limitHistory: [],
+    campaignDraft: null,
     limitPending: null,
     limitPreview: null,
     cohortPreview: null,
     publishedCohorts: cohortBuilder().cohorts(),
   }),
-  onRoleChange: (ctx) => ({ now: ctx.nowIso(), reportExport: null, cloneProblems: [], draftProblems: [], packageProblems: [], reviewProblem: null, targetErrors: [], limitPending: null, limitPreview: null, ...sampleRequest(ctx) }),
+  onRoleChange: (ctx) => ({ now: ctx.nowIso(), reportExport: null, cloneProblems: [], draftProblems: [], packageProblems: [], reviewProblem: null, targetErrors: [], limitPending: null, limitPreview: null, campaignDraft: null, ...sampleRequest(ctx) }),
 
   actions: (ctx) => {
     const canReport = () => ctx.can('campaign.create') || ctx.can('package.review')
@@ -103,7 +105,17 @@ export const recruitingPart = definePart({
     return {
       selectTarget(id) {
         if (!kindOf(id)) return { ok: false, code: 'NOT_FOUND' }
-        ctx.set({ activeKindId: id, draftProblems: [], targetErrors: [] })
+        ctx.set({ activeKindId: id, draftProblems: [], targetErrors: [], campaignDraft: null })
+        return { ok: true }
+      },
+
+      /** From the pipeline: open the campaign form for this kind and channel. Nothing is created; the recruiter still writes and submits it. */
+      startCampaign(kindId, channel) {
+        if (!ctx.can('campaign.create')) return ctx.denied()
+        const kind = kindOf(kindId)
+        if (!kind) return { ok: false, code: 'NOT_FOUND' }
+        if (!kind.channels.includes(channel)) return ctx.refuse('CHANNEL_NOT_ALLOWED')
+        ctx.set({ activeKindId: kindId, campaignDraft: { kindId, channel }, draftProblems: [], targetErrors: [], route: 'campaigns', hostView: null, drawer: null })
         return { ok: true }
       },
 
@@ -197,11 +209,11 @@ export const recruitingPart = definePart({
         if (audience.approval.required) {
           const proposal = campaignProposal({ id: ctx.newId('prop'), kind, campaign, audience, now: ctx.nowIso() })
           campaign.proposalId = proposal.id
-          ctx.set({ draftProblems: [], campaigns: [campaign, ...ctx.get().campaigns], ...ctx.services.requests.propose(proposal), ...ctx.flash('Sent for approval') })
+          ctx.set({ draftProblems: [], campaignDraft: null, campaigns: [campaign, ...ctx.get().campaigns], ...ctx.services.requests.propose(proposal), ...ctx.flash('Sent for approval') })
           return { ok: true, campaignId: campaign.id, proposalId: proposal.id, approval: audience.approval }
         }
         ctx.set({
-          draftProblems: [], campaigns: [campaign, ...ctx.get().campaigns],
+          draftProblems: [], campaignDraft: null, campaigns: [campaign, ...ctx.get().campaigns],
           ...ctx.record('campaign.created', campaign.id, `${name}: ${audience.size} ${kind.label.toLowerCase()} contacts, below the approval limit`),
           ...ctx.flash('Campaign ready to send'),
         })
@@ -425,6 +437,7 @@ export const recruitingPart = definePart({
   bindings: {
     click: {
       'select-target': (store, el) => store.selectTarget(el.dataset.id),
+      'start-campaign': (store, el) => store.startCampaign(el.dataset.id, el.dataset.channel),
       'send-campaign': (store, el) => store.sendCampaign(el.dataset.id),
       'package-submit': (store, el) => store.submitPackage(el.dataset.id),
       'package-dispatch': (store, el) => store.dispatchPackage(el.dataset.id),
@@ -489,7 +502,9 @@ export const recruitingModule = defineModule({
     placeholder: 'Ask, e.g. “Show the pipeline for professors”',
     hint: 'For example: show the pipeline, build a campaign, or change a target setting.',
     intents: [
-      { id: 'pipeline', match: /pipeline|funnel|prospect|candidate|how many|audience|contact|stage/, route: 'pipeline' },
+      stuckIntent,
+      widenIntent,
+      funnelIntent,
       { id: 'campaigns', match: /campaign|send|message|outreach|approval|approve/, route: 'campaigns' },
       { id: 'cohorts', match: /cohort|target\s+subset|segment|publish\s+cohort|map\s+targets/, route: 'cohorts' },
       targetsIntent,

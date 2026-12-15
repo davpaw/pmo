@@ -1,10 +1,12 @@
-import { html, lookupInput, statusPill } from '@highered/shared-ui'
-import { bar, pausedNote } from '@highered/ui-kernel'
+import { html, lookupInput, raw, statusPill } from '@highered/shared-ui'
+import { campaignText, codeText } from './campaign-copy.js'
+import { pausedNote } from '@highered/ui-kernel'
 import { CHANNELS, POOLS } from '@highered/recruiting'
 import { renderPackageComposer, renderPackageLibrary } from './package-view.js'
 import { renderGovernanceReport } from './report-view.js'
 import { renderApprovalLimits } from './limits-view.js'
-import { STATUS_CHIP, audienceOf, campaignStatus, cohortBuilder, pipelineOf } from './data.js'
+import { renderPipelineScreen } from './pipeline-view.js'
+import { STATUS_CHIP, audienceOf, campaignStatus, cohortBuilder } from './data.js'
 
 const list = (text) => String(text ?? '').split(',').map((item) => item.trim()).filter(Boolean)
 const lines = (text) => String(text ?? '').split('\n').map((item) => item.trim()).filter(Boolean)
@@ -68,44 +70,7 @@ const filterSummary = (kind) => {
   return entries.length === 0 ? 'Everyone in the pool' : entries.map(([key, value]) => `${FILTER_LABELS[key]?.replace(/ \(.*\)/, '') ?? key}: ${commas(value)}`).join(' · ')
 }
 
-const approvalChip = (approval) => (approval.required ? statusPill({ label: 'Approval needed', tone: 'warn' }) : statusPill({ label: 'Recruiter may send', tone: 'ok' }))
-
-export const renderPipeline = (state) => {
-  const kind = activeKind(state)
-  const pipeline = pipelineOf(kind)
-  const peak = Math.max(1, ...pipeline.stages.map((stage) => stage.count))
-  return html`<section aria-labelledby="pipeline-h">
-    <h2 id="pipeline-h">Pipeline</h2>
-    ${kindTabs(state)}
-    <div class="card">
-      <h3>${kind.label}</h3>
-      <p class="muted">${kind.summary}</p>
-      <p class="small">${POOLS[kind.pool].label} · ${filterSummary(kind)}</p>
-      <p class="chips">${kind.privacy.regimes.map((regime) => statusPill({ label: regime, tone: 'info' }))}</p>
-      <p class="small muted">${kind.privacy.note}</p>
-    </div>
-    <div class="card">
-      <h3>Funnel <span class="count">${pipeline.total}</span></h3>
-      <ul class="plain">
-        ${pipeline.stages.map((stage) => html`<li class="bar-row"><span>${stage.label}</span>${bar(stage.count, peak)}<span class="num">${stage.count}</span></li>`)}
-      </ul>
-      <p class="small muted">Duplicate records are not counted.</p>
-    </div>
-    ${kind.channels.map((channel) => {
-      const audience = audienceOf(kind, channel)
-      return html`<div class="card">
-        <h3>Audience by ${channel}</h3>
-        <dl class="impact">
-          <div><dt>Match the filter</dt><dd>${audience.matched}</dd></div>
-          <div><dt>Duplicates left out</dt><dd>${audience.excludedDuplicates}</dd></div>
-          <div><dt>Have not agreed to ${channel}</dt><dd>${audience.excludedNoConsent}</dd></div>
-          <div><dt>Can be contacted</dt><dd>${audience.size}</dd></div>
-        </dl>
-        <p>${approvalChip(audience.approval)} <span class="small muted">${audience.approval.reason}</span></p>
-      </div>`
-    })}
-  </section>`
-}
+export const renderPipeline = (state) => renderPipelineScreen(state)
 
 const campaignCard = (state, campaign) => {
   const status = campaignStatus(state, campaign)
@@ -123,7 +88,9 @@ const campaignCard = (state, campaign) => {
 
 export const renderCampaigns = (state) => {
   const kind = activeKind(state)
-  const audience = audienceOf(kind, kind.channels[0])
+  const draft = state.campaignDraft?.kindId === kind.id && kind.channels.includes(state.campaignDraft.channel) ? state.campaignDraft : null
+  const channel = draft?.channel ?? kind.channels[0]
+  const audience = audienceOf(kind, channel)
   return html`<section aria-labelledby="campaigns-h">
     <h2 id="campaigns-h">Campaigns</h2>
     ${pausedNote(state)}
@@ -131,10 +98,11 @@ export const renderCampaigns = (state) => {
     <div class="split">
       <form class="card" data-form="campaign-create" data-id="${kind.id}">
         <h3>New ${kind.label} campaign</h3>
-        <p class="small muted">${audience.size} can be contacted by ${kind.channels[0]}. ${audience.approval.reason}</p>
+        ${draft && html`<p class="notice" data-campaign-draft="${draft.channel}">${campaignText(state, 'pipe.startedFrom', { kind: kind.label, channel: codeText(state, 'channel', draft.channel) })}</p>`}
+        <p class="small muted">${audience.size} can be contacted by ${channel}. ${audience.approval.reason}</p>
         <div class="fields">
           <div class="field field--grow"><label for="cmp-name">Name</label><input id="cmp-name" name="name" maxlength="80" required /></div>
-          <div class="field"><label for="cmp-channel">Channel</label><select id="cmp-channel" name="channel">${kind.channels.map((channel) => html`<option value="${channel}">${channel}</option>`)}</select></div>
+          <div class="field"><label for="cmp-channel">Channel</label><select id="cmp-channel" name="channel">${kind.channels.map((option) => html`<option value="${option}" ${option === channel ? raw('selected') : ''}>${option}</option>`)}</select></div>
           <div class="field field--grow"><label for="cmp-subject">Subject</label><input id="cmp-subject" name="subject" maxlength="200" required /></div>
           <div class="field field--grow"><label for="cmp-body">Message</label><textarea id="cmp-body" name="body" rows="5" maxlength="2100" required></textarea></div>
         </div>
