@@ -51,7 +51,7 @@ const probe = async () => {
     // The region example follows the form and updates in place.
     const date = () => document.querySelector('[data-region=date]').textContent
     check(/\d{4}/.test(date()), 'The example date is missing')
-    field('locale').value = 'de-DE'; fire(field('locale'))
+    field('locale').add(new Option('de-DE', 'de-DE')); field('locale').value = 'de-DE'; fire(field('locale'))
     await until(() => /\d+\. \p{L}+ \d{4}/u.test(date()), 'The example did not follow the format: ' + date() + ' ' + errors.join(' | '))
     check(/1\.234\.567,89/.test(document.querySelector('[data-region=number]').textContent), 'The example number is not in the chosen format')
     field('timeZone').value = 'Europe/Berlin'; fire(field('timeZone'))

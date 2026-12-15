@@ -33,6 +33,7 @@ export const PREFERENCES_MESSAGES = {
     'prefs.region.device': 'This device uses the formats for {locale} and the {city} time zone.',
     'prefs.region.deviceSame': 'Your choices already match this device.',
     'prefs.region.useDevice': 'Use this device\'s settings',
+    'prefs.sms.title': 'Text reminders',
     'prefs.region.deviceApplied': 'Previewing this device\'s settings. Nothing is saved until you choose Save preferences.',
   },
   'es-US': {
@@ -65,6 +66,7 @@ export const PREFERENCES_MESSAGES = {
     'prefs.region.device': 'Este dispositivo usa los formatos de {locale} y la zona horaria de {city}.',
     'prefs.region.deviceSame': 'Sus opciones ya coinciden con este dispositivo.',
     'prefs.region.useDevice': 'Usar los ajustes de este dispositivo',
+    'prefs.sms.title': 'Recordatorios por mensaje de texto',
     'prefs.region.deviceApplied': 'Vista previa de los ajustes de este dispositivo. No se guarda nada hasta que elija Guardar preferencias.',
   },
 }

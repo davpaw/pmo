@@ -1,4 +1,4 @@
-import { html, imageFileToDataUrl, preferencesFeedback, preferencesPanel, preferencesFromForm, checkPreferences } from '@highered/shared-ui'
+import { html, imageFileToDataUrl, preferencesFeedback, preferencesPanel, preferencesFromForm, checkPreferences, zoneForSearch } from '@highered/shared-ui'
 import { GLOBAL_THEME_STORAGE_KEY, PREFERENCES_STORAGE_KEY, applyPreferences, preferenceStorage, readPreferences, storePreferences } from '@highered/shared-personalization'
 import { pronounSummary } from './profile.js'
 import { acceptanceText, acceptanceView } from './acceptance-copy.js'
@@ -6,13 +6,19 @@ import { NEED_MAX, deviceRegion, needChanges, regionExample, zoneCity } from './
 import { OFFER_UNIT, dataOf } from './connected-actions.js'
 import { acceptanceFromRead } from './connected-offer.js'
 
+// Keeping preferences on the account needs a platform work unit that does not exist yet. A host that has one registers it here; the
+// handler gets the display and notification choices, or null to withdraw them, and answers { ok }. Without it the consent control is
+// shown as unavailable and nothing leaves the device.
+let accountHandler = null
+export const setAccountPreferences = handler => { accountHandler = typeof handler === 'function' ? handler : null }
+
 /** The Preferences screen: the shared panel over the shared preference store. Pronouns are shown here and edited on the profile screen. */
 // Connected to the platform server there is no local demo state: the offer read says whether reminders are on, and the screen's own
 // notes (saved, blocked) live in the host's view state.
 const connectedView = state => {
   if (!state.remote) return state
   const saved = state.viewState ?? {}
-  return { ...state, acceptance: acceptanceFromRead(dataOf(state, OFFER_UNIT)), acceptanceConnected: true, prefsStatus: saved.prefsStatus, prefsIssues: saved.prefsIssues, prefsStored: saved.prefsStored }
+  return { ...state, acceptance: acceptanceFromRead(dataOf(state, OFFER_UNIT)), acceptanceConnected: true, prefsStatus: saved.prefsStatus, prefsIssues: saved.prefsIssues, prefsStored: saved.prefsStored, prefsNotify: saved.prefsNotify, prefsOnAccount: saved.prefsOnAccount }
 }
 
 export const renderPreferences = shown => { const state = connectedView(shown); return html`<div class="stack"><section class="card">${preferencesPanel({
@@ -20,6 +26,11 @@ export const renderPreferences = shown => { const state = connectedView(shown); 
   issues: state.prefsIssues ?? [],
   status: state.prefsStatus ?? '',
   stored: state.prefsStored !== false,
+  notifications: state.prefsNotify ?? undefined,
+  // The Home text opt-in is the only way texts are turned on; the panel only says where it stands.
+  textOptIn: state.acceptance ? (state.acceptance.sms?.active ? 'on' : 'off') : null,
+  accountAvailable: accountHandler !== null,
+  onAccount: state.prefsOnAccount === true,
   pronouns: { summary: pronounSummary(state), route: 'profile' },
 })}</section>${renderNeed(state)}${renderRegion(state)}${renderReminderSettings(state)}</div>` }
 
@@ -65,7 +76,11 @@ const renderRegion = (state) => {
 }
 
 // Saving and resetting go through the store: the screen then re-renders from what was saved.
-const note = (store, status, issues = [], stored = true) => store.notePreferences ? store.notePreferences({ status, issues, stored }) : store.setViewState?.({ prefsStatus: status, prefsIssues: issues, prefsStored: stored })
+// `kept` carries the notification choices and the agreement to keep them on the account; it is omitted when neither changed.
+const note = (store, status, issues = [], stored = true, kept = {}) => store.notePreferences ? store.notePreferences({ status, issues, stored, ...kept }) : store.setViewState?.({ prefsStatus: status, prefsIssues: issues, prefsStored: stored, ...(kept.notifications !== undefined ? { prefsNotify: kept.notifications } : {}), ...(kept.onAccount !== undefined ? { prefsOnAccount: kept.onAccount } : {}) })
+/** What may leave the device when a student agrees: display and notification choices only. No colors, image, name or record data. */
+const ACCOUNT_FIELDS = ['theme', 'language', 'locale', 'timeZone', 'textSize', 'reducedMotion', 'density']
+const accountShare = (preferences, notifications) => ({ ...Object.fromEntries(ACCOUNT_FIELDS.map(key => [key, preferences[key]])), notifications })
 // Previewing and blocking only touch the page in place. A re-render would reset the form to the saved
 // values and throw away what the person is typing.
 const show = (store, form, status, issues) => {
@@ -82,7 +97,7 @@ const check = (store, form) => {
   const issues = checkPreferences(read)
   const target = store.getState().preferences ?? readPreferences()
   applyPreferences({ ...target, ...(issues.length ? {} : read.patch) })
-  return { patch: read.patch, issues }
+  return { patch: read.patch, issues, notifications: read.notifications, keepOnAccount: read.keepOnAccount }
 }
 
 const preview = (store, form) => {
@@ -114,12 +129,12 @@ const renderReminderSettings = state => {
   const errors = ui.errors ?? {}
   if (state.acceptanceConnected) {
     return acc?.sms?.active
-      ? html`<section class="card" aria-labelledby="reminders-title"><h2 id="reminders-title">Text reminders</h2><p>${acceptanceText(state, 'sms.statusOn')}</p><button type="button" class="btn btn--quiet" data-action="sms-off">${acceptanceText(state, 'sms.turnOff')}</button></section>`
-      : html`<section class="card" aria-labelledby="reminders-title"><h2 id="reminders-title">Text reminders</h2><p>${acceptanceText(state, 'sms.statusOff')} ${acceptanceText(state, 'connected.smsLater')}</p></section>`
+      ? html`<section class="card" aria-labelledby="reminders-title"><h2 id="reminders-title">${acceptanceText(state, 'prefs.sms.title')}</h2><p>${acceptanceText(state, 'sms.statusOn')}</p><button type="button" class="btn btn--quiet" data-action="sms-off">${acceptanceText(state, 'sms.turnOff')}</button></section>`
+      : html`<section class="card" aria-labelledby="reminders-title"><h2 id="reminders-title">${acceptanceText(state, 'prefs.sms.title')}</h2><p>${acceptanceText(state, 'sms.statusOff')} ${acceptanceText(state, 'connected.smsLater')}</p></section>`
   }
   return acc?.sms?.active
-    ? html`<section class="card" aria-labelledby="reminders-title"><h2 id="reminders-title">Text reminders</h2><p>${acceptanceText(state, 'sms.statusOn')}</p><button type="button" class="btn btn--quiet" data-action="sms-off">${acceptanceText(state, 'sms.turnOff')}</button></section>`
-    : html`<section class="card" aria-labelledby="reminders-title"><h2 id="reminders-title">Text reminders</h2><form data-form="sms-settings" novalidate><p>${acceptanceText(state, 'sms.statusOff')}</p>
+    ? html`<section class="card" aria-labelledby="reminders-title"><h2 id="reminders-title">${acceptanceText(state, 'prefs.sms.title')}</h2><p>${acceptanceText(state, 'sms.statusOn')}</p><button type="button" class="btn btn--quiet" data-action="sms-off">${acceptanceText(state, 'sms.turnOff')}</button></section>`
+    : html`<section class="card" aria-labelledby="reminders-title"><h2 id="reminders-title">${acceptanceText(state, 'prefs.sms.title')}</h2><form data-form="sms-settings" novalidate><p>${acceptanceText(state, 'sms.statusOff')}</p>
       <fieldset class="field"><legend>${acceptanceText(state, 'sms.legend')}</legend>
         <label><input type="checkbox" name="smsOn" ${draft.smsOn ? 'checked' : ''}> ${acceptanceText(state, 'sms.on')}</label>
         <label for="sms-number-preferences">${acceptanceText(state, 'sms.number')}</label>
@@ -151,7 +166,19 @@ const choose = (form, name, value) => {
 const changeLine = (state, change) => acceptanceText(state, `prefs.need.${change.field}`, { value: change.field === 'textSize' ? new Intl.NumberFormat(state.preferences?.locale ?? 'en-US', { style: 'percent' }).format(change.value) : change.field === 'theme' ? acceptanceText(state, `prefs.theme.${change.value}`) : change.field === 'density' ? acceptanceText(state, `prefs.density.${change.value}`) : change.field === 'language' ? acceptanceText(state, `prefs.language.${change.value}`) : '' })
 
 export const preferencesBindings = {
-  change: { 'preferences-preview': previewAndShow },
+  change: {
+    'preferences-preview': previewAndShow,
+    // A typed or chosen city picks its zone in the list. More than one fit, or none, is said aloud rather than guessed.
+    'preferences-zone-search': async (store, input) => {
+      const form = input.closest('form'), select = form && valueOf(form, 'timeZone'), text = input.value.trim()
+      if (!select || !text) return { ok: false }
+      const zone = zoneForSearch(text, [...select.options].map(option => option.value))
+      if (!zone) { show(store, form, 'blocked', [{ code: 'zoneNoMatch' }]); return { ok: false, code: 'ZONE_NO_MATCH' } }
+      select.value = zone; input.value = ''
+      await previewAndShow(store, form)
+      return { ok: true, zone }
+    },
+  },
   submit: {
     'preferences-need': async (store, form) => {
       const panel = panelOf(form)
@@ -166,14 +193,19 @@ export const preferencesBindings = {
       setStatus(form, acceptanceText(shown, 'prefs.need.review', { count: changes.length }))
       return { ok: true, changes: changes.length }
     },
-    preferences: (store, form) => {
-      const { patch, issues } = check(store, form)
+    preferences: async (store, form) => {
+      const { patch, issues, notifications, keepOnAccount } = check(store, form)
       if (issues.length) { show(store, form, 'blocked', issues); return { ok: false } }
       const result = storePreferences(patch)
       if (!result.ok) { show(store, form, 'blocked', [{ code: 'badImage' }]); return { ok: false } }
       store.setPreferences(result.preferences)
-      note(store, 'saved', [], result.persisted)
-      return { ok: true }
+      // Only with the student's agreement, and only if the host can do it, do the choices leave this device (G-037: the student decides).
+      const keep = accountHandler, was = store.getState().prefsOnAccount === true
+      let status = 'saved', onAccount = was
+      if (keepOnAccount && keep) { const sent = await keep(accountShare(result.preferences, notifications)); status = sent?.ok ? 'savedAccount' : 'accountFailed'; onAccount = sent?.ok === true }
+      else if (!keepOnAccount && was && keep) { const gone = await keep(null); status = gone?.ok ? 'accountRemoved' : 'accountFailed'; onAccount = gone?.ok ? false : was }
+      note(store, status, [], result.persisted, { notifications, onAccount })
+      return { ok: true, status }
     },
   },
   click: {
@@ -191,12 +223,16 @@ export const preferencesBindings = {
       for (const radio of form.querySelectorAll('input[name=background]')) radio.checked = radio.value === 'none'
       preview(store, form)
     },
-    'preferences-reset': (store) => {
+    'preferences-reset': async (store) => {
       const storage = preferenceStorage()
       try { storage?.removeItem(PREFERENCES_STORAGE_KEY); storage?.removeItem(GLOBAL_THEME_STORAGE_KEY) } catch { /* Blocked storage: the session still resets. */ }
       const fresh = readPreferences({ storage })
       store.setPreferences(fresh); applyPreferences(fresh)
-      note(store, 'reset')
+      // Reset means all of it: a copy kept on the account is withdrawn too, when the host can.
+      const keep = accountHandler, was = store.getState().prefsOnAccount === true
+      let status = 'reset', onAccount = was
+      if (was && keep) { const gone = await keep(null); status = gone?.ok ? 'reset' : 'accountFailed'; onAccount = gone?.ok ? false : was }
+      note(store, status, [], true, { notifications: null, onAccount })
     },
   },
 }

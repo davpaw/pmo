@@ -42,6 +42,7 @@ export * from './data.js'
 export { REQUIRED_SCOPES, answerFor, interpret, nextMoveFor } from './logic.js'
 export { billBalance, governmentAidCardModel, progressTotals } from './views-money.js'
 export { DESIGN_WIDGET_IDS } from './widget-vocabulary.js'
+export { setAccountPreferences } from './preferences-view.js'
 
 export const STUDENT_ROUTES = Object.freeze([
   { id: 'home', label: 'Home', icon: '⌂' },
@@ -235,7 +236,7 @@ export const studentModule = defineModule({
       ctx.set({ degreePlans: [{ id: ctx.newId('plan'), courses: courses.slice(0, 20), at: ctx.nowIso() }, ...(state.degreePlans ?? [])].slice(0, 5), degreeUi: { ...emptyDegreeUi(), notice: { kind: 'sentDemo' } } })
       return { ok: true }
     },
-    notePreferences({ status, issues, stored }) { ctx.set({ prefsStatus: status, prefsIssues: issues, prefsStored: stored }); return { ok: true } },
+    notePreferences({ status, issues, stored, notifications, onAccount }) { ctx.set({ prefsStatus: status, prefsIssues: issues, prefsStored: stored, ...(notifications !== undefined ? { prefsNotify: notifications } : {}), ...(onAccount !== undefined ? { prefsOnAccount: onAccount } : {}) }); return { ok: true } },
     saveLocalProfile(changes) {
       const state = ctx.get()
       if (state.role !== 'student') return { ok: false }
