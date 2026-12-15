@@ -1,9 +1,10 @@
 import { renderKeyChallenge } from './key-challenge.js'
 import { renderApiApp } from './api-view.js'
-import { renderCompactHeader, hasCompactHeader, hasRailHeader } from './compact-header.js'
+import { renderCompactHeader, hasCompactHeader, hasMobileShell, hasRailHeader } from './compact-header.js'
 import { renderDisplayMenu, renderDisplayControls } from './preferences.js'
 import { shellMessage as t, shellError, shellFlash, sourceText } from './shell-copy.js'
-import { askBox, demoBar, html, raw, railLayout, toHtml } from '@highered/shared-ui'
+import { askBox, demoBar, html, mobileShell, raw, railLayout, summaryCard, toHtml } from '@highered/shared-ui'
+import { mobileCards } from './mobile-cards.js'
 import { renderSessionBanner } from './reads.js'
 import { routeLabelText } from './route-label.js'
 import { activeStateLabel, hostViewEntryText, renderStateLabel, roleEntryText } from './state-label.js'
@@ -72,6 +73,12 @@ const renderRail = (state, meta) => {
   </nav>`
 }
 
+/** Which mobile card an answer was asked about, when the ask came from one (8.2.8). */
+const renderAbout = (state, meta, answer) => {
+  const card = answer.about && mobileCards(state, meta).cards.find((item) => item.id === answer.about.card)
+  return card ? html`<p class="muted mobile-about">${t(state, 'mobile.about', { card: card.title })}</p>` : ''
+}
+
 const renderAnswer = (state, meta) => {
   const answer = state.answer
   if (!answer) return ''
@@ -80,6 +87,7 @@ const renderAnswer = (state, meta) => {
     const error = shellError(state, meta.errors[answer.code] ? answer.code : 'POLICY_DENIED', meta.errors[answer.code] || meta.errors.POLICY_DENIED)
     return html`<section class="card answer answer--blocked" role="alert" aria-label="${t(state, 'answerBlocked')}">
       <p class="eyebrow">${t(state, 'youAsked', { utterance: answer.utterance })}</p>
+      ${renderAbout(state, meta, answer)}
       <h2>${error.title}</h2>
       <p>${error.message}</p>
       <p class="muted">${error.action}</p>
@@ -91,6 +99,7 @@ const renderAnswer = (state, meta) => {
   }
   return html`<section class="card answer" role="region" aria-label="${t(state, 'answer')}">
     <p class="eyebrow">${t(state, 'youAsked', { utterance: answer.utterance })}</p>
+    ${renderAbout(state, meta, answer)}
     <h2>${answer.title}</h2>
     ${(answer.lines || []).map((line) => html`<p>${line}</p>`)}
     ${answer.note && html`<p class="muted">${answer.note}</p>`}
@@ -135,11 +144,12 @@ ${renderUatBadge(state)}
 <div class="live" role="status" aria-live="polite">${state.flash && html`<p class="toast toast--${state.flash.tone}">${shellFlash(state)}</p>`}</div>`
 
 /** Renders the whole app for the current role from what the loaded modules declare. */
-export const renderApp = (state, meta, tools = '') => {
+export const renderApp = (state, meta, tools = '', options = {}) => {
   if (state.atlasChallenge) return renderKeyChallenge(state)
   if (state.remote) return renderApiApp(state, meta, tools)
   const hostView = state.hostView && meta.hostViews.find((view) => view.id === state.hostView)
   if (hostView) return renderHostView(state, meta, hostView)
+  if (options.narrow && hasMobileShell(state, meta)) return renderMobileHome(state, meta, tools, options)
   if (hasRailHeader(state, meta)) return renderRailApp(state, meta, tools)
   const routes = meta.routes[state.role]
   const view = meta.views[state.role][routes.some((item) => item.id === state.route) ? state.route : roleOf(state, meta).landing]
@@ -150,6 +160,45 @@ ${renderSessionBanner(state, meta)}
 <div class="layout ${hasCompactHeader(state, meta) ? 'layout--compact' : ''} ${state.drawer ? 'has-drawer' : ''}">
   ${hasCompactHeader(state, meta) ? '' : renderRail(state, meta)}
   <main id="main" tabindex="-1">${renderAnswer(state, meta)}${view(state, meta)}${renderFooter(state, meta)}</main>
+  ${renderDrawer(state, meta)}
+</div>
+${renderUatBadge(state)}
+<div class="live" role="status" aria-live="polite">${state.flash && html`<p class="toast toast--${state.flash.tone}">${shellFlash(state)}</p>`}</div>`
+}
+
+/**
+ * The mobile shell (8.2.8), for a module that declares mobile cards, below 768px, on its landing screen: header with a hamburger,
+ * the AI section first (ask box, suggested questions), then at most 5 summary cards. Nothing else is on the home screen; the
+ * navigation, display choices, view-as and the prototype notice are behind the hamburger. Every card can be asked about and
+ * carries its context to the ask action; the assistant proposes, the person decides (G-037). `options.narrow` comes from the
+ * host's width query, so the two layouts are never in the page together and no id repeats.
+ */
+const renderMobileHome = (state, meta, tools, { menuOpen = false } = {}) => {
+  const role = roleOf(state, meta)
+  const { cards, withheld } = mobileCards(state, meta)
+  const stateLabel = activeStateLabel(state, meta, null)
+  const placeholder = meta.placeholders[state.role] === sourceText('askPlaceholder') ? t(state, 'askPlaceholder') : meta.placeholders[state.role]
+  const menu = html`<div class="rail"><p class="rail-who">${role.person}<small>${role.title}</small></p>
+    ${meta.routes[state.role].map((item) => html`<button type="button" class="rail-item" data-action="navigate" data-route="${item.id}" ${state.route === item.id ? raw('aria-current="page"') : ''}><span aria-hidden="true">${item.icon}</span>${routeLabelText(item.label, state)}</button>`)}</div>
+    ${shouldShowViewAs(state, meta) ? html`<label for="role-select">${t(state, 'viewAs')}<select id="role-select" data-change="role">${meta.hostViews.map(view => html`<option value="view:${view.id}">${hostViewEntryText(state, view)}</option>`)}${meta.roles.map(item => html`<option value="${item.id}" ${state.role === item.id ? raw('selected') : ''}>${roleEntryText(state, meta, item)}</option>`)}</select></label>` : ''}
+    <div class="compact-menu-settings">${renderDisplayControls(state)}</div>
+    ${renderFooter(state, meta)}`
+  const stack = cards.map((card) => html`<div class="mobile-card" data-card-module="${card.context.module}" data-card-role="${card.context.role}" data-card-id="${card.context.card}" data-card-route="${card.context.route}">${summaryCard({
+    id: `mobile-card-${card.id}`, title: card.title, value: card.summary, headingLevel: 2,
+    open: { label: t(state, 'mobile.openCard', { card: card.title }), data: { action: 'navigate', route: card.route } },
+    ask: { label: t(state, 'mobile.askCard', { card: card.title }), text: card.questions[0] },
+  })}</div>`)
+  return html`<a class="skip" href="#main">${t(state, 'skip')}</a>
+${renderBanner(state, meta)}
+${renderSessionBanner(state, meta)}
+<div class="mobile-home ${state.drawer ? 'has-drawer' : ''}">
+  ${mobileShell({
+    title: role.label, menuLabel: t(state, 'menu'), menu, menuOpen, headerExtra: stateLabel ? renderStateLabel(state, stateLabel) : '',
+    aiLabel: t(state, 'mobile.ai'), cardsLabel: t(state, 'mobile.cards'),
+    ask: { id: 'mobile-ask-input', label: t(state, 'askLabel'), placeholder, submitLabel: t(state, 'ask'), suggestions: [...new Set(cards.map((card) => card.questions[0]))] },
+    answer: html`${tools}<p class="muted mobile-ai-note">${t(state, 'mobile.aiNote')}</p>${renderAnswer(state, meta)}${withheld.length ? html`<p class="muted" role="status">${t(state, 'mobile.withheld')}</p>` : ''}`,
+    cards: stack,
+  })}
   ${renderDrawer(state, meta)}
 </div>
 ${renderUatBadge(state)}

@@ -50,7 +50,7 @@ export const createMobileController = ({ store, onChange, windowObject = globalT
       for (const button of root.querySelectorAll('button')) {
         if (authAction(button) || (state.online && authForm(button, current))) continue
         const action = button.dataset.action
-        if (['navigate', 'open-drawer', 'close-drawer', 'dismiss-answer', ...(state.online && !current.busy ? ['api-refresh', 'api-reconcile'] : [])].includes(action)) continue
+        if (['navigate', 'toggle-menu', 'open-drawer', 'close-drawer', 'dismiss-answer', ...(state.online && !current.busy ? ['api-refresh', 'api-reconcile'] : [])].includes(action)) continue
         if (button.closest('form[data-form]') || action) button.disabled = true
       }
     },
@@ -64,7 +64,7 @@ export const createMobileController = ({ store, onChange, windowObject = globalT
       if (state.online && (!current.remote || (!current.connection?.needsRefresh && !current.connection?.uncertain && !current.busy))) return true
       const action = event.target.closest?.('[data-action]')?.dataset.action
       const change = event.target.closest?.('[data-change]')?.dataset.change
-      if (event.type === 'click' && (!action || ['navigate', 'open-drawer', 'close-drawer', 'dismiss-answer', ...(state.online ? ['api-refresh', 'api-reconcile'] : [])].includes(action))) return true
+      if (event.type === 'click' && (!action || ['navigate', 'toggle-menu', 'open-drawer', 'close-drawer', 'dismiss-answer', ...(state.online ? ['api-refresh', 'api-reconcile'] : [])].includes(action))) return true
       if (event.type === 'change' && (!change || ['theme', 'role', 'language', 'text-size', 'reduced-motion'].includes(change))) return true
       event.preventDefault(); event.stopImmediatePropagation(); return false
     },

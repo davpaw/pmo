@@ -117,3 +117,23 @@ export const sourceText = (key, values = {}) => (SHELL_MESSAGES['en-US'][key] ||
 
 export const shellError = (state, code, fallback) => Object.hasOwn(SHELL_MESSAGES['en-US'], `error.${code}.title`) ? Object.fromEntries(['title', 'message', 'action'].map(field => [field, shellMessage(state, `error.${code}.${field}`)])) : fallback
 export const shellFlash = state => state.flash?.code && Object.hasOwn(SHELL_MESSAGES['en-US'], `error.${state.flash.code}.flash`) ? shellMessage(state, `error.${state.flash.code}.flash`) : state.flash?.text
+
+// The mobile shell (8.2.8): whole messages, same keys in both languages.
+Object.assign(SHELL_MESSAGES['en-US'], {
+  'mobile.ai': 'Ask the assistant',
+  'mobile.aiNote': 'The assistant explains and suggests. You decide, and nothing changes until you confirm it.',
+  'mobile.cards': 'Summaries for you',
+  'mobile.askCard': 'Ask about {card}',
+  'mobile.openCard': 'Open {card}',
+  'mobile.about': 'About: {card}',
+  'mobile.withheld': 'Some summaries are not shown because your role cannot see them.',
+})
+Object.assign(SHELL_MESSAGES['es-US'], {
+  'mobile.ai': 'Pregunta al asistente',
+  'mobile.aiNote': 'El asistente explica y sugiere. Tú decides, y nada cambia hasta que lo confirmes.',
+  'mobile.cards': 'Resúmenes para ti',
+  'mobile.askCard': 'Preguntar sobre {card}',
+  'mobile.openCard': 'Abrir {card}',
+  'mobile.about': 'Sobre: {card}',
+  'mobile.withheld': 'Algunos resúmenes no se muestran porque tu rol no puede verlos.',
+})

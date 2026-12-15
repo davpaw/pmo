@@ -1,5 +1,5 @@
 import { headerLayoutOf } from './part.js'
-import { mobileSpecOf } from './mobile-cards.js'
+import { mobileCards, mobileSpecOf } from './mobile-cards.js'
 import { createApiHost } from './api-host.js'
 import { checkHostViews } from './host-views.js'
 import { ROLE_DIRECTORY } from './roles.js'
@@ -217,7 +217,12 @@ export const createHost = ({ modules = [], clock = () => new Date(), theme = 'da
     dismissAnswer() { set({ answer: null }) },
     dismissFlash() { set({ flash: null }) },
 
-    ask(text) {
+    /**
+     * `context` ({ module, role, card, route }) is what a mobile card's ask action hands over. It is used only when it is exactly
+     * one of the current role's resolved cards; anything else is ignored. It adds no authority: the same assistant answers.
+     */
+    ask(text, context) {
+      const about = context && mobileCards(state, meta).cards.find((card) => ['module', 'role', 'card', 'route'].every((key) => card.context[key] === context[key]))?.context
       const utterance = String(text ?? '').trim().slice(0, MAX_UTTERANCE)
       if (!utterance) return { ok: false, code: 'EMPTY' }
       const nowMs = clock().getTime()
@@ -228,11 +233,11 @@ export const createHost = ({ modules = [], clock = () => new Date(), theme = 'da
       asks.push(nowMs)
       const assistant = moduleFor()?.assistant
       if (!assistant?.ask) {
-        set({ answer: { kind: 'info', utterance, title: 'Try a screen', lines: ['Use the navigation to open a screen.'], scopesUsed: [], at: nowIso() } })
+        set({ answer: { kind: 'info', utterance, ...(about ? { about } : {}), title: 'Try a screen', lines: ['Use the navigation to open a screen.'], scopesUsed: [], at: nowIso() } })
         return { ok: true }
       }
-      const result = assistant.ask(ctx, utterance)
-      set(result.patch)
+      const result = assistant.ask(ctx, utterance, about)
+      set(about && result.patch?.answer ? { ...result.patch, answer: { ...result.patch.answer, about } } : result.patch)
       return { ok: result.ok !== false, code: result.code }
     },
 

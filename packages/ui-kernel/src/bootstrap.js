@@ -10,9 +10,11 @@ import { createHost } from './host.js'
 import { copyToClipboard } from './clipboard.js'
 import { shellMessages } from './shell-copy.js'
 import { renderApp } from './shell.js'
-import { hasCompactHeader, hasRailHeader } from './compact-header.js'
+import { hasCompactHeader, hasMobileShell, hasRailHeader } from './compact-header.js'
 
 const BASE_KEY_ATTRS = ['action', 'scope', 'option', 'id', 'route', 'role', 'text', 'topic', 'ref', 'field', 'item', 'mode', 'step', 'channel']
+const INTENT_IDS = ['intent-input', 'mobile-ask-input']
+const INTENT = INTENT_IDS.map((id) => `#${id}`).join(', ')
 const toAttr = (key) => key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)
 
 /**
@@ -42,6 +44,9 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
   let draftCache = {}
   let sessionChoices = {}
   let appliedAt = null
+  let menuOpen = false
+  // Below 768px a module that declares mobile cards gets the mobile shell (8.2.8); the width decides what is rendered, so no id repeats.
+  const narrowQuery = window.matchMedia?.('(max-width: 767.98px)')
   const ui = { focusMain: () => { focusMainIfLost = true }, focusAfter: (selector) => { focusAfter = selector } }
 
   /** Typed text survives a re-render, so a toast or a status change never wipes a half-written reason. */
@@ -51,7 +56,7 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     const state = store.getState()
     const active = document.activeElement
     const activeSelector = focusAfter || (root.contains(active) ? selectorFor(active) : null)
-    const intentField = root.querySelector('#intent-input')
+    const intentField = root.querySelector(INTENT)
     const selection = intentField ? [intentField.selectionStart, intentField.selectionEnd, intentField.selectionDirection] : null
     const intentValue = clearIntent ? '' : intentField?.value || ''
     const actor = state.remote ? state.actor?.id : null
@@ -60,7 +65,7 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     else Object.assign(draftCache, readDrafts())
     const drafts = draftCache
     if (actor) previousActor = actor
-    const caret = active?.id === 'intent-input' ? active.selectionStart : null
+    const caret = INTENT_IDS.includes(active?.id) ? active.selectionStart : null
     const fallback = focusMainIfLost
     focusAfter = null
     focusMainIfLost = false
@@ -74,15 +79,17 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     applyPreferences({ ...state.preferences, theme: state.theme, language: shellMessages(state).language })
     const restoreMenu = keepThemeMenuOpen(root)
     const menuWasOpen = Boolean(root.querySelector('#header-menu')?.open)
-    const compact = hasCompactHeader(state, meta) || hasRailHeader(state, meta) || (state.remote && !state.hostView && meta.headerLayouts?.[state.role] === 'rail')
+    const mobileHome = Boolean(narrowQuery?.matches) && hasMobileShell(state, meta)
+    if (!mobileHome) menuOpen = false
+    const compact = mobileHome || hasCompactHeader(state, meta) || hasRailHeader(state, meta) || (state.remote && !state.hostView && meta.headerLayouts?.[state.role] === 'rail')
     const tools = mobile.view()
-    root.innerHTML = toHtml(html`${renderApp(state, meta, compact ? tools : '')}${compact ? '' : tools}`)
+    root.innerHTML = toHtml(html`${renderApp(state, meta, compact ? tools : '', { narrow: mobileHome, menuOpen })}${compact ? '' : tools}`)
     const menu = root.querySelector('#header-menu')
     if (menu && menuWasOpen) menu.open = true
     mobile.updateControls(root)
     restoreMenu()
 
-    const intent = root.querySelector('#intent-input')
+    const intent = root.querySelector(INTENT)
     if (intent) {
       intent.value = identityChanged ? '' : intentValue
       if (selection && !identityChanged) intent.setSelectionRange(...selection)
@@ -99,7 +106,7 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
       const target = root.querySelector(activeSelector)
       if (target) {
         target.focus({ preventScroll: true })
-        if (caret !== null && target.id === 'intent-input') target.setSelectionRange(caret, caret)
+        if (caret !== null && INTENT_IDS.includes(target.id)) target.setSelectionRange(caret, caret)
       } else if (fallback) {
         root.querySelector('#main')?.focus({ preventScroll: true })
       }
@@ -155,7 +162,20 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     'atlas-auth-retry': s => s.requestAtlasKey(),
     'atlas-auth-cancel': s => { focusAfter = '[data-action="atlas-auth-retry"]'; s.cancelAtlasKey() },
     navigate: (s, el) => s.navigate(el.dataset.route),
-    'ask-preset': (s, el) => s.ask(el.dataset.text),
+    'ask-preset': (s, el) => {
+      // A mobile card's ask carries the card context; the host accepts it only when it is one of the role's own cards.
+      const card = el.closest('[data-card-id]')
+      if (!card) return s.ask(el.dataset.text)
+      window.scrollTo(0, 0)
+      return s.ask(el.dataset.text, { module: card.dataset.cardModule, role: card.dataset.cardRole, card: card.dataset.cardId, route: card.dataset.cardRoute })
+    },
+    'toggle-menu': (_s, el) => {
+      const menu = root.querySelector(`#${CSS.escape(el.getAttribute('aria-controls'))}`)
+      menuOpen = el.getAttribute('aria-expanded') !== 'true'
+      el.setAttribute('aria-expanded', String(menuOpen))
+      if (menu) menu.hidden = !menuOpen
+      if (menuOpen) menu?.querySelector('button, select, input, a')?.focus()
+    },
     'copy-runtime-id': async (_s, el) => { await copyToClipboard(el.dataset.text) },
     'dismiss-answer': (s) => s.dismissAnswer(),
     'open-drawer': (s, el) => { drawerOpener = selectorFor(el); s.openDrawer(el.dataset.topic, el.dataset.ref || null) },
@@ -185,6 +205,7 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     if (!mobile.allowEvent(event)) return
     const el = event.target.closest('[data-action]')
     if (!el || !root.contains(el)) return
+    if (el.closest('#mobile-menu') && ['navigate', 'open-drawer', 'reset'].includes(el.dataset.action)) { menuOpen = false; focusAfter = '#main' }
     const menu = el.closest('#header-menu')
     if (menu && ['navigate', 'open-drawer', 'api-refresh', 'api-reconcile', 'reset'].includes(el.dataset.action)) {
       menu.open = false
@@ -259,6 +280,15 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
       event.preventDefault()
       return
     }
+    if (event.key === 'Escape' && menuOpen && root.querySelector('#mobile-menu')) {
+      const toggle = root.querySelector('.ds-mobile__menu-toggle')
+      menuOpen = false
+      toggle.setAttribute('aria-expanded', 'false')
+      root.querySelector('#mobile-menu').hidden = true
+      toggle.focus({ preventScroll: true })
+      event.preventDefault()
+      return
+    }
     if (event.key === 'Escape' && store.getState().drawer) {
       focusAfter = drawerOpener
       store.closeDrawer()
@@ -273,6 +303,7 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
   })
 
   store.subscribe(render)
+  narrowQuery?.addEventListener?.('change', render)
   window.addEventListener('popstate', applyHash)
   applyHash()
   render()
@@ -280,7 +311,7 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
   const checkAtlasSession = () => { if (document.visibilityState !== 'hidden') void store.verifyAtlasSession?.() }
   const atlasSessionTimer = setInterval(checkAtlasSession, 30000)
   document.addEventListener('visibilitychange', checkAtlasSession)
-  return { stop: () => { mobile.stop(); clearInterval(atlasSessionTimer); document.removeEventListener('visibilitychange', checkAtlasSession) } }
+  return { stop: () => { mobile.stop(); narrowQuery?.removeEventListener?.('change', render); clearInterval(atlasSessionTimer); document.removeEventListener('visibilitychange', checkAtlasSession) } }
 }
 
 /** Runs a set of modules in the page: one module alone, or the whole pilot. */

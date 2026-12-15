@@ -411,3 +411,23 @@ label:has(input[type='checkbox']), label:has(input[type='radio']) { display: blo
   .topbar--host > p,
   .topbar--host > [data-action="api-refresh"] { grid-column: 1 / -1; grid-row: auto; justify-self: start; }
 }
+
+/* The mobile shell (8.2.8): the shared mobileShell pattern, with the kernel's menu content styled for a narrow, tall menu. Tokens only. */
+.mobile-home { min-inline-size: 0; }
+.mobile-home .ds-mobile__menu { max-block-size: calc(100dvh - 5rem); overflow: auto; }
+.mobile-home .ds-mobile__menu .rail { position: static; padding: 0; background: transparent; border: 0; }
+.mobile-home .ds-mobile__menu .rail-item { justify-content: flex-start; inline-size: 100%; text-align: start; }
+.mobile-home .ds-mobile__menu label { display: grid; gap: var(--space-1); min-inline-size: 0; }
+.mobile-home .ds-mobile__menu select { inline-size: 100%; min-inline-size: 0; min-block-size: var(--tap-min); padding: var(--space-2); border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); font: inherit; }
+.mobile-home .ds-mobile__menu .shell-motion { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-block-size: var(--tap-min); }
+.mobile-home .ds-mobile__menu .proto-foot { padding: 0; border: 0; }
+.mobile-home .ds-mobile__header-extra { overflow-wrap: anywhere; }
+.mobile-home .ds-mobile__ai-note, .mobile-ai-note { margin: 0; overflow-wrap: anywhere; }
+.mobile-home .ds-ask__input, .mobile-home .ds-ask__suggestions button, .mobile-home .ds-summary__actions button { min-block-size: var(--tap-min); }
+.mobile-home .ds-summary__actions button { overflow-wrap: anywhere; }
+.mobile-home .mobile-status { padding-inline: 0; border: 0; }
+.mobile-about { margin: 0; }
+.mobile-home .ds-mobile__main, .mobile-home .ds-mobile__ai, .mobile-home .ds-mobile__cards { grid-template-columns: minmax(0, 1fr); }
+.mobile-home .ds-ask, .mobile-home .ds-ask__row, .mobile-home .ds-ask__input { min-inline-size: 0; max-inline-size: 100%; }
+.mobile-home .ds-ask__input { flex-basis: 10rem; }
+.mobile-home .ds-ask__suggestions .ds-button { max-inline-size: 100%; text-align: start; overflow-wrap: anywhere; }

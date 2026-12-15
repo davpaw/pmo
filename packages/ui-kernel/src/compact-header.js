@@ -8,6 +8,13 @@ export const hasCompactHeader = (state, meta) => !state.hostView && meta.headerL
 /** The demo-design layout (8.2.5): opt-in per module. The demo shell renders it; the connected host keeps the compact header for it. */
 export const hasRailHeader = (state, meta) => !state.hostView && !state.remote && meta.headerLayouts?.[state.role] === 'rail'
 
+/**
+ * The mobile shell (8.2.8) is opt-in: a module that declares `mobile: { cards }` gets it below 768px, on its landing screen,
+ * in the demo shell. A module without it keeps the compact header or its own layout, so replacing a module never changes mobile.
+ * Presentation only: it supplies no role and no permission.
+ */
+export const hasMobileShell = (state, meta) => !state.hostView && !state.remote && Boolean(meta.mobile?.[state.role]?.declared) && state.route === meta.mobile[state.role].landing
+
 export const renderCompactHeader = (state, { menu, placeholder, homeRoute = 'home', disabledReason = '', stateLabel = '' }) => html`<header class="topbar compact-topbar">
   <button type="button" class="compact-logo" data-action="navigate" data-route="${homeRoute}" aria-label="${t(state, 'homeLogo')}"><span class="brand-mark" aria-hidden="true">H</span></button>
   ${renderStateLabel(state, stateLabel)}
