@@ -74,9 +74,12 @@ test('times are shown in the student zone; the zone is named and explained when 
   assert.equal(timeRange(state, { day: '2026-12-10', start: '09:30', end: '10:45' }), '9:30 AM–10:45 AM')
 })
 
-test('the server schedule flags meetings that overlap on a day and says the times are campus time', () => {
+test('the server schedule flags meetings that overlap on a day and says the campus time zone only when the college recorded it', () => {
   const meeting = (id, courseId, start, end) => ({ id, courseId, days: ['M'], start, end, credits: 3, modality: 'In person' })
   const out = toHtml(renderServerSchedule({ found: true, credits: 6, canRegister: true, holds: [], waitlist: [], meetings: [meeting('a', 'BIO 1', '09:00', '10:00'), meeting('b', 'CHEM 2', '09:30', '10:30'), meeting('c', 'ART 3', '10:30', '11:00')] }, { preferences: { language: 'en-US', locale: 'en-US' } }))
   assert.match(out, /Overlaps with CHEM 2/); assert.match(out, /Overlaps with BIO 1/); assert.equal((out.match(/data-flag="overlap"/g) ?? []).length, 2)
-  assert.match(out, /Times are campus time \(America\/New_York\)/)
+  assert.match(out, /has not recorded its campus time zone/)
+  assert.doesNotMatch(out, /America\/New_York/)
+  const recorded = toHtml(renderServerSchedule({ found: true, credits: 6, canRegister: true, holds: [], waitlist: [], campusTimeZone: { zone: 'America/New_York', source: 'Registrar' }, meetings: [meeting('a', 'BIO 1', '09:00', '10:00')] }, { preferences: { language: 'en-US', locale: 'en-US' } }))
+  assert.match(recorded, /Class times are campus time \(America\/New_York\)/)
 })

@@ -11,6 +11,7 @@ import { lmsGradesSetupAdapter } from './lms-grades-adapter.js'
 import { OUTBOX_ROTATION, outboxSetupAdapter } from './outbox-adapter.js'
 import { NOTIFY_ROTATION, notificationsSetupAdapter } from './notifications-adapter.js'
 import { remindersSetupAdapter } from './reminders-adapter.js'
+import { campusTimeZoneSetupAdapter } from './campus-time-zone-adapter.js'
 import '@highered/shared-personalization/tokens.css'
 import { promptFormHtml } from './prompt-form.js'
 import './style.css'
@@ -80,7 +81,7 @@ const renderPlan = () => {
 const render = () => {
   if (location.hash === '#plan') return renderPlan()
   if (location.hash === '#import') return importScreen.render()
-  const adapters = [institutionSetupAdapter, atlasAccessSetupAdapter, workflowSetupAdapter, accessPolicySetupAdapter, policyCatalogSetupAdapter, retentionSetupAdapter, pmoUpstreamSetupAdapter, solverSetupAdapter, catalogSetupAdapter, schedulerSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, ltiSetupAdapter, stepUpSetupAdapter, aiRouterSetupAdapter, modelAgreementsSetupAdapter, queryRetrievalSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, reportsSetupAdapter, auditKeySetupAdapter, recordEncryptionSetupAdapter, columnProtectionSetupAdapter, auditCheckpointSetupAdapter, policyDataSetupAdapter, edfiSetupAdapter, outboxSetupAdapter, notificationsSetupAdapter, remindersSetupAdapter, lmsGradesSetupAdapter]
+  const adapters = [institutionSetupAdapter, atlasAccessSetupAdapter, workflowSetupAdapter, accessPolicySetupAdapter, policyCatalogSetupAdapter, retentionSetupAdapter, pmoUpstreamSetupAdapter, solverSetupAdapter, catalogSetupAdapter, schedulerSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, ltiSetupAdapter, stepUpSetupAdapter, aiRouterSetupAdapter, modelAgreementsSetupAdapter, queryRetrievalSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, reportsSetupAdapter, auditKeySetupAdapter, recordEncryptionSetupAdapter, columnProtectionSetupAdapter, auditCheckpointSetupAdapter, policyDataSetupAdapter, edfiSetupAdapter, outboxSetupAdapter, notificationsSetupAdapter, remindersSetupAdapter, lmsGradesSetupAdapter, campusTimeZoneSetupAdapter]
   const prompt = getNextSetupPrompt(run, adapters)
   const catalogReadiness = run.moduleReadiness.catalog
   const selectedModuleLabels = run.selectedModules.map((moduleId) => adapters.find((adapter) => adapter.id === moduleId)?.title || moduleId).join(' + ')
@@ -230,7 +231,7 @@ const bindEvents = (prompt, adapters) => {
         const schedulerConfig = schedulerSetupAdapter.buildConfig(run)
         run = setModuleConfiguration(run, { moduleId: 'scheduler', config: schedulerConfig }).run
       }
-      for (const adapter of [institutionSetupAdapter, workflowSetupAdapter, accessPolicySetupAdapter, policyCatalogSetupAdapter, retentionSetupAdapter, pmoUpstreamSetupAdapter, solverSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, ltiSetupAdapter, stepUpSetupAdapter, aiRouterSetupAdapter, modelAgreementsSetupAdapter, queryRetrievalSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, reportsSetupAdapter, auditKeySetupAdapter, recordEncryptionSetupAdapter, columnProtectionSetupAdapter, auditCheckpointSetupAdapter, policyDataSetupAdapter, edfiSetupAdapter, outboxSetupAdapter, notificationsSetupAdapter, remindersSetupAdapter]) {
+      for (const adapter of [institutionSetupAdapter, workflowSetupAdapter, accessPolicySetupAdapter, policyCatalogSetupAdapter, retentionSetupAdapter, pmoUpstreamSetupAdapter, solverSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, ltiSetupAdapter, stepUpSetupAdapter, aiRouterSetupAdapter, modelAgreementsSetupAdapter, queryRetrievalSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, reportsSetupAdapter, auditKeySetupAdapter, recordEncryptionSetupAdapter, columnProtectionSetupAdapter, auditCheckpointSetupAdapter, policyDataSetupAdapter, edfiSetupAdapter, outboxSetupAdapter, notificationsSetupAdapter, remindersSetupAdapter, campusTimeZoneSetupAdapter]) {
         if (run.selectedModules.includes(adapter.id)) {
           try { run = setModuleConfiguration(run, { moduleId: adapter.id, config: adapter.buildConfig(run) }).run }
           catch (error) { notice = error.message; persist(); render(); return }

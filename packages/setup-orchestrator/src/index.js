@@ -64,3 +64,4 @@ export * from './policy-catalog-adapter.js'
 export { institutionSetupAdapter, INSTITUTION_SETUP_ENV, INSTITUTION_SETUP_GUIDE } from './institution-adapter.js'
 
 export * from './access-policy-adapter.js'
+export { CAMPUS_TIME_ZONE_ENV, CAMPUS_TIME_ZONE_GUIDE, CAMPUS_TIME_ZONE_PROMPTS, campusTimeZoneSetupAdapter } from './campus-time-zone-adapter.js'

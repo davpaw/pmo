@@ -1,9 +1,9 @@
 import { button, html } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
-import { CAMPUS_TIME_ZONE } from './data.js'
 import { scheduleMessage } from './schedule-copy.js'
 import { clockText, formattersFor } from './schedule-model.js'
 import { scheduleModel } from './schedule-view.js'
+import { zoneNote } from './schedule-server-detail.js'
 
 /**
  * The connected Registration and events screen. It draws only what the registration schedule read returns: whether the
@@ -48,7 +48,7 @@ export const renderRegistrationConnected = (state) => {
     </section>
     <section class="card" aria-labelledby="registration-classes-title">
       <h2 id="registration-classes-title">${say('registration.server.classes')}</h2>
-      ${model.meetings.length ? html`<ul class="plain stack">${model.meetings.map((item) => meeting(state, item))}</ul><p class="muted">${say('registration.server.campusTime', { zone: CAMPUS_TIME_ZONE })}</p>` : html`<p class="muted">${say('registration.server.noClasses')}</p>`}
+      ${model.meetings.length ? html`<ul class="plain stack">${model.meetings.map((item) => meeting(state, item))}</ul><p class="muted" data-campus-zone="${model.campus ? 'recorded' : 'unknown'}">${zoneNote(state, model.campus)}</p>` : html`<p class="muted">${say('registration.server.noClasses')}</p>`}
     </section>
     <section class="card" aria-labelledby="registration-waitlist-title"><h2 id="registration-waitlist-title">${say('registration.server.waitlist')}</h2>
       ${model.waitlist.length ? renderApiRecord(model.waitlist, 0, state.preferences) : html`<p class="muted">${say('registration.server.none2')}</p>`}</section>

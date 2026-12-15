@@ -132,6 +132,12 @@ export const COLUMN_METADATA = Object.freeze({
   'sections.meeting_days': PUB('The days of the week the section meets.'),
   'sections.start_time': PUB('The local time a meeting starts, as the college sends it.', { format: 'Local clock time, 24 hour (HH:MM)' }),
   'sections.end_time': PUB('The local time a meeting ends, as the college sends it.', { format: 'Local clock time, 24 hour (HH:MM)' }),
+  'sections.instructor_name': PUB('The instructor name exactly as the college publishes it in the class schedule. Leave it empty when the college does not publish one.'),
+  'sections.room_building': PUB('The building the section meets in, as the college publishes it. Leave it empty when none is published.'),
+  'sections.room_number': PUB('The room the section meets in, as the college publishes it. Leave it empty when none is published.'),
+  'sections.final_date': PUB('The date of the section\'s final exam, as the college publishes it.', { format: 'Date (YYYY-MM-DD)' }),
+  'sections.final_start_time': PUB('The campus local time the final exam starts, as the college sends it.', { format: 'Local clock time, 24 hour (HH:MM)' }),
+  'sections.final_end_time': PUB('The campus local time the final exam ends, as the college sends it.', { format: 'Local clock time, 24 hour (HH:MM)' }),
 
   'staff.staff_id': ID('The identifier the HR system gives the staff or faculty member.'),
   'staff.name': ID('The full name of the staff or faculty member.'),

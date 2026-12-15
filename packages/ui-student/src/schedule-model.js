@@ -95,23 +95,23 @@ const offsetOf = (instant, zone) => {
   return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(instant / 1000) * 1000
 }
 /** The instant a campus wall-clock time on a day is, so it can be shown in any time zone. */
-export const campusInstant = (day, time) => {
+export const campusInstant = (day, time, zone = CAMPUS_TIME_ZONE) => {
   const guess = Date.parse(`${day}T${time}:00Z`)
-  return guess - offsetOf(guess - offsetOf(guess, CAMPUS_TIME_ZONE), CAMPUS_TIME_ZONE)
+  return guess - offsetOf(guess - offsetOf(guess, zone), zone)
 }
-export const sameZone = (state) => formattersFor(state).timeZone === CAMPUS_TIME_ZONE
+export const sameZone = (state, zone = CAMPUS_TIME_ZONE) => formattersFor(state).timeZone === zone
 const zoneAbbreviation = (instant, locale, zone) => new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: 'short' }).formatToParts(new Date(instant)).find((part) => part.type === 'timeZoneName')?.value ?? zone
 
 /**
  * A campus wall-clock time span on a campus day, as it falls in the student's time zone: the student's day, the two clocks
  * and the start instant (for naming the zone). In the campus zone it is the same day and clocks.
  */
-export const inStudentZone = (state, campusDay, start, end = '') => {
+export const inStudentZone = (state, campusDay, start, end = '', campusZone = CAMPUS_TIME_ZONE) => {
   if (!/^\d{2}:\d{2}$/.test(start ?? '')) return { day: campusDay, start: '', end: '', startAt: null }
-  if (sameZone(state)) return { day: campusDay, start, end, startAt: null }
-  const zone = formattersFor(state).timeZone, from = localParts(campusInstant(campusDay, start), zone)
-  const to = /^\d{2}:\d{2}$/.test(end ?? '') ? localParts(campusInstant(campusDay, end), zone) : null
-  return { day: from.day, start: from.time, end: to ? to.time : '', startAt: campusInstant(campusDay, start) }
+  if (sameZone(state, campusZone)) return { day: campusDay, start, end, startAt: null }
+  const zone = formattersFor(state).timeZone, from = localParts(campusInstant(campusDay, start, campusZone), zone)
+  const to = /^\d{2}:\d{2}$/.test(end ?? '') ? localParts(campusInstant(campusDay, end, campusZone), zone) : null
+  return { day: from.day, start: from.time, end: to ? to.time : '', startAt: campusInstant(campusDay, start, campusZone) }
 }
 
 /** The one-line time range of an item in the student's time zone, or the all-day label. The zone is named when it is not the campus's. */

@@ -30,6 +30,7 @@ import * as adapter24 from '../src/policy-catalog-adapter.js'
 import * as adapter25 from '../src/model-agreements-adapter.js'
 import * as adapter26 from '../src/reminders-adapter.js'
 import * as adapter27 from '../src/lms-grades-adapter.js'
+import * as adapter28 from '../src/campus-time-zone-adapter.js'
 import { readdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
@@ -50,6 +51,7 @@ const ADAPTER_MODULES = {
   'lti-adapter.js': adapter9,
   'notifications-adapter.js': adapter10,
   'reminders-adapter.js': adapter26,
+  'campus-time-zone-adapter.js': adapter28,
   'outbox-adapter.js': adapter11,
   'pmo-agent-adapter.js': adapter12,
   'pmo-upstream-adapter.js': adapter13,

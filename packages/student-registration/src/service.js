@@ -1,5 +1,6 @@
 import { createServiceFacade, defaultDataset } from '@highered/synthetic-data'
 import { evaluatePrerequisites } from '@highered/catalog'
+import { campusTimeZoneFromEnvironment } from './campus-time-zone.js'
 
 export const WORKSPACE_ID = 'registration'
 
@@ -24,12 +25,34 @@ const publicSection = (section) => ({
   waitlisted: section.waitlisted,
 })
 
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+const CLOCK = /^\d{2}:\d{2}$/
+
+/**
+ * What the college published about who teaches a section, where it meets and when its final is. A field the college did not
+ * publish is null, never filled in. A section from the demonstration data names its instructor and room from the demonstration
+ * staff and room tables; a published section carries them on its own row, so an instructor id is never looked up in tables that
+ * belong to another source. Only the instructor's display name is returned, not their identifier.
+ */
+export const sectionDetail = (section, { staff = [], rooms = [] } = {}) => {
+  const name = section.published ? section.instructorName
+    : staff.find((member) => member.id === section.instructorId && member.role === 'instructor')?.name?.displayName
+  const place = section.published ? section.room : (() => { const room = rooms.find((item) => item.id === section.roomId); return room ? { building: room.building, number: room.number } : null })()
+  const final = section.final && DATE.test(section.final.date ?? '') && CLOCK.test(section.final.start ?? '')
+    ? { date: section.final.date, start: section.final.start, end: CLOCK.test(section.final.end ?? '') ? section.final.end : null } : null
+  return {
+    instructor: typeof name === 'string' && name.trim() ? { name: name.trim() } : null,
+    room: place && (place.building || place.number) ? { building: place.building || null, number: place.number || null } : null,
+    final,
+  }
+}
+
 const overlaps = (a, b) => a.meeting.days.some((day) => b.meeting.days.includes(day))
   && a.meeting.start < b.meeting.end && b.meeting.start < a.meeting.end
 
 export const createRegistrationService = (dataset = defaultDataset(), { transferCredits = [], waivers = [] } = {}) => {
   const base = createServiceFacade(WORKSPACE_ID, dataset)
-  const { sections, enrollments, seatRequests, holds, transcripts = [] } = base.tables
+  const { sections, enrollments, seatRequests, holds, transcripts = [], staff = [], rooms = [] } = base.tables
   const section = (id) => sections.find((item) => item.id === id) || null
 
   const holdsFor = (studentId) => holds.filter((item) => item.studentId === studentId)
@@ -37,7 +60,7 @@ export const createRegistrationService = (dataset = defaultDataset(), { transfer
 
   const scheduleFor = (studentId) => enrollments
     .filter((item) => item.studentId === studentId && item.status === ENROLLED)
-    .map((item) => ({ enrollmentId: item.id, credits: item.credits, ...(section(item.sectionId) ? publicSection(section(item.sectionId)) : { id: item.sectionId, courseId: item.courseId }) }))
+    .map((item) => ({ enrollmentId: item.id, credits: item.credits, ...(section(item.sectionId) ? { ...publicSection(section(item.sectionId)), ...sectionDetail(section(item.sectionId), { staff, rooms }) } : { id: item.sectionId, courseId: item.courseId }) }))
 
   return Object.freeze({
     ...base,
@@ -115,13 +138,14 @@ const DAYS = new Set(DAY_ORDER)
  * Read handlers for the platform API. A student reaches only their own
  * schedule; section search is open to anyone with the workspace.
  */
-export const createRegistrationReadHandlers = (service = createRegistrationService()) => Object.freeze({
+export const createRegistrationReadHandlers = (service = createRegistrationService(), { env = process.env } = {}) => Object.freeze({
   'highered.registration.schedule': ({ subject }) => {
     const mine = service.schedule(subject)
     const waitlist = service.waitlist(subject)
     if (!mine.meetings.length && !waitlist.length) return { found: false, message: 'No registered classes are on file for this person.' }
     const holds = service.holds(subject)
-    return { found: true, ...mine, waitlist, holds, canRegister: !holds.some((item) => item.blocksRegistration) }
+    // campusTimeZone is the recorded setting ({ zone, source }) or null: the platform never assumes a zone.
+    return { found: true, ...mine, waitlist, holds, canRegister: !holds.some((item) => item.blocksRegistration), campusTimeZone: campusTimeZoneFromEnvironment(env) }
   },
   'highered.registration.course-search': ({ query = {} }) => {
     const courseId = typeof query.courseId === 'string' ? query.courseId.toUpperCase().replace(/[^A-Z0-9]/g, '') : undefined

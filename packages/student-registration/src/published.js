@@ -42,6 +42,15 @@ export const parseClock = (value) => {
   return hours * 60 + minutes
 }
 
+const textOf = (value) => { const text = String(value ?? '').trim(); return text ? text : null }
+const isoDay = (value) => { const text = String(value ?? '').trim(); const day = /^\d{4}-\d{2}-\d{2}$/.test(text) ? new Date(`${text}T00:00:00Z`) : null; return day && !Number.isNaN(day.getTime()) && day.toISOString().startsWith(text) ? text : null }
+/** A final needs a real date and a start time; without both it is not published. */
+const finalOf = (row) => {
+  const date = isoDay(row.final_date), start = parseClock(row.final_start_time), end = parseClock(row.final_end_time)
+  const clock = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
+  return date && start !== null ? { date, start: clock(start), end: end !== null && end > start ? clock(end) : null } : null
+}
+
 /** Section search matches on a code with letters and digits only, so the stored code is held that way. */
 const courseKey = (code) => String(code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '')
 
@@ -98,6 +107,10 @@ export const registrationTablesFromPublished = (source) => {
       capacity: known ? capacity : enrolled, enrolled, outsideSample: 0, waitlisted: count(id, 'waitlisted'),
       meeting: { days: parseMeetingDays(row.meeting_days), start: start ?? 0, end: end ?? 0 },
       roomId: null, instructorId: row.instructor_id || null,
+      // What the college published about the instructor's name, the room and the final exam; each is null when the file has none.
+      published: true, instructorName: textOf(row.instructor_name),
+      room: textOf(row.room_building) || textOf(row.room_number) ? { building: textOf(row.room_building), number: textOf(row.room_number) } : null,
+      final: finalOf(row),
       modality: row.delivery_mode || 'In person',
       // A section with no stated capacity is not reported as open or full.
       status: !known ? 'unknown' : enrolled >= capacity ? 'full' : 'open',
@@ -113,9 +126,9 @@ let baseDataset
 const demonstrationDataset = () => (baseDataset ||= defaultDataset())
 
 /** Read handlers over what was published, or over the demonstration data when nothing was. */
-export const createRegistrationReadHandlersFromPublished = (source, { holdDecisions = null } = {}) => {
+export const createRegistrationReadHandlersFromPublished = (source, { holdDecisions = null, env = process.env } = {}) => {
   const base = demonstrationDataset()
   const tables = source ? registrationTablesFromPublished(source) : null
   if (tables && holdDecisions) tables.holds = holdDecisions()
-  return createRegistrationReadHandlers(createRegistrationService(tables ? { ...base, tables: { ...base.tables, ...tables } } : base))
+  return createRegistrationReadHandlers(createRegistrationService(tables ? { ...base, tables: { ...base.tables, ...tables } } : base), { env })
 }
