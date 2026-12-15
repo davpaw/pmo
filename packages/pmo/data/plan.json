@@ -9061,7 +9061,7 @@
             },
             {
               "id": "8.27.38", "title": "List the campus time zone settings in .env.example", "summary": "8.27.35 added HIGHERED_CAMPUS_TIME_ZONE and HIGHERED_CAMPUS_TIME_ZONE_SOURCE, which student-registration reads from the environment and the setup orchestrator records. They are not listed in .env.example because that file was outside the step. List them there with a one-line explanation each, and keep a test that fails when the example and the adapter's key names differ.",
-              "status": "roadmap", "kind": "build", "modules": ["setup-orchestrator"], "dependsOn": ["8.27.35"],
+              "status": "complete", "completedAt": "2026-12-15", "evidence": [".env.example", "packages/setup-orchestrator/src/campus-time-zone-adapter.test.js"], "notes": "Listed HIGHERED_CAMPUS_TIME_ZONE and HIGHERED_CAMPUS_TIME_ZONE_SOURCE in .env.example with a one-line explanation each and empty values. A setup-orchestrator test fails if the example's HIGHERED_CAMPUS_TIME_ZONE* key names differ from the adapter's, or a key has a value or no comment above it. Not built: no check that the example text matches the adapter guide wording.", "kind": "build", "modules": ["setup-orchestrator"], "dependsOn": ["8.27.35"],
               "scope": { "extra": [".env.example"] },
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Documentation of two non-secret settings." },

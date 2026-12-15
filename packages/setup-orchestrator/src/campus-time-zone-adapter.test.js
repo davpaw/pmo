@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { CAMPUS_TIME_ZONE_ENV, CAMPUS_TIME_ZONE_PROMPTS as P, campusTimeZoneSetupAdapter as adapter } from './campus-time-zone-adapter.js'
+import { readFileSync } from 'node:fs'
 import { createSetupRun, answerSetupPrompt, setModuleConfiguration } from './setup-run.js'
 
 const answered = (values) => {
@@ -39,4 +40,15 @@ test('an abbreviation, an offset, an unknown zone, a missing source or an unconf
 test('detection reports a valid zone in the environment and ignores an invalid one', () => {
   assert.equal(adapter.detect({ env: { HIGHERED_CAMPUS_TIME_ZONE: 'America/Chicago' } }).detections.campusTimeZonePresent, true)
   assert.equal(adapter.detect({ env: { HIGHERED_CAMPUS_TIME_ZONE: 'CST' } }).detections.campusTimeZonePresent, false)
+})
+
+test('.env.example lists exactly the adapter\'s campus time zone keys, each with a comment line and no value', () => {
+  const example = readFileSync(new URL('../../../.env.example', import.meta.url), 'utf8')
+  const lines = example.split('\n')
+  const listed = lines.filter((line) => /^HIGHERED_CAMPUS_TIME_ZONE\w*=/.test(line))
+  assert.deepEqual(listed.map((line) => line.split('=')[0]).sort(), Object.values(CAMPUS_TIME_ZONE_ENV).sort())
+  for (const line of listed) {
+    assert.equal(line.split('=')[1], '', `${line} carries no value`)
+    assert.match(lines[lines.indexOf(line) - 1], /^# \S/, `${line} is explained on the line above`)
+  }
 })
