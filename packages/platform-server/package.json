@@ -28,5 +28,9 @@
     "@highered/proposals": "file:../proposals",
     "@highered/synthetic-data": "file:../synthetic-data",
     "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@highered/schedule-optimizer": "file:../schedule-optimizer",
+    "@highered/student-registration": "file:../student-registration"
   }
 }
