@@ -13,7 +13,7 @@ import { MISMATCH_KINDS, RECONCILIATION_MESSAGES, REVIEW_KINDS } from './reconci
 import { plainOf } from './plain.js'
 import { reconciliationSnapshot } from './views.js'
 import { renderAccounts, renderAidTerms, renderDisbursement, renderEligibility, renderImpactGate, renderMultiYear, renderPlanCheck, renderPlanTerms, renderReconciliation } from './views.js'
-import { renderAidExceptions } from './exception-view.js'
+import { describeExceptions, renderAidExceptions } from './exception-view.js'
 import { disbursementPart } from './disbursement-part.js'
 import { describeDisbursement } from './disbursement-view.js'
 import { describeQueue, renderMoneyDecisions } from './decisions-view.js'
@@ -330,7 +330,7 @@ export const aidReviewerModule = defineModule({
   assistant: withAidYearsAnswers(routeAssistant({
     placeholder: 'Ask, e.g. “What happens if the GPA threshold changes?”',
     hint: 'For example: show eligibility, preview a threshold, or what the limit allows.',
-    intents: [{ id: 'aid-years-model', match: /renew(?!al terms?)|renov(?!ación)|\d+ ?%|award counts?|recuentos? de premios|\b36[07]\b|differ|difier/, route: 'aid-multi-year' }, { id: 'aid-disbursement', match: /disburs|expected date|late aid|paid out|awards? (are )?waiting|why.*(late|delayed|waiting)/, route: 'aid-disbursement', describe: (ctx) => describeDisbursement(ctx.get()) }, { id: 'aid-multi-year', match: /multi-?year|borrow|loan|next year|aid year/, route: 'aid-multi-year' }, { id: 'aid-terms', match: /timeframe|credits attempted|renewal term|requirement|counter/, route: 'aid-terms' }, { id: 'eligibility', match: /eligib|threshold|gpa|pace|sap|rule|preview|risk/, route: 'eligibility' }, { id: 'aid-exceptions', match: /exception|appeal|override/, route: 'aid-exceptions' }, ruleIntent],
+    intents: [{ id: 'aid-years-model', match: /renew(?!al terms?)|renov(?!ación)|\d+ ?%|award counts?|recuentos? de premios|\b36[07]\b|differ|difier/, route: 'aid-multi-year' }, { id: 'aid-disbursement', match: /disburs|expected date|late aid|paid out|awards? (are )?waiting|why.*(late|delayed|waiting)/, route: 'aid-disbursement', describe: (ctx) => describeDisbursement(ctx.get()) }, { id: 'aid-multi-year', match: /multi-?year|borrow|loan|next year|aid year/, route: 'aid-multi-year' }, { id: 'aid-terms', match: /timeframe|credits attempted|renewal term|requirement|counter/, route: 'aid-terms' }, { id: 'eligibility', match: /eligib|threshold|gpa|pace|sap|rule|preview|risk/, route: 'eligibility' }, { id: 'aid-exceptions', match: /exception|appeal|override/, route: 'aid-exceptions', describe: (ctx) => describeExceptions(ctx.get()) }, ruleIntent],
   })),
   tour: [
     'Enter new thresholds and preview the modeled effect. Counts under five are shown as a floor.',
