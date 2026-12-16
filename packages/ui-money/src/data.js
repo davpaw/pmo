@@ -9,7 +9,20 @@ export const ELIGIBILITY_ERRORS = Object.freeze({
   ELIGIBILITY_UNCHANGED: { title: 'Nothing to change', message: 'These thresholds are already in force.', action: 'Enter different thresholds.' },
   ELIGIBILITY_REQUESTED: { title: 'Already sent', message: 'This change is already waiting for the director.', action: 'Wait for the decision.' },
   ELIGIBILITY_BLOCKED: { title: 'Too many students affected', message: 'This change would newly put more students at risk than the director allows.', action: 'Propose a smaller change, or ask the director to widen the limit.' },
+  GATE_NOTE_NOT_NEEDED: { title: 'No note needed', message: 'There is no proposal over the limit to write about.', action: 'Preview or send a threshold change first.' },
+  GATE_NOTE_NOT_CONFIRMED: { title: 'Note not sent', message: 'A note is sent only after you confirm it.', action: 'Choose Send this note, then confirm.' },
 })
+
+/**
+ * The latest result a reviewer can hold against the limit: the preview in progress, otherwise the last proposal that
+ * was checked. The count is already a floor when small. Nothing here changes a record.
+ */
+export const latestGateResult = (state) => {
+  const preview = state.eligibilityPreview
+  if (preview) return { source: 'preview', rule: preview.rule, newlyAtRisk: preview.simulation.newlyAtRisk, considered: preview.simulation.considered, limitPct: state.impactGate.maxNewlyAtRiskPct, fits: preview.allowed, at: null }
+  const check = state.impactGateChecks[0]
+  return check ? { source: 'check', rule: check.rule, newlyAtRisk: check.newlyAtRisk, considered: null, limitPct: check.limitPct, fits: check.outcome === 'passed', at: check.at } : null
+}
 
 export const ACCOUNTS_ERRORS = Object.freeze({
   PLAN_TERMS_REJECTED: { title: 'Setting not allowed', message: 'That value is outside what is allowed.', action: 'Use a value within the range shown.' },

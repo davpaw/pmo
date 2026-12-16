@@ -6,7 +6,7 @@ import { SAP_TERM_LIMITS } from '../../../src/contracts/money-policies.js'
 import { AID_TERMS_MESSAGES } from './aid-terms-copy.js'
 import { ELIGIBILITY_MESSAGES } from './eligibility-copy.js'
 import { IMPACT_GATE_MESSAGES } from './impact-gate-copy.js'
-import { AID_TERMS, STATUS_CHIP, aidData, changeStatus, currentRule, eligibilityData, financeData, ruleText } from './data.js'
+import { AID_TERMS, STATUS_CHIP, latestGateResult, aidData, changeStatus, currentRule, eligibilityData, financeData, ruleText } from './data.js'
 
 const errorsOf = (list) => list.length > 0 && html`<div class="notice notice--warn" role="alert"><ul class="plain">${list.map((item) => html`<li>${item}</li>`)}</ul></div>`
 const dollars = (cents) => `$${(cents / 100).toLocaleString('en-US', { maximumFractionDigits: 0 })}`
@@ -135,6 +135,9 @@ export const renderImpactGate = (state) => {
   const draftText = state.impactGateDraft
   const draft = draftText === null || draftText === '' ? Number.NaN : Number(draftText)
   const shown = draftText ?? gate.maxNewlyAtRiskPct
+  const latest = director ? null : latestGateResult(state)
+  const noteCount = (value) => (typeof value === 'number' ? (value > 0 && value < SMALL_COUNT ? t('count.floor', { count: number(SMALL_COUNT) }) : number(value)) : t('count.floor', { count: number(SMALL_COUNT) }))
+  const noteValues = (item) => ({ gpa: number(item.rule.minGpa, { minimumFractionDigits: 2, maximumFractionDigits: 2 }), pace: number(item.rule.minPace), count: noteCount(item.newlyAtRisk), pct: number(item.limitPct) })
   return html`<section aria-labelledby="gate-h" data-impact-gate>
     <h1 id="gate-h">${t('title')}</h1>
     ${pausedNote(state)}
@@ -165,12 +168,43 @@ export const renderImpactGate = (state) => {
           ? html`<p class="small muted">${t('checks.none')}</p>`
           : html`<ul class="plain">${state.impactGateChecks.map((item) => html`<li data-check="${item.id}" data-outcome="${item.outcome}"><div class="row row--between"><span>${rule(item.rule)}</span>${statusPill({ label: t(`checks.${item.outcome}`), tone: item.outcome === 'passed' ? 'ok' : 'warn' })}</div>
             <span class="small muted">${t('checks.detail', { count: typeof item.newlyAtRisk === 'number' && !(item.newlyAtRisk > 0 && item.newlyAtRisk < SMALL_COUNT) ? number(item.newlyAtRisk) : toHtml(t('count.floor', { count: number(SMALL_COUNT) })), pct: number(item.limitPct), when: when(item.at) })}</span></li>`)}</ul>`}
+      </div>
+      <div class="card" data-gate-notes>
+        <h3>${t('notes.title')}</h3>
+        ${state.impactGateNotes.length === 0
+          ? html`<p class="small muted">${t('notes.none')}</p>`
+          : html`<ul class="plain">${state.impactGateNotes.map((note) => html`<li data-note="${note.id}"><span class="small muted">${t('notes.from', { who: note.by, when: when(note.at) })}</span><p>${t('note.body', noteValues(note))}</p></li>`)}</ul>`}
       </div>`
       : html`<div class="card">
         <h3>${t('reviewer.title')}</h3>
-        <p>${t('reviewer.value', { pct: number(gate.maxNewlyAtRiskPct) })}</p>
+        <p data-gate-limit>${t('reviewer.value', { pct: number(gate.maxNewlyAtRiskPct) })}</p>
         <p class="small muted">${t('reviewer.note')}</p>
-      </div>`}
+      </div>
+      <div class="card" data-gate-define>
+        <h3>${t('define.title')}</h3>
+        <p>${t('define.atRisk')}</p>
+        <p data-gate-base>${t('define.base', { total: number(considered) })}</p>
+        <p class="small muted">${t('define.floor', { count: number(SMALL_COUNT) })}</p>
+        <p class="small muted" data-gate-setby>${state.impactGateSet ? t('define.setBy', { who: state.impactGateSet.by, when: when(state.impactGateSet.at) }) : t('define.start')}</p>
+      </div>
+      ${latest ? html`<div class="card" data-gate-fit="${latest.fits ? 'fits' : 'over'}" aria-live="polite">
+        <h3>${t('fit.title')}</h3>
+        <p class="small muted">${t(`fit.${latest.source}`)}${latest.at && html` ${t('fit.checkedOn', { when: when(latest.at) })}`}</p>
+        <p>${t('fit.thresholds', { gpa: number(latest.rule.minGpa, { minimumFractionDigits: 2, maximumFractionDigits: 2 }), pace: number(latest.rule.minPace) })}</p>
+        <p data-gate-modeled>${t('fit.modeled', { count: noteCount(latest.newlyAtRisk), pct: number(latest.limitPct), total: number(latest.considered ?? considered) })}</p>
+        <p>${statusPill({ label: t(latest.fits ? 'fit.within' : 'fit.over'), tone: latest.fits ? 'ok' : 'warn' })}</p>
+      </div>
+      ${!latest.fits && html`<div class="card" data-gate-note>
+        <h3>${t('note.title')}</h3>
+        <p class="small muted">${t('note.intro')}</p>
+        <blockquote data-gate-note-text>${t('note.body', noteValues(latest))}</blockquote>
+        ${state.impactGateNoteStage === 'confirm'
+          ? html`<p role="alert" data-gate-note-confirm>${t('note.confirm', { pct: number(latest.limitPct) })}</p>
+            <div class="row">${button({ label: t('note.yes'), kind: 'primary', data: { action: 'gate-note-send' } })}${button({ label: t('note.cancel'), data: { action: 'gate-note-cancel' } })}</div>`
+          : button({ label: t('note.send'), kind: 'primary', data: { action: 'gate-note-ask' } })}
+      </div>`}`
+      : html`<div class="card"><p class="small muted" data-gate-fit="none">${t('fit.none')}</p></div>`}
+      ${state.impactGateNotes.length > 0 && html`<p class="small muted" data-gate-note-sent role="status">${t('note.sent')}</p>`}`}
   </section>`
 }
 

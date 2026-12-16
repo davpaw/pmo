@@ -4,7 +4,7 @@ import { definePart, defineModule, roleOf, routeAssistant } from '@highered/ui-k
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
 import { DEFAULT_IMPACT_GATE, IMPACT_GATE_CEILING, applyImpactGateChange, applyEligibilityRuleChange } from '@highered/aid-eligibility'
 import { DEFAULT_PLAN_TERMS, applyPlanTermsChange, evaluatePlanRequest } from '@highered/finance-operations'
-import { ACCOUNTS_ERRORS, ELIGIBILITY_ERRORS, changeStatus, currentRule, eligibilityData, ruleProposal } from './data.js'
+import { ACCOUNTS_ERRORS, ELIGIBILITY_ERRORS, latestGateResult, changeStatus, currentRule, eligibilityData, ruleProposal } from './data.js'
 import { renderAccounts, renderAidTerms, renderDisbursement, renderEligibility, renderImpactGate, renderMultiYear, renderPlanCheck, renderPlanTerms, renderReconciliation } from './views.js'
 import { renderAidExceptions } from './exception-view.js'
 
@@ -24,8 +24,8 @@ export const eligibilityPart = definePart({
   requires: [requestsPart],
   errors: ELIGIBILITY_ERRORS,
 
-  state: () => ({ impactGate: DEFAULT_IMPACT_GATE, impactGateSet: null, impactGateDraft: null, impactGateError: null, impactGateChecks: [], eligibilityChanges: [], eligibilityPreview: null, eligibilityRuleErrors: [] }),
-  onRoleChange: () => ({ eligibilityRuleErrors: [], eligibilityPreview: null, impactGateDraft: null, impactGateError: null }),
+  state: () => ({ impactGate: DEFAULT_IMPACT_GATE, impactGateSet: null, impactGateDraft: null, impactGateError: null, impactGateChecks: [], impactGateNotes: [], impactGateNoteStage: null, eligibilityChanges: [], eligibilityPreview: null, eligibilityRuleErrors: [] }),
+  onRoleChange: () => ({ eligibilityRuleErrors: [], eligibilityPreview: null, impactGateDraft: null, impactGateError: null, impactGateNoteStage: null }),
 
   actions: (ctx) => ({
     /** Check a proposed threshold against the ranges and the director's gate, and show the modeled effect. Nothing is sent. */
@@ -80,6 +80,37 @@ export const eligibilityPart = definePart({
       return { ok: true, changed: true }
     },
 
+    /** The reviewer asks to send the drafted note. Nothing is sent yet: the person confirms next. */
+    askSendGateNote() {
+      if (!ctx.can('eligibility.propose')) return ctx.denied()
+      const state = ctx.get()
+      if (!latestGateResult(state) || latestGateResult(state).fits) return ctx.refuse('GATE_NOTE_NOT_NEEDED')
+      ctx.set({ impactGateNoteStage: 'confirm' })
+      return { ok: true }
+    },
+
+    cancelGateNote() {
+      if (!ctx.can('eligibility.propose')) return ctx.denied()
+      ctx.set({ impactGateNoteStage: null })
+      return { ok: true }
+    },
+
+    /** Sends the note only after the person confirmed it. It is a recorded message: the limit and every proposal stay as they are. */
+    sendGateNote() {
+      if (!ctx.can('eligibility.propose')) return ctx.denied()
+      if (ctx.degraded()) return ctx.paused()
+      const state = ctx.get()
+      const latest = latestGateResult(state)
+      if (state.impactGateNoteStage !== 'confirm' || !latest || latest.fits) return ctx.refuse('GATE_NOTE_NOT_CONFIRMED')
+      const note = { id: ctx.newId('note'), by: ctx.actor(), at: ctx.nowIso(), rule: latest.rule, newlyAtRisk: latest.newlyAtRisk, limitPct: latest.limitPct }
+      ctx.set({
+        impactGateNotes: [note, ...state.impactGateNotes], impactGateNoteStage: null,
+        ...ctx.record('eligibility.gate_note_sent', note.id, `Note to the aid director about a proposal over the ${latest.limitPct}% limit`),
+        ...ctx.flash('Note sent to the aid director'),
+      })
+      return { ok: true, noteId: note.id }
+    },
+
     /** What the director has typed in the limit field, so the screen can show it as a number of students before it is saved. */
     draftImpactGate(raw) {
       if (!ctx.can('rules.eligibility')) return ctx.denied()
@@ -92,6 +123,11 @@ export const eligibilityPart = definePart({
   bindings: {
     change: {
       'impact-gate-draft': (store, element) => store.draftImpactGate(element.value),
+    },
+    click: {
+      'gate-note-ask': (store) => store.askSendGateNote(),
+      'gate-note-send': (store) => store.sendGateNote(),
+      'gate-note-cancel': (store) => store.cancelGateNote(),
     },
     submit: {
       'eligibility-rule': (store, form, event) => {

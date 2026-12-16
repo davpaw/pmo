@@ -58,6 +58,25 @@ const probe = async () => {
       await until(() => store.getState().impactGate.maxNewlyAtRiskPct === next && document.querySelector('[data-gate-setby]')?.textContent.includes('('), `${label}: the save was not shown with who set it`)
       check(store.getState().ledger.length === before + 1 && store.getState().ledger.at(-1).action === 'policy.eligibility_impact_gate_changed', `${label}: the save was not recorded`)
       fits(label + '/saved')
+      // The reviewer's view: definitions, the latest result against the limit, and a note sent only after confirmation.
+      store.setRole('aid-reviewer')
+      store.setPreferences({ language, locale: language, dir, textSize: 2 })
+      store.navigate('eligibility'); store.navigate('impact-gate')
+      await until(() => document.querySelector('[data-gate-define]') && document.querySelector('#gate-h')?.textContent === title, `${label}: the reviewer view did not draw`)
+      check(document.querySelectorAll('#app h1').length === 1, `${label}/reviewer: not one h1`)
+      check(!document.querySelector('form[data-form=impact-gate]'), `${label}/reviewer: the reviewer has the limit form`)
+      check(document.querySelector('[data-gate-base]').textContent.match(/\d/), `${label}/reviewer: the base of the percentage has no number`)
+      check(document.querySelector('[data-gate-fit=over]') && /\d/.test(document.querySelector('[data-gate-modeled]').textContent), `${label}/reviewer: the latest result is not shown against the limit`)
+      const notes = store.getState().impactGateNotes.length, limit = store.getState().impactGate.maxNewlyAtRiskPct, entries = store.getState().ledger.length
+      fits(label + '/reviewer'); named(label + '/reviewer')
+      document.querySelector('[data-action=gate-note-ask]').click()
+      await until(() => document.querySelector('[data-gate-note-confirm]'), `${label}: no confirmation was asked for`)
+      check(store.getState().impactGateNotes.length === notes && store.getState().ledger.length === entries, `${label}: the note was sent before confirmation`)
+      fits(label + '/confirm'); named(label + '/confirm')
+      document.querySelector('[data-action=gate-note-send]').click()
+      await until(() => document.querySelector('[data-gate-note-sent]'), `${label}: the sent note was not acknowledged`)
+      check(store.getState().impactGateNotes.length === notes + 1 && store.getState().impactGate.maxNewlyAtRiskPct === limit && store.getState().ledger.at(-1).action === 'eligibility.gate_note_sent', `${label}: the note was not recorded or the limit changed`)
+      fits(label + '/sent')
     }
     document.documentElement.dir = 'ltr'
     store.setRole('aid-reviewer'); store.setPreferences({ language: 'en-US', locale: 'en-US', dir: 'ltr', textSize: 2 }); store.navigate('impact-gate')
