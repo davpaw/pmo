@@ -32,6 +32,7 @@ test('the server settings are loopback, demonstration data and simulated sign-in
   assert.equal(settings.PLATFORM_HOST, LOOPBACK)
   assert.equal(settings.PLATFORM_DEMONSTRATION_DATA, 'true')
   assert.equal(settings.PLATFORM_OIDC_STUB, 'true')
+  assert.equal(settings.PLATFORM_DEMO_PUBLISH_ACCESS_POLICY, 'true', 'the launcher asks the server to seed the demonstration access policy')
   assert.equal(settings.PLATFORM_ORIGINS, `http://${LOOPBACK}:${DEMO_PORTS.suite}`)
   assert.equal(settings.PLATFORM_OIDC_REDIRECT_URI, `http://${LOOPBACK}:${DEMO_PORTS.suite}/v1/platform/auth/callback`)
   assert.notEqual(settings.NODE_ENV, 'production')
@@ -63,21 +64,33 @@ test('one start brings up the server, ui-suite and the showcase; a person signs 
 
     // The simulated provider, driven the way a browser drives it, entirely through the suite origin.
     const keep = (response, jar) => { for (const line of response.headers.getSetCookie()) { const pair = line.split(';')[0]; if (!pair.endsWith('=')) jar.set(pair.split('=')[0], pair) } }
-    const jar = new Map()
-    const cookies = () => [...jar.values()].join('; ')
-    const login = await fetch(`${stack.urls.suite}/v1/platform/auth/login?login_hint=student&returnTo=/`, { redirect: 'manual' })
-    keep(login, jar)
-    assert.equal(login.status, 302)
-    const authorized = await fetch(login.headers.get('location'), { redirect: 'manual', headers: { cookie: cookies() } })
-    assert.equal(authorized.status, 302)
-    const callback = await fetch(authorized.headers.get('location'), { redirect: 'manual', headers: { cookie: cookies() } })
-    keep(callback, jar)
-    assert.equal(callback.status, 302)
-    const session = await fetch(`${stack.urls.suite}/v1/platform/auth/session`, { headers: { cookie: cookies() } })
-    assert.equal(session.status, 200)
-    const body = await session.json()
+    const signIn = async (who) => {
+      const jar = new Map()
+      const cookies = () => [...jar.values()].join('; ')
+      const login = await fetch(`${stack.urls.suite}/v1/platform/auth/login?login_hint=${who}&returnTo=/`, { redirect: 'manual' })
+      keep(login, jar)
+      assert.equal(login.status, 302)
+      const authorized = await fetch(login.headers.get('location'), { redirect: 'manual', headers: { cookie: cookies() } })
+      assert.equal(authorized.status, 302)
+      const callback = await fetch(authorized.headers.get('location'), { redirect: 'manual', headers: { cookie: cookies() } })
+      keep(callback, jar)
+      assert.equal(callback.status, 302)
+      const session = await fetch(`${stack.urls.suite}/v1/platform/auth/session`, { headers: { cookie: cookies() } })
+      assert.equal(session.status, 200)
+      return { body: await session.json(), cookies }
+    }
+    const { body } = await signIn('student')
     assert.deepEqual(body.actor.roles, ['student'])
     assert.equal(body.actor.person.status, 'matched')
+    // Step 7.10.61: the demonstration access policy is seeded, so every persona has scopes instead of an empty list.
+    assert.ok(body.scopes.length > 0, 'the student has scopes')
+    for (const who of ['advisor', 'registrar', 'admin']) assert.ok((await signIn(who)).body.scopes.length > 0, `${who} has scopes`)
+    const admin = await signIn('admin')
+    const policy = await (await fetch(`${stack.urls.suite}/v1/platform/access-policy`, { headers: { cookie: admin.cookies() } })).json()
+    assert.equal(policy.published.length, 1)
+    assert.match(policy.published[0].policy.title, /^Demonstration access policy/)
+    assert.equal(policy.published[0].reviews.length, 1)
+    assert.notEqual(policy.published[0].reviews[0].actorId, policy.published[0].authorId)
   } finally {
     await stack.stop(); stopped = true
   }
