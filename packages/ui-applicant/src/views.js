@@ -1,7 +1,7 @@
 import { eyebrow, html, raw, statusPill } from '@highered/shared-ui'
 import { REQUEST_LANGUAGES, copyFor, deadlineLine, draftRequest, fill, messagesFor } from './copy.js'
 import { money, renderTimeline, when } from '@highered/ui-kernel'
-import { FILE_ITEMS, FIRST_TERM_OPTIONS, JOURNEY_STEPS, OFFER_DEADLINE, PROGRAM, STAGES, TERM, journeyIndex, matriculation, missingItems, nextStepFor, stageChip, mineOf, CHANNEL_LABEL, renderPackage } from '@highered/ui-lifecycle'
+import { FILE_ITEMS, FIRST_TERM_OPTIONS, JOURNEY_STEPS, OFFER_DEADLINE, PROGRAM, STAGES, TERM, journeyIndex, matriculation, missingItems, nextStepFor, stageChip, mineOf, renderPackage } from '@highered/ui-lifecycle'
 
 const pill = ([label, tone = 'neutral']) => statusPill({ label, tone })
 
@@ -130,35 +130,4 @@ export const renderJourney = (state) => {
   </div>`
 }
 
-const prefSwitch = (state, channel, label, detail) => {
-  const on = Boolean(state.noticePrefs[channel])
-  return html`<li class="consent"><div><strong id="pref-${channel}">${label}</strong><p class="muted">${detail}</p></div>
-    <button type="button" class="switch" role="switch" aria-checked="${String(on)}" aria-labelledby="pref-${channel}" data-action="toggle-notice" data-channel="${channel}"><span class="switch-text">${on ? 'On' : 'Off'}</span></button></li>`
-}
-
-export const renderNotices = (state) => {
-  const app = mineOf(state)
-  const own = state.notices.filter((notice) => notice.appId === app.id)
-  const unread = own.filter((notice) => !notice.read).length
-  return html`<div class="stack">
-    <header><h1>Notices <span class="count" aria-label="${unread} unread">${unread}</span></h1>
-      <p class="muted">Every update is here. Decisions and aid amounts are never sent by email or text.</p></header>
-    <section class="card" aria-labelledby="prefs-title">
-      <h2 id="prefs-title">How we reach you</h2>
-      <ul class="plain consent-list">
-        <li class="consent"><div><strong>In your account</strong><p class="muted">Always on. This is where the details live.</p></div>${statusPill({ label: 'Always on', tone: 'ok' })}</li>
-        ${prefSwitch(state, 'email', 'Email', 'A short note for every update. Details of decisions and aid stay in your account.')}
-        ${prefSwitch(state, 'sms', 'Text message', 'Only for urgent items such as a deadline. Needs your opt-in.')}
-      </ul>
-    </section>
-    <section class="card" aria-labelledby="inbox-title">
-      <div class="row row--between"><h2 id="inbox-title">Inbox</h2>${unread > 0 && html`<button type="button" class="btn btn--quiet" data-action="read-notices">Mark all read</button>`}</div>
-      ${own.length ? html`<ol class="log">${own.map((notice) => html`<li data-notice="${notice.event}">
-        <div class="row row--between"><strong>${notice.title}</strong>${!notice.read && statusPill({ label: 'New', tone: 'info' })}</div>
-        <p>${notice.body}</p>
-        <p class="muted"><time datetime="${notice.at}">${when(notice.at)}</time> · Sent: ${notice.channels.map((channel) => CHANNEL_LABEL[channel]).join(', ')}${notice.withheld ? '. Email and text carry no details.' : ''}</p>
-      </li>`)}</ol>` : html`<p class="muted">Nothing yet. Submit your application and updates appear here.</p>`}
-    </section>
-  </div>`
-}
-
+export { renderNotices } from './notices-view.js'

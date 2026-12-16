@@ -4,6 +4,9 @@ import { defineModule, roleOf } from '@highered/ui-kernel'
 import { lifecyclePart, mineOf, nextStepFor } from '@highered/ui-lifecycle'
 import { renderJourney, renderNotices } from './views.js'
 import { validateRequest } from './copy.js'
+import { noticeMessages, plainOf } from './notices-copy.js'
+import { isWithheld, noticeSource } from './notices-model.js'
+import { createFormatters } from '@highered/shared-ui'
 
 export const APPLICANT_ROUTES = Object.freeze([
   { id: 'journey', label: 'My application', icon: '→' },
@@ -23,8 +26,28 @@ const aidText = (app) => {
 export const interpret = (text) => {
   const t = String(text || '').toLowerCase()
   if (/aid|grant|loan|scholarship|afford|cost|pay/.test(t)) return 'aid'
-  if (/notice|notif|text|email|message/.test(t)) return 'notices'
+  if (/notice|notif|text|email|message|miss|unread|summar|catch up|sms/.test(t)) return 'notices'
   return 'next'
+}
+
+/**
+ * What did I miss: each unread notice with its source and date. A decision or aid notice is named but never
+ * summarized, so no decision or aid amount is repeated; the details stay in the account. This only reads. A
+ * channel change or consent is proposed here and happens only when the applicant confirms it on the Notices screen.
+ */
+export const noticesAnswer = (state, app, base, utterance = '') => {
+  const preferences = state.preferences || {}
+  const m = noticeMessages(preferences)
+  const f = createFormatters(preferences)
+  const unread = state.notices.filter((notice) => notice.appId === app.id && !notice.read)
+  const lines = unread.slice(0, 5).map((notice) => {
+    const values = { title: notice.title, source: plainOf(m.message('source.line', { source: plainOf(m.message(`source.${noticeSource(notice)}`)), date: plainOf(f.dateTime(notice.at)) })) }
+    return plainOf(m.message(isWithheld(notice) ? 'assistant.withheldLine' : 'assistant.line', values))
+  })
+  if (!unread.length) lines.push(plainOf(m.message('assistant.none')))
+  lines.push(plainOf(m.message('assistant.privacy')))
+  if (/text|sms/i.test(utterance)) lines.push(plainOf(m.message('assistant.textProposal')))
+  return { ...base, title: plainOf(m.message('assistant.unreadTitle', { count: unread.length })), lines, action: { label: plainOf(m.message('assistant.open')), route: 'notices' } }
 }
 
 /** The applicant's assistant answers from their own file only, and never shows another applicant's. */
@@ -37,10 +60,7 @@ const applicantAssistant = {
     const base = { kind: 'info', utterance, scopesUsed: [], at: ctx.nowIso(), action: { label: 'Open my journey', route: 'journey' } }
     const kind = interpret(utterance)
     if (kind === 'aid') return { ok: true, patch: { answer: { ...base, title: 'Your aid', lines: aidText(app) } } }
-    if (kind === 'notices') {
-      const unread = state.notices.filter((notice) => notice.appId === app.id && !notice.read).length
-      return { ok: true, patch: { answer: { ...base, title: `${unread} unread ${unread === 1 ? 'notice' : 'notices'}`, lines: ['Decisions and aid amounts appear only in your account.'], action: { label: 'Open notices', route: 'notices' } } } }
-    }
+    if (kind === 'notices') return { ok: true, patch: { answer: noticesAnswer(state, app, base, utterance) } }
     const step = nextStepFor(app)
     return { ok: true, patch: { answer: { ...base, title: step.title, lines: [step.detail] } } }
   },
@@ -70,7 +90,15 @@ export const applicantModule = defineModule({
       'respond-aid': (store, el) => store.respondAid(el.dataset.mode),
       'complete-step': (store, el) => store.completeStep(el.dataset.step),
       register: (store, el, ui) => { ui.focusMain(); store.register(el.dataset.option) },
-      'toggle-notice': (store, el) => store.setNoticePref(el.dataset.channel, el.getAttribute('aria-checked') !== 'true'),
+      // Turning a channel off is always one step. Text is turned on only from the agreement's own confirm button, so
+      // activating the Off text switch takes the person to the wording instead of recording consent.
+      'toggle-notice': (store, el) => {
+        const on = el.getAttribute('aria-checked') === 'true'
+        if (el.dataset.channel === 'sms' && !on) { el.closest('ul')?.parentElement?.querySelector('[data-action="confirm-sms-consent"]')?.focus(); return { ok: true } }
+        return store.setNoticePref(el.dataset.channel, !on)
+      },
+      'confirm-sms-consent': (store) => store.setNoticePref('sms', true),
+      'withdraw-sms-consent': (store) => store.setNoticePref('sms', false),
       'read-notices': (store) => store.markNoticesRead(),
     },
     submit: {
