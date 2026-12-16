@@ -5961,6 +5961,16 @@
               "tags": ["accessibility", "kernel"],
               "acceptance": ["Every connected route has exactly one h1, and a module that draws its own h1 does not get a second.", "Every role module's navigation and screen tests pass, in English and Spanish.", "The kernel tests check one h1 for resource-drawn and module-drawn routes."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.2.11", "title": "Render the mobile shell in the connected host", "summary": "The student pilot (8.27.28) found that the connected host (the platform URL) still renders the compact header below 768px, so the mobile shell and every role's mobile cards appear only in the demonstration host. Render the same shared mobile shell (8.2.8) in the connected host, with the same header, hamburger and AI section, and no change to the connected session, consent or read rules. This gates every per-role mobile step in 8.27.29.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["8.2.8", "8.27.28"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Touches the host every role uses; the change is limited to the narrow layout and keeps session rules." },
+              "value": { "score": 4, "why": "A phone user on the real platform gets the same mobile home as the demonstration." },
+              "tags": ["mobile", "connected", "kernel"],
+              "acceptance": ["In the connected host below 768px a module that declares mobile cards shows the shared mobile shell with the AI section first and the cards after it", "A module that declares no mobile cards keeps the compact header in the connected host", "A card whose read is denied by the session is withheld in the connected host", "The connected host test passes in English and Spanish, left to right and right to left, at 200% text and 320px, in real Chrome", "npm run pmo -- check passes"],
+              "onboarding": "none"
             }
           ]
         },
@@ -6246,6 +6256,27 @@
               "onboarding": "none",
               "evidence": ["packages/ui-admissions/src/admissions-copy.js", "packages/ui-admissions/src/views.js", "packages/ui-admissions/src/applications-view.test.js", "packages/ui-admissions/src/applications-browser.test.js"],
               "notes": "Applications screen: the count now reads 2 applications ready to decide with the total beside it; groups, labels, buttons, file items and stages are whole translated messages (English and Spanish); grade average shows its scale (assumption: the prototype's 4.0 scale, a constant in admissions-copy.js); the suggestion shows the criteria met, the evidence used and what the assistant did not see, and records nothing; for an application with missing items the request is drafted from those items into the editable reason field and is sent only by the officer's own Ask for more information button. Tests: unit render in both languages plus a real-Chrome run in English and Spanish, left to right and right to left, at normal and 200% text, at 320px and 1024px. Limits: the rule sentences, Pass chips and timeline come from ui-lifecycle and the kernel and stay English until those are translated; the demo has no applicant with a missing item, so the draft is proven by unit render, not in Chrome; sort and filter, submitted date and a program switcher were not built; the connected (live-platform) Applications route is unchanged."
+            },
+            {
+              "id": "8.9.18", "title": "Give the admissions role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-admissions declares at most five mobile cards for the admissions role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 2; serial with other steps of ui-admissions.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-admissions"], "dependsOn": ["8.10.12"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A admissions on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-2", "serial:ui-admissions"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.9.19", "title": "Move the ui-admissions screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-admissions (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-admissions", "module-atlas"], "dependsOn": ["8.82.6"],
+              "scope": { "crossModuleReason": "ui-admissions supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A Spanish-speaking admissions user sees navigation in Spanish." },
+              "tags": ["i18n", "role-migration", "serial:atlas-registry"],
+              "acceptance": ["Every route label of the package is a translated message and the rail, the compact header, the mobile shell and the assistant show it in the person's language", "The Atlas registry records the message keys, is regenerated with its own script and its test passes without a hand edit", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome", "npm run pmo -- check passes"],
+              "onboarding": "none"
             }
           ]
         },
@@ -6387,6 +6418,27 @@
               "tags": ["screen-review", "i18n", "accessibility", "followup"],
               "acceptance": ["The screen was opened in real Chrome in English and Spanish, left to right and right to left, at 200% text, with no clipped text, overlap or lost controls, including the sort and filter controls and the decision form.", "Each defect found is fixed or recorded as a scoped follow-up.", "The evidence names the browser version and the views checked."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.10.12", "title": "Give the advisor role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-advisor declares at most five mobile cards for the advisor role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 1; serial with other steps of ui-advisor.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-advisor"], "dependsOn": ["8.27.29", "8.2.11"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 4, "why": "A advisor on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-1", "serial:ui-advisor"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.10.13", "title": "Move the ui-advisor screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-advisor (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-advisor", "module-atlas"], "dependsOn": ["8.27.47"],
+              "scope": { "crossModuleReason": "ui-advisor supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A Spanish-speaking advisor user sees navigation in Spanish." },
+              "tags": ["i18n", "role-migration", "serial:atlas-registry"],
+              "acceptance": ["Every route label of the package is a translated message and the rail, the compact header, the mobile shell and the assistant show it in the person's language", "The Atlas registry records the message keys, is regenerated with its own script and its test passes without a hand edit", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome", "npm run pmo -- check passes"],
+              "onboarding": "none"
             }
           ]
         },
@@ -6510,6 +6562,27 @@
               "questions": [{ "id": "q1", "ask": "Which model path may receive appeal evidence?", "why": "Evidence is sensitive and G-023 and the model-minimization steps limit what leaves the server.", "blocking": false, "default": "Use the platform server's existing AIRouter path only; no browser model calls." }],
               "acceptance": ["The note is produced only through the authorized aid-appeal work unit, and evidence the reviewer's role may not see is not sent.", "Every claim links to an evidence item, and a claim without evidence is not shown.", "Nothing is recorded or sent until the reviewer confirms, and the preparer of the original package cannot use the note as reviewer.", "Each use of the assistant is audited."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.11.15", "title": "Give the aid role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-aid declares at most five mobile cards for the aid role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 2; serial with other steps of ui-aid.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-aid"], "dependsOn": ["8.10.12"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A aid on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-2", "serial:ui-aid"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.11.16", "title": "Move the ui-aid screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-aid (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-aid", "module-atlas"], "dependsOn": ["8.22.16"],
+              "scope": { "crossModuleReason": "ui-aid supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A Spanish-speaking aid user sees navigation in Spanish." },
+              "tags": ["i18n", "role-migration", "serial:atlas-registry"],
+              "acceptance": ["Every route label of the package is a translated message and the rail, the compact header, the mobile shell and the assistant show it in the person's language", "The Atlas registry records the message keys, is regenerated with its own script and its test passes without a hand edit", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome", "npm run pmo -- check passes"],
+              "onboarding": "none"
             }
           ]
         },
@@ -6565,6 +6638,27 @@
               "tags": ["applicant", "g-036"],
               "acceptance": ["The page title, next step, file item names and stage chip render in English and Spanish with no English left on the My application screen in Spanish.", "No user-facing sentence is assembled from fragments; amounts, dates and deadlines use the locale.", "The screen is checked left to right and right to left at 200% text in real Chrome, including long names in any script.", "ui-lifecycle, ui-applicant, ui-admissions and ui-suite tests pass."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.12.6", "title": "Give the applicant role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-applicant declares at most five mobile cards for the applicant role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 1; serial with other steps of ui-applicant.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-applicant"], "dependsOn": ["8.27.29", "8.2.11"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 4, "why": "A applicant on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-1", "serial:ui-applicant"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.12.7", "title": "Move the ui-applicant screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-applicant (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-applicant", "module-atlas"], "dependsOn": ["8.10.13"],
+              "scope": { "crossModuleReason": "ui-applicant supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A Spanish-speaking applicant user sees navigation in Spanish." },
+              "tags": ["i18n", "role-migration", "serial:atlas-registry"],
+              "acceptance": ["Every route label of the package is a translated message and the rail, the compact header, the mobile shell and the assistant show it in the person's language", "The Atlas registry records the message keys, is regenerated with its own script and its test passes without a hand edit", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome", "npm run pmo -- check passes"],
+              "onboarding": "none"
             }
           ]
         },
@@ -6587,6 +6681,27 @@
               "value": { "score": 5, "why": "Auditors answer questions in words with cited entries instead of scanning a table." },
               "tags": ["screen-review", "ai-assist", "i18n"],
               "acceptance": ["Actions show a plain name with the code available, and dates show year and zone.", "Filters by date range, person and text narrow the ledger and keep the same fingerprints.", "An assistant answer cites entry numbers and discloses no record contents.", "A drafted finding is saved only after the auditor confirms.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.13.3", "title": "Give the auditor role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-auditor declares at most five mobile cards for the auditor role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 4; serial with other steps of ui-auditor.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-auditor"], "dependsOn": ["8.14.33"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 2, "why": "A auditor on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-4", "serial:ui-auditor"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.13.4", "title": "Move the ui-auditor screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-auditor (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-auditor", "module-atlas"], "dependsOn": ["8.19.8"],
+              "scope": { "crossModuleReason": "ui-auditor supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A Spanish-speaking auditor user sees navigation in Spanish." },
+              "tags": ["i18n", "role-migration", "serial:atlas-registry"],
+              "acceptance": ["Every route label of the package is a translated message and the rail, the compact header, the mobile shell and the assistant show it in the person's language", "The Atlas registry records the message keys, is regenerated with its own script and its test passes without a hand edit", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome", "npm run pmo -- check passes"],
               "onboarding": "none"
             }
           ]
@@ -6968,6 +7083,77 @@
               "tags": ["screen-review", "i18n", "accessibility", "followup"],
               "acceptance": ["The screen was opened in real Chrome in English and Spanish, left to right and right to left, at 200% text, with no clipped text, overlap or lost controls, including the preview and the reminder form.", "Each defect found is fixed or recorded as a scoped follow-up.", "The evidence names the browser version and the views checked."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.14.33", "title": "Give the housing-coordinator role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-campus declares at most five mobile cards for the housing-coordinator role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 3; serial with other steps of ui-campus.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-campus"], "dependsOn": ["8.9.18"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A housing-coordinator on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-3", "serial:ui-campus"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.14.34", "title": "Give the dining-manager role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-campus declares at most five mobile cards for the dining-manager role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 3; serial with other steps of ui-campus.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-campus"], "dependsOn": ["8.9.18", "8.14.33"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A dining-manager on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-3", "serial:ui-campus"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.14.35", "title": "Give the parking-manager role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-campus declares at most five mobile cards for the parking-manager role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 3; serial with other steps of ui-campus.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-campus"], "dependsOn": ["8.9.18", "8.14.34"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A parking-manager on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-3", "serial:ui-campus"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.14.36", "title": "Give the safety-responder role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-campus declares at most five mobile cards for the safety-responder role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 3; serial with other steps of ui-campus.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-campus"], "dependsOn": ["8.9.18", "8.14.35"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A safety-responder on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-3", "serial:ui-campus"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.14.37", "title": "Give the events-moderator role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-campus declares at most five mobile cards for the events-moderator role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 3; serial with other steps of ui-campus.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-campus"], "dependsOn": ["8.9.18", "8.14.36"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A events-moderator on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-3", "serial:ui-campus"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.14.38", "title": "Give the student-affairs role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-campus declares at most five mobile cards for the student-affairs role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 3; serial with other steps of ui-campus.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-campus"], "dependsOn": ["8.9.18", "8.14.37"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A student-affairs on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-3", "serial:ui-campus"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.14.39", "title": "Move the ui-campus screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-campus (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-campus", "module-atlas"], "dependsOn": ["8.26.26"],
+              "scope": { "crossModuleReason": "ui-campus supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A Spanish-speaking campus user sees navigation in Spanish." },
+              "tags": ["i18n", "role-migration", "serial:atlas-registry"],
+              "acceptance": ["Every route label of the package is a translated message and the rail, the compact header, the mobile shell and the assistant show it in the person's language", "The Atlas registry records the message keys, is regenerated with its own script and its test passes without a hand edit", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome", "npm run pmo -- check passes"],
+              "onboarding": "none"
             }
           ]
         },
@@ -7127,6 +7313,27 @@
               "tags": ["catalog", "governance"],
               "acceptance": ["Connected, Releases, Source review and Publication gate show the server's drafts, conflicts and gate settings instead of an unavailable notice.", "A decision or a limit change is a governed request with a confirmation, a reason where needed and an audit entry.", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.15.20", "title": "Give the catalog-manager role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-catalog declares at most five mobile cards for the catalog-manager role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 4; serial with other steps of ui-catalog.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-catalog"], "dependsOn": ["8.14.33"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 2, "why": "A catalog-manager on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-4", "serial:ui-catalog"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.15.21", "title": "Move the ui-catalog screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-catalog (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-catalog", "module-atlas"], "dependsOn": ["8.25.13"],
+              "scope": { "crossModuleReason": "ui-catalog supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A Spanish-speaking catalog user sees navigation in Spanish." },
+              "tags": ["i18n", "role-migration", "serial:atlas-registry"],
+              "acceptance": ["Every route label of the package is a translated message and the rail, the compact header, the mobile shell and the assistant show it in the person's language", "The Atlas registry records the message keys, is regenerated with its own script and its test passes without a hand edit", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome", "npm run pmo -- check passes"],
+              "onboarding": "none"
             }
           ]
         },
@@ -7183,6 +7390,27 @@
               "tags": ["ui-executive", "platform-server", "assistant", "model", "G-037", "follow-up"],
               "questions": [{ "id": "fallback", "ask": "When the model is not configured or fails, should the screen fall back to the plain-rule reading?", "why": "The rules keep the screen useful offline; showing only an error would remove the feature when no model is set up.", "blocking": false, "default": "Yes: fall back to the plain-rule reading and say that the model was not used." }],
               "acceptance": ["A read unit turns a sentence and the current settings into suggested settings by the model gateway with freeText, validates each value against the scenario limits on the server, and refuses or clamps anything outside them, with a test using a recorded model answer and one that returns an out-of-range or unparsable answer", "Only the sentence and the numeric settings reach the model: a test shows the request carries no record, person or restricted field, and the model key never reaches the browser", "The assistant shows the suggestion for the executive to confirm, never moves a slider, and falls back to the plain-rule reading with a plain message when the model is unavailable, with a test per case", "Each call is audited and the unit is in the authorization matrix for the executive only, with a test that another role is refused", "npm test in platform-server, enrollment, ui-executive and ui-suite, and npm run pmo -- check --for-pr, pass apart from failures already on main"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.16.6", "title": "Give the executive role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-executive declares at most five mobile cards for the executive role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 4; serial with other steps of ui-executive.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-executive"], "dependsOn": ["8.14.33"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 2, "why": "A executive on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-4", "serial:ui-executive"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.16.7", "title": "Move the ui-executive screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-executive (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-executive", "module-atlas"], "dependsOn": ["8.13.4"],
+              "scope": { "crossModuleReason": "ui-executive supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A Spanish-speaking executive user sees navigation in Spanish." },
+              "tags": ["i18n", "role-migration", "serial:atlas-registry"],
+              "acceptance": ["Every route label of the package is a translated message and the rail, the compact header, the mobile shell and the assistant show it in the person's language", "The Atlas registry records the message keys, is regenerated with its own script and its test passes without a hand edit", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome", "npm run pmo -- check passes"],
               "onboarding": "none"
             }
           ]
@@ -7537,6 +7765,47 @@
               "tags": ["money", "governance"],
               "acceptance": ["Connected, Eligibility shows a last-term comparison and status counts with small counts masked.", "Connected, the Impact gate shows the limit with who set it and when, and a valid change is a governed request recorded in the history.", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.18.27", "title": "Give the aid-reviewer role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-money declares at most five mobile cards for the aid-reviewer role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 2; serial with other steps of ui-money.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-money"], "dependsOn": ["8.10.12"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A aid-reviewer on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-2", "serial:ui-money"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.18.28", "title": "Give the student-accounts role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-money declares at most five mobile cards for the student-accounts role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 2; serial with other steps of ui-money.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-money"], "dependsOn": ["8.10.12", "8.18.27"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A student-accounts on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-2", "serial:ui-money"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.18.29", "title": "Give the aid-director role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-money declares at most five mobile cards for the aid-director role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 4; serial with other steps of ui-money.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-money"], "dependsOn": ["8.14.33", "8.18.28"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 2, "why": "A aid-director on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-4", "serial:ui-money"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.18.30", "title": "Move the ui-money screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-money (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-money", "module-atlas"], "dependsOn": ["8.11.16"],
+              "scope": { "crossModuleReason": "ui-money supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A Spanish-speaking money user sees navigation in Spanish." },
+              "tags": ["i18n", "role-migration", "serial:atlas-registry"],
+              "acceptance": ["Every route label of the package is a translated message and the rail, the compact header, the mobile shell and the assistant show it in the person's language", "The Atlas registry records the message keys, is regenerated with its own script and its test passes without a hand edit", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome", "npm run pmo -- check passes"],
+              "onboarding": "none"
             }
           ]
         },
@@ -7615,6 +7884,27 @@
               "value": { "score": 4, "why": "Admins find one actionable list and trust which numbers are real." },
               "tags": ["screen-review", "ai-assist", "i18n", "composite"],
               "acceptance": ["Platform, campus space and compliance are separate headed sections and every synthetic figure is labelled Demo.", "Numbers are readable, with a space and unit between label and value, in English and Spanish.", "Each exception shows an owner, since when and the next action from server fields, and a not-available note where the server gives none.", "The assistant summary proposes tasks that are created only on confirmation.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.19.7", "title": "Give the admin role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-operations declares at most five mobile cards for the admin role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 4; serial with other steps of ui-operations.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-operations"], "dependsOn": ["8.14.33"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 2, "why": "A admin on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-4", "serial:ui-operations"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.19.8", "title": "Move the ui-operations screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-operations (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-operations", "module-atlas"], "dependsOn": ["8.20.13"],
+              "scope": { "crossModuleReason": "ui-operations supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A Spanish-speaking operations user sees navigation in Spanish." },
+              "tags": ["i18n", "role-migration", "serial:atlas-registry"],
+              "acceptance": ["Every route label of the package is a translated message and the rail, the compact header, the mobile shell and the assistant show it in the person's language", "The Atlas registry records the message keys, is regenerated with its own script and its test passes without a hand edit", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome", "npm run pmo -- check passes"],
               "onboarding": "none"
             }
           ]
@@ -7716,6 +8006,27 @@
               "value": { "score": 4, "why": "Replay on past cases is the main safeguard before a policy change; it is only valuable if it is visible and trustworthy." },
               "tags": ["screen-review", "placeholder", "ai-assist", "i18n"],
               "acceptance": ["The tab runs a draft against past cases and shows how many outcomes change, with a clear sample versus live label.", "Results show before and after counts and example cases with personal data minimized.", "The tab says that simulation does not publish.", "A draft cannot be sent for review without a recorded simulation if the policy requires one.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.20.12", "title": "Give the policy role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-policy declares at most five mobile cards for the policy role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 4; serial with other steps of ui-policy.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-policy"], "dependsOn": ["8.14.33"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 2, "why": "A policy on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-4", "serial:ui-policy"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.20.13", "title": "Move the ui-policy screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-policy (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-policy", "module-atlas"], "dependsOn": ["8.21.22"],
+              "scope": { "crossModuleReason": "ui-policy supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A Spanish-speaking policy user sees navigation in Spanish." },
+              "tags": ["i18n", "role-migration", "serial:atlas-registry"],
+              "acceptance": ["Every route label of the package is a translated message and the rail, the compact header, the mobile shell and the assistant show it in the person's language", "The Atlas registry records the message keys, is regenerated with its own script and its test passes without a hand edit", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome", "npm run pmo -- check passes"],
               "onboarding": "none"
             }
           ]
@@ -7878,6 +8189,47 @@
               "tags": ["programs", "governance"],
               "acceptance": ["Ask for more information needs a reason and a confirmation, is audited, and reaches the proposer.", "Connected rows show program, course and threshold from the server, or say not provided.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.21.19", "title": "Give the curriculum-lead role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-programs declares at most five mobile cards for the curriculum-lead role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 4; serial with other steps of ui-programs.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-programs"], "dependsOn": ["8.14.33"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 2, "why": "A curriculum-lead on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-4", "serial:ui-programs"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.21.20", "title": "Give the curriculum-committee role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-programs declares at most five mobile cards for the curriculum-committee role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 4; serial with other steps of ui-programs.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-programs"], "dependsOn": ["8.14.33", "8.21.19"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 2, "why": "A curriculum-committee on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-4", "serial:ui-programs"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.21.21", "title": "Give the dean role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-programs declares at most five mobile cards for the dean role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 4; serial with other steps of ui-programs.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-programs"], "dependsOn": ["8.14.33", "8.21.20"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 2, "why": "A dean on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-4", "serial:ui-programs"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.21.22", "title": "Move the ui-programs screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-programs (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-programs", "module-atlas"], "dependsOn": ["8.15.21"],
+              "scope": { "crossModuleReason": "ui-programs supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A Spanish-speaking programs user sees navigation in Spanish." },
+              "tags": ["i18n", "role-migration", "serial:atlas-registry"],
+              "acceptance": ["Every route label of the package is a translated message and the rail, the compact header, the mobile shell and the assistant show it in the person's language", "The Atlas registry records the message keys, is regenerated with its own script and its test passes without a hand edit", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome", "npm run pmo -- check passes"],
+              "onboarding": "none"
             }
           ]
         },
@@ -8007,6 +8359,47 @@
               "value": { "score": 3, "why": "A connected recruiter can describe and publish cohorts and sees real due times instead of a derived one." },
               "tags": ["recruiting", "governance"],
               "acceptance": ["Connected, published cohort definitions are listed from the server and a cohort can be described and sent for publish approval.", "Approval requests carry a due time from the platform, shown instead of the derived 24 hours.", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.22.13", "title": "Give the recruiter role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-recruiting declares at most five mobile cards for the recruiter role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 2; serial with other steps of ui-recruiting.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-recruiting"], "dependsOn": ["8.10.12"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A recruiter on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-2", "serial:ui-recruiting"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.22.14", "title": "Give the enrollment-manager role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-recruiting declares at most five mobile cards for the enrollment-manager role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 4; serial with other steps of ui-recruiting.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-recruiting"], "dependsOn": ["8.14.33", "8.22.13"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 2, "why": "A enrollment-manager on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-4", "serial:ui-recruiting"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.22.15", "title": "Give the talent-lead role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-recruiting declares at most five mobile cards for the talent-lead role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 4; serial with other steps of ui-recruiting.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-recruiting"], "dependsOn": ["8.14.33", "8.22.14"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 2, "why": "A talent-lead on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-4", "serial:ui-recruiting"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.22.16", "title": "Move the ui-recruiting screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-recruiting (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-recruiting", "module-atlas"], "dependsOn": ["8.9.19"],
+              "scope": { "crossModuleReason": "ui-recruiting supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A Spanish-speaking recruiting user sees navigation in Spanish." },
+              "tags": ["i18n", "role-migration", "serial:atlas-registry"],
+              "acceptance": ["Every route label of the package is a translated message and the rail, the compact header, the mobile shell and the assistant show it in the person's language", "The Atlas registry records the message keys, is regenerated with its own script and its test passes without a hand edit", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome", "npm run pmo -- check passes"],
               "onboarding": "none"
             }
           ]
@@ -8192,6 +8585,27 @@
               "tags": ["registrar"],
               "acceptance": ["Connected, the program and term switcher changes the counts, and a pair with no data shows a not-loaded state.", "Checklist items show their owner, and a hold shows its age.", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.23.15", "title": "Give the registrar role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-registrar declares at most five mobile cards for the registrar role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 4; serial with other steps of ui-registrar.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-registrar"], "dependsOn": ["8.14.33"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 2, "why": "A registrar on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-4", "serial:ui-registrar"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.23.16", "title": "Move the ui-registrar screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-registrar (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-registrar", "module-atlas"], "dependsOn": ["8.14.39"],
+              "scope": { "crossModuleReason": "ui-registrar supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A Spanish-speaking registrar user sees navigation in Spanish." },
+              "tags": ["i18n", "role-migration", "serial:atlas-registry"],
+              "acceptance": ["Every route label of the package is a translated message and the rail, the compact header, the mobile shell and the assistant show it in the person's language", "The Atlas registry records the message keys, is regenerated with its own script and its test passes without a hand edit", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome", "npm run pmo -- check passes"],
+              "onboarding": "none"
             }
           ]
         },
@@ -8336,6 +8750,37 @@
               "tags": ["screen-review", "ai-assist", "i18n", "governance"],
               "acceptance": ["Existing metrics are listed and a likely duplicate is warned about before sending.", "The form shows a plain-language read-back of the metric and translated names for tables, tests and fields.", "A described metric fills the draft through the assistant, with the proposed fields highlighted; nothing is sent to the data steward without confirmation.", "After sending, the status and the steward's reason are visible.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.24.13", "title": "Give the institutional-research role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-reports declares at most five mobile cards for the institutional-research role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 4; serial with other steps of ui-reports.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-reports"], "dependsOn": ["8.14.33"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 2, "why": "A institutional-research on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-4", "serial:ui-reports"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.24.14", "title": "Give the data-steward role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-reports declares at most five mobile cards for the data-steward role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 4; serial with other steps of ui-reports.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-reports"], "dependsOn": ["8.14.33", "8.24.13"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 2, "why": "A data-steward on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-4", "serial:ui-reports"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.24.15", "title": "Move the ui-reports screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-reports (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-reports", "module-atlas"], "dependsOn": ["8.16.7"],
+              "scope": { "crossModuleReason": "ui-reports supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A Spanish-speaking reports user sees navigation in Spanish." },
+              "tags": ["i18n", "role-migration", "serial:atlas-registry"],
+              "acceptance": ["Every route label of the package is a translated message and the rail, the compact header, the mobile shell and the assistant show it in the person's language", "The Atlas registry records the message keys, is regenerated with its own script and its test passes without a hand edit", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome", "npm run pmo -- check passes"],
+              "onboarding": "none"
             }
           ]
         },
@@ -8469,6 +8914,27 @@
               "value": { "score": 3, "why": "Connected registrars and schedulers currently see a notice instead of the limit, the results and the rooms." },
               "tags": ["scheduler"],
               "acceptance": ["Connected, the registrar sees the gate limit, and each sent scenario shows its unassigned share and hard violations as recorded on the proposal.", "Connected, the scheduler picks rooms from a server list with building and capacity.", "Nothing is shown that the platform does not hold, and the screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.25.12", "title": "Give the scheduler role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-scheduler declares at most five mobile cards for the scheduler role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 4; serial with other steps of ui-scheduler.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-scheduler"], "dependsOn": ["8.14.33"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 2, "why": "A scheduler on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-4", "serial:ui-scheduler"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.25.13", "title": "Move the ui-scheduler screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-scheduler (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-scheduler", "module-atlas"], "dependsOn": ["8.23.16"],
+              "scope": { "crossModuleReason": "ui-scheduler supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A Spanish-speaking scheduler user sees navigation in Spanish." },
+              "tags": ["i18n", "role-migration", "serial:atlas-registry"],
+              "acceptance": ["Every route label of the package is a translated message and the rail, the compact header, the mobile shell and the assistant show it in the person's language", "The Atlas registry records the message keys, is regenerated with its own script and its test passes without a hand edit", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome", "npm run pmo -- check passes"],
               "onboarding": "none"
             }
           ]
@@ -8714,6 +9180,57 @@
               "value": { "score": 3, "why": "The access administrator opens the right review with a due date and sees waiting requests in one place." },
               "tags": ["screen-review", "ai-assist", "i18n"],
               "acceptance": ["Department options show last review date and overdue state from the server.", "Waiting for approval links to the 11 requests and matches the Requests list.", "The assistant can propose the next department to review; the review is only sent after the administrator confirms.", "The screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome, with dates and role names formatted from the locale."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.26.22", "title": "Give the support-coach role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-services declares at most five mobile cards for the support-coach role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 2; serial with other steps of ui-services.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-services"], "dependsOn": ["8.10.12"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A support-coach on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-2", "serial:ui-services"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.26.23", "title": "Give the id-office role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-services declares at most five mobile cards for the id-office role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 2; serial with other steps of ui-services.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-services"], "dependsOn": ["8.10.12", "8.26.22"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A id-office on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-2", "serial:ui-services"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.26.24", "title": "Give the department-admin role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-services declares at most five mobile cards for the department-admin role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 4; serial with other steps of ui-services.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-services"], "dependsOn": ["8.14.33", "8.26.23"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 2, "why": "A department-admin on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-4", "serial:ui-services"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.26.25", "title": "Give the access-admin role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-services declares at most five mobile cards for the access-admin role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 4; serial with other steps of ui-services.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-services"], "dependsOn": ["8.14.33", "8.26.24"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 2, "why": "A access-admin on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-4", "serial:ui-services"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.26.26", "title": "Move the ui-services screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-services (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-services", "module-atlas"], "dependsOn": ["8.18.30"],
+              "scope": { "crossModuleReason": "ui-services supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A Spanish-speaking services user sees navigation in Spanish." },
+              "tags": ["i18n", "role-migration", "serial:atlas-registry"],
+              "acceptance": ["Every route label of the package is a translated message and the rail, the compact header, the mobile shell and the assistant show it in the person's language", "The Atlas registry records the message keys, is regenerated with its own script and its test passes without a hand edit", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome", "npm run pmo -- check passes"],
               "onboarding": "none"
             }
           ]
@@ -9307,6 +9824,16 @@
               "value": { "score": 3, "why": "Learning-center and tutoring requests stay waiting until the coach can answer them." },
               "tags": ["support", "governance"],
               "acceptance": ["The support coach sees waiting learning-center and tutoring requests and never advising requests.", "Accept and decline need a confirmation and decline needs a reason, and the student sees the outcome.", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.27.54", "title": "Read the student mobile cards from connected server fields", "summary": "Pilot finding from 8.27.28: the student's mobile card summaries (next class, balance, open decision, offer) read demonstration state. In the connected host, read each summary from the fields the platform returns for the signed-in student, and where the platform has no such field show the honest unavailable state rather than demonstration values. Do not invent fields; record any missing platform read as a follow-up step.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student"], "dependsOn": ["8.27.28", "8.2.11"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A connected student sees their own data on the mobile home, not demonstration values." },
+              "tags": ["mobile", "connected", "student"],
+              "acceptance": ["Each connected card summary is drawn from a field the platform returns for the signed-in student, or shows an unavailable state that says so", "No card shows demonstration values when the host is connected, and a demonstration host still says its figures are demonstration", "Missing platform reads are listed in the step notes as scoped follow-up steps", "The mobile home real-Chrome test passes in English and Spanish, left to right and right to left, at 200% text", "npm run pmo -- check passes"],
               "onboarding": "none"
             }
           ]
@@ -11373,6 +11900,27 @@
               "value": { "score": 3, "why": "A teacher importing grades needs to know whether the import is connected and current before relying on it." },
               "tags": ["educator", "lms"],
               "acceptance": ["The import screen shows the LMS system and host, or says plainly that no LMS is connected and which setting names are missing.", "The last run shows its time, outcome and row count, or says there has been none.", "No setting value is shown, and the screen passes in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.82.5", "title": "Give the educator role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-educator declares at most five mobile cards for the educator role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 1; serial with other steps of ui-educator.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-educator"], "dependsOn": ["8.27.29", "8.2.11"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 4, "why": "A educator on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
+              "tags": ["mobile", "role-migration", "wave-1", "serial:ui-educator"],
+              "acceptance": ["The role declares at most five mobile cards, each opening an existing route and naming the reads of its screen, or the notes record why the role needs none (G-037)", "Card summaries use the same models as the screens, formatted with the shared formatters, and show when they are demonstration data", "Card and suggested-question text are whole en-US and es-US messages with a key-parity test (G-036)", "A real-Chrome test through the real host at 320, 390 and 767px, in en-US and es-US, left to right and right to left, at 100% and 200% text, finds one h1, no horizontal overflow, named controls and the AI section before the cards", "The assistant only explains and drafts; the person decides, with no new authority (G-037)", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.82.6", "title": "Move the ui-educator screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-educator (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-educator", "module-atlas"], "dependsOn": ["8.12.7"],
+              "scope": { "crossModuleReason": "ui-educator supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
+              "value": { "score": 3, "why": "A Spanish-speaking educator user sees navigation in Spanish." },
+              "tags": ["i18n", "role-migration", "serial:atlas-registry"],
+              "acceptance": ["Every route label of the package is a translated message and the rail, the compact header, the mobile shell and the assistant show it in the person's language", "The Atlas registry records the message keys, is regenerated with its own script and its test passes without a hand edit", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome", "npm run pmo -- check passes"],
               "onboarding": "none"
             }
           ]
