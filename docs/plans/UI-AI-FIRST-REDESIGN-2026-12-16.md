@@ -12,6 +12,9 @@ Recorded 2026-12-16 from owner direction while clicking through the running apps
 6. More theme customization, and a "Get lucky" option that generates a random theme.
 7. Keep the box rendering used for proposed surfaces: a box appears when it is relevant, pills show the common options.
 8. In UAT mode, show the ID of each container at the bottom right, to use as a reference.
+9. Prose goes to the page AI: the page shows titles, labels, values, pills and buttons; explanations are given by an AI answer when asked (page level and per box).
+10. The institution card and the person card stay at the top of the left rail. Personal choices (theme, language, direction, text size, motion) live under a Preferences item in the left navigation.
+11. Long forms, such as student Housing preferences, are wizard-driven: one question at a time, progress, a review step and finish later.
 
 ## Design rules that follow
 
@@ -51,5 +54,8 @@ Prototype and approval first. Then rail and header, the scenario in the rail, an
 | 8.2.21 | Answer and change boxes that appear when relevant, with example-ask pills | 8.2.20 |
 | 8.2.22 | Show each container's ID at the bottom right in UAT mode | 8.2.3, 8.2.16 |
 | 8.2.23 | Text diet: audit every role's screens against a text budget and plan the cuts | 8.2.20 |
+| 8.2.24 | Shared wizard pattern | 8.2.15 |
+| 8.2.25 | Student Housing preferences as a wizard | 8.2.24 |
+| 8.2.26 | Find the long forms and plan their wizard conversions | 8.2.24 |
 
 Steps 8.2.13 (move hand-written buttons and pills to the shared components) and 8.2.14 (menu widths) are not part of this list. 8.2.14 is mostly overtaken, because on desktop the display and scenario choices move into the rail; only the phone menu width is still needed. They stay on hold until the prototype is approved.
