@@ -11788,6 +11788,16 @@
               "tags": ["tests", "reliability"],
               "acceptance": ["Each named test passes in ten consecutive runs on the CI runner, with run links in the step notes.", "No assertion is removed or loosened, and the cause of each is explained in the step notes.", "Profile removal retries and late-replacement waits are shared in one helper."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.80.10", "title": "Stop the student profile review browser test from failing on its first attempt on CI", "summary": "Since the 8.27.28 merge, the CI quality check fails on main and on pull requests on the first attempt and passes on rerun. The failing test is packages/ui-student/src/profile-review-browser.test.js (from 8.27.13). It passes alone locally. Suspected cause, from the 8.27.29 worker: the wait that reads the probe result (line 106) checks that #result is not PENDING, so a page that is still loading or being replaced has no #result element and the check passes with the element missing, then the next line parses a missing result. The page can also be replaced late, as in 8.80.8. Confirm the cause by reproducing under load, make the wait require the element to exist and hold a result, retry a read-only wait across a late page replacement (only that error), retry removal of the Chrome profile directory, and keep every assertion as it is. Prove it stable with repeated runs on CI. 8.80.9 covers the wider set of real Chrome tests; this step fixes the one that now fails on every run so it does not wait for that step.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student"], "dependsOn": ["8.80.8"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Test code only. No assertion may be removed or loosened to make the test pass." },
+              "value": { "score": 4, "why": "The quality check fails on its first attempt on every pull request, so each one needs a manual rerun and people learn to ignore a red check." },
+              "tags": ["tests", "reliability"],
+              "acceptance": ["The cause is reproduced or ruled out, and the step notes state it.", "The wait for the probe result requires the result element to exist and to hold a value other than PENDING.", "No assertion is removed or loosened.", "The test passes in ten consecutive CI runs on the first attempt, with run links in the step notes."],
+              "onboarding": "none"
             }
           ]
         },
