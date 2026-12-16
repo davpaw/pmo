@@ -458,27 +458,7 @@ export const renderPlanCheck = (state) => {
 
 export { renderDisbursement } from './disbursement-view.js'
 
-export const renderMultiYear = (state) => {
-  const result = aidData().multiYearOverview()
-  return html`<section aria-labelledby="years-h">
-    <h2 id="years-h">Aid across years</h2>
-    ${pausedNote(state)}
-    <div class="card">
-      <h3>By aid year</h3>
-      <ul class="plain">${result.years.map((year) => html`<li class="row row--between" data-year="${year.aidYear}"><span>${year.aidYear}, ${year.awards} awards</span><span>${dollars(year.totalCents)}</span></li>`)}</ul>
-    </div>
-    <div class="card">
-      <h3>Borrowing and the year ahead</h3>
-      <dl class="impact">
-        <div><dt>Students with aid</dt><dd>${result.students}</dd></div>
-        <div><dt>Loans to date</dt><dd>${dollars(result.loanToDateCents)}</dd></div>
-        <div><dt>Students with renewable aid</dt><dd>${result.withOutlook}</dd></div>
-        <div><dt>Next year if all renews</dt><dd>${dollars(result.ifRenewedCents)}</dd></div>
-      </dl>
-      <p class="small muted">Modeled, not promised: renewable aid renews only while a student meets its terms, and loans are not carried forward. Totals only.</p>
-    </div>
-  </section>`
-}
+export { renderMultiYear } from './aid-years.js'
 
 /**
  * The terms come from the institution policy data. The policy data names no source document or effective date for a

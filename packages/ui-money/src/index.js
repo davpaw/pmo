@@ -14,6 +14,7 @@ import { renderAidExceptions } from './exception-view.js'
 import { disbursementPart } from './disbursement-part.js'
 import { describeDisbursement } from './disbursement-view.js'
 import { describeQueue, renderMoneyDecisions } from './decisions-view.js'
+import { DEFAULT_RENEWAL_RATE, aidYearsAnswer, isRenewalRate } from './aid-years.js'
 
 export * from './data.js'
 export { renderAccounts, renderAccountsSummary, renderAidTerms, renderDisbursement, renderEligibility, renderImpactGate, renderMultiYear, renderPlanCheck, renderPlanTerms, renderReconciliation } from './views.js'
@@ -31,8 +32,8 @@ export const eligibilityPart = definePart({
   requires: [requestsPart],
   errors: ELIGIBILITY_ERRORS,
 
-  state: () => ({ impactGate: DEFAULT_IMPACT_GATE, impactGateSet: null, impactGateDraft: null, impactGateError: null, impactGateChecks: [], impactGateNotes: [], impactGateNoteStage: null, eligibilityChanges: [], eligibilityPreview: null, eligibilityRuleErrors: [] }),
-  onRoleChange: () => ({ eligibilityRuleErrors: [], eligibilityPreview: null, impactGateDraft: null, impactGateError: null, impactGateNoteStage: null }),
+  state: () => ({ impactGate: DEFAULT_IMPACT_GATE, impactGateSet: null, impactGateDraft: null, impactGateError: null, impactGateChecks: [], impactGateNotes: [], impactGateNoteStage: null, eligibilityChanges: [], eligibilityPreview: null, eligibilityRuleErrors: [], aidRenewalRate: DEFAULT_RENEWAL_RATE, aidRenewalError: false }),
+  onRoleChange: () => ({ eligibilityRuleErrors: [], eligibilityPreview: null, impactGateDraft: null, impactGateError: null, impactGateNoteStage: null, aidRenewalRate: DEFAULT_RENEWAL_RATE, aidRenewalError: false }),
 
   actions: (ctx) => ({
     /** Check a proposed threshold against the ranges and the director's gate, and show the modeled effect. Nothing is sent. */
@@ -66,6 +67,17 @@ export const eligibilityPart = definePart({
       change.proposalId = proposal.id
       ctx.set({ ...check('passed'), eligibilityChanges: [change, ...state.eligibilityChanges], eligibilityPreview: null, eligibilityRuleErrors: [], ...ctx.services.requests.propose(proposal), ...ctx.flash('Sent to the aid director') })
       return { ok: true, changeId: change.id, proposalId: proposal.id }
+    },
+
+    /**
+     * The renewal rate the reviewer models for next year. It is a modeling assumption held on this screen only: it
+     * changes no award, no rule and no policy, and is not recorded as a decision.
+     */
+    setRenewalRate(rate) {
+      if (!ctx.can('eligibility.propose')) return ctx.denied()
+      if (!isRenewalRate(rate)) return ctx.fail('RENEWAL_RATE_REJECTED', { aidRenewalError: true })
+      ctx.set({ aidRenewalRate: rate, aidRenewalError: false })
+      return { ok: true }
     },
 
     /** Only the director moves the gate. It applies to new requests; one already sent keeps what it was checked against. */
@@ -137,6 +149,10 @@ export const eligibilityPart = definePart({
       'gate-note-cancel': (store) => store.cancelGateNote(),
     },
     submit: {
+      'renewal-rate': (store, form) => {
+        const raw = String(new FormData(form).get('rate') ?? '').trim()
+        return store.setRenewalRate(raw === '' ? Number.NaN : Number(raw))
+      },
       'eligibility-rule': (store, form, event) => {
         const data = new FormData(form)
         const number = (name) => { const raw = String(data.get(name) ?? '').trim(); return raw === '' ? Number.NaN : Number(raw) }
@@ -272,6 +288,16 @@ export const MONEY_ROUTES = Object.freeze({
   aidTerms: Object.freeze({ id: 'aid-terms', label: 'Timeframe and renewal', icon: '⌛' }),
 })
 
+/** The Aid by year intent answers as a modeled draft; it explains and proposes nothing that changes a record. */
+const withAidYearsAnswers = (base) => ({
+  ...base,
+  ask: (ctx, utterance) => {
+    const result = base.ask(ctx, utterance)
+    if (base.interpret(utterance) !== 'aid-years-model' || !ctx.routes().some((entry) => entry.id === 'aid-multi-year')) return result
+    return { ok: true, patch: { answer: { scopesUsed: [], at: ctx.nowIso(), utterance, ...aidYearsAnswer(ctx, utterance) } } }
+  },
+})
+
 const ruleIntent = { id: 'impact-gate', match: /gate|limit|newly at risk|who decides|setting/, route: 'impact-gate' }
 
 /** Aid reviewer: see where eligibility stands and propose thresholds the director can approve. */
@@ -284,11 +310,11 @@ export const aidReviewerModule = defineModule({
   routes: [MONEY_ROUTES.eligibility, MONEY_ROUTES.exceptions, MONEY_ROUTES.disbursement, MONEY_ROUTES.multiYear, MONEY_ROUTES.aidTerms, MONEY_ROUTES.gate],
   views: { eligibility: renderEligibility, 'aid-exceptions': renderAidExceptions, 'aid-disbursement': renderDisbursement, 'aid-multi-year': renderMultiYear, 'aid-terms': renderAidTerms, 'impact-gate': renderImpactGate },
   grants: ['eligibility.propose'],
-  assistant: routeAssistant({
+  assistant: withAidYearsAnswers(routeAssistant({
     placeholder: 'Ask, e.g. “What happens if the GPA threshold changes?”',
     hint: 'For example: show eligibility, preview a threshold, or what the limit allows.',
-    intents: [{ id: 'aid-disbursement', match: /disburs|expected date|late aid|paid out|awards? (are )?waiting|why.*(late|delayed|waiting)/, route: 'aid-disbursement', describe: (ctx) => describeDisbursement(ctx.get()) }, { id: 'aid-multi-year', match: /multi-?year|borrow|loan|next year|aid year/, route: 'aid-multi-year' }, { id: 'aid-terms', match: /timeframe|credits attempted|renewal term|requirement|counter/, route: 'aid-terms' }, { id: 'eligibility', match: /eligib|threshold|gpa|pace|sap|rule|preview|risk/, route: 'eligibility' }, { id: 'aid-exceptions', match: /exception|appeal|override/, route: 'aid-exceptions' }, ruleIntent],
-  }),
+    intents: [{ id: 'aid-years-model', match: /renew(?!al terms?)|renov(?!ación)|\d+ ?%|award counts?|recuentos? de premios|\b36[07]\b|differ|difier/, route: 'aid-multi-year' }, { id: 'aid-disbursement', match: /disburs|expected date|late aid|paid out|awards? (are )?waiting|why.*(late|delayed|waiting)/, route: 'aid-disbursement', describe: (ctx) => describeDisbursement(ctx.get()) }, { id: 'aid-multi-year', match: /multi-?year|borrow|loan|next year|aid year/, route: 'aid-multi-year' }, { id: 'aid-terms', match: /timeframe|credits attempted|renewal term|requirement|counter/, route: 'aid-terms' }, { id: 'eligibility', match: /eligib|threshold|gpa|pace|sap|rule|preview|risk/, route: 'eligibility' }, { id: 'aid-exceptions', match: /exception|appeal|override/, route: 'aid-exceptions' }, ruleIntent],
+  })),
   tour: [
     'Enter new thresholds and preview the modeled effect. Counts under five are shown as a floor.',
     'Send it to the aid director. It goes only when the limit the director sets is met.',
