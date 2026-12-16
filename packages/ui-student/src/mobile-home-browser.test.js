@@ -48,6 +48,7 @@ const probe = async () => {
         const sel = `.mobile-card[data-card-id=${id}]`
         const title = root.querySelector(`${sel} h2`)?.textContent.trim()
         check(title && root.querySelector(`${sel} .ds-summary`).textContent.trim().length > title.length, `${label}/${id}: the card has no summary`)
+        check(/Demonstration data|Datos de demostración/.test(root.querySelector(`${sel} .ds-summary`).textContent), `${label}/${id}: the demonstration card does not say its figures are demonstration`)
         root.querySelector(`${sel} [data-action=ask-preset]`).click(); await frame()
         const about = root.querySelector('.mobile-about')?.textContent ?? ''
         check(about.includes(title), `${label}/${id}: the answer does not say which card it is about (${about})`)

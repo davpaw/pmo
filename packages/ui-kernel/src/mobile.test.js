@@ -37,6 +37,23 @@ test('offline reads stay visibly stale in memory; all decisions wait for an expl
   assert.equal(writes, 1)
 })
 
+test('a quiet read that the platform does not answer does not hold the refresh-needed state, while a plain read still does', async () => {
+  const quietModule = { ...module, platform: { ...module.platform, routes: { inbox: [{ id: 'cases', label: 'Current cases', path: '/v1/cases' }, { id: 'summary', label: 'Summary', path: '/v1/summary', quiet: true }] } } }
+  const open = (failing) => createHost({ modules: [quietModule], platform: { url: 'https://college.example', now: () => '2026-12-04T12:00:00Z', fetchImpl: async (url) => {
+    const path = new URL(url).pathname
+    if (path.endsWith('/session')) return response({ actor: { id: 'reviewer', roles: ['reviewer'] } })
+    return path === failing ? response({ error: { code: 'NOT_FOUND' } }, 404) : response({ data: { marker: 'ok' } })
+  } } })
+  for (const [failing, cleared] of [['/v1/summary', true], ['/v1/cases', false]]) {
+    const store = open(failing); await store.ready
+    store.setConnection(false); store.setConnection(true)
+    assert.equal(store.getState().connection.needsRefresh, true)
+    await store.refresh()
+    assert.equal(store.getState().connection.needsRefresh, !cleared, `${failing} fails`)
+    assert.equal(store.getState().resources.summary.status === 'loaded', failing !== '/v1/summary')
+  }
+})
+
 test('connection loss after dispatch never records a late acknowledgement or retries, and requires reviewed current records', async () => {
   let finish, writes = 0
   const store = rig((_path, options) => options.method === 'POST' ? (writes++, new Promise((resolve) => { finish = resolve })) : response({ data: { status: writes ? 'approved' : 'awaiting_approval' } }))

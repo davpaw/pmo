@@ -176,7 +176,8 @@ export const studentModule = defineModule({
       housing: { reads: [apiRead('highered.enrollment.offer'), apiRead(AVAILABLE_UNIT), apiRead(ASSIGNMENT_UNIT), { ...apiRead('highered.housing.housing-request'), label: 'Your housing request' }] },
     },
     routes: {
-      home: [requestResources.proposals, apiRead('highered.enrollment.offer'), { ...apiRead('highered.housing.housing-request'), label: 'Your housing request' }],
+      // The mobile home's cards (8.27.54) read the schedule, account and degree audit quietly: they load with Home but draw no card on it.
+      home: [requestResources.proposals, apiRead('highered.enrollment.offer'), { ...apiRead('highered.housing.housing-request'), label: 'Your housing request' }, { ...apiRead('highered.registration.schedule'), quiet: true }, { ...apiRead(STUDENT_READS.balance), quiet: true }, { ...apiRead(STUDENT_READS.progress), quiet: true }],
       schedule: [apiRead('highered.registration.schedule'), { ...appointmentsResource, quiet: true }],
       requests: [requestResources.proposals],
       profile: [profileResource, profileAccessResource],

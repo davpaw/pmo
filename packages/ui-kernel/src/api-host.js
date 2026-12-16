@@ -192,7 +192,8 @@ export const createApiHost = ({ modules = [], platform, theme = 'daylight', pref
         if (result.status === 'session-expired') { ++epoch; emit({ viewState: {}, actor: null, resources: {}, detail: null, answer: null, submission: null, identity: result, suggestion: null }); return }
         emit({ resources: { ...state.resources, [resource.id]: result } })
       }))
-      if (generation === epoch && state.connection.online && (!state.connection.uncertain || resources.length) && resources.every((resource) => ['loaded', 'partial', 'no-result'].includes(state.resources[resource.id]?.status))) emit({ connection: { ...state.connection, needsRefresh: false, lastCheckedAt: now() } })
+      // A quiet read only feeds a summary and shows its own unavailable state, so it does not hold the refresh-needed state (8.27.54).
+      if (generation === epoch && state.connection.online && (!state.connection.uncertain || resources.length) && resources.filter((resource) => !resource.quiet).every((resource) => ['loaded', 'partial', 'no-result'].includes(state.resources[resource.id]?.status))) emit({ connection: { ...state.connection, needsRefresh: false, lastCheckedAt: now() } })
     },
     setRole(id) {
       const module = eligible.find((item) => item.role.id === id)
