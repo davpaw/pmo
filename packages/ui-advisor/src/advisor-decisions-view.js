@@ -80,7 +80,7 @@ export const renderAdvisorDecisions = (state) => {
   const kinds = [...new Set(mine.map((p) => p.kind))]
   const shown = mine.filter((p) => (view.tab === 'pending') === (p.status === 'pending') && (view.kind === 'all' || p.kind === view.kind)).sort(sorters[view.sort] ?? sorters.due)
   const selected = mine.find((p) => p.id === state.selectedProposalId)
-  const select = (label, change, current, options) => html`<label>${m(label)}<select data-change="${change}">${options.map(([id, text]) => html`<option value="${id}" ${id === current ? raw('selected') : ''}>${text}</option>`)}</select></label>`
+  const select = (label, change, current, options) => html`<label style="display:flex;flex-direction:column;gap:var(--space-1);min-width:0;max-width:100%">${m(label)}<select style="max-width:100%" data-change="${change}">${options.map(([id, text]) => html`<option value="${id}" ${id === current ? raw('selected') : ''}>${text}</option>`)}</select></label>`
   const empty = view.tab === 'pending' ? 'queue.emptyPending' : 'queue.emptyDecided'
   return html`<div class="split">
     <section class="queue" aria-labelledby="queue-title">
