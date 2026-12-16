@@ -3,8 +3,11 @@ export { moneyApi, moneyResources } from './api.js'
 import { definePart, defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { decisionInboxRoute, decisionQueueIntent, requestsPart } from '@highered/ui-requests'
 import { DEFAULT_IMPACT_GATE, IMPACT_GATE_CEILING, applyImpactGateChange, applyEligibilityRuleChange } from '@highered/aid-eligibility'
-import { DEFAULT_PLAN_TERMS, applyPlanTermsChange, evaluatePlanRequest } from '@highered/finance-operations'
-import { ACCOUNTS_ERRORS, ELIGIBILITY_ERRORS, latestGateResult, changeStatus, currentRule, eligibilityData, ruleProposal } from './data.js'
+import { DEFAULT_PLAN_TERMS, PLAN_TERM_LIMITS, applyPlanTermsChange, evaluatePlanRequest } from '@highered/finance-operations'
+import { createFormatters, createMessages, toHtml } from '@highered/shared-ui'
+import { PLAN_TERMS_MESSAGES } from './plan-terms-copy.js'
+import { fieldsFromTerms, fieldsFromTyped, planTermIssues, termsFromFields } from './plan-terms.js'
+import { ACCOUNTS_ERRORS, ELIGIBILITY_ERRORS, latestGateResult, changeStatus, currentRule, eligibilityData, financeData, ruleProposal } from './data.js'
 import { parsePlanSentence } from './plan-check-logic.js'
 import { renderAccounts, renderAidTerms, renderDisbursement, renderEligibility, renderImpactGate, renderMultiYear, renderPlanCheck, renderPlanTerms, renderReconciliation } from './views.js'
 import { renderAidExceptions } from './exception-view.js'
@@ -157,27 +160,43 @@ export const accountsPart = definePart({
   id: 'money-accounts',
   errors: ACCOUNTS_ERRORS,
 
-  state: () => ({ planTerms: DEFAULT_PLAN_TERMS, planTermsErrors: [], planCheck: null, planCheckErrors: [], planCheckDraft: null, planCheckNote: null }),
-  onRoleChange: () => ({ planTermsErrors: [], planCheck: null, planCheckErrors: [], planCheckDraft: null, planCheckNote: null }),
+  state: () => ({ planTerms: DEFAULT_PLAN_TERMS, planTermsErrors: [], planTermsIssues: [], planTermsDraft: null, planTermsChanges: [], planCheck: null, planCheckErrors: [], planCheckDraft: null, planCheckNote: null }),
+  onRoleChange: () => ({ planTermsErrors: [], planTermsIssues: [], planTermsDraft: null, planCheck: null, planCheckErrors: [], planCheckDraft: null, planCheckNote: null }),
 
   actions: (ctx) => ({
-    setPlanTerms(patch) {
+    /**
+     * Save new terms. Nothing changes unless every value is within the limits. A saved change keeps who made it, when, the
+     * old and new values and the reason given, in the change history and in the audit record. No other approver is needed.
+     */
+    setPlanTerms(patch, reason = '') {
       if (!ctx.can('rules.plans')) return ctx.denied()
       if (ctx.degraded()) return ctx.paused()
       const state = ctx.get()
-      const result = applyPlanTermsChange(state.planTerms, patch)
-      if (!result.ok) return ctx.fail('PLAN_TERMS_REJECTED', { planTermsErrors: result.errors, ...ctx.flash(result.errors[0], 'warn') })
       const before = state.planTerms
+      const note = String(reason ?? '').trim().slice(0, 200)
+      const result = applyPlanTermsChange(before, patch)
+      if (!result.ok) {
+        const typed = { ...before, ...patch }
+        return ctx.fail('PLAN_TERMS_REJECTED', { planTermsErrors: result.errors, planTermsIssues: planTermIssues(typed), planTermsDraft: { ...fieldsFromTyped(typed), reason: note }, ...ctx.flash(result.errors[0], 'warn') })
+      }
       if (result.terms.maxInstallments === before.maxInstallments && result.terms.minBalanceCents === before.minBalanceCents) {
-        ctx.set({ planTermsErrors: [], ...ctx.flash('Nothing changed') })
+        ctx.set({ planTermsErrors: [], planTermsIssues: [], planTermsDraft: null, ...ctx.flash('Nothing changed') })
         return { ok: true, changed: false }
       }
+      const change = { id: ctx.newId('terms'), by: ctx.actor(), at: ctx.nowIso(), before: { maxInstallments: before.maxInstallments, minBalanceCents: before.minBalanceCents }, after: { maxInstallments: result.terms.maxInstallments, minBalanceCents: result.terms.minBalanceCents }, reason: note }
       ctx.set({
-        planTerms: result.terms, planTermsErrors: [],
-        ...ctx.record('policy.plan_terms_changed', 'planTerms', `Plan terms changed from ${before.maxInstallments} installments over $${before.minBalanceCents / 100} to ${result.terms.maxInstallments} over $${result.terms.minBalanceCents / 100}`),
+        planTerms: result.terms, planTermsErrors: [], planTermsIssues: [], planTermsDraft: null, planTermsChanges: [change, ...state.planTermsChanges],
+        ...ctx.record('policy.plan_terms_changed', 'planTerms', `Plan terms changed from ${before.maxInstallments} installments over $${before.minBalanceCents / 100} to ${result.terms.maxInstallments} over $${result.terms.minBalanceCents / 100}${note ? `. Reason: ${note}` : ''}`),
         ...ctx.flash('Plan terms saved'),
       })
-      return { ok: true, changed: true }
+      return { ok: true, changed: true, changeId: change.id }
+    },
+
+    /** What has been typed in the fields, so the screen can show the modeled effect before anything is saved. */
+    draftPlanTerms(fields) {
+      if (!ctx.can('rules.plans')) return ctx.denied()
+      ctx.set({ planTermsDraft: { maxInstallments: String(fields.maxInstallments ?? ''), minBalance: String(fields.minBalance ?? ''), reason: String(fields.reason ?? '').slice(0, 200) }, planTermsErrors: [], planTermsIssues: [] })
+      return { ok: true }
     },
 
     /** What is typed in the two fields (kept as typed so the screen can name an out-of-range value before a check). It decides nothing. */
@@ -214,6 +233,10 @@ export const accountsPart = definePart({
 
   bindings: {
     change: {
+      'plan-terms-draft': (store, element) => {
+        const data = new FormData(element.form)
+        return store.draftPlanTerms({ maxInstallments: data.get('maxInstallments'), minBalance: data.get('minBalance'), reason: data.get('reason') })
+      },
       'plan-check-draft': (store, element) => store.draftPlanCheck({ balance: element.form.elements.namedItem('balance').value, installments: element.form.elements.namedItem('installments').value }),
     },
     click: {
@@ -230,9 +253,7 @@ export const accountsPart = definePart({
       },
       'plan-terms': (store, form) => {
         const data = new FormData(form)
-        const number = (name) => { const raw = String(data.get(name) ?? '').trim(); return raw === '' ? Number.NaN : Number(raw) }
-        const dollars = number('minBalance')
-        return store.setPlanTerms({ maxInstallments: number('maxInstallments'), minBalanceCents: Number.isFinite(dollars) ? Math.round(dollars * 100) : Number.NaN })
+        return store.setPlanTerms(termsFromFields({ maxInstallments: data.get('maxInstallments'), minBalance: data.get('minBalance') }), data.get('reason'))
       },
     },
   },
@@ -297,6 +318,51 @@ export const aidDirectorModule = defineModule({
 })
 
 /** Student accounts: who may be offered a payment plan, and over how many installments. */
+const planTermsAssistant = routeAssistant({
+  placeholder: 'Ask, e.g. “How many accounts owe?”',
+  hint: 'For example: who owes, or set the payment-plan terms.',
+  intents: [
+    { id: 'accounts', match: /owe|balance|account|receivable|outstanding/, route: 'accounts' },
+    { id: 'reconciliation', match: /reconcil|disagree|mismatch|exception/, route: 'reconciliation' },
+    { id: 'plan-check', match: /check|fit|would|could/, route: 'plan-check' },
+    { id: 'plan-terms', match: /plan|installment|terms|minimum|setting/, route: 'plan-terms' },
+  ],
+})
+
+const WHAT_IF = /\b(?:what if|what happens|suppose|if)\b|qu[eé] pasa|y si /i
+const toAmount = (found) => (found ? Number(found[1].replaceAll(',', '')) : null)
+const numberAfter = (text, words) => toAmount(new RegExp(`(?:${words})\\D{0,24}?\\$?\\s*(\\d[\\d,]*(?:\\.\\d+)?)`, 'i').exec(text))
+const numberBefore = (text, words) => toAmount(new RegExp(`(\\d[\\d,]*(?:\\.\\d+)?)\\s*(?:${words})`, 'i').exec(text))
+
+/**
+ * Models a what-if about the plan terms in words (G-037). It reads the effect from the same modeling the screen uses and
+ * fills the Plan terms fields for the person to review. It saves nothing: only Save the terms changes a record.
+ */
+const modelPlanTerms = (ctx, utterance) => {
+  if (!ctx.can('rules.plans') || !WHAT_IF.test(utterance)) return null
+  const floor = numberAfter(utterance, 'minimum|smallest|least|floor|m[ií]nimo|menor|balance|saldo')
+  const words = 'installments?|payments?|cuotas?'
+  const count = numberBefore(utterance, words) ?? numberAfter(utterance, words)
+  if (floor === null && count === null) return null
+  const state = ctx.get()
+  const typed = termsFromFields({ maxInstallments: count ?? state.planTerms.maxInstallments, minBalance: floor ?? state.planTerms.minBalanceCents / 100 })
+  const messages = createMessages(PLAN_TERMS_MESSAGES, state.preferences || {})
+  const formats = createFormatters(state.preferences || {})
+  const money = (cents) => new Intl.NumberFormat(formats.locale, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(cents / 100)
+  const say = (id, values) => toHtml(messages.message(id, values))
+  const lines = []
+  if (planTermIssues(typed).length === 0) {
+    const impact = financeData().termsImpact(state.planTerms, typed)
+    lines.push(say('answer.effect', { count: typed.maxInstallments, floor: money(typed.minBalanceCents), after: impact.after, considered: impact.accountsConsidered, before: impact.before }))
+  } else {
+    const { maxInstallments: limits, minBalanceCents: floors } = PLAN_TERM_LIMITS
+    lines.push(say('answer.refused', { countMin: limits.min, countMax: limits.max, floorMax: money(floors.max) }))
+  }
+  lines.push(say('answer.filled'))
+  const draft = { ...(Number.isFinite(typed.maxInstallments) && Number.isFinite(typed.minBalanceCents) ? fieldsFromTyped(typed) : fieldsFromTerms(state.planTerms)), reason: '' }
+  return { ok: true, patch: { planTermsDraft: draft, planTermsErrors: [], planTermsIssues: [], answer: { kind: 'info', utterance, scopesUsed: [], at: ctx.nowIso(), title: say('answer.title'), lines, action: { label: say('answer.open'), route: 'plan-terms' } } } }
+}
+
 export const accountsModule = defineModule({
   headerLayout: 'rail',
   id: 'student-accounts',
@@ -306,16 +372,7 @@ export const accountsModule = defineModule({
   routes: [MONEY_ROUTES.accounts, MONEY_ROUTES.reconciliation, MONEY_ROUTES.planCheck, MONEY_ROUTES.terms],
   views: { accounts: renderAccounts, reconciliation: renderReconciliation, 'plan-check': renderPlanCheck, 'plan-terms': renderPlanTerms },
   grants: ['rules.plans'],
-  assistant: routeAssistant({
-    placeholder: 'Ask, e.g. “How many accounts owe?”',
-    hint: 'For example: who owes, or set the payment-plan terms.',
-    intents: [
-      { id: 'accounts', match: /owe|balance|account|receivable|outstanding/, route: 'accounts' },
-      { id: 'reconciliation', match: /reconcil|disagree|mismatch|exception/, route: 'reconciliation' },
-      { id: 'plan-check', match: /check|fit|would|could/, route: 'plan-check' },
-      { id: 'plan-terms', match: /plan|installment|terms|minimum|setting/, route: 'plan-terms' },
-    ],
-  }),
+  assistant: { ...planTermsAssistant, ask: (ctx, utterance, about) => modelPlanTerms(ctx, utterance) || planTermsAssistant.ask(ctx, utterance, about) },
   tour: [
     'See how many accounts owe and how many could be offered a plan. Counts only, no names.',
     'Set the installments and the smallest balance offered a plan. Each change is recorded.',

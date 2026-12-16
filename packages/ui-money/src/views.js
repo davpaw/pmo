@@ -9,6 +9,8 @@ import { IMPACT_GATE_MESSAGES } from './impact-gate-copy.js'
 import { ACCOUNTS_MESSAGES } from './accounts-copy.js'
 import { PLAN_CHECK_MESSAGES } from './plan-check-copy.js'
 import { PLAN_CHECK_LIMITS, planAdvice, planInputErrors } from './plan-check-logic.js'
+import { PLAN_TERMS_MESSAGES } from './plan-terms-copy.js'
+import { balanceBands, bandOf, planTermIssues, termsFromFields } from './plan-terms.js'
 import { AID_TERMS, STATUS_CHIP, latestGateResult, aidData, changeStatus, currentRule, eligibilityData, financeData, ruleText } from './data.js'
 
 const errorsOf = (list) => list.length > 0 && html`<div class="notice notice--warn" role="alert"><ul class="plain">${list.map((item) => html`<li>${item}</li>`)}</ul></div>`
@@ -275,28 +277,84 @@ export const renderAccountsSummary = (state, summary) => {
 export const renderAccounts = (state) => renderAccountsSummary(state, financeData().receivables(state.planTerms))
 
 export const renderPlanTerms = (state) => {
-  const terms = state.planTerms
-  const impact = financeData().termsImpact(DEFAULT_PLAN_TERMS, terms)
+  const messages = createMessages(PLAN_TERMS_MESSAGES, state.preferences || {})
+  const formats = createFormatters(state.preferences || {})
+  const t = (id, values) => messages.message(id, values)
+  const number = (value) => new Intl.NumberFormat(formats.locale).format(value)
+  const money = (cents) => new Intl.NumberFormat(formats.locale, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(cents / 100)
+  const when = (value) => new Intl.DateTimeFormat(formats.locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: formats.timeZone }).format(new Date(value))
   const { maxInstallments: count, minBalanceCents: floor } = PLAN_TERM_LIMITS
-  return html`<section aria-labelledby="terms-h">
-    <h2 id="terms-h">Plan terms</h2>
+  const terms = state.planTerms
+  const draft = state.planTermsDraft
+  const typed = draft ? termsFromFields(draft) : terms
+  const issues = draft ? planTermIssues(typed) : []
+  const finance = financeData()
+  const limits = { min: number(count.min), max: number(count.max) }
+  const preview = draft && issues.length === 0 ? finance.termsImpact(terms, typed) : null
+  const impact = preview || finance.termsImpact(DEFAULT_PLAN_TERMS, terms)
+  const bands = balanceBands(finance)
+  const total = bands.reduce((sum, band) => sum + band.accounts, 0)
+  const marked = bandOf(bands, issues.length === 0 ? typed.minBalanceCents : terms.minBalanceCents)
+  const counted = (value) => (value > 0 && value < SMALL_COUNT ? t('count.floor', { count: number(SMALL_COUNT) }) : number(value))
+  const range = (band) => band.toCents === null ? t('range.from', { from: money(band.fromCents) }) : band.fromCents === 0 ? t('range.under', { to: money(band.toCents) }) : t('range.between', { from: money(band.fromCents), to: money(band.toCents - 100) })
+  const last = state.planTermsChanges[0]
+  return html`<section aria-labelledby="terms-h" data-plan-terms>
+    <h1 id="terms-h">${t('title')}</h1>
     ${pausedNote(state)}
-    ${errorsOf(state.planTermsErrors)}
-    <form class="card" data-form="plan-terms">
-      <h3>Who may be offered a payment plan</h3>
+    ${issues.length > 0 && html`<div class="notice notice--warn" role="alert" data-terms-issues><ul class="plain">${issues.map((code) => html`<li data-terms-issue="${code}">${t(`issue.${code}`, { ...limits, max: code === 'balance-over' ? money(floor.max) : limits.max, min: code === 'balance-invalid' ? money(floor.min) : limits.min })}</li>`)}</ul></div>`}
+    <p>${t('intro')}</p>
+    <div class="card" data-terms-current>
+      <h3>${t('current.title')}</h3>
+      <p data-terms-value>${t('current.value', { count: terms.maxInstallments, floor: money(terms.minBalanceCents) })}</p>
+      <p class="small muted" data-terms-setby>${last ? t('current.setBy', { who: last.by, when: when(last.at) }) : t('current.start')}</p>
+    </div>
+    <form class="card" data-form="plan-terms" novalidate>
+      <h3>${t('form.title')}</h3>
       <div class="fields">
-        <div class="field"><label for="terms-count">Installments, at most</label>
-          <input id="terms-count" name="maxInstallments" type="number" min="${count.min}" max="${count.max}" step="1" value="${terms.maxInstallments}" /></div>
-        <div class="field"><label for="terms-floor">Smallest balance offered a plan, in dollars</label>
-          <input id="terms-floor" name="minBalance" type="number" min="${floor.min / 100}" max="${floor.max / 100}" step="10" value="${terms.minBalanceCents / 100}" /></div>
+        <div class="field"><label for="terms-count">${t('field.count')}</label>
+          <input id="terms-count" name="maxInstallments" type="number" inputmode="numeric" min="${count.min}" max="${count.max}" step="1" value="${draft ? draft.maxInstallments : terms.maxInstallments}" data-change="plan-terms-draft" />
+          <p class="small muted">${t('field.countHelp', limits)}</p></div>
+        <div class="field"><label for="terms-floor">${t('field.floor')}</label>
+          <input id="terms-floor" name="minBalance" type="number" inputmode="decimal" min="${floor.min / 100}" max="${floor.max / 100}" step="10" value="${draft ? draft.minBalance : terms.minBalanceCents / 100}" data-change="plan-terms-draft" />
+          <p class="small muted">${t('field.floorHelp', { min: money(floor.min), max: money(floor.max) })}</p></div>
+        <div class="field"><label for="terms-reason">${t('field.reason')}</label>
+          <input id="terms-reason" name="reason" type="text" maxlength="200" value="${draft?.reason ?? ''}" data-change="plan-terms-draft" />
+          <p class="small muted">${t('field.reasonHelp')}</p></div>
       </div>
-      <p class="small muted">Between ${count.min} and ${count.max} installments, and a smallest balance up to ${dollars(floor.max)}. Each change is recorded.</p>
-      ${button({ label: 'Save', kind: 'primary', type: 'submit' })}
+      <p class="small muted">${t('field.recorded')}</p>
+      ${button({ label: t('field.save'), kind: 'primary', type: 'submit' })}
     </form>
-    <div class="card">
-      <h3>Effect on who qualifies</h3>
-      <p>${impact.after} of ${impact.accountsConsidered} accounts without a plan could be offered one under these terms, against ${impact.before} under the starting terms.</p>
-      <p class="small muted">Modeled from current balances. A plan is requested by the student and decided by this office.</p>
+    <div class="card" data-terms-effect="${preview ? 'preview' : issues.length > 0 ? 'refused' : 'saved'}" aria-live="polite">
+      <h3>${t('effect.title')}</h3>
+      ${issues.length > 0
+        ? html`<p>${t('issue.preview')}</p>`
+        : html`<p data-terms-sentence>${t(preview ? 'effect.preview' : 'effect.saved', { considered: impact.accountsConsidered, after: impact.after, before: impact.before })}</p>
+          ${preview && html`<p data-terms-delta>${preview.change === 0 ? t('effect.same') : t(preview.change > 0 ? 'effect.more' : 'effect.fewer', { count: Math.abs(preview.change) })}</p>`}`}
+      <p class="small muted">${t('effect.basis')}</p>
+    </div>
+    <div class="card" data-terms-chart>
+      <h3>${t('chart.title')}</h3>
+      <div class="table-wrap"><table><caption>${t('chart.caption')}</caption>
+        <thead><tr><th scope="col">${t('chart.range')}</th><th scope="col">${t('chart.accounts')}</th><th scope="col">${t('chart.bar')}</th></tr></thead>
+        <tbody>${bands.map((band, index) => html`<tr data-band="${band.fromCents}"${index === marked ? html` data-band-marked` : ''}>
+          <th scope="row">${range(band)}${index === marked && html`<br /><strong class="small">${t('chart.marked')}</strong>`}</th>
+          <td>${counted(band.accounts)}</td>
+          <td><meter min="0" max="${Math.max(total, 1)}" value="${band.accounts}" aria-label="${t('chart.barLabel', { count: band.accounts, range: toHtml(range(band)) })}"></meter></td></tr>`)}</tbody></table></div>
+      <p class="small muted">${t('chart.note', { count: number(SMALL_COUNT) })}</p>
+    </div>
+    <div class="card" data-terms-history>
+      <h3>${t('history.title')}</h3>
+      ${state.planTermsChanges.length === 0
+        ? html`<p class="small muted" data-terms-history-none>${t('history.none')}</p>`
+        : html`<ul class="plain">${state.planTermsChanges.map((change) => html`<li data-change="${change.id}"><span>${t('history.change', { who: change.by, when: when(change.at), beforeCount: number(change.before.maxInstallments), afterCount: number(change.after.maxInstallments), beforeFloor: money(change.before.minBalanceCents), afterFloor: money(change.after.minBalanceCents) })}</span>${change.reason && html`<br /><span class="small muted">${t('history.reason', { reason: change.reason })}</span>`}</li>`)}</ul>`}
+    </div>
+    <div class="card" data-terms-approval>
+      <h3>${t('approval.title')}</h3>
+      <p>${t('approval.body')}</p>
+    </div>
+    <div class="card" data-terms-assistant>
+      <h3>${t('assistant.title')}</h3>
+      <p class="small muted">${t('assistant.body')}</p>
     </div>
   </section>`
 }
