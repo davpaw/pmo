@@ -10160,6 +10160,18 @@
               "status": "complete",
               "completedAt": "2026-12-03",
               "archived": { "file": "archive/8.json", "sha256": "8de34b4aa85bca57386be3e239dff1156f01981e4b272e6b21f895718df2a709" }
+            },
+            {
+              "id": "8.35.2", "title": "Launch all UI surfaces and configured external tools from a selection script", "summary": "Implement docs/plans/UI-SURFACE-SELECTOR.md. Add a terminal menu and stable-ID CLI over all runnable HigherEd UIs, including Catalog and Workflow, plus explicitly configured external tools such as Scheduler. Reuse launcher inventory/guards, keep checkout and process ownership explicit, handle port conflicts and clean up only owned children.",
+              "status": "roadmap", "kind": "build", "modules": ["module-launcher", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["6.1.17"],
+              "scope": { "extra": ["package.json"], "docs": ["docs/plans/UI-SURFACE-SELECTOR.md", "docs/UI-LAUNCHER.md", "README.md"], "crossModuleReason": "The module launcher owns selection/process execution; setup and onboarding document private external-tool locations, URLs and command configuration in the same change." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Local process startup must preserve unrelated listeners and private configuration. Explicit executable/argument arrays, loopback Vite binding, readiness verification, rollback and owned-child cleanup are required." },
+              "value": { "score": 5, "why": "One discoverable command opens any HigherEd UI or configured companion tool without memorizing workspace scripts and ports." },
+              "tags": ["launcher", "developer-experience", "external-tools"],
+              "questions": [{ "id": "selection", "ask": "What selection interface should be the default?", "why": "The owner requested a script and already has a browser module launcher.", "blocking": false, "default": "Terminal menu with multiple selections plus stable-ID CLI arguments and --list; keep the browser launcher working." }],
+              "acceptance": ["npm run ui lists and selects all runnable catalog UI surfaces, including Catalog and Workflow, with direct IDs, multiple selection, an interactive menu and --no-open.", "Documented local external configuration supports open-only URLs and explicit executable/args/cwd entries, validates before execution, preserves argument boundaries and never prints or stores credentials.", "Built-in Vite surfaces use available strict loopback ports, wait for readiness and open the correct base URL; unknown entries, startup failures/timeouts and browser failures give actionable outcomes.", "SIGINT/SIGTERM and failed multi-start clean up only owned child groups; occupied listeners and existing Atlas authentication/HTTPS setup remain untouched.", "Meaningful fixture tests cover inventory, selection, ports, readiness, external config, failure/rollback and cleanup; launcher regressions and PMO checks pass and setup/onboarding guidance is delivered."],
+              "onboarding": "config"
             }
           ]
         },
