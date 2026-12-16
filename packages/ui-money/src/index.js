@@ -19,9 +19,32 @@ import { describeDisbursement } from './disbursement-view.js'
 import { describeQueue, renderMoneyDecisions } from './decisions-view.js'
 import { DEFAULT_RENEWAL_RATE, aidYearsAnswer, isRenewalRate } from './aid-years.js'
 import { cleanTermsRequest, termsAnswer } from './aid-terms-more.js'
+import { ELIGIBILITY_REASON_MAX, ELIGIBILITY_SENTENCE_MAX, REVIEW_STATUSES, modelEligibility, parseEligibilitySentence } from './eligibility-more.js'
 
 export * from './data.js'
 export { renderAccounts, renderAccountsSummary, renderAidTerms, renderDisbursement, renderEligibility, renderImpactGate, renderMultiYear, renderPlanCheck, renderPlanTerms, renderReconciliation } from './views.js'
+
+/** The reviewer asks the director to approve the thresholds. The gate in force now must be met; the reason is the reviewer's own text. */
+const sendEligibility = (ctx, patch, reason = '') => {
+  if (!ctx.can('eligibility.propose')) return ctx.denied()
+  if (ctx.degraded()) return ctx.paused()
+  const state = ctx.get()
+  const current = currentRule(state)
+  const result = applyEligibilityRuleChange(current, patch)
+  if (!result.ok) return ctx.fail('ELIGIBILITY_RULE_REJECTED', { eligibilityRuleErrors: result.errors, ...ctx.flash(result.errors[0], 'warn') })
+  if (result.rule.minGpa === current.minGpa && result.rule.minPace === current.minPace) return ctx.refuse('ELIGIBILITY_UNCHANGED')
+  if (state.eligibilityChanges.some((item) => item.rule.minGpa === result.rule.minGpa && item.rule.minPace === result.rule.minPace && changeStatus(state, item) === 'awaiting-director')) return ctx.refuse('ELIGIBILITY_REQUESTED')
+  const simulation = eligibilityData().simulate(current, result.rule)
+  // Every proposal that reaches the check is listed, blocked or passed. The modeled count is already a floor when small.
+  const check = (outcome) => ({ impactGateChecks: [{ id: ctx.newId('check'), rule: result.rule, outcome, newlyAtRisk: simulation.newlyAtRisk, limitPct: state.impactGate.maxNewlyAtRiskPct, at: ctx.nowIso() }, ...state.impactGateChecks] })
+  if (!withinGate(simulation, state.impactGate)) { ctx.set(check('blocked')); return ctx.refuse('ELIGIBILITY_BLOCKED') }
+  const note = String(reason ?? '').trim().slice(0, ELIGIBILITY_REASON_MAX)
+  const change = { id: ctx.newId('elig'), rule: result.rule, proposalId: null, at: ctx.nowIso(), reason: note }
+  const proposal = ruleProposal({ id: ctx.newId('prop'), change, current, simulation, gate: state.impactGate, now: ctx.nowIso(), reason: note })
+  change.proposalId = proposal.id
+  ctx.set({ ...check('passed'), eligibilityChanges: [change, ...state.eligibilityChanges], eligibilityPreview: null, eligibilityRuleErrors: [], eligibilityDraft: null, eligibilityStage: null, eligibilityNote: null, ...ctx.services.requests.propose(proposal), ...ctx.flash('Sent to the aid director') })
+  return { ok: true, changeId: change.id, proposalId: proposal.id }
+}
 
 const withinGate = (simulation, gate) => simulation.newlyAtRiskShare * 100 <= gate.maxNewlyAtRiskPct
 
@@ -36,8 +59,8 @@ export const eligibilityPart = definePart({
   requires: [requestsPart],
   errors: ELIGIBILITY_ERRORS,
 
-  state: () => ({ impactGate: DEFAULT_IMPACT_GATE, impactGateSet: null, impactGateDraft: null, impactGateError: null, impactGateChecks: [], impactGateNotes: [], impactGateNoteStage: null, eligibilityChanges: [], eligibilityPreview: null, eligibilityRuleErrors: [], aidRenewalRate: DEFAULT_RENEWAL_RATE, aidRenewalError: false, termsRequestDraft: null, termsRequestStage: null, termsRequestError: false, termsRequests: [] }),
-  onRoleChange: () => ({ eligibilityRuleErrors: [], eligibilityPreview: null, impactGateDraft: null, impactGateError: null, impactGateNoteStage: null, aidRenewalRate: DEFAULT_RENEWAL_RATE, aidRenewalError: false, termsRequestDraft: null, termsRequestStage: null, termsRequestError: false }),
+  state: () => ({ impactGate: DEFAULT_IMPACT_GATE, impactGateSet: null, impactGateDraft: null, impactGateError: null, impactGateChecks: [], impactGateNotes: [], impactGateNoteStage: null, eligibilityChanges: [], eligibilityPreview: null, eligibilityRuleErrors: [], eligibilityDraft: null, eligibilityNote: null, eligibilityStage: null, eligibilityRoster: null, aidRenewalRate: DEFAULT_RENEWAL_RATE, aidRenewalError: false, termsRequestDraft: null, termsRequestStage: null, termsRequestError: false, termsRequests: [] }),
+  onRoleChange: () => ({ eligibilityRuleErrors: [], eligibilityPreview: null, eligibilityDraft: null, eligibilityNote: null, eligibilityStage: null, eligibilityRoster: null, impactGateDraft: null, impactGateError: null, impactGateNoteStage: null, aidRenewalRate: DEFAULT_RENEWAL_RATE, aidRenewalError: false, termsRequestDraft: null, termsRequestStage: null, termsRequestError: false }),
 
   actions: (ctx) => ({
     /** Check a proposed threshold against the ranges and the director's gate, and show the modeled effect. Nothing is sent. */
@@ -48,29 +71,68 @@ export const eligibilityPart = definePart({
       const result = applyEligibilityRuleChange(current, patch)
       if (!result.ok) return ctx.fail('ELIGIBILITY_RULE_REJECTED', { eligibilityRuleErrors: result.errors, eligibilityPreview: null, ...ctx.flash(result.errors[0], 'warn') })
       const simulation = eligibilityData().simulate(current, result.rule)
-      ctx.set({ eligibilityRuleErrors: [], eligibilityPreview: { rule: result.rule, simulation, allowed: withinGate(simulation, state.impactGate) } })
+      ctx.set({ eligibilityRuleErrors: [], eligibilityStage: null, eligibilityDraft: { reason: '', sentence: '', ...state.eligibilityDraft, minGpa: String(result.rule.minGpa), minPace: String(result.rule.minPace) }, eligibilityPreview: { rule: result.rule, simulation, allowed: withinGate(simulation, state.impactGate) } })
+      return { ok: true }
+    },
+
+    /** What is typed in the fields. Changing a value clears the preview, so Send can only follow a preview of the values shown. It decides nothing. */
+    draftEligibility(fields = {}) {
+      if (!ctx.can('eligibility.propose')) return ctx.denied()
+      const draft = { minGpa: '', minPace: '', reason: '', sentence: '', ...ctx.get().eligibilityDraft }
+      for (const [key, max] of [['minGpa', 12], ['minPace', 12], ['reason', ELIGIBILITY_REASON_MAX], ['sentence', ELIGIBILITY_SENTENCE_MAX]]) if (key in fields) draft[key] = String(fields[key] ?? '').slice(0, max)
+      ctx.set({ eligibilityDraft: draft, eligibilityPreview: null, eligibilityStage: null, eligibilityNote: null, eligibilityRuleErrors: [] })
+      return { ok: true }
+    },
+
+    /** Fills the two fields from a sentence as a draft. Only the fields change: nothing is previewed, sent or decided. */
+    fillEligibilityFromSentence(sentence) {
+      if (!ctx.can('eligibility.propose')) return ctx.denied()
+      const state = ctx.get()
+      const parsed = parseEligibilitySentence(sentence)
+      const current = currentRule(state)
+      const draft = { reason: '', ...state.eligibilityDraft, sentence: String(sentence ?? '').slice(0, ELIGIBILITY_SENTENCE_MAX) }
+      draft.minGpa = parsed && 'minGpa' in parsed ? String(parsed.minGpa) : draft.minGpa || String(current.minGpa)
+      draft.minPace = parsed && 'minPace' in parsed ? String(parsed.minPace) : draft.minPace || String(current.minPace)
+      ctx.set({ eligibilityDraft: draft, eligibilityPreview: null, eligibilityStage: null, eligibilityRuleErrors: [], eligibilityNote: parsed ? 'filled' : 'none' })
+      return { ok: Boolean(parsed), parsed }
+    },
+
+    /** Opens the confirmation. Only values already previewed and within the limit can be sent; nothing is sent yet. */
+    askSendEligibility() {
+      if (!ctx.can('eligibility.propose')) return ctx.denied()
+      const state = ctx.get()
+      const preview = state.eligibilityPreview
+      const draft = state.eligibilityDraft
+      if (!preview?.allowed || !draft || Number(draft.minGpa) !== preview.rule.minGpa || Number(draft.minPace) !== preview.rule.minPace) return ctx.refuse('ELIGIBILITY_NOT_PREVIEWED')
+      ctx.set({ eligibilityStage: 'confirm' })
+      return { ok: true }
+    },
+
+    cancelSendEligibility() {
+      if (!ctx.can('eligibility.propose')) return ctx.denied()
+      ctx.set({ eligibilityStage: null })
+      return { ok: true }
+    },
+
+    /** Sends the previewed thresholds only after the person confirmed. The aid director still decides; the assistant never calls this. */
+    confirmSendEligibility() {
+      if (!ctx.can('eligibility.propose')) return ctx.denied()
+      const state = ctx.get()
+      if (state.eligibilityStage !== 'confirm' || !state.eligibilityPreview?.allowed || !state.eligibilityDraft) return ctx.refuse('ELIGIBILITY_NOT_PREVIEWED')
+      return sendEligibility(ctx, { minGpa: state.eligibilityPreview.rule.minGpa, minPace: state.eligibilityPreview.rule.minPace }, state.eligibilityDraft.reason)
+    },
+
+    /** Opens or closes the list of students on one review status (masked references; never shown for a floored count). */
+    toggleEligibilityRoster(status) {
+      if (!ctx.can('eligibility.propose') && !ctx.can('rules.eligibility')) return ctx.denied()
+      if (!REVIEW_STATUSES.includes(status)) return ctx.refuse('ELIGIBILITY_RULE_REJECTED')
+      ctx.set({ eligibilityRoster: ctx.get().eligibilityRoster === status ? null : status })
       return { ok: true }
     },
 
     /** The reviewer asks the director to approve the thresholds. The gate in force now must be met. */
-    proposeEligibility(patch) {
-      if (!ctx.can('eligibility.propose')) return ctx.denied()
-      if (ctx.degraded()) return ctx.paused()
-      const state = ctx.get()
-      const current = currentRule(state)
-      const result = applyEligibilityRuleChange(current, patch)
-      if (!result.ok) return ctx.fail('ELIGIBILITY_RULE_REJECTED', { eligibilityRuleErrors: result.errors, ...ctx.flash(result.errors[0], 'warn') })
-      if (result.rule.minGpa === current.minGpa && result.rule.minPace === current.minPace) return ctx.refuse('ELIGIBILITY_UNCHANGED')
-      if (state.eligibilityChanges.some((item) => item.rule.minGpa === result.rule.minGpa && item.rule.minPace === result.rule.minPace && changeStatus(state, item) === 'awaiting-director')) return ctx.refuse('ELIGIBILITY_REQUESTED')
-      const simulation = eligibilityData().simulate(current, result.rule)
-      // Every proposal that reaches the check is listed, blocked or passed. The modeled count is already a floor when small.
-      const check = (outcome) => ({ impactGateChecks: [{ id: ctx.newId('check'), rule: result.rule, outcome, newlyAtRisk: simulation.newlyAtRisk, limitPct: state.impactGate.maxNewlyAtRiskPct, at: ctx.nowIso() }, ...state.impactGateChecks] })
-      if (!withinGate(simulation, state.impactGate)) { ctx.set(check('blocked')); return ctx.refuse('ELIGIBILITY_BLOCKED') }
-      const change = { id: ctx.newId('elig'), rule: result.rule, proposalId: null }
-      const proposal = ruleProposal({ id: ctx.newId('prop'), change, current, simulation, gate: state.impactGate, now: ctx.nowIso() })
-      change.proposalId = proposal.id
-      ctx.set({ ...check('passed'), eligibilityChanges: [change, ...state.eligibilityChanges], eligibilityPreview: null, eligibilityRuleErrors: [], ...ctx.services.requests.propose(proposal), ...ctx.flash('Sent to the aid director') })
-      return { ok: true, changeId: change.id, proposalId: proposal.id }
+    proposeEligibility(patch, reason = '') {
+      return sendEligibility(ctx, patch, reason)
     },
 
     /**
@@ -183,8 +245,13 @@ export const eligibilityPart = definePart({
   bindings: {
     change: {
       'impact-gate-draft': (store, element) => store.draftImpactGate(element.value),
+      'eligibility-draft': (store, element) => { const data = new FormData(element.form); return store.draftEligibility({ minGpa: String(data.get('minGpa') ?? ''), minPace: String(data.get('minPace') ?? ''), reason: String(data.get('reason') ?? '') }) },
     },
     click: {
+      'eligibility-roster': (store, element) => store.toggleEligibilityRoster(element.dataset.item),
+      'eligibility-send-ask': (store) => store.askSendEligibility(),
+      'eligibility-send-yes': (store) => store.confirmSendEligibility(),
+      'eligibility-send-cancel': (store) => store.cancelSendEligibility(),
       'gate-note-ask': (store) => store.askSendGateNote(),
       'gate-note-send': (store) => store.sendGateNote(),
       'gate-note-cancel': (store) => store.cancelGateNote(),
@@ -198,12 +265,13 @@ export const eligibilityPart = definePart({
         const raw = String(new FormData(form).get('rate') ?? '').trim()
         return store.setRenewalRate(raw === '' ? Number.NaN : Number(raw))
       },
-      'eligibility-rule': (store, form, event) => {
+      'eligibility-rule': (store, form) => {
         const data = new FormData(form)
         const number = (name) => { const raw = String(data.get(name) ?? '').trim(); return raw === '' ? Number.NaN : Number(raw) }
         const patch = { minGpa: number('minGpa'), minPace: number('minPace') }
-        return event?.submitter?.value === 'send' ? store.proposeEligibility(patch) : store.previewEligibility(patch)
+        return store.previewEligibility(patch)
       },
+      'eligibility-sentence': (store, form) => store.fillEligibilityFromSentence(String(new FormData(form).get('sentence') ?? '')),
       'impact-gate': (store, form) => {
         const raw = String(new FormData(form).get('maxNewlyAtRiskPct') ?? '').trim()
         return store.setImpactGate({ maxNewlyAtRiskPct: raw === '' ? Number.NaN : Number(raw) })
@@ -357,6 +425,15 @@ const withAidYearsAnswers = (base) => ({
   },
 })
 
+/** A what-if about the thresholds in words fills the fields, runs the preview and drafts a reason; the person sends it. */
+const withEligibilityWhatIf = (base) => ({
+  ...base,
+  ask: (ctx, utterance, about) => {
+    const modeled = modelEligibility(ctx, utterance)
+    return modeled || base.ask(ctx, utterance, about)
+  },
+})
+
 const ruleIntent = { id: 'impact-gate', match: /gate|limit|newly at risk|who decides|setting/, route: 'impact-gate' }
 
 /** Aid reviewer: see where eligibility stands and propose thresholds the director can approve. */
@@ -369,11 +446,11 @@ export const aidReviewerModule = defineModule({
   routes: [MONEY_ROUTES.eligibility, MONEY_ROUTES.exceptions, MONEY_ROUTES.disbursement, MONEY_ROUTES.multiYear, MONEY_ROUTES.aidTerms, MONEY_ROUTES.gate],
   views: { eligibility: renderEligibility, 'aid-exceptions': renderAidExceptions, 'aid-disbursement': renderDisbursement, 'aid-multi-year': renderMultiYear, 'aid-terms': renderAidTerms, 'impact-gate': renderImpactGate },
   grants: ['eligibility.propose'],
-  assistant: withAidYearsAnswers(routeAssistant({
+  assistant: withEligibilityWhatIf(withAidYearsAnswers(routeAssistant({
     placeholder: 'Ask, e.g. “What happens if the GPA threshold changes?”',
     hint: 'For example: show eligibility, preview a threshold, or what the limit allows.',
     intents: [{ id: 'aid-years-model', match: /renew(?!al terms?)|renov(?!ación)|\d+ ?%|award counts?|recuentos? de premios|\b36[07]\b|differ|difier/, route: 'aid-multi-year' }, { id: 'aid-disbursement', match: /disburs|expected date|late aid|paid out|awards? (are )?waiting|why.*(late|delayed|waiting)/, route: 'aid-disbursement', describe: (ctx) => describeDisbursement(ctx.get()) }, { id: 'aid-multi-year', match: /multi-?year|borrow|loan|next year|aid year/, route: 'aid-multi-year' }, { id: 'aid-terms', match: /timeframe|credits attempted|renewal term|requirement|counter|who changes|plazo|condiciones de renovaci/, route: 'aid-terms', describe: (ctx) => termsAnswer(ctx, AID_TERMS) }, { id: 'eligibility', match: /eligib|threshold|gpa|pace|sap|rule|preview|risk/, route: 'eligibility' }, { id: 'aid-exceptions', match: /exception|appeal|override/, route: 'aid-exceptions', describe: (ctx) => describeExceptions(ctx.get()) }, ruleIntent],
-  })),
+  }))),
   tour: [
     'Enter new thresholds and preview the modeled effect. Counts under five are shown as a floor.',
     'Send it to the aid director. It goes only when the limit the director sets is met.',

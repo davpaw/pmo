@@ -9,6 +9,7 @@ export const ELIGIBILITY_ERRORS = Object.freeze({
   ELIGIBILITY_UNCHANGED: { title: 'Nothing to change', message: 'These thresholds are already in force.', action: 'Enter different thresholds.' },
   ELIGIBILITY_REQUESTED: { title: 'Already sent', message: 'This change is already waiting for the director.', action: 'Wait for the decision.' },
   RENEWAL_RATE_REJECTED: { title: 'Rate not allowed', message: 'The renewal rate must be a whole number from 0 to 100.', action: 'Enter a whole number from 0 to 100.' },
+  ELIGIBILITY_NOT_PREVIEWED: { title: 'Preview first', message: 'A change is sent only after you preview these values and they are within the limit.', action: 'Preview the effect, then choose Send and confirm.' },
   ELIGIBILITY_BLOCKED: { title: 'Too many students affected', message: 'This change would newly put more students at risk than the director allows.', action: 'Propose a smaller change, or ask the director to widen the limit.' },
   TERMS_REQUEST_REJECTED: { title: 'Request not drafted', message: 'Choose what to ask about and keep the reason short.', action: 'Choose a topic and shorten the reason.' },
   TERMS_REQUEST_NOT_CONFIRMED: { title: 'Request not sent', message: 'A request is sent only after you draft and confirm it.', action: 'Write the draft, choose Send this request, then confirm.' },
@@ -67,11 +68,11 @@ export const STATUS_CHIP = Object.freeze({
 
 export const ruleText = (rule) => `GPA at least ${rule.minGpa.toFixed(2)} and pace at least ${rule.minPace}%`
 
-export const ruleProposal = ({ id, change, current, simulation, gate, now }) => ({
+export const ruleProposal = ({ id, change, current, simulation, gate, now, reason = '' }) => ({
   id, kind: 'eligibility-rule', title: 'Change the aid eligibility thresholds', subjectName: 'Aid eligibility rule', subjectIsYou: false,
   requestedAt: now, due: '7d', status: 'pending', approverRole: 'aid-director', scopes: [],
   plan: [`Change the thresholds from ${ruleText(current)} to ${ruleText(change.rule)}. It applies to the next review and does not reopen any award already decided.`],
-  rationale: ['The effect below is modeled from current academic standing, not observed.', 'Counts under five are shown as a floor.'],
+  rationale: ['The effect below is modeled from current academic standing, not observed.', 'Counts under five are shown as a floor.', ...(reason ? [`Reviewer’s reason: ${reason}`] : [])],
   citations: ['Illustrative SAP thresholds', `${simulation.considered} students with coursework`],
   impact: {
     'students considered': simulation.considered,

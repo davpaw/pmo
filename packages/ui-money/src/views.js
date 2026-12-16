@@ -1,11 +1,11 @@
 import { button, createFormatters, createMessages, html, statusPill, toHtml } from '@highered/shared-ui'
 import { pausedNote } from '@highered/ui-kernel'
-import { ELIGIBILITY_RULE_LIMITS, IMPACT_GATE_CEILING, SMALL_COUNT } from '@highered/aid-eligibility'
+import { IMPACT_GATE_CEILING, SMALL_COUNT } from '@highered/aid-eligibility'
 import { DEFAULT_PLAN_TERMS, INSTALLMENT_INTERVAL_DAYS, PLAN_TERM_LIMITS } from '@highered/finance-operations'
 import { SAP_TERM_LIMITS } from '../../../src/contracts/money-policies.js'
 import { AID_TERMS_MESSAGES } from './aid-terms-copy.js'
 import { nearLimitCard, plainRuleCard, whoCard } from './aid-terms-more.js'
-import { ELIGIBILITY_MESSAGES } from './eligibility-copy.js'
+import { eligibilityText, renderEligibility } from './eligibility-view.js'
 import { IMPACT_GATE_MESSAGES } from './impact-gate-copy.js'
 import { ACCOUNTS_MESSAGES } from './accounts-copy.js'
 import { PLAN_CHECK_MESSAGES } from './plan-check-copy.js'
@@ -13,119 +13,12 @@ import { MISMATCH_KINDS, RECONCILIATION_MESSAGES, REVIEW_KINDS } from './reconci
 import { PLAN_CHECK_LIMITS, planAdvice, planInputErrors } from './plan-check-logic.js'
 import { PLAN_TERMS_MESSAGES } from './plan-terms-copy.js'
 import { balanceBands, bandOf, planTermIssues, termsFromFields } from './plan-terms.js'
-import { AID_TERMS, STATUS_CHIP, latestGateResult, aidData, changeStatus, currentRule, eligibilityData, financeData, ruleText } from './data.js'
+import { AID_TERMS, latestGateResult, aidData, currentRule, eligibilityData, financeData } from './data.js'
+
+export { renderEligibility }
 
 const errorsOf = (list) => list.length > 0 && html`<div class="notice notice--warn" role="alert"><ul class="plain">${list.map((item) => html`<li>${item}</li>`)}</ul></div>`
 const dollars = (cents) => `$${(cents / 100).toLocaleString('en-US', { maximumFractionDigits: 0 })}`
-
-const eligibilityText = (state) => {
-  const messages = createMessages(ELIGIBILITY_MESSAGES, state.preferences || {})
-  const number = (value, options) => new Intl.NumberFormat(messages.locale, options).format(value)
-  const t = (id, values) => messages.message(id, values)
-  const rule = (value) => toHtml(t('rule.text', { gpa: number(value.minGpa, { minimumFractionDigits: 2, maximumFractionDigits: 2 }), pace: number(value.minPace) }))
-  // A count under the small-count limit is a floor, never exact, so a count cannot point at one student.
-  const count = (value) => (typeof value === 'number' ? (value > 0 && value < SMALL_COUNT ? t('count.floor', { count: number(SMALL_COUNT) }) : number(value)) : t('count.floor', { count: number(SMALL_COUNT) }))
-  return { t, number, rule, count }
-}
-
-const renderChanges = (state) => {
-  const { t, rule } = eligibilityText(state)
-  return state.eligibilityChanges.length === 0
-    ? html`<p class="small muted">${t('changes.none')}</p>`
-    : html`<ul class="plain">${state.eligibilityChanges.map((change) => {
-      const status = changeStatus(state, change)
-      return html`<li class="row row--between" data-change="${change.id}"><span>${rule(change.rule)}</span>${statusPill({ label: t(`change.${status}`), tone: STATUS_CHIP[status][1] })}</li>`
-    })}</ul>`
-}
-
-const impactRows = (t, count, simulation) => html`<dl class="impact">
-      <div><dt>${t('impact.considered')}</dt><dd>${count(simulation.considered)}</dd></div>
-      <div><dt>${t('impact.before')}</dt><dd>${count(simulation.before)}</dd></div>
-      <div><dt>${t('impact.after')}</dt><dd>${count(simulation.after)}</dd></div>
-      <div><dt>${t('impact.newlyAtRisk')}</dt><dd>${count(simulation.newlyAtRisk)}</dd></div>
-      <div><dt>${t('impact.newlyClear')}</dt><dd>${count(simulation.newlyClear)}</dd></div>
-    </dl>`
-
-const renderPreview = (state) => {
-  const preview = state.eligibilityPreview
-  if (!preview) return ''
-  const { t, number, rule, count } = eligibilityText(state)
-  return html`<div class="card" aria-live="polite" data-eligibility-preview>
-    <div class="row row--between"><h3>${t('preview.title')}</h3>${statusPill({ label: preview.allowed ? t('preview.within') : t('preview.over'), tone: preview.allowed ? 'ok' : 'warn' })}</div>
-    <p class="small muted">${t('preview.basis', { rule: rule(preview.rule), count: number(SMALL_COUNT) })}</p>
-    ${impactRows(t, count, preview.simulation)}
-    ${!preview.allowed && html`<p class="small muted">${t('preview.blocked', { pct: number(state.impactGate.maxNewlyAtRiskPct) })}</p>`}
-  </div>`
-}
-
-/** The proposal the director has not yet decided, with the effect modeled when it was sent. */
-const pendingChange = (state) => state.eligibilityChanges.find((change) => changeStatus(state, change) === 'awaiting-director')
-
-const renderPending = (state) => {
-  const { t, number, rule, count } = eligibilityText(state)
-  const change = pendingChange(state)
-  const proposal = change && state.proposals.find((item) => item.id === change.proposalId)
-  if (!proposal) return html`<div class="card" data-eligibility-pending="none"><h3>${t('pending.title')}</h3><p class="small muted">${t('pending.none')}</p></div>`
-  const effect = proposal.impact || {}
-  const limit = /^\d+(?:\.\d+)?/.exec(String(effect['limit on newly at risk'] ?? ''))
-  return html`<div class="card" data-eligibility-pending="${proposal.id}">
-    <h3>${t('pending.title')}</h3>
-    <p>${t('pending.rule', { rule: rule(change.rule) })}</p>
-    <p class="small muted">${t('pending.intro')}</p>
-    ${impactRows(t, count, { considered: effect['students considered'], before: effect['at risk now'], after: effect['at risk under the change'], newlyAtRisk: effect['newly at risk'], newlyClear: effect['newly clear'] })}
-    <p class="small muted">${t('pending.basis', { count: number(SMALL_COUNT) })}</p>
-    ${limit && html`<p class="small muted">${t('pending.limit', { pct: number(Number(limit[0])) })}</p>`}
-    ${state.role === 'aid-director' && html`<button type="button" class="btn" data-action="navigate" data-route="inbox">${t('pending.open')}</button>`}
-  </div>`
-}
-
-const REVIEW_STATUSES = ['warning', 'suspended', 'plan-in-progress', 'appeal-pending']
-
-export const renderEligibility = (state) => {
-  const rule = currentRule(state)
-  const reviews = eligibilityData().reviewSummary()
-  const reviewer = state.role === 'aid-reviewer'
-  const { t, number, rule: ruleLine, count } = eligibilityText(state)
-  const statuses = Object.entries(reviews.byStatus)
-  const masked = statuses.some(([, value]) => value > 0 && value < SMALL_COUNT)
-  return html`<section aria-labelledby="elig-h" data-eligibility>
-    <h1 id="elig-h">${t('title')}</h1>
-    ${pausedNote(state)}
-    ${errorsOf(state.eligibilityRuleErrors)}
-    <div class="card" data-eligibility-force>
-      <h3>${t('force.title')}</h3>
-      <p>${ruleLine(rule)}</p>
-      <p class="small muted" data-eligibility-caution>${t('force.caution')}</p>
-    </div>
-    <div class="card" data-eligibility-reviews>
-      <h3>${t('reviews.title')}</h3>
-      <p data-reviews-total>${t('reviews.total', { count: reviews.total })}</p>
-      <dl class="impact">
-        ${statuses.map(([status, value]) => html`<div data-review-status="${status}"><dt>${REVIEW_STATUSES.includes(status) ? t(`status.${status}`) : status}</dt><dd>${count(value)}</dd>${REVIEW_STATUSES.includes(status) && html`<dd class="small muted">${t(`status.${status}.def`)}</dd>`}</div>`)}
-      </dl>
-      <p class="small muted">${masked ? t('reviews.floor', { count: number(SMALL_COUNT) }) : t('reviews.sum')}</p>
-      <p class="small muted" data-reviews-private>${t('reviews.private')}</p>
-      <p class="small muted">${t('reviews.trend')}</p>
-    </div>
-    ${renderPending(state)}
-    ${reviewer ? html`<form class="card" data-form="eligibility-rule">
-      <h3>${t('propose.title')}</h3>
-      <div class="fields">
-        <div class="field"><label for="elig-gpa">${t('propose.gpa')}</label>
-          <input id="elig-gpa" name="minGpa" type="number" min="${ELIGIBILITY_RULE_LIMITS.minGpa.min}" max="${ELIGIBILITY_RULE_LIMITS.minGpa.max}" step="0.05" value="${rule.minGpa}" /></div>
-        <div class="field"><label for="elig-pace">${t('propose.pace')}</label>
-          <input id="elig-pace" name="minPace" type="number" min="${ELIGIBILITY_RULE_LIMITS.minPace.min}" max="${ELIGIBILITY_RULE_LIMITS.minPace.max}" step="1" value="${rule.minPace}" /></div>
-      </div>
-      <p class="small muted">${t('propose.gate', { pct: number(state.impactGate.maxNewlyAtRiskPct) })}</p>
-      <div class="row">
-        ${button({ label: t('propose.preview'), type: 'submit', name: 'intent', value: 'preview' })}
-        ${button({ label: t('propose.send'), kind: 'primary', type: 'submit', name: 'intent', value: 'send' })}
-      </div>
-    </form>
-    ${renderPreview(state)}` : ''}
-    <div class="card"><h3>${t('changes.title')}</h3>${renderChanges(state)}</div>
-  </section>`
-}
 
 export const renderImpactGate = (state) => {
   const gate = state.impactGate
