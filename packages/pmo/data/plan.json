@@ -6052,6 +6052,7 @@
             {
               "id": "8.2.11", "title": "Render the mobile shell in the connected host", "summary": "The student pilot (8.27.28) found that the connected host (the platform URL) still renders the compact header below 768px, so the mobile shell and every role's mobile cards appear only in the demonstration host. Render the same shared mobile shell (8.2.8) in the connected host, with the same header, hamburger and AI section, and no change to the connected session, consent or read rules. This gates every per-role mobile step in 8.27.29.",
               "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["8.2.8", "8.27.28"],
+              "scope": { "extra": ["packages/ui-student/src/connected-browser.test.js"], "crossModuleReason": "Rendering the mobile shell in the connected host changes the connected student landing below 768px: the shared shell replaces the compact header and the Home workflow there. The one ui-student browser test that drives the connected Home at 320px (connected-browser.test.js) must run the Home workflow from 768px and check the shell at 320px; it keeps every assertion. Test file only, no other ui-student change." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Touches the host every role uses; the change is limited to the narrow layout and keeps session rules." },
               "value": { "score": 4, "why": "A phone user on the real platform gets the same mobile home as the demonstration." },
