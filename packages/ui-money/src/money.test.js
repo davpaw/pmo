@@ -178,7 +178,7 @@ test('the reviewer sees disbursement dates and aid across years, and the aid ter
   const store = standalone()
   store.navigate('aid-disbursement')
   assert.match(page(store), /Where awards stand/)
-  assert.match(page(store), /How each date is known/)
+  assert.match(page(store), /How reliable each date is/)
   store.navigate('aid-multi-year')
   assert.match(page(store), /Modeled, not promised/)
   store.navigate('aid-terms')

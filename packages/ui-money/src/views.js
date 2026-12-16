@@ -398,30 +398,7 @@ export const renderPlanCheck = (state) => {
   </section>`
 }
 
-const DISBURSEMENT_STATE = Object.freeze({ disbursed: 'Paid', ready: 'Ready to disburse', delayed: 'Waiting on documents', 'not-accepted': 'Waiting on the student', declined: 'Declined', unknown: 'Status not recognised' })
-const DISBURSEMENT_BASIS = Object.freeze({ published: 'Date published', posted: 'Date posted to the account', scheduled: 'Scheduled from the term start', 'after-decision': 'After the student decides', 'after-documents': 'After documents arrive', 'no-term': 'No term to schedule from', 'not-recorded': 'Paid, date not recorded', none: 'No date' })
-
-export const renderDisbursement = (state) => {
-  const result = aidData().disbursementOverview()
-  return html`<section aria-labelledby="disb-h">
-    <h2 id="disb-h">Disbursement dates</h2>
-    ${pausedNote(state)}
-    <div class="card">
-      <h3>Where awards stand</h3>
-      <dl class="impact">
-        <div><dt>Awards</dt><dd>${result.awards}</dd></div>
-        <div><dt>Late</dt><dd>${result.late}</dd></div>
-        <div><dt>Next expected</dt><dd>${result.nextExpectedOn || 'None scheduled'}</dd></div>
-        ${Object.entries(result.byState).map(([key, count]) => html`<div><dt>${DISBURSEMENT_STATE[key] || key}</dt><dd>${count}</dd></div>`)}
-      </dl>
-    </div>
-    <div class="card">
-      <h3>How each date is known</h3>
-      <ul class="plain">${Object.entries(result.byDateBasis).map(([key, count]) => html`<li class="row row--between"><span>${DISBURSEMENT_BASIS[key] || key}</span><span>${count}</span></li>`)}</ul>
-      <p class="small muted">As of ${result.asOf}. Counts only; a student sees their own dates, and an award waits on the student or on documents until then.</p>
-    </div>
-  </section>`
-}
+export { renderDisbursement } from './disbursement-view.js'
 
 export const renderMultiYear = (state) => {
   const result = aidData().multiYearOverview()
