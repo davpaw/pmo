@@ -3792,6 +3792,17 @@
               "tags": ["repository", "hygiene"],
               "acceptance": [".gitignore lists *.xlsx and a new spreadsheet in docs/ no longer appears in git status.", "The already tracked docs/2026-2027_Courses_&_Grades_Data_Catalog_04-29-2026.xlsx stays tracked and unchanged."],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.91", "title": "Require an approved prototype before any UI change is built (G-039)", "summary": "Owner rule 2026-12-16: for every pull request that asks for a UI change, create a prototype and show it for approval before continuing. Add the rule to AGENTS.md (the Implement step X.Y.Z section and the enforced rules), print it in pmo brief for any step that changes a UI package, and enforce it: a step that changes a UI package must carry a uiApproval record (prototype location, approver, date, decision) in plan.json before pmo check --for-pr passes, unless the step is marked uiPrototype itself or changes no visible UI (declared with a reason). Guardrail G-039 records the rule; this step makes pmo enforce it. Generic parts belong in the PMO source repo (see packages/pmo/data/upstream.json); keep the list of UI packages and the project wording in HigherEd.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "scope": { "extra": ["AGENTS.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "A new gate on every UI step; a wrong UI package list would block unrelated steps or let UI changes through. Test both directions and keep an explicit declared exception with a reason." },
+              "value": { "score": 5, "why": "Stops UI work being built before the owner has seen it, which is the cost this rule exists to avoid." },
+              "tags": ["governance"],
+              "acceptance": ["AGENTS.md states the rule in the implement and enforced-rules sections.", "pmo brief prints the prototype-approval requirement for a step that changes a UI package.", "pmo check --for-pr fails when a step that changes a UI package has no uiApproval record and no declared no-visible-change reason, and passes when it has one (tests both ways).", "The list of UI packages is configured in project.json, not hard-coded.", "G-039 enforcement is changed from manual to a test or validator that names this check."],
+              "onboarding": "none"
             }
           ]
         },
@@ -6092,6 +6103,101 @@
               "value": { "score": 3, "why": "The menu is the way to navigate on a phone, and a narrow panel makes the longest labels wrap and the controls hard to hit." },
               "tags": ["ui-kernel", "mobile"],
               "acceptance": ["At 768px and wider the open menu panel is wide enough that no label or select wraps at normal text and en-US and es-US, is anchored under its toggle without covering it, and never exceeds the viewport (real Chrome, 1024 and 1440px).", "Below 768px the open menu panel spans the full width of the screen with no horizontal overflow at 320, 390 and 767px (real Chrome).", "The same width applies when the menu is opened by mouse click, tap or keyboard.", "The toggle keeps aria-expanded and aria-controls, stays visible and closes the panel, Escape closes it and returns focus to the toggle, and every control is at least 44px tall.", "Works in en-US and es-US, ltr and rtl, and at 200% text, with logical CSS properties and tokens only.", "The rail layout's demo bar, the host views' top bar, the connected host and the compact header all show the same readable panel."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.15", "title": "Prototype the AI-first shell for approval: left rail, branding-only header, ask and pills, answer boxes, themes", "summary": "Owner rule 2026-12-16 (G-039): a UI change is prototyped and shown for approval before it is built. Build one clickable prototype of the redesign in the prototype package, using fixture data only: the left rail (brand, person, navigation, session scenario in demo mode, theme editor with presets and Get lucky), a header with branding only, the prominent ask box where What can I do? answers with role-specific pills, answer and change boxes that appear only when relevant with example-ask pills, and UAT container IDs at the bottom right. Cover three roles (student, advisor, registrar), desktop and phone widths, light and dark presets. Show it to the owner and record the approval (who, when, what was approved or changed) in the step notes. No kernel or role package is changed until the owner approves. Reference looks: /demo#student/registration and /demo#floor on the prototype server. Follows docs/plans/UI-AI-FIRST-REDESIGN-2026-12-16.md. Built to match the prototype the owner approved in step 8.2.15 (guardrail G-039). G-036 (en-US and es-US, formatters, logical CSS, tokens, 44px targets, 200% text, rtl, no overflow at 320px) and G-037 (the AI explains and suggests, the person decides) apply.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-prototype"], "dependsOn": ["8.2.9"],
+              "effort": { "size": "L" },
+              "risk": { "level": "low", "notes": "Prototype only, fixture data, no backend, no change to the kernel or role packages. The risk is building the wrong thing, which is why the owner approves it before any step that follows." },
+              "value": { "score": 5, "why": "Lets the owner see and correct the design once, instead of after nine steps have been built." },
+              "tags": ["ui-redesign", "prototype"],
+              "acceptance": ["A clickable prototype shows the left rail, the branding-only header, the ask box with What can I do? answered by role pills, relevant answer and change boxes, the theme editor with presets and Get lucky, and UAT container IDs, for student, advisor and registrar, at desktop and phone widths.", "The prototype uses fixture data only and states that it is a prototype.", "The owner has seen it and the step notes record the approval or the requested changes, with the date.", "Steps 8.2.16 to 8.2.23 do not start until the approval is recorded.", "The prototype follows G-036: en-US and es-US, ltr and rtl, 200% text, no overflow at 320px."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.16", "title": "Make the left rail the only desktop navigation and show branding only in the header", "summary": "Owner direction 2026-12-16: use the left menu bar as the default on desktop and remove everything from the header except branding. Today the rail layout (8.2.9) still shows a demo bar and header controls. Move the brand, the person, navigation, display and theme choices into the rail; leave the header with the brand only (name and mark). Phones keep the mobile shell and its hamburger (8.2.8, 8.2.11). Applies to the demo host, the connected host and host views. Follows docs/plans/UI-AI-FIRST-REDESIGN-2026-12-16.md. Built to match the prototype the owner approved in step 8.2.15 (guardrail G-039). G-036 (en-US and es-US, formatters, logical CSS, tokens, 44px targets, 200% text, rtl, no overflow at 320px) and G-037 (the AI explains and suggests, the person decides) apply.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["8.2.15"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Moves controls that other tests select. Keep ids and data-action names where a test relies on them or update those tests in the same change; no control may become unreachable by keyboard." },
+              "value": { "score": 5, "why": "It is the frame every screen sits in, and the owner is not happy with the current screen design." },
+              "tags": ["ui-redesign", "ui-kernel"],
+              "acceptance": ["At 768px and wider the header shows only the brand; navigation, the person, display and theme choices are in the left rail (real Chrome at 1024 and 1440px, en-US and es-US, ltr and rtl).", "Below 768px the mobile shell is unchanged.", "Every control that left the header is reachable in the rail by keyboard and has an accessible name and a 44px target.", "The demo host, the connected host and host views render the same rail and header.", "Existing kernel and suite tests pass; any selector change is made in the same change with the reason in the step notes.", "The result matches the approved prototype."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.17", "title": "Show the session scenario selector in the left rail, in prototype and demo mode only", "summary": "Owner direction 2026-12-16: in prototype or demo mode, show the session scenario drop-down in the left rail only (not in a bar or the header). Outside prototype and demo mode it is not rendered. It keeps its current behaviour (pick a narrative to seed a deterministic starting state, current user, reset). Follows docs/plans/UI-AI-FIRST-REDESIGN-2026-12-16.md. Built to match the prototype the owner approved in step 8.2.15 (guardrail G-039). G-036 (en-US and es-US, formatters, logical CSS, tokens, 44px targets, 200% text, rtl, no overflow at 320px) and G-037 (the AI explains and suggests, the person decides) apply.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["8.2.16"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "The selector must not appear in a real-data or production session; assert that in a test." },
+              "value": { "score": 4, "why": "Keeps the demo controls out of the way of the screen being reviewed while leaving them one click away." },
+              "tags": ["ui-redesign", "ui-kernel"],
+              "acceptance": ["In demo and prototype mode the scenario selector, the current-user choice and Reset appear in the left rail and nowhere else on the page.", "With demonstration mode off, no scenario selector is rendered (test).", "Choosing a scenario seeds the same state as before.", "Works in en-US and es-US, ltr and rtl, and at 200% text."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.18", "title": "Add a theme editor and a preset gallery to the rail", "summary": "Owner direction 2026-12-16: not happy with the default themes (the prototype at /demo#student/registration is better) and wants more customization. A theme is a set of tokens: accent, background, panel, text, radius, density, type scale and contrast. Ship a gallery of presets (including the prototype Midnight look as the default), let a person edit any token with live preview, save per person in the existing preferences store, and reset to the preset. Every edit is checked against the contrast rules and shows a plain warning instead of saving a failing pair. Follows docs/plans/UI-AI-FIRST-REDESIGN-2026-12-16.md. Built to match the prototype the owner approved in step 8.2.15 (guardrail G-039). G-036 (en-US and es-US, formatters, logical CSS, tokens, 44px targets, 200% text, rtl, no overflow at 320px) and G-037 (the AI explains and suggests, the person decides) apply.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "shared-ui"], "dependsOn": ["8.2.16"],
+              "scope": { "crossModuleReason": "Theme tokens and presets live in shared-ui; the editor and its persistence live in ui-kernel." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Tokens are used by every package. A new token must have a default so no package changes appearance until a person edits a theme; contrast checks must not allow unreadable themes to be saved." },
+              "value": { "score": 5, "why": "The default theme is the first thing the owner and buyers see, and personalization is a stated product rule." },
+              "tags": ["ui-redesign", "ui-kernel", "themes"],
+              "acceptance": ["The default theme matches the approved prototype (side-by-side screenshots in the step notes).", "The rail shows a preset gallery and a token editor with live preview; saved choices persist per person and reset restores the preset.", "A theme whose text or control contrast fails 4.5 to 1 (text) or 3 to 1 (large text, controls) is refused with a plain message and is not saved (test).", "Existing packages render unchanged until a theme is edited (test).", "Works in en-US and es-US, ltr and rtl, at 200% text and 320px."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.19", "title": "Add a Get lucky button that generates a random theme with a contrast guard", "summary": "Owner direction 2026-12-16: a Get lucky option for random theme generation. The button in the theme editor picks random token values (hue family, accent, background, panel, radius, density, type scale), keeps only combinations that pass the contrast rules, shows the result live, and can be undone, repeated or saved. A short seed lets a person return to the same theme. No network call. Follows docs/plans/UI-AI-FIRST-REDESIGN-2026-12-16.md. Built to match the prototype the owner approved in step 8.2.15 (guardrail G-039). G-036 (en-US and es-US, formatters, logical CSS, tokens, 44px targets, 200% text, rtl, no overflow at 320px) and G-037 (the AI explains and suggests, the person decides) apply.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "shared-ui"], "dependsOn": ["8.2.18"],
+              "scope": { "crossModuleReason": "Random generation and contrast checks use the shared-ui theme tokens; the button and undo live in ui-kernel." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "A random theme must never be unreadable; test with many seeds." },
+              "value": { "score": 3, "why": "A quick way to explore looks and to show that the theme system is real." },
+              "tags": ["ui-redesign", "ui-kernel", "themes"],
+              "acceptance": ["Get lucky applies a random theme that passes the contrast rules for 1,000 different seeds (test).", "The same seed always produces the same theme; the seed is shown and can be entered.", "Undo returns to the previous theme; Save keeps it; Reset restores the preset.", "The button has an accessible name and the new theme is announced politely to screen readers, in en-US and es-US."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.20", "title": "Make the ask prominent: What can I do? answers with role-specific option pills", "summary": "Owner direction 2026-12-16: the AI ask must be more prominent, and a person who asks What can I do? gets pills of options specific to their role. Put the ask box at the top of the home screen. Each module declares its common asks (title, example ask, whether it only answers or proposes a change); the kernel filters them by role, grants and reads and renders them as pills. Choosing a pill runs the ask through the existing governed path. A person who types What can I do? gets the same pills as the answer. Follows docs/plans/UI-AI-FIRST-REDESIGN-2026-12-16.md. Built to match the prototype the owner approved in step 8.2.15 (guardrail G-039). G-036 (en-US and es-US, formatters, logical CSS, tokens, 44px targets, 200% text, rtl, no overflow at 320px) and G-037 (the AI explains and suggests, the person decides) apply.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["8.2.16"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "The pills must come from declared, permitted asks only; a pill for something the person may not do must never appear." },
+              "value": { "score": 5, "why": "This is the product idea: the AI is the front door and the person sees what they can do without reading a screen of text." },
+              "tags": ["ui-redesign", "ui-kernel"],
+              "acceptance": ["The ask box is the first and largest control on the home screen at every width.", "What can I do? (typed or from a pill) answers with pills drawn from the modules the person can use; a role with no permitted ask sees none (test per role family).", "A pill never appears for an ask the person lacks the grant or read for (test).", "Choosing a pill runs the governed ask and shows its answer; nothing is decided or sent without the person confirming.", "Works in en-US and es-US, ltr and rtl, at 200% text and 320px, with keyboard use."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.21", "title": "Show answer and change boxes only when relevant, with example-ask pills", "summary": "Owner direction 2026-12-16: keep the box rendering used for proposed surfaces. A box appears only if it is relevant to this person now; pills show the common options. Two kinds: Answer (read only) and Change, needs approval. A box has a title, example-ask pills, one primary action (Run it) and a This should be different link that opens feedback. Replace the long-text panels on the home and role screens with these boxes. Relevance comes from the person role, grants, reads and current records; a box with nothing to say is not drawn. Follows docs/plans/UI-AI-FIRST-REDESIGN-2026-12-16.md. Built to match the prototype the owner approved in step 8.2.15 (guardrail G-039). G-036 (en-US and es-US, formatters, logical CSS, tokens, 44px targets, 200% text, rtl, no overflow at 320px) and G-037 (the AI explains and suggests, the person decides) apply.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "shared-ui"], "dependsOn": ["8.2.20"],
+              "scope": { "crossModuleReason": "The box pattern belongs in shared-ui; the relevance rules and wiring belong in ui-kernel." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Hiding a box must not hide the only way to do a required task; every box must also be reachable by asking." },
+              "value": { "score": 5, "why": "It replaces walls of text with the few things that matter now, which is the main complaint." },
+              "tags": ["ui-redesign", "ui-kernel", "design-system"],
+              "acceptance": ["shared-ui provides one box pattern with the two kinds, example-ask pills, a Run it action and a This should be different link, with tests.", "A box is drawn only when its relevance rule passes; with nothing relevant the home shows the ask box and pills only (test).", "A Change box shows Needs approval and never runs without the person confirming.", "Every box is reachable by asking the AI as well as by clicking.", "Works in en-US and es-US, ltr and rtl, at 200% text and 320px."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.22", "title": "Show each container ID at the bottom right in UAT mode", "summary": "Owner direction 2026-12-16: in UAT mode show the ID of each container at the bottom right, to use as a reference. Every container (rail, ask box, each box, each pill group, each screen section) gets a stable ID derived from module, role, route and container name. In UAT mode the ID shows at the bottom right of the container as a small badge that copies on click. Not shown outside UAT mode. Extends the screen code badge from step 8.2.3. Follows docs/plans/UI-AI-FIRST-REDESIGN-2026-12-16.md. Built to match the prototype the owner approved in step 8.2.15 (guardrail G-039). G-036 (en-US and es-US, formatters, logical CSS, tokens, 44px targets, 200% text, rtl, no overflow at 320px) and G-037 (the AI explains and suggests, the person decides) apply.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "shared-ui"], "dependsOn": ["8.2.3", "8.2.16"],
+              "scope": { "crossModuleReason": "Container IDs are produced by shared-ui patterns and shown by the kernel in UAT mode." },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "IDs must be stable across renders and languages so references keep working; the badge must not cover content or trap focus." },
+              "value": { "score": 4, "why": "Reviewers and testers can name exactly which container they mean." },
+              "tags": ["ui-redesign", "ui-kernel", "uat"],
+              "acceptance": ["In UAT mode each container shows its ID at the bottom right; outside UAT mode no ID badge is rendered (test).", "IDs are stable across re-renders and across en-US and es-US, and unique within a page (test).", "Clicking a badge copies the ID and announces it politely; the badge has an accessible name and does not hide content or take part in the tab order unless focused.", "Works in ltr and rtl (badge on the logical end) and at 200% text."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.23", "title": "Cut the text: audit every role screen against a text budget and plan the cuts", "summary": "Owner direction 2026-12-16: there is far too much text; the UI should provide answers and asks. Define a text budget for a screen (for example a title, one short line, and values, labels and pills; prose only when the person asks). Audit every role package screen against it, list for each screen what becomes a pill, a value, a label or an answer the AI gives when asked, and add roadmap steps (one per package) for the cuts. Read only; changes no screen. Output is a table in docs/plans and the new roadmap steps. Follows docs/plans/UI-AI-FIRST-REDESIGN-2026-12-16.md. Built to match the prototype the owner approved in step 8.2.15 (guardrail G-039). G-036 (en-US and es-US, formatters, logical CSS, tokens, 44px targets, 200% text, rtl, no overflow at 320px) and G-037 (the AI explains and suggests, the person decides) apply.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-kernel"], "dependsOn": ["8.2.20"],
+              "scope": { "docs": ["docs/plans/**"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "A review step; its risk is that the budget is too strict and hides required explanations, so every cut keeps the explanation reachable by asking." },
+              "value": { "score": 4, "why": "Sets the rule that makes every later screen shorter and gives the owner a list to approve." },
+              "tags": ["ui-redesign", "audit"],
+              "acceptance": ["The text budget is written down with examples.", "Every role package screen is listed with its word count and its proposed cut.", "One roadmap step per package is added on a plan branch, depending on this step.", "No screen is changed by this step."],
               "onboarding": "none"
             }
           ]
