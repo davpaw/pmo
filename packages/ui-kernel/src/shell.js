@@ -3,7 +3,7 @@ import { renderApiApp } from './api-view.js'
 import { renderCompactHeader, hasCompactHeader, hasMobileShell, hasRailHeader } from './compact-header.js'
 import { renderDisplayMenu, renderDisplayControls } from './preferences.js'
 import { shellMessage as t, shellError, shellFlash, sourceText } from './shell-copy.js'
-import { askBox, demoBar, html, mobileShell, raw, railLayout, summaryCard, toHtml } from '@highered/shared-ui'
+import { askBox, button, demoBar, html, mobileShell, raw, railLayout, summaryCard, toHtml } from '@highered/shared-ui'
 import { mobileCards } from './mobile-cards.js'
 import { renderSessionBanner } from './reads.js'
 import { routeLabelText } from './route-label.js'
@@ -39,7 +39,7 @@ const renderTopbar = (state, meta, tools = '', hostView = null, compact = hasCom
     <label class="sr-only" for="intent-input">${t(state, 'askLabel')}</label>
     <input id="intent-input" name="utterance" type="text" maxlength="280" autocomplete="off"
       placeholder="${meta.placeholders[state.role] === sourceText('askPlaceholder') ? t(state, 'askPlaceholder') : meta.placeholders[state.role]}" />
-    <button type="submit" class="btn btn--primary">${t(state, 'ask')}</button>
+    ${button({ label: t(state, 'ask'), kind: 'primary', type: 'submit' })}
   </form>
   <ul class="channels" aria-label="${t(state, 'channels')}" title="${t(state, 'channelHint')}">
     <li class="channel is-active">${t(state, 'web')}</li><li class="channel">${t(state, 'sms')}</li><li class="channel">${t(state, 'voice')}</li>
@@ -60,7 +60,7 @@ const renderBanner = (state, meta) => {
   const landing = roleOf(state, meta).landing
   return html`<div class="banner" role="alert">
     <p><strong>${t(state, 'pausedTitle')}</strong> ${t(state, 'pausedMessage')}</p>
-    ${canRecover ? html`<button type="button" class="btn" data-action="navigate" data-route="${landing}">${t(state, 'openRole', { role: roleOf(state, meta).label })}</button>` : html`<span class="muted">${t(state, 'operationsAlerted')}</span>`}
+    ${canRecover ? html`${button({ label: t(state, 'openRole', { role: roleOf(state, meta).label }), data: { action: 'navigate', route: landing } })}` : html`<span class="muted">${t(state, 'operationsAlerted')}</span>`}
   </div>`
 }
 
@@ -93,7 +93,7 @@ const renderAnswer = (state, meta) => {
       <p class="muted">${error.action}</p>
       <div class="row">
         ${extras}
-        <button type="button" class="btn" data-action="dismiss-answer">${t(state, 'dismiss')}</button>
+        ${button({ label: t(state, 'dismiss'), data: { action: 'dismiss-answer' } })}
       </div>
     </section>`
   }
@@ -104,10 +104,10 @@ const renderAnswer = (state, meta) => {
     ${(answer.lines || []).map((line) => html`<p>${line}</p>`)}
     ${answer.note && html`<p class="muted">${answer.note}</p>`}
     <div class="row">
-      ${answer.action?.route && html`<button type="button" class="btn btn--primary" data-action="navigate" data-route="${answer.action.route}">${answer.action.label}</button>`}
-      ${answer.action?.ask && html`<button type="button" class="btn btn--primary" data-action="ask-preset" data-text="${answer.action.ask}">${answer.action.label}</button>`}
+      ${answer.action?.route && button({ label: answer.action.label, kind: 'primary', data: { action: 'navigate', route: answer.action.route } })}
+      ${answer.action?.ask && button({ label: answer.action.label, kind: 'primary', data: { action: 'ask-preset', text: answer.action.ask } })}
       ${extras}
-      <button type="button" class="btn btn--quiet" data-action="dismiss-answer">${t(state, 'dismiss')}</button>
+      ${button({ label: t(state, 'dismiss'), data: { action: 'dismiss-answer' } })}
     </div>
   </section>`
 }
@@ -127,7 +127,7 @@ const renderDrawer = (state, meta) => {
 const renderFooter = (state, meta) => html`<footer class="proto-foot">
   <p><strong>${t(state, 'prototype')}</strong> ${t(state, 'fixtureNotice')}</p>
   <div class="row">
-    <button type="button" class="btn btn--quiet" data-action="reset">${t(state, 'resetDemo')}</button>
+    ${button({ label: t(state, 'resetDemo'), data: { action: 'reset' } })}
   </div>
   ${meta.tour.length > 0 && html`<details class="tour"><summary>${t(state, 'demoPath')}</summary><ol>${meta.tour.map((line) => html`<li>${line}</li>`)}</ol></details>`}
 </footer>`

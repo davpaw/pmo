@@ -148,7 +148,7 @@ summary { cursor: pointer; min-height: 32px; }
 /* Platform banner */
 .banner { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center; justify-content: space-between; padding: var(--space-3) var(--space-5); border-bottom: var(--border-width) solid var(--danger); background: var(--danger-soft); color: var(--danger-text); }
 .banner p { margin: 0; }
-.banner .btn { border-color: var(--danger-text); }
+.banner .btn, .banner .ds-button { border-color: var(--danger-text); }
 
 /* Governance and executive surfaces */
 .page-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); align-items: flex-start; }
@@ -245,7 +245,7 @@ summary { cursor: pointer; min-height: 32px; }
 html { font-size: 100%; -webkit-text-size-adjust: 100%; }
 body { min-block-size: 100vh; min-block-size: 100dvh; }
 button, input, select, textarea { font: inherit; }
-button, button.chip, summary, .btn, .rail-item, .theme-menu__toggle { min-block-size: max(var(--tap-min, 2.75rem), 2.75rem); touch-action: manipulation; }
+button, button.chip, summary, .btn, .ds-button, .rail-item, .theme-menu__toggle { min-block-size: max(var(--tap-min, 2.75rem), 2.75rem); touch-action: manipulation; }
 input:not([type='checkbox']):not([type='radio']), select, textarea { min-block-size: max(var(--tap-min, 2.75rem), 2.75rem); max-inline-size: 100%; }
 textarea { inline-size: 100%; min-inline-size: 0; resize: vertical; }
 main, .card, .intent, .field, .layout > * { min-inline-size: 0; }
@@ -276,7 +276,7 @@ label:has(input[type='checkbox']), label:has(input[type='radio']) { display: blo
 @media (max-width: 52rem) {
   .grid, .grid--3, .stats, .compare, .impact { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
   .bar-row { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); }
-  .btn, button { max-inline-size: 100%; overflow-wrap: anywhere; }
+  .btn, .ds-button, button { max-inline-size: 100%; overflow-wrap: anywhere; }
 }
 @media (max-width: 52rem) {
   .intent { display: grid; grid-template-columns: minmax(0, 1fr) auto; inline-size: 100%; }

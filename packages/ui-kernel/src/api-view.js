@@ -1,5 +1,5 @@
 import { renderKeyChallenge } from './key-challenge.js'
-import { html, raw, createFormatters, lookupInput, toHtml } from '@highered/shared-ui'
+import { button, html, raw, createFormatters, lookupInput, toHtml } from '@highered/shared-ui'
 import { renderCompactHeader, hasCompactHeader } from './compact-header.js'
 import { renderDisplayMenu, renderDisplayControls } from './preferences.js'
 import { shellMessage as t } from './shell-copy.js'
@@ -132,7 +132,7 @@ const renderReadInputs = (state) => {
       ${suggestion.parameters.map((item) => html`<div class="field"><label for="read-input-${item.name}">${t(state, item.label)}</label>
         ${readInputControl(state, item, suggestion.values?.[item.name] ?? '', problems.has(item.name), `read-error-${item.name}`)}
         ${problems.has(item.name) ? html`<p id="read-error-${item.name}" role="alert" class="field-error">${t(state, `read.error.${problems.get(item.name)}`)}</p>` : ''}</div>`)}
-      <button class="btn" type="submit" ${state.submission ? raw('disabled') : ''}>${t(state, 'readRecord')}</button>
+      ${button({ label: t(state, 'readRecord'), type: 'submit', disabled: Boolean(state.submission) })}
     </form></section>`
 }
 
@@ -169,12 +169,12 @@ export const renderApiApp = (state, meta, tools = '') => {
       menu: html`<p data-private>${state.actor?.id || t(state, 'signInContinue')}</p>
         ${shouldShowWorkspaceSwitch(state, meta, allowed, views) ? html`<label>${t(state, 'workspace')} <select id="role-select" data-change="role">${views.map((view) => html`<option value="view:${view.id}" ${hostView?.id === view.id ? raw('selected') : ''}>${hostViewEntryText(state, view)}</option>`)}${allowed.map((role) => html`<option value="${role.id}" ${!hostView && state.role === role.id ? raw('selected') : ''}>${roleEntryText(state, meta, role)}</option>`)}</select></label>` : ''}
         ${navigation}
-        <button type="button" class="btn" data-action="api-refresh">${t(state, 'refresh')}</button>
+        ${button({ label: t(state, 'refresh'), data: { action: 'api-refresh' } })}
         <div class="compact-menu-settings">${renderDisplayControls(state)}</div>
         ${renderConnectionStatus(state)}${tools}`,
     }) : html`<header class="${hostView ? 'topbar topbar--host' : 'topbar'}"><div class="brand"><span>HigherEd</span>${renderStateLabel(state, activeStateLabel(state, meta, hostView))}</div><p>${state.actor?.id || t(state, 'signInContinue')}</p>
       ${shouldShowWorkspaceSwitch(state, meta, allowed, views) ? html`<label>${t(state, 'workspace')} <select id="role-select" data-change="role">${views.map((view) => html`<option value="view:${view.id}" ${hostView?.id === view.id ? raw('selected') : ''}>${hostViewEntryText(state, view)}</option>`)}${allowed.map((role) => html`<option value="${role.id}" ${!hostView && state.role === role.id ? raw('selected') : ''}>${roleEntryText(state, meta, role)}</option>`)}</select></label>` : ''}
-      <button class="btn" data-action="api-refresh">${t(state, 'refresh')}</button>
+      ${button({ label: t(state, 'refresh'), data: { action: 'api-refresh' } })}
       ${renderDisplayMenu(state)}
     </header>`}
     ${compact ? '' : renderConnectionStatus(state)}
@@ -183,9 +183,9 @@ export const renderApiApp = (state, meta, tools = '') => {
     <div class="layout ${compact ? 'layout--compact' : ''}">${compact ? '' : navigation}
     <main id="main" tabindex="-1">
       ${!ready ? html`${renderReadNotice({ label: toHtml(t(state, 'yourAccount')) }, state.identity, '', state.preferences)}${state.connection?.online === false ? '' : html`<a class="btn" href="${meta.loginUrl}">${t(state, 'signIn')}</a>`}` : html`
-        ${config.readOnly ? html`<p>${t(state, 'readOnly')}</p>` : html`${compact ? '' : html`<form class="intent" data-form="ask"><label for="intent-input">${t(state, 'askCollege')}</label><input id="intent-input" name="utterance" maxlength="280" /><button class="btn" type="submit">${t(state, 'ask')}</button></form>`}
+        ${config.readOnly ? html`<p>${t(state, 'readOnly')}</p>` : html`${compact ? '' : html`<form class="intent" data-form="ask"><label for="intent-input">${t(state, 'askCollege')}</label><input id="intent-input" name="utterance" maxlength="280" />${button({ label: t(state, 'ask'), type: 'submit' })}</form>`}
         ${state.answer && !['loaded', 'partial'].includes(state.answer.status) ? renderReadNotice({ label: toHtml(t(state, 'yourRequest')) }, state.answer, '', state.preferences) : ''}
-        ${state.suggestion ? (state.suggestion.effect === 'read' && state.suggestion.parameters?.length ? renderReadInputs(state) : html`<section class="card"><h2>${state.suggestion.label}</h2><p>${state.suggestion.effect === 'read' ? t(state, 'readCurrent') : t(state, 'submitExplanation')}</p><button class="btn" data-action="api-submit" ${state.submission ? raw('disabled') : ''}>${state.suggestion.effect === 'read' ? t(state, 'readRecord') : t(state, 'submitRequest')}</button></section>`) : ''}
+        ${state.suggestion ? (state.suggestion.effect === 'read' && state.suggestion.parameters?.length ? renderReadInputs(state) : html`<section class="card"><h2>${state.suggestion.label}</h2><p>${state.suggestion.effect === 'read' ? t(state, 'readCurrent') : t(state, 'submitExplanation')}</p>${button({ label: state.suggestion.effect === 'read' ? t(state, 'readRecord') : t(state, 'submitRequest'), data: { action: 'api-submit' }, disabled: Boolean(state.submission) })}</section>`) : ''}
         ${state.answer?.status === 'loaded' && !state.suggestion ? html`<p role="status">${state.answer.data?.clarify || t(state, 'noService')}</p>` : ''}
         ${state.submission?.agent && state.submission.status !== 'loading' && state.submission.status !== 'session-expired' ? renderAgentResult(state) : ''}
         ${state.submission && !(state.submission.agent && state.submission.status !== 'loading' && state.submission.status !== 'session-expired') ? (['loaded', 'partial'].includes(state.submission.status) ? (state.submission.workUnitId && READ_PRESENTERS[state.submission.workUnitId]?.(state.submission.data, state)) || html`<section class="card"><h2>${t(state, 'serverResponse')}</h2>${renderApiRecord(state.submission.data, 0, state.preferences)}</section>` : renderReadNotice({ label: toHtml(t(state, 'yourSubmission')), workUnitId: state.submission.workUnitId }, state.submission, '', state.preferences)) : ''}

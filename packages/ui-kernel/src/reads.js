@@ -1,4 +1,4 @@
-import { html } from '@highered/shared-ui'
+import { button, html } from '@highered/shared-ui'
 import { shellMessage, sourceText } from './shell-copy.js'
 import { routeLabelText } from './route-label.js'
 
@@ -172,6 +172,6 @@ export const renderSessionBanner = (state, meta) => {
     <p><strong>${expired ? shellMessage(state, 'sessionEnded') : shellMessage(state, 'secondConfirmation')}</strong>
       ${expired ? shellMessage(state, 'signInAgain') : shellMessage(state, 'confirmCode')}
       ${shellMessage(state, 'stayOnScreen', { screen })}</p>
-    <button type="button" class="btn" data-action="resume-session">${expired ? shellMessage(state, 'signedIn') : shellMessage(state, 'confirmed')}</button>
+    ${button({ label: expired ? shellMessage(state, 'signedIn') : shellMessage(state, 'confirmed'), data: { action: 'resume-session' } })}
   </div>`
 }

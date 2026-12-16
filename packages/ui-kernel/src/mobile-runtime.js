@@ -1,4 +1,4 @@
-import { html } from '@highered/shared-ui'
+import { button, html } from '@highered/shared-ui'
 import { mobileMessage, checkedAt } from './mobile-copy.js'
 
 /** Browser-only installation state. No records, credentials, decisions or drafts are persisted. */
@@ -81,6 +81,6 @@ export const renderConnectionStatus = (state) => {
     ${connection.uncertain ? html`<p role="alert">${mobileMessage('uncertain', locale)}</p>` : ''}
     ${state.busy ? html`<p role="status">${mobileMessage('busy', locale)}</p>` : ''}
     ${connection.lastCheckedAt ? html`<p class="muted">${mobileMessage('refreshed', locale, { time: checkedAt(connection.lastCheckedAt, state.preferences?.locale || state.locale, state.preferences?.timeZone) })}</p>` : ''}
-    ${connection.online && !state.busy && connection.uncertain && !connection.needsRefresh ? html`<button type="button" class="btn" data-action="api-reconcile">${mobileMessage('reconcile', locale)}</button>` : ''}
+    ${connection.online && !state.busy && connection.uncertain && !connection.needsRefresh ? html`${button({ label: mobileMessage('reconcile', locale), data: { action: 'api-reconcile' } })}` : ''}
   </section>`
 }
