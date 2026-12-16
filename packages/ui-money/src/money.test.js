@@ -115,7 +115,7 @@ test('student accounts sets plan terms within the limits, and only they can', ()
 test('the accounts screen shows counts, never names or ids', () => {
   const store = as(standalone(), 'student-accounts')
   store.navigate('accounts')
-  assert.match(page(store), /Accounts owing/)
+  assert.match(page(store), /Accounts with a balance/)
   assert.doesNotMatch(page(store), /S1\d{6}/)
 })
 

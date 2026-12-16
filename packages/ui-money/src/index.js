@@ -10,7 +10,7 @@ import { renderAidExceptions } from './exception-view.js'
 import { describeQueue, renderMoneyDecisions } from './decisions-view.js'
 
 export * from './data.js'
-export { renderAccounts, renderAidTerms, renderDisbursement, renderEligibility, renderImpactGate, renderMultiYear, renderPlanCheck, renderPlanTerms, renderReconciliation } from './views.js'
+export { renderAccounts, renderAccountsSummary, renderAidTerms, renderDisbursement, renderEligibility, renderImpactGate, renderMultiYear, renderPlanCheck, renderPlanTerms, renderReconciliation } from './views.js'
 
 const withinGate = (simulation, gate) => simulation.newlyAtRiskShare * 100 <= gate.maxNewlyAtRiskPct
 

@@ -87,3 +87,14 @@ test('connected, the reviewer Impact gate screen defines at risk and says what t
  assert.match(page(store), /no envía a esta pantalla el límite del director/)
  assert.equal(writes().length, 0)
 })
+test('connected, the Accounts screen shows only the platform aggregates, says ageing and trend need the platform, and links to the reason-gated lookup', async () => {
+ const { store, writes } = rig(['student-accounts']); await store.ready
+ const out = page(store)
+ assert.match(out, /data-accounts-scope/)
+ assert.match(out, /appear only when the platform supplies them/)
+ assert.match(out, /data-route="plan-check" data-count-link="lookup"/)
+ assert.doesNotMatch(out, /data-accounts-ageing|data-bucket/)
+ store.setPreferences({ language: 'es-US', locale: 'es-US' })
+ assert.match(page(store), /solo cuando la plataforma los envía/)
+ assert.equal(writes().length, 0)
+})

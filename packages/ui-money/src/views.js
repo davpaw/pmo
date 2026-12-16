@@ -6,6 +6,7 @@ import { SAP_TERM_LIMITS } from '../../../src/contracts/money-policies.js'
 import { AID_TERMS_MESSAGES } from './aid-terms-copy.js'
 import { ELIGIBILITY_MESSAGES } from './eligibility-copy.js'
 import { IMPACT_GATE_MESSAGES } from './impact-gate-copy.js'
+import { ACCOUNTS_MESSAGES } from './accounts-copy.js'
 import { AID_TERMS, STATUS_CHIP, latestGateResult, aidData, changeStatus, currentRule, eligibilityData, financeData, ruleText } from './data.js'
 
 const errorsOf = (list) => list.length > 0 && html`<div class="notice notice--warn" role="alert"><ul class="plain">${list.map((item) => html`<li>${item}</li>`)}</ul></div>`
@@ -208,25 +209,68 @@ export const renderImpactGate = (state) => {
   </section>`
 }
 
-export const renderAccounts = (state) => {
-  const summary = financeData().receivables(state.planTerms)
-  return html`<section aria-labelledby="acct-h">
-    <h2 id="acct-h">Accounts</h2>
+/**
+ * The receivable summary. Ageing and trend are drawn only when the summary carries them (the server supplies them);
+ * otherwise the screen says they are not supplied. Counts under the small-count limit are a floor; no account is named.
+ */
+export const renderAccountsSummary = (state, summary) => {
+  const messages = createMessages(ACCOUNTS_MESSAGES, state.preferences || {})
+  const t = (id, values) => messages.message(id, values)
+  const number = (value, options) => new Intl.NumberFormat(messages.locale, options).format(value)
+  const money = (cents) => new Intl.NumberFormat(messages.locale, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(cents / 100)
+  const signed = (value) => number(value, { signDisplay: 'exceptZero' })
+  const signedMoney = (cents) => new Intl.NumberFormat(messages.locale, { style: 'currency', currency: 'USD', maximumFractionDigits: 0, signDisplay: 'exceptZero' }).format(cents / 100)
+  const count = (value) => (value > 0 && value < SMALL_COUNT ? toHtml(t('count.floor', { count: number(SMALL_COUNT) })) : number(value))
+  const rows = [
+    ['owing', count(summary.accountsOwing), 'plan-check'], ['total', money(summary.outstandingCents), null], ['plans', count(summary.activePlans), 'plan-check'],
+    ['eligible', count(summary.eligibleForPlan), 'plan-check'], ['below', count(summary.belowMinimum), 'plan-check'], ['aid', count(summary.verificationPending), 'reconciliation'],
+  ]
+  const ageing = Array.isArray(summary.ageing) && summary.ageing.length > 0 ? summary.ageing : null
+  const trend = summary.trend && Number.isFinite(summary.trend.accountsOwing) && Number.isFinite(summary.trend.outstandingCents) ? summary.trend : null
+  const bucket = (item) => (item.toDays === null || item.toDays === undefined ? t('ageing.over', { from: number(item.fromDays) }) : t('ageing.range', { from: number(item.fromDays), to: number(item.toDays) }))
+  const terms = state.planTerms
+  const termValues = { floor: money(terms.minBalanceCents), installments: number(terms.maxInstallments), eligible: count(summary.eligibleForPlan), below: count(summary.belowMinimum) }
+  return html`<section aria-labelledby="acct-h" data-accounts>
+    <h1 id="acct-h">${t('title')}</h1>
     ${pausedNote(state)}
-    <div class="card">
-      <h3>Balances</h3>
+    <p>${t('intro')}</p>
+    <div class="card" data-accounts-balances>
+      <h3>${t('balances.title')}</h3>
       <dl class="impact">
-        <div><dt>Accounts owing</dt><dd>${summary.accountsOwing}</dd></div>
-        <div><dt>Outstanding</dt><dd>${dollars(summary.outstandingCents)}</dd></div>
-        <div><dt>Active plans</dt><dd>${summary.activePlans}</dd></div>
-        <div><dt>Could be offered a plan</dt><dd>${summary.eligibleForPlan}</dd></div>
-        <div><dt>Below the plan minimum</dt><dd>${summary.belowMinimum}</dd></div>
-        <div><dt>Aid verifications open</dt><dd>${summary.verificationPending}</dd></div>
+        ${rows.map(([id, value]) => html`<div data-count="${id}"><dt>${t(`${id}.label`)}</dt><dd>${value}</dd></div>`)}
       </dl>
-      <p class="small muted">Counts and totals only. An individual account opens in the platform with a stated reason.</p>
+      <ul class="plain" data-accounts-links>
+        ${rows.filter((row) => row[2]).map(([id, , route]) => html`<li><button type="button" class="btn" data-action="navigate" data-route="${route}" data-count-link="${id}">${t(`${id}.link`)}</button></li>`)}
+      </ul>
+      <p class="small muted">${t('link.reason')}</p>
+    </div>
+    <div class="card" data-accounts-terms>
+      <h3>${t('terms.title')}</h3>
+      <p>${t('terms.now', termValues)}</p>
+      <p class="small muted">${t('terms.effect')}</p>
+      <button type="button" class="btn" data-action="navigate" data-route="plan-terms">${t('terms.link')}</button>
+    </div>
+    <div class="card" data-accounts-ageing>
+      <h3>${t('ageing.title')}</h3>
+      ${ageing ? html`<ul class="plain">${ageing.map((item) => html`<li data-bucket="${item.fromDays}"><strong>${bucket(item)}</strong> <span class="small muted">${t('ageing.row', { accounts: count(item.accounts), total: money(item.cents) })}</span></li>`)}</ul>` : html`<p class="small muted" data-unsupplied="ageing">${t('ageing.none')}</p>`}
+    </div>
+    <div class="card" data-accounts-trend>
+      <h3>${t('trend.title')}</h3>
+      ${trend ? html`<p>${t('trend.last', { accounts: count(trend.accountsOwing), total: money(trend.outstandingCents) })}</p>
+        <p data-trend-change>${t('trend.change', { accounts: signed(summary.accountsOwing - trend.accountsOwing), total: signedMoney(summary.outstandingCents - trend.outstandingCents) })}</p>` : html`<p class="small muted" data-unsupplied="trend">${t('trend.none')}</p>`}
+    </div>
+    <div class="card" data-accounts-answers aria-live="polite">
+      <h3>${t('answers.title')}</h3>
+      <h4>${t('answers.moved.q')}</h4>
+      <p>${trend ? t('answers.moved.yes', { accounts: signed(summary.accountsOwing - trend.accountsOwing), total: signedMoney(summary.outstandingCents - trend.outstandingCents) }) : t('answers.moved.none')}</p>
+      <h4>${t('answers.plan.q')}</h4>
+      <p>${t('answers.plan.a', termValues)}</p>
+      <p class="small muted">${t('answers.note')}</p>
     </div>
   </section>`
 }
+
+export const renderAccounts = (state) => renderAccountsSummary(state, financeData().receivables(state.planTerms))
 
 export const renderPlanTerms = (state) => {
   const terms = state.planTerms
