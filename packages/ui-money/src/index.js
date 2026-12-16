@@ -5,6 +5,7 @@ import { decisionInboxRoute, decisionQueueIntent, requestsPart } from '@highered
 import { DEFAULT_IMPACT_GATE, IMPACT_GATE_CEILING, applyImpactGateChange, applyEligibilityRuleChange } from '@highered/aid-eligibility'
 import { DEFAULT_PLAN_TERMS, applyPlanTermsChange, evaluatePlanRequest } from '@highered/finance-operations'
 import { ACCOUNTS_ERRORS, ELIGIBILITY_ERRORS, latestGateResult, changeStatus, currentRule, eligibilityData, ruleProposal } from './data.js'
+import { parsePlanSentence } from './plan-check-logic.js'
 import { renderAccounts, renderAidTerms, renderDisbursement, renderEligibility, renderImpactGate, renderMultiYear, renderPlanCheck, renderPlanTerms, renderReconciliation } from './views.js'
 import { renderAidExceptions } from './exception-view.js'
 import { describeQueue, renderMoneyDecisions } from './decisions-view.js'
@@ -154,8 +155,8 @@ export const accountsPart = definePart({
   id: 'money-accounts',
   errors: ACCOUNTS_ERRORS,
 
-  state: () => ({ planTerms: DEFAULT_PLAN_TERMS, planTermsErrors: [], planCheck: null, planCheckErrors: [] }),
-  onRoleChange: () => ({ planTermsErrors: [], planCheck: null, planCheckErrors: [] }),
+  state: () => ({ planTerms: DEFAULT_PLAN_TERMS, planTermsErrors: [], planCheck: null, planCheckErrors: [], planCheckDraft: null, planCheckNote: null }),
+  onRoleChange: () => ({ planTermsErrors: [], planCheck: null, planCheckErrors: [], planCheckDraft: null, planCheckNote: null }),
 
   actions: (ctx) => ({
     setPlanTerms(patch) {
@@ -177,24 +178,52 @@ export const accountsPart = definePart({
       return { ok: true, changed: true }
     },
 
+    /** What is typed in the two fields (kept as typed so the screen can name an out-of-range value before a check). It decides nothing. */
+    draftPlanCheck(patch = {}) {
+      if (!ctx.can('rules.plans')) return ctx.denied()
+      const last = ctx.get().planCheck
+      const draft = { balance: last ? String(last.balanceCents / 100) : '', installments: last && last.requested !== null ? String(last.requested) : '', sentence: '', ...(ctx.get().planCheckDraft || {}) }
+      for (const key of ['balance', 'installments', 'sentence']) if (key in patch) draft[key] = String(patch[key] ?? '').slice(0, 300)
+      ctx.set({ planCheckDraft: draft, planCheckErrors: [], planCheckNote: null })
+      return { ok: true }
+    },
+
+    /** Fills the two fields from a sentence. Only the fields change: nothing is checked, sent or decided. */
+    fillPlanCheckFromSentence(sentence) {
+      if (!ctx.can('rules.plans')) return ctx.denied()
+      const parsed = parsePlanSentence(sentence)
+      const draft = { balance: '', installments: '', ...(ctx.get().planCheckDraft || {}), sentence: String(sentence ?? '').slice(0, 300) }
+      if (parsed) { if (parsed.balance) draft.balance = parsed.balance; if (parsed.installments) draft.installments = parsed.installments }
+      ctx.set({ planCheckDraft: draft, planCheckErrors: [], planCheckNote: parsed ? 'filled' : 'none' })
+      return { ok: Boolean(parsed), parsed }
+    },
+
     /** Would a plan of this many installments fit the terms now in force? It decides nothing and sends nothing. */
     checkPlanRequest({ balanceCents, installments }) {
       if (!ctx.can('rules.plans')) return ctx.denied()
       const bad = !Number.isInteger(balanceCents) || balanceCents < 0 || balanceCents > 100_000_000
         || !Number.isInteger(installments) || installments < 0 || installments > 24
-      if (bad) return ctx.fail('PLAN_CHECK_REJECTED', { planCheck: null, planCheckErrors: ['Enter a balance up to $1,000,000 and a whole number of installments.'] })
+      if (bad) return ctx.fail('PLAN_CHECK_REJECTED', { planCheck: null, planCheckErrors: ['rejected'] })
       const result = evaluatePlanRequest({ balanceCents, installments, terms: ctx.get().planTerms, asOf: ctx.nowIso() })
-      ctx.set({ planCheck: { ...result, balanceCents }, planCheckErrors: [] })
+      ctx.set({ planCheck: { ...result, balanceCents, terms: ctx.get().planTerms }, planCheckErrors: [], planCheckNote: null })
       return { ok: true, fits: result.fits }
     },
   }),
 
   bindings: {
+    change: {
+      'plan-check-draft': (store, element) => store.draftPlanCheck({ balance: element.form.elements.namedItem('balance').value, installments: element.form.elements.namedItem('installments').value }),
+    },
+    click: {
+      'plan-check-use': (store, element) => store.draftPlanCheck({ installments: element.dataset.installments }),
+    },
     submit: {
+      'plan-check-sentence': (store, form) => store.fillPlanCheckFromSentence(String(new FormData(form).get('sentence') ?? '')),
       'plan-check': (store, form) => {
         const data = new FormData(form)
         const number = (name) => { const raw = String(data.get(name) ?? '').trim(); return raw === '' ? Number.NaN : Number(raw) }
         const dollars = number('balance')
+        store.draftPlanCheck({ balance: String(data.get('balance') ?? ''), installments: String(data.get('installments') ?? '') })
         return store.checkPlanRequest({ balanceCents: Number.isFinite(dollars) ? Math.round(dollars * 100) : Number.NaN, installments: number('installments') })
       },
       'plan-terms': (store, form) => {

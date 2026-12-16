@@ -1,12 +1,14 @@
 import { button, createFormatters, createMessages, html, statusPill, toHtml } from '@highered/shared-ui'
 import { pausedNote } from '@highered/ui-kernel'
 import { ELIGIBILITY_RULE_LIMITS, IMPACT_GATE_CEILING, SMALL_COUNT } from '@highered/aid-eligibility'
-import { DEFAULT_PLAN_TERMS, PLAN_TERM_LIMITS } from '@highered/finance-operations'
+import { DEFAULT_PLAN_TERMS, INSTALLMENT_INTERVAL_DAYS, PLAN_TERM_LIMITS } from '@highered/finance-operations'
 import { SAP_TERM_LIMITS } from '../../../src/contracts/money-policies.js'
 import { AID_TERMS_MESSAGES } from './aid-terms-copy.js'
 import { ELIGIBILITY_MESSAGES } from './eligibility-copy.js'
 import { IMPACT_GATE_MESSAGES } from './impact-gate-copy.js'
 import { ACCOUNTS_MESSAGES } from './accounts-copy.js'
+import { PLAN_CHECK_MESSAGES } from './plan-check-copy.js'
+import { PLAN_CHECK_LIMITS, planAdvice, planInputErrors } from './plan-check-logic.js'
 import { AID_TERMS, STATUS_CHIP, latestGateResult, aidData, changeStatus, currentRule, eligibilityData, financeData, ruleText } from './data.js'
 
 const errorsOf = (list) => list.length > 0 && html`<div class="notice notice--warn" role="alert"><ul class="plain">${list.map((item) => html`<li>${item}</li>`)}</ul></div>`
@@ -333,37 +335,66 @@ export const renderReconciliation = (state) => {
   </section>`
 }
 
-const PLAN_REASON = Object.freeze({
-  'plan-in-place': 'A plan is already in place.',
-  'no-balance': 'There is no balance to spread.',
-  'below-minimum': 'The balance is below the smallest balance offered a plan.',
-  'too-few-installments': 'A plan needs at least two installments.',
-  'too-many-installments': 'That is more installments than the terms allow.',
-})
-
 export const renderPlanCheck = (state) => {
   const check = state.planCheck
-  return html`<section aria-labelledby="check-h">
-    <h2 id="check-h">Check a plan request</h2>
+  const messages = createMessages(PLAN_CHECK_MESSAGES, state.preferences || {})
+  const t = (id, values) => messages.message(id, values)
+  const number = (value, options) => new Intl.NumberFormat(messages.locale, options).format(value)
+  const money = (cents) => new Intl.NumberFormat(messages.locale, { style: 'currency', currency: 'USD', maximumFractionDigits: cents % 100 === 0 ? 0 : 2, minimumFractionDigits: cents % 100 === 0 ? 0 : 2 }).format(cents / 100)
+  const day = (iso) => new Intl.DateTimeFormat(messages.locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(iso))
+  const terms = state.planTerms
+  const draft = state.planCheckDraft
+  const balanceValue = draft ? draft.balance : check ? String(check.balanceCents / 100) : ''
+  const countValue = draft ? draft.installments : check && check.requested !== null ? String(check.requested) : String(terms.maxInstallments)
+  const typed = { balance: draft ? draft.balance : '', installments: draft ? draft.installments : '' }
+  const invalid = planInputErrors(typed, { requireAll: state.planCheckErrors.includes('rejected') })
+  const errorText = (field) => t(`error.${field}.${invalid[field]}`, { max: field === 'balance' ? money(PLAN_CHECK_LIMITS.maxBalanceDollars * 100) : number(PLAN_CHECK_LIMITS.maxInstallments) })
+  const advice = check ? planAdvice(check) : null
+  const at = check ? check.terms : terms
+  const ruleValues = (code) => ({ floor: money(at.minBalanceCents), max: number(at.maxInstallments), balance: money(check.balanceCents), count: check.requested === null ? t('result.count.unknown') : number(check.requested) })
+  return html`<section aria-labelledby="check-h" data-plan-check>
+    <h1 id="check-h">${t('title')}</h1>
     ${pausedNote(state)}
-    ${errorsOf(state.planCheckErrors)}
-    <form class="card" data-form="plan-check">
-      <h3>Would this plan fit the terms?</h3>
-      <div class="fields">
-        <div class="field"><label for="check-balance">Balance, in dollars</label>
-          <input id="check-balance" name="balance" type="number" min="0" max="1000000" step="1" value="${check ? check.balanceCents / 100 : ''}" /></div>
-        <div class="field"><label for="check-count">Installments</label>
-          <input id="check-count" name="installments" type="number" min="0" max="24" step="1" value="${check && check.requested !== null ? check.requested : state.planTerms.maxInstallments}" /></div>
-      </div>
-      <p class="small muted">Under the terms now in force: up to ${state.planTerms.maxInstallments} installments, for a balance of at least ${dollars(state.planTerms.minBalanceCents)}. This decides nothing; a plan is requested by the student and decided by this office.</p>
-      ${button({ label: 'Check', kind: 'primary', type: 'submit' })}
+    ${state.planCheckErrors.includes('rejected') && html`<div class="notice notice--warn" role="alert" data-plan-error="rejected"><p>${t('error.rejected', { maxBalance: money(PLAN_CHECK_LIMITS.maxBalanceDollars * 100) })}</p></div>`}
+    <p>${t('intro')}</p>
+    <p data-plan-terms>${t('terms.now', { floor: money(terms.minBalanceCents), max: number(terms.maxInstallments) })}</p>
+    <button type="button" class="btn" data-action="navigate" data-route="plan-terms">${t('terms.link')}</button>
+    <form class="card" data-form="plan-check-sentence">
+      <div class="field"><label for="check-sentence">${t('sentence.label')}</label>
+        <input id="check-sentence" name="sentence" type="text" maxlength="300" value="${draft ? draft.sentence : ''}" aria-describedby="check-sentence-help" /></div>
+      <p id="check-sentence-help" class="small muted">${t('sentence.help')}</p>
+      ${button({ label: t('sentence.fill'), type: 'submit' })}
+      ${state.planCheckNote && html`<p role="status" data-sentence-note="${state.planCheckNote}">${t(state.planCheckNote === 'filled' ? 'sentence.filled' : 'sentence.none')}</p>`}
     </form>
-    ${check && html`<div class="card" aria-live="polite">
-      <div class="row row--between"><h3>Result</h3>${statusPill({ label: check.fits ? 'Fits the terms' : 'Does not fit', tone: check.fits ? 'ok' : 'warn' })}</div>
-      ${check.fits
-        ? html`<ol class="plain">${check.schedule.map((item) => html`<li class="row row--between"><span>Installment ${item.number}${item.dueOn ? html`, due ${item.dueOn}` : ''}</span><span>${dollars(item.amountCents)}</span></li>`)}</ol>`
-        : html`<ul class="plain">${check.reasons.map((code) => html`<li>${PLAN_REASON[code] || code}</li>`)}</ul>`}
-    </div>`}
+    <form class="card" data-form="plan-check" novalidate>
+      <h2>${t('form.title')}</h2>
+      <div class="fields">
+        <div class="field"><label for="check-balance">${t('balance.label')}</label>
+          <input id="check-balance" name="balance" type="number" min="0" max="${PLAN_CHECK_LIMITS.maxBalanceDollars}" step="1" value="${balanceValue}" data-change="plan-check-draft"${invalid.balance ? html` aria-invalid="true" aria-describedby="check-balance-error"` : ''} /></div>
+        ${invalid.balance && html`<p id="check-balance-error" class="notice notice--warn" role="alert" data-input-error="balance">${errorText('balance')}</p>`}
+        <div class="field"><label for="check-count">${t('installments.label')}</label>
+          <input id="check-count" name="installments" type="number" min="0" max="${PLAN_CHECK_LIMITS.maxInstallments}" step="1" value="${countValue}" data-change="plan-check-draft"${invalid.installments ? html` aria-invalid="true" aria-describedby="check-count-error"` : ''} /></div>
+        ${invalid.installments && html`<p id="check-count-error" class="notice notice--warn" role="alert" data-input-error="installments">${errorText('installments')}</p>`}
+      </div>
+      ${button({ label: t('submit'), kind: 'primary', type: 'submit' })}
+    </form>
+    <div role="status" aria-live="polite" aria-atomic="true" data-plan-result>${check && html`<div class="card" data-plan-result-card="${check.fits ? 'fits' : 'nofit'}">
+      <div class="row row--between"><h2>${t('result.title')}</h2>${statusPill({ label: t(check.fits ? 'result.fits' : 'result.nofit'), tone: check.fits ? 'ok' : 'warn' })}</div>
+      <p>${t(check.fits ? 'result.summary.fits' : 'result.summary.nofit', { balance: money(check.balanceCents), count: check.requested === null ? t('result.count.unknown') : number(check.requested) })}</p>
+      <h3>${t('rule.title')}</h3>
+      <ul class="plain" data-plan-rules>${advice.rules.map((code) => html`<li data-rule="${code}">${t(`rule.${code}`, ruleValues(code))}${check.fits ? '' : html` <span class="small muted">${t(`reason.${code}`)}</span>`}</li>`)}</ul>
+      ${!check.fits && html`<h3>${t('change.title')}</h3>
+        <ul class="plain" data-plan-changes>${advice.rules.map((code) => html`<li>${t(`change.${code}`, ruleValues(code))}</li>`)}</ul>
+        <h3>${t('near.title')}</h3>
+        ${advice.option
+          ? html`<p data-plan-option>${t('near.option', { count: number(advice.option.installments), each: money(advice.option.eachCents) })}</p>
+            <p class="small muted">${t('near.note')}</p>
+            ${button({ label: t('near.use'), data: { action: 'plan-check-use', installments: String(advice.option.installments) } })}`
+          : html`<p data-plan-option="none">${t('near.none')}</p>`}`}
+      ${check.fits && html`<h3>${t('schedule.title')}</h3>
+        <ol class="plain" data-plan-schedule>${check.schedule.map((item) => html`<li class="row row--between"><span>${item.dueOn ? t('schedule.row', { number: number(item.number), date: day(item.dueOn) }) : t('schedule.rowNoDate', { number: number(item.number) })}</span><span>${money(item.amountCents)}</span></li>`)}</ol>
+        <p class="small muted">${t('schedule.note', { days: number(INSTALLMENT_INTERVAL_DAYS) })}</p>`}
+    </div>`}</div>
   </section>`
 }
 

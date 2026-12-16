@@ -1,0 +1,140 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { createHost, renderAppHtml } from '@highered/ui-kernel'
+import { accountsModule, aidDirectorModule, aidReviewerModule } from './index.js'
+import { PLAN_CHECK_MESSAGES } from './plan-check-copy.js'
+import { parsePlanSentence, planInputErrors } from './plan-check-logic.js'
+
+const clock = () => new Date('2026-12-15T12:00:00Z')
+const host = () => createHost({ modules: [aidReviewerModule, aidDirectorModule, accountsModule], clock })
+const open = (store = host()) => { assert.equal(store.setRole('student-accounts').ok, true); store.navigate('plan-check'); return store }
+const page = (store) => renderAppHtml(store.getState(), store.meta)
+const visible = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+
+test('one title, one phrase for the screen, and a button that says what it does', () => {
+  const out = page(open()), text = visible(out)
+  assert.equal((out.match(/<h1/g) || []).length, 1)
+  assert.match(text, /Check a plan request/)
+  assert.doesNotMatch(text, /Would this plan fit the terms/)
+  assert.match(text, /Check whether it fits/)
+  assert.doesNotMatch(out, />\s*Check\s*</)
+})
+
+test('the terms text is read from the terms in force and follows a change', () => {
+  const store = open()
+  assert.match(visible(page(store)), /Terms in force: a balance of \$500 or more, paid in 2 to 4 installments\./)
+  assert.equal(store.setPlanTerms({ maxInstallments: 6, minBalanceCents: 20000 }).changed, true)
+  store.navigate('plan-check')
+  assert.match(visible(page(store)), /a balance of \$200 or more, paid in 2 to 6 installments/)
+  assert.match(page(store), /data-route="plan-terms"/)
+  const views = readFileSync(new URL('./views.js', import.meta.url), 'utf8')
+  assert.ok(!/under the terms now in force/i.test(views.slice(views.indexOf('export const renderPlanCheck'), views.indexOf('const DISBURSEMENT_STATE'))), 'no hand-typed terms in the view')
+})
+
+test('the result names the rule that applied, what would change it and the nearest allowed option', () => {
+  const store = open()
+  assert.equal(store.checkPlanRequest({ balanceCents: 120000, installments: 12 }).fits, false)
+  let text = visible(page(store))
+  assert.match(text, /Rule: at most 4 installments\. This request has 12\./)
+  assert.match(text, /That is more installments than the terms allow\./)
+  assert.match(text, /Choosing 4 installments or fewer would fit\./)
+  assert.match(text, /Nearest allowed option 4 installments of about \$300/)
+  assert.match(text, /This is a suggestion\. You choose, then check again\./)
+  assert.equal(store.checkPlanRequest({ balanceCents: 20000, installments: 4 }).fits, false)
+  text = visible(page(store))
+  assert.match(text, /Rule: a balance must be \$500 or more\. This balance is \$200\./)
+  assert.match(text, /The office can also lower the smallest balance in Plan terms\./)
+  assert.match(text, /No option under the terms in force fits this balance\./)
+  assert.equal(store.checkPlanRequest({ balanceCents: 120000, installments: 1 }).fits, false)
+  assert.match(visible(page(store)), /Rule: at least 2 installments\. This request has 1\.[\s\S]*Nearest allowed option 2 installments of about \$600/)
+  assert.equal(store.checkPlanRequest({ balanceCents: 120000, installments: 4 }).fits, true)
+  text = visible(page(store))
+  assert.match(text, /The request meets the terms: a balance of \$500 or more, paid in 2 to 4 installments\./)
+  assert.doesNotMatch(text, /Nearest allowed option/)
+})
+
+test('the schedule shows due dates in the locale, and the result is a live region that is always present', () => {
+  const store = open()
+  assert.match(page(store), /role="status" aria-live="polite" aria-atomic="true" data-plan-result/)
+  assert.equal(store.checkPlanRequest({ balanceCents: 120000, installments: 4 }).fits, true)
+  let out = page(store)
+  assert.match(out, /role="status" aria-live="polite" aria-atomic="true" data-plan-result><div class="card" data-plan-result-card="fits"/)
+  let text = visible(out)
+  assert.match(text, /Installment 1, due Jan 14, 2027 \$300/)
+  assert.match(text, /Installment 4, due Apr 14, 2027 \$300/)
+  assert.match(text, /Due dates run 30 days apart/)
+  store.setPreferences({ language: 'es-US', locale: 'es-US' })
+  text = visible(page(store))
+  assert.match(text, /Cuota 1, vence el 14 ene 2027/)
+  assert.match(text, /Cumple las condiciones/)
+  assert.match(text, /La solicitud cumple las condiciones: un saldo de \$500 o más/)
+})
+
+test('out-of-range input shows a plain error before any check, and nothing is checked', () => {
+  const store = open()
+  assert.doesNotMatch(page(store), /data-input-error/)
+  store.draftPlanCheck({ balance: '2000000', installments: '30' })
+  let out = page(store), text = visible(out)
+  assert.match(out, /data-input-error="balance"/)
+  assert.match(out, /data-input-error="installments"/)
+  assert.match(out, /aria-invalid="true" aria-describedby="check-balance-error"/)
+  assert.match(text, /The balance cannot be more than \$1,000,000\. Enter \$1,000,000 or less\./)
+  assert.match(text, /Installments must be a whole number from 0 to 24\./)
+  assert.equal(store.getState().planCheck, null)
+  store.draftPlanCheck({ balance: '-5', installments: '2.5' })
+  text = visible(page(store))
+  assert.match(text, /must be a number of dollars, zero or more/)
+  assert.match(text, /whole number from 0 to 24/)
+  store.draftPlanCheck({ balance: '900', installments: '3' })
+  assert.doesNotMatch(page(store), /data-input-error/)
+  assert.deepEqual(planInputErrors({ balance: '', installments: '' }), {})
+  assert.deepEqual(planInputErrors({ balance: '', installments: '' }, { requireAll: true }), { balance: 'missing', installments: 'missing' })
+  assert.equal(store.checkPlanRequest({ balanceCents: Number.NaN, installments: 4 }).code, 'PLAN_CHECK_REJECTED')
+  assert.match(visible(page(store)), /Enter a balance up to \$1,000,000 and a whole number of installments\./)
+  store.setPreferences({ language: 'es-US', locale: 'es-US' })
+  assert.match(visible(page(store)), /Escriba un saldo de hasta \$1,000,000/)
+})
+
+test('a sentence fills only the two fields; nothing is checked, sent or decided', () => {
+  const store = open()
+  const proposals = store.getState().proposals.length, ledger = store.getState().ledger.length
+  assert.deepEqual(parsePlanSentence('a 900 dollar balance in 3 installments'), { balance: '900', installments: '3' })
+  assert.deepEqual(parsePlanSentence('Tiene un saldo de 1.200 dólares en 6 cuotas'), { balance: '1200', installments: '6' })
+  assert.deepEqual(parsePlanSentence('$1,250.50 over 5 payments'), { balance: '1250.50', installments: '5' })
+  assert.equal(parsePlanSentence('hello'), null)
+  assert.equal(store.fillPlanCheckFromSentence('a 900 dollar balance in 3 installments').ok, true)
+  const out = page(store)
+  assert.match(out, /id="check-balance"[^>]*value="900"/)
+  assert.match(out, /id="check-count"[^>]*value="3"/)
+  assert.match(visible(out), /The fields below were filled from your sentence/)
+  assert.equal(store.getState().planCheck, null, 'nothing was checked')
+  assert.equal(store.getState().proposals.length, proposals)
+  assert.equal(store.getState().ledger.length, ledger)
+  assert.equal(store.fillPlanCheckFromSentence('nothing useful').ok, false)
+  assert.match(visible(page(store)), /I could not find a balance or a number of installments/)
+  assert.equal(store.getState().planCheckDraft.balance, '900', 'the fields keep what they held')
+  assert.equal(as(store, 'aid-reviewer').fillPlanCheckFromSentence('900 dollars in 3 installments').code, 'POLICY_DENIED')
+})
+
+test('the suggested option is only put in the field; the person checks again', () => {
+  const store = open()
+  store.checkPlanRequest({ balanceCents: 120000, installments: 12 })
+  assert.match(page(store), /data-action="plan-check-use" data-installments="4"/)
+  store.meta.bindings.click['plan-check-use'](store, { dataset: { installments: '4' } })
+  assert.match(page(store), /id="check-count"[^>]*value="4"/)
+  assert.match(page(store), /id="check-balance"[^>]*value="1200"/)
+  assert.equal(store.getState().planCheck.requested, 12, 'the earlier result is unchanged until a new check')
+})
+
+test('the Spanish copy has the same keys, and no colour is hard-coded', () => {
+  assert.deepEqual(Object.keys(PLAN_CHECK_MESSAGES['es-US']).sort(), Object.keys(PLAN_CHECK_MESSAGES['en-US']).sort())
+  assert.ok(!/#[0-9a-f]{3,8}\b/i.test(readFileSync(new URL('./plan-check-copy.js', import.meta.url), 'utf8')))
+  const store = open()
+  store.setPreferences({ language: 'es-US', locale: 'es-US' })
+  const text = visible(page(store))
+  assert.match(text, /Comprobar una solicitud de plan/)
+  assert.match(text, /Comprobar si cumple/)
+  assert.match(text, /Condiciones vigentes: un saldo de \$500 o más, pagado en 2 a 4 cuotas\./)
+})
+function as(store, role) { assert.equal(store.setRole(role).ok, true); return store }
