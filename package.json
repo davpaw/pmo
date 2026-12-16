@@ -94,7 +94,8 @@
     "validate:access-policy": "node scripts/validate-access-policy.mjs",
     "dev:atlas": "npm --workspace @highered/module-atlas run dev",
     "build:atlas": "npm --workspace @highered/module-atlas run build",
-    "preview:atlas": "npm --workspace @highered/module-atlas run preview"
+    "preview:atlas": "npm --workspace @highered/module-atlas run preview",
+    "ui": "npm --workspace @highered/module-launcher run select --"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

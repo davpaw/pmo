@@ -203,3 +203,5 @@ Use the screen-batched UAT intake flow when collecting visual feedback from Rubb
 For multi-channel campaign composition, reusable approved content, cohort-bound sends, and cross-org ownership approvals, see:
 
 - [docs/plans/CAMPAIGN-MULTICHANNEL-GOVERNANCE-PLAN.md](docs/plans/CAMPAIGN-MULTICHANNEL-GOVERNANCE-PLAN.md)
+
+Choose local UI surfaces with `npm run ui` (terminal menu), `npm run ui -- --list`, or `npm run ui -- catalog workflow`. The [UI launcher guide](docs/UI-LAUNCHER.md) covers multiple selections, free ports, `--no-open` and configured external Scheduler/Workflow or other tools.

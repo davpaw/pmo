@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "tools": [
+    {
+      "id": "workflow",
+      "title": "External Scheduler / Workflow (existing service)",
+      "url": "http://localhost:5173/"
+    },
+    {
+      "id": "atlas-secure",
+      "title": "Atlas (existing trusted HTTPS service)",
+      "url": "https://localhost:5201/#/atlas"
+    }
+  ]
+}

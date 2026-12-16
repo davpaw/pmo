@@ -24,10 +24,11 @@ test('the package is private, has no build script and no output directory, so no
   assert.equal(fs.existsSync(path.join(packageDir, 'index.html')), false)
 })
 
-test('the root build runs every workspace build only if it has one, and the launcher is named in none of the root scripts', () => {
+test('the root build excludes the launcher; only the explicit local selection command names it', () => {
   const scripts = JSON.parse(read('package.json')).scripts
   assert.match(scripts['build:all'], /--workspaces --if-present/)
-  for (const [name, command] of Object.entries(scripts)) assert.equal(command.includes('module-launcher'), false, name)
+  assert.equal(scripts.ui, 'npm --workspace @highered/module-launcher run select --')
+  for (const [name, command] of Object.entries(scripts)) if (name !== 'ui') assert.equal(command.includes('module-launcher'), false, name)
 })
 
 test('nothing that gets built or deployed imports or names the launcher', () => {
