@@ -231,6 +231,6 @@ test('the connected and demo hosts give a module with no header layout the same 
   assert.equal(connected.meta.headerLayouts.viewer, demo.meta.headerLayouts.viewer)
   assert.equal(demo.meta.headerLayouts.viewer, DEFAULT_HEADER_LAYOUT)
   assert.ok(HEADER_LAYOUTS.includes(connected.meta.headerLayouts.viewer))
-  const standard = defineModule({ ...bare, id: 'std', headerLayout: 'standard' })
-  assert.equal(createHost({ modules: [standard] }).meta.headerLayouts.viewer, 'standard')
+  assert.equal(demo.meta.headerLayouts.viewer, 'rail')
+  assert.throws(() => defineModule({ ...bare, id: 'std', headerLayout: 'standard' }), /Unknown header layout/)
 })

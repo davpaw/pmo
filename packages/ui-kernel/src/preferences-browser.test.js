@@ -18,34 +18,35 @@ const probe = async () => {
     const { renderConnectionStatus }=await import('/src/mobile-runtime.js')
     const { shellMessage }=await import('/src/shell-copy.js')
     const clock='2026-01-01T01:30:00Z'
-    const make=id=>defineModule({id,headerLayout:'standard',role:{id,label:'Fixture role',person:'Synthetic person',title:'Fixture',landing:'home'},routes:[{id:'home',label:'Fixture page'}],views:{home:state=>html(['<h1>Fixture</h1><textarea id="locale-draft" style="width:100%;max-width:100%"></textarea>','','',''],renderConnectionStatus({...state,connection:{online:true,lastCheckedAt:clock}}),renderApiRecord(Array.from({length:101},(_,i)=>i),0,state.preferences),shellMessage(state,'youAsked',{utterance:'<img src=x onerror=alert(1)>'}))}})
+    const make=id=>defineModule({id,role:{id,label:'Fixture role',person:'Synthetic person',title:'Fixture',landing:'home'},routes:[{id:'home',label:'Fixture page'}],views:{home:state=>html(['<h1>Fixture</h1><textarea id="locale-draft" style="width:100%;max-width:100%"></textarea>','','',''],renderConnectionStatus({...state,connection:{online:true,lastCheckedAt:clock}}),renderApiRecord(Array.from({length:101},(_,i)=>i),0,state.preferences),shellMessage(state,'youAsked',{utterance:'<img src=x onerror=alert(1)>'}))}})
     const store=bootstrap({modules:[make('first'),make('second')],root:document.querySelector('#app')})
-    await wait(()=>document.querySelector('#language-select'))
+    const wide=id=>innerWidth>=768?'wide-'+id:id
+    await wait(()=>document.querySelector('#wide-language-select'))
     const change=(id,value)=>{const field=document.getElementById(id);field.value=value;field.focus();field.dispatchEvent(new Event('change',{bubbles:true}))}
     if(!new URL(location.href).searchParams.has('reloaded')) {
       document.querySelector('#locale-draft').value='Half-written reason'
       document.querySelector('#theme-menu').open=true
-      change('language-select','es-US')
+      change(wide('language-select'),'es-US')
       await wait(()=>document.documentElement.lang==='es-US')
       if(document.querySelector('#locale-draft').value!=='Half-written reason')throw Error('Preference change lost a draft')
-      if(document.activeElement.id!=='language-select')throw Error('Preference change lost focus')
+      if(document.activeElement.id!==wide('language-select'))throw Error('Preference change lost focus')
       const key='highered-preferences-v1'
       const saved=JSON.parse(localStorage.getItem(key));saved.locale='de-DE';saved.timeZone='America/Los_Angeles'
       localStorage.setItem(key,JSON.stringify(saved));dispatchEvent(new StorageEvent('storage',{key}))
-      change('language-select','en-US');change('language-select','es-US')
+      change(wide('language-select'),'en-US');change(wide('language-select'),'es-US')
       if(store.getState().preferences.locale!=='de-DE'||store.getState().preferences.timeZone!=='America/Los_Angeles')throw Error('Language overwrote an explicit formatting choice')
       const restored=JSON.parse(localStorage.getItem(key));delete restored.locale;delete restored.timeZone
       localStorage.setItem(key,JSON.stringify(restored));dispatchEvent(new StorageEvent('storage',{key}))
       document.querySelector('#theme-menu').open=true
-      change('theme-select','midnight')
+      change(wide('theme-select'),'midnight')
       if(!document.querySelector('#theme-menu').open)throw Error('Theme menu closed during selection')
-      change('text-size-select','2')
-      document.querySelector('#motion-select').click()
+      change(wide('text-size-select'),'2')
+      document.querySelector('#'+wide('motion-select')).click()
       store.setRole('second')
       if(store.getState().preferences.textSize!==2)throw Error('Role switch lost preferences')
       const write=Storage.prototype.setItem
       Storage.prototype.setItem=()=>{throw Error('blocked storage')}
-      change('language-select','en-US');change('text-size-select','1.5')
+      change(wide('language-select'),'en-US');change(wide('text-size-select'),'1.5')
       if(store.getState().preferences.language!=='en-US'||store.getState().preferences.textSize!==1.5)throw Error('Blocked storage lost session choices')
       Storage.prototype.setItem=write;dispatchEvent(new StorageEvent('storage',{key}))
       store.setPreferences({language:'es-US',locale:'ar-EG',timeZone:'America/Los_Angeles'})
@@ -55,10 +56,18 @@ const probe = async () => {
       store.setPreferences({dir:'rtl'})
       if(document.documentElement.dir!=='rtl')throw Error('RTL did not apply')
       const frame=parent.document.querySelector('iframe')
-      for(const width of [320,390]) {
+      for(const width of [1024,768]) {
         frame.style.width=width+'px';document.querySelector('#theme-menu').open=true
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
-        const rect=document.querySelector('.theme-menu__panel').getBoundingClientRect()
+        const rect=document.querySelector('.display-menu__panel').getBoundingClientRect()
+        if(document.documentElement.scrollWidth>document.documentElement.clientWidth+1||rect.left<0||rect.right>width+1)throw Error('Open Display menu overflowed at '+width+'px / RTL / 200%')
+      }
+      for(const width of [320,390]) {
+        frame.style.width=width+'px'
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+        document.querySelector('#header-menu').open=true
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+        const rect=document.querySelector('.header-menu-panel').getBoundingClientRect()
         if(document.documentElement.scrollWidth>document.documentElement.clientWidth+1||rect.left<0||rect.right>width+1)throw Error('Open menu overflowed at '+width+'px / RTL / 200%')
       }
       frame.style.width='390px'
@@ -77,7 +86,7 @@ test('real shell settings persist across reload, preserve drafts/focus, format d
   const root=fileURLToPath(new URL('..',import.meta.url)),profile=mkdtempSync(join(tmpdir(),'kernel-locale-'))
   const server=await createServer({configFile:false,root,logLevel:'silent',server:{host:'127.0.0.1',port:0},plugins:[{name:'locale-shell-probe',configureServer(vite){vite.middlewares.use(async(req,res,next)=>{
     const path=new URL(req.url,'http://localhost').pathname
-    if(path==='/locale-probe'){res.setHeader('Content-Type','text/html');res.end('<!doctype html><style>html,body{margin:0}#result{display:none}iframe{border:0;width:390px;height:1200px}</style><pre id="result">PENDING</pre><iframe src="/locale-frame"></iframe><script>addEventListener("message",e=>{if(e.origin===location.origin&&e.data.localeProbe)document.getElementById("result").textContent=JSON.stringify(e.data.localeProbe)})</script>');return}
+    if(path==='/locale-probe'){res.setHeader('Content-Type','text/html');res.end('<!doctype html><style>html,body{margin:0}#result{display:none}iframe{border:0;width:1024px;height:1200px}</style><pre id="result">PENDING</pre><iframe src="/locale-frame"></iframe><script>addEventListener("message",e=>{if(e.origin===location.origin&&e.data.localeProbe)document.getElementById("result").textContent=JSON.stringify(e.data.localeProbe)})</script>');return}
     if(path!=='/locale-frame')return next()
     const source='<!doctype html><html lang="en-US"><meta name="viewport" content="width=device-width"><style>#result{display:none}</style><div id="app"></div><pre id="result">PENDING</pre><script type="module">('+probe.toString()+')()</script></html>'
     res.setHeader('Content-Type','text/html');res.end(await vite.transformIndexHtml('/locale-frame',source))

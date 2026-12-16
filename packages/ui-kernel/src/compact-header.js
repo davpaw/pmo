@@ -2,15 +2,9 @@ import { html, raw } from '@highered/shared-ui'
 import { shellMessage as t } from './shell-copy.js'
 import { renderStateLabel } from './state-label.js'
 
-/** Presentation only: selecting a header never supplies a role or permission. */
-export const hasCompactHeader = (state, meta) => !state.hostView && meta.headerLayouts?.[state.role] === 'compact'
-
-/** The demo-design layout (8.2.5): opt-in per module. The demo shell renders it; the connected host keeps the compact header for it. */
-export const hasRailHeader = (state, meta) => !state.hostView && !state.remote && meta.headerLayouts?.[state.role] === 'rail'
-
 /**
  * The mobile shell (8.2.8, 8.2.11) is opt-in: a module that declares `mobile: { cards }` gets it below 768px, on its landing screen.
- * A module without it keeps the compact header or its own layout, so replacing a module never changes mobile.
+ * A module without it keeps the compact header below 768px, so replacing a module never changes mobile.
  * In the connected host it also needs a signed-in person whose roles the module accepts and a module that is not read-only;
  * otherwise the compact header stays, with its sign-in and read-only messages. Presentation only: it supplies no role and no permission.
  */

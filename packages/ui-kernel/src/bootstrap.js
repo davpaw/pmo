@@ -10,7 +10,7 @@ import { createHost } from './host.js'
 import { copyToClipboard } from './clipboard.js'
 import { shellMessages } from './shell-copy.js'
 import { renderApp } from './shell.js'
-import { hasCompactHeader, hasMobileShell, hasRailHeader } from './compact-header.js'
+import { hasMobileShell } from './compact-header.js'
 
 const BASE_KEY_ATTRS = ['action', 'scope', 'option', 'id', 'route', 'role', 'text', 'topic', 'ref', 'field', 'item', 'mode', 'step', 'channel']
 const INTENT_IDS = ['intent-input', 'mobile-ask-input']
@@ -81,7 +81,7 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     const menuWasOpen = Boolean(root.querySelector('#header-menu')?.open)
     const mobileHome = Boolean(narrowQuery?.matches) && hasMobileShell(state, meta)
     if (!mobileHome) menuOpen = false
-    const compact = mobileHome || hasCompactHeader(state, meta) || hasRailHeader(state, meta) || (state.remote && !state.hostView && meta.headerLayouts?.[state.role] === 'rail')
+    const compact = mobileHome || !state.hostView
     const tools = mobile.view()
     root.innerHTML = toHtml(html`${renderApp(state, meta, compact ? tools : '', { narrow: mobileHome, menuOpen })}${compact ? '' : tools}`)
     const menu = root.querySelector('#header-menu')

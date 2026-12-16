@@ -47,8 +47,8 @@ test('no label supplied adds nothing to the shell', () => {
   assert.ok(!render([advisor({ stateLabel: '   ' }), auditor]).includes('state-label'))
 })
 
-test('a compact header shows the module label too', () => {
-  const out = render([advisor({ stateLabel: 'Demo only', headerLayout: 'compact' }), auditor])
+test('the narrow compact header shows the module label too', () => {
+  const out = render([advisor({ stateLabel: 'Demo only' }), auditor])
   assert.match(out, /compact-topbar[\s\S]*data-state-label>Demo only</)
   assert.ok(!/pilot/i.test(out))
 })

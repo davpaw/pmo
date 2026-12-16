@@ -23,9 +23,13 @@ import { checkMobile } from './mobile-cards.js'
  *   reads       module-only: { unitId: { label, notLoaded?, noResult?, partial? } } the
  *               platform reads this module's screens show, and how to word each
  */
-/** The header layouts a module may name ('rail' is the demo design: a rail, a demo bar and an ask box from 768px, the compact header below), and the one a module that names none gets, in the demo host and the connected host alike (8.52.8, 8.2.4). */
-export const HEADER_LAYOUTS = Object.freeze(['standard', 'compact', 'rail'])
-export const DEFAULT_HEADER_LAYOUT = 'compact'
+/**
+ * The one desktop layout (8.2.9): the rail, a demo bar and an ask box from 768px; below 768px the compact header (or the mobile shell).
+ * A module needs no header option, so a module that names none gets it. 'rail' is still accepted so existing modules keep working;
+ * the retired 'standard' and 'compact' desktop headers are rejected.
+ */
+export const HEADER_LAYOUTS = Object.freeze(['rail'])
+export const DEFAULT_HEADER_LAYOUT = 'rail'
 export const headerLayoutOf = (module) => module?.headerLayout ?? DEFAULT_HEADER_LAYOUT
 
 export const definePart = (part) => {

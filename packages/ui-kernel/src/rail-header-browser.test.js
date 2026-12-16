@@ -24,6 +24,7 @@ const inspect = `(() => {
     railShown: shown('.ds-rail'), railWidth: rail ? Math.round(rail.getBoundingClientRect().width) : 0, railStart: rail ? Math.round(rail.getBoundingClientRect().left) : 0,
     demoBar: shown('.ds-demo-bar'), ask: shown('.ds-rail .ds-ask'), compact: shown('.compact-topbar'),
     order: focusable.map(el => el.closest('.ds-ask') ? 'ask' : el.closest('.ds-rail') ? 'rail-nav' : el.closest('.ds-demo-bar') ? 'demo-bar' : el.closest('.compact-topbar') ? 'compact' : el.className || el.tagName),
+    display: (() => { const toggle = document.querySelector('.ds-demo-bar .theme-menu__toggle'), menu = toggle?.closest('details'); if (!menu) return null; const size = toggle.getBoundingClientRect(); menu.open = true; const panel = menu.querySelector('.theme-menu__panel').getBoundingClientRect(); const out = { name: toggle.textContent.trim(), size: [Math.round(size.width), Math.round(size.height)], inside: panel.left >= -1 && panel.right <= document.documentElement.clientWidth + 1, controls: ['wide-language-select', 'wide-text-size-select', 'wide-theme-select', 'wide-motion-select'].map(id => Boolean(document.querySelector('#' + id) && document.querySelector('label[for="' + id + '"]'))) }; menu.open = false; return out })(),
     labelled: [...document.querySelectorAll('.ds-rail input, .ds-demo-bar select')].every(el => document.querySelector('label[for="' + el.id + '"]'))
   }
 })()`
@@ -59,6 +60,9 @@ test('the rail layout shows at 768px and wider and the compact header below, in 
       assert.equal(dir === 'rtl' ? got.railStart + got.railWidth : got.railStart, dir === 'rtl' ? got.viewport : 0, `${label}: rail at the layout viewport start edge (excluding the vertical scrollbar)`)
       assert.ok(got.overflow <= 1, `${label}: horizontal overflow ${got.overflow}`)
       assert.ok(got.labelled, `${label}: controls have labels`)
+      assert.equal(got.display.name, 'Display', `${label}: Display menu is in the demo bar`)
+      assert.ok(got.display.size[0] >= 44 && got.display.size[1] >= 44, `${label}: Display tap target ${got.display.size}`)
+      assert.ok(got.display.inside && got.display.controls.every(Boolean), `${label}: Display panel stays on screen with labelled controls ${JSON.stringify(got.display)}`)
       const firstRail = got.order.indexOf('ask')
       assert.ok(got.order.indexOf('demo-bar') < firstRail && firstRail < got.order.indexOf('rail-nav'), `${label}: keyboard order is demo bar, ask box, then routes: ${got.order}`)
     }

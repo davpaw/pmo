@@ -1,6 +1,6 @@
 import { renderKeyChallenge } from './key-challenge.js'
 import { renderApiApp } from './api-view.js'
-import { renderCompactHeader, hasCompactHeader, hasMobileShell, hasRailHeader } from './compact-header.js'
+import { renderCompactHeader, hasMobileShell } from './compact-header.js'
 import { renderDisplayMenu, renderDisplayControls } from './preferences.js'
 import { shellMessage as t, shellError, shellFlash, sourceText } from './shell-copy.js'
 import { askBox, button, demoBar, html, mobileShell, raw, railLayout, summaryCard, toHtml } from '@highered/shared-ui'
@@ -22,7 +22,7 @@ const allowsViewAs = (state, meta) => {
 }
 const shouldShowViewAs = (state, meta) => (meta.roles.length > 1 || meta.hostViews.length) && allowsViewAs(state, meta)
 
-const renderTopbar = (state, meta, tools = '', hostView = null, compact = hasCompactHeader(state, meta)) => !meta.roles.length ? html`<header class="topbar">
+const renderTopbar = (state, meta, tools = '', hostView = null, compact = false) => !meta.roles.length ? html`<header class="topbar">
   <div class="brand"><span class="brand-mark" aria-hidden="true">H</span><span>${hostView.label}</span>${renderStateLabel(state, activeStateLabel(state, meta, hostView))}</div>
   ${renderDisplayMenu(state)}
 </header>` : compact ? renderCompactHeader(state, {
@@ -150,20 +150,7 @@ export const renderApp = (state, meta, tools = '', options = {}) => {
   const hostView = state.hostView && meta.hostViews.find((view) => view.id === state.hostView)
   if (hostView) return renderHostView(state, meta, hostView)
   if (options.narrow && hasMobileShell(state, meta)) return renderMobileHome(state, meta, tools, options)
-  if (hasRailHeader(state, meta)) return renderRailApp(state, meta, tools)
-  const routes = meta.routes[state.role]
-  const view = meta.views[state.role][routes.some((item) => item.id === state.route) ? state.route : roleOf(state, meta).landing]
-  return html`<a class="skip" href="#main">${t(state, 'skip')}</a>
-${renderTopbar(state, meta, tools)}
-${renderBanner(state, meta)}
-${renderSessionBanner(state, meta)}
-<div class="layout ${hasCompactHeader(state, meta) ? 'layout--compact' : ''} ${state.drawer ? 'has-drawer' : ''}">
-  ${hasCompactHeader(state, meta) ? '' : renderRail(state, meta)}
-  <main id="main" tabindex="-1">${renderAnswer(state, meta)}${view(state, meta)}${renderFooter(state, meta)}</main>
-  ${renderDrawer(state, meta)}
-</div>
-${renderUatBadge(state)}
-<div class="live" role="status" aria-live="polite">${state.flash && html`<p class="toast toast--${state.flash.tone}">${shellFlash(state)}</p>`}</div>`
+  return renderRailApp(state, meta, tools)
 }
 
 /**
@@ -218,7 +205,7 @@ const renderRailApp = (state, meta, tools) => {
   const stateLabel = activeStateLabel(state, meta, null)
   return html`<a class="skip" href="#main">${t(state, 'skip')}</a>
 <div class="rail-narrow">${renderTopbar(state, meta, tools, null, true)}</div>
-<div class="rail-wide-bar">${demoBar({ label: t(state, 'prototype'), controls: shouldShowViewAs(state, meta) ? [renderRailViewAs(state, meta)] : [], note: stateLabel ? renderStateLabel(state, stateLabel) : '' })}</div>
+<div class="rail-wide-bar">${demoBar({ label: t(state, 'prototype'), controls: [...(shouldShowViewAs(state, meta) ? [renderRailViewAs(state, meta)] : []), renderDisplayMenu(state, 'wide-')], note: stateLabel ? renderStateLabel(state, stateLabel) : '' })}</div>
 ${renderBanner(state, meta)}
 ${renderSessionBanner(state, meta)}
 <div class="layout-rail ${state.drawer ? 'has-drawer' : ''}">

@@ -1,6 +1,6 @@
 import { renderKeyChallenge } from './key-challenge.js'
 import { button, html, raw, createFormatters, lookupInput, mobileShell, summaryCard, toHtml } from '@highered/shared-ui'
-import { renderCompactHeader, hasCompactHeader, hasMobileShell } from './compact-header.js'
+import { renderCompactHeader, hasMobileShell } from './compact-header.js'
 import { renderDisplayMenu, renderDisplayControls } from './preferences.js'
 import { shellMessage as t } from './shell-copy.js'
 import { renderConnectionStatus } from './mobile-runtime.js'
@@ -200,7 +200,7 @@ export const renderApiApp = (state, meta, tools = '', options = {}) => {
   const ready = state.identity.status === 'loaded' && (allowed.length || (!meta.roles.length && views.length))
   const hostView = state.hostView && views.find((view) => view.id === state.hostView)
   const drawer = hostView && state.drawer && meta.drawers?.[state.drawer.topic]?.(state, state.drawer, meta)
-  const compact = hasCompactHeader(state, meta) || (!state.hostView && meta.headerLayouts?.[state.role] === 'rail')
+  const compact = !state.hostView
   const requestBlocked = !ready ? t(state, state.actor ? 'read.denied.message' : 'signInContinue')
     : config.readOnly ? t(state, 'readOnly')
       : !state.connection.online ? mobileMessage('offline', state.preferences?.language || state.locale)

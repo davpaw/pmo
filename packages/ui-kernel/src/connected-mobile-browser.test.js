@@ -33,7 +33,7 @@ const probe = async () => {
   const { defineModule, html, routeAssistant, routeLabel } = await import('/src/index.js')
   const label = (key, en, es) => routeLabel(key, { 'en-US': en, 'es-US': es })
   const cards = ['alpha', 'beta', 'gamma', 'delta', 'epsilon'].map((id) => ({ id, route: 'money', title: label(`t.${id}`, `Next class ${id}`, `Próxima clase ${id}`), summary: label(`s.${id}`, `Supercalifragilistic summary ${id} that is long enough to wrap`, `Resumen larguísimo ${id} que debe ajustarse a la línea`), questions: [label(`q.${id}`, `When is ${id}?`, `¿Cuándo es ${id}?`)], ...(deny && id === 'epsilon' ? { reads: ['denied'] } : {}) }))
-  const module = defineModule({ id: 'probe', headerLayout: 'compact', role: { id: 'probe', label: 'Fixture student', person: 'Synthetic person', title: 'Fixture', landing: 'home' },
+  const module = defineModule({ id: 'probe', role: { id: 'probe', label: 'Fixture student', person: 'Synthetic person', title: 'Fixture', landing: 'home' },
     routes: [{ id: 'home', label: label('r.home', 'Home', 'Inicio'), icon: 'H' }, { id: 'money', label: 'Money', icon: 'M' }],
     ...(optIn ? { mobile: { cards } } : {}),
     assistant: routeAssistant({ placeholder: 'Ask', hint: 'Try Money.', intents: [{ id: 'money', match: /when|cuándo|money/, route: 'money' }] }),

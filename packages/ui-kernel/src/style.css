@@ -356,6 +356,13 @@ label:has(input[type='checkbox']), label:has(input[type='radio']) { display: blo
 #app > .layout > main > .proto-foot { margin-block-start: auto; padding-block-end: max(var(--space-4), env(safe-area-inset-bottom)); }
 #app > .layout > main > :has(+ .proto-foot) { margin-block-end: var(--space-8); }
 #app > .layout > main > * { flex-shrink: 0; }
+/* The rail layout (the default since 8.2.9) follows the same rule: its shell fills the page and its main column carries the footer. */
+#app > .layout-rail { flex: 1 0 auto; display: flex; flex-direction: column; inline-size: 100%; }
+#app > .layout-rail > .ds-shell { flex: 1 0 auto; }
+#app > .layout-rail .ds-main { display: flex; flex-direction: column; align-self: stretch; }
+#app > .layout-rail .ds-main > .proto-foot { margin-block-start: auto; padding-block-end: max(var(--space-4), env(safe-area-inset-bottom)); }
+#app > .layout-rail .ds-main > :has(+ .proto-foot) { margin-block-end: var(--space-8); }
+#app > .layout-rail .ds-main > * { flex-shrink: 0; }
 
 /* The Display menu is its icon alone; keep it a full-size, centred tap target. */
 .display-menu > .theme-menu__toggle { justify-content: center; min-inline-size: max(var(--tap-min, 2.75rem), 2.75rem); }

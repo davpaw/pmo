@@ -10,10 +10,10 @@ const mod = (id, role, landing, extra = {}) => defineModule({ id, role: roleOf(r
 const render = modules => { const store = createHost({ modules, clock }); return renderAppHtml(store.getState(), store.meta) }
 const count = (text, pattern) => [...text.matchAll(pattern)].length
 
-test('rail is a header layout a module may name and the default is unchanged', () => {
-  assert.ok(HEADER_LAYOUTS.includes('rail'))
-  assert.equal(DEFAULT_HEADER_LAYOUT, 'compact')
-  assert.throws(() => mod('bad', 'advisor', 'inbox', { headerLayout: 'sideways' }), /Unknown header layout/)
+test('rail is the default layout; the retired compact and standard desktop headers can no longer be named', () => {
+  assert.deepEqual([...HEADER_LAYOUTS], ['rail'])
+  assert.equal(DEFAULT_HEADER_LAYOUT, 'rail')
+  for (const name of ['sideways', 'compact', 'standard']) assert.throws(() => mod('bad', 'advisor', 'inbox', { headerLayout: name }), /Unknown header layout/)
 })
 
 test('a rail module renders the demo bar, rail layout and ask box, and keeps the compact header for narrow screens', () => {
@@ -41,11 +41,17 @@ test('every route is a rail item and the ask box submits as the header does', ()
   assert.match(out, /name="utterance"/)
 })
 
-test('a module that does not opt in renders exactly as before', () => {
-  for (const headerLayout of [undefined, 'compact', 'standard']) {
-    const out = render([mod('plain-advisor', 'advisor', 'inbox', headerLayout ? { headerLayout } : {})])
-    assert.ok(!out.includes('ds-shell') && !out.includes('ds-demo-bar') && !out.includes('rail-narrow'), String(headerLayout))
-  }
+test('a module that names no header option renders the rail layout, the same as one that names rail', () => {
+  const plain = render([mod('plain-advisor', 'advisor', 'inbox')])
+  for (const pattern of [/class="ds-demo-bar"/, /class="ds-shell"/, /<aside class="ds-rail"/, /rail-narrow/, /class="topbar compact-topbar"/, /<h1>plain-advisor home<\/h1>/]) assert.match(plain, pattern)
+  assert.equal(count(plain, /id="main"/g), 1)
+  assert.ok(!plain.includes('layout--compact'))
+  assert.equal(plain.replaceAll('plain-', 'x-'), render([mod('plain-advisor', 'advisor', 'inbox', { headerLayout: 'rail' })]).replaceAll('plain-', 'x-'))
+})
+
+test('the compact header is only the narrow header: the stylesheet hides it from 768px', () => {
+  const css = readFileSync(new URL('./style.css', import.meta.url), 'utf8')
+  assert.match(css, /@media \(min-width: 768px\) \{\s*\.rail-narrow \{ display: none; \}/)
 })
 
 test('the stylesheet shows one header at a time, switching at 768px, with logical properties', () => {
