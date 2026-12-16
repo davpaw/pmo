@@ -7,7 +7,7 @@ import { DEFAULT_PLAN_TERMS, PLAN_TERM_LIMITS, applyPlanTermsChange, evaluatePla
 import { createFormatters, createMessages, toHtml } from '@highered/shared-ui'
 import { PLAN_TERMS_MESSAGES } from './plan-terms-copy.js'
 import { fieldsFromTerms, fieldsFromTyped, planTermIssues, termsFromFields } from './plan-terms.js'
-import { ACCOUNTS_ERRORS, ELIGIBILITY_ERRORS, latestGateResult, changeStatus, currentRule, eligibilityData, financeData, ruleProposal } from './data.js'
+import { ACCOUNTS_ERRORS, AID_TERMS, ELIGIBILITY_ERRORS, latestGateResult, changeStatus, currentRule, eligibilityData, financeData, ruleProposal } from './data.js'
 import { parsePlanSentence } from './plan-check-logic.js'
 import { MISMATCH_KINDS, RECONCILIATION_MESSAGES, REVIEW_KINDS } from './reconciliation-copy.js'
 import { plainOf } from './plain.js'
@@ -18,6 +18,7 @@ import { disbursementPart } from './disbursement-part.js'
 import { describeDisbursement } from './disbursement-view.js'
 import { describeQueue, renderMoneyDecisions } from './decisions-view.js'
 import { DEFAULT_RENEWAL_RATE, aidYearsAnswer, isRenewalRate } from './aid-years.js'
+import { cleanTermsRequest, termsAnswer } from './aid-terms-more.js'
 
 export * from './data.js'
 export { renderAccounts, renderAccountsSummary, renderAidTerms, renderDisbursement, renderEligibility, renderImpactGate, renderMultiYear, renderPlanCheck, renderPlanTerms, renderReconciliation } from './views.js'
@@ -35,8 +36,8 @@ export const eligibilityPart = definePart({
   requires: [requestsPart],
   errors: ELIGIBILITY_ERRORS,
 
-  state: () => ({ impactGate: DEFAULT_IMPACT_GATE, impactGateSet: null, impactGateDraft: null, impactGateError: null, impactGateChecks: [], impactGateNotes: [], impactGateNoteStage: null, eligibilityChanges: [], eligibilityPreview: null, eligibilityRuleErrors: [], aidRenewalRate: DEFAULT_RENEWAL_RATE, aidRenewalError: false }),
-  onRoleChange: () => ({ eligibilityRuleErrors: [], eligibilityPreview: null, impactGateDraft: null, impactGateError: null, impactGateNoteStage: null, aidRenewalRate: DEFAULT_RENEWAL_RATE, aidRenewalError: false }),
+  state: () => ({ impactGate: DEFAULT_IMPACT_GATE, impactGateSet: null, impactGateDraft: null, impactGateError: null, impactGateChecks: [], impactGateNotes: [], impactGateNoteStage: null, eligibilityChanges: [], eligibilityPreview: null, eligibilityRuleErrors: [], aidRenewalRate: DEFAULT_RENEWAL_RATE, aidRenewalError: false, termsRequestDraft: null, termsRequestStage: null, termsRequestError: false, termsRequests: [] }),
+  onRoleChange: () => ({ eligibilityRuleErrors: [], eligibilityPreview: null, impactGateDraft: null, impactGateError: null, impactGateNoteStage: null, aidRenewalRate: DEFAULT_RENEWAL_RATE, aidRenewalError: false, termsRequestDraft: null, termsRequestStage: null, termsRequestError: false }),
 
   actions: (ctx) => ({
     /** Check a proposed threshold against the ranges and the director's gate, and show the modeled effect. Nothing is sent. */
@@ -102,6 +103,43 @@ export const eligibilityPart = definePart({
       return { ok: true, changed: true }
     },
 
+    /** The reviewer drafts a request to the aid director about the terms. Nothing is sent: the draft is shown and the person confirms next. */
+    draftTermsRequest(input) {
+      if (!ctx.can('eligibility.propose')) return ctx.denied()
+      const request = cleanTermsRequest(input)
+      if (!request) return ctx.fail('TERMS_REQUEST_REJECTED', { termsRequestError: true, termsRequestStage: null })
+      ctx.set({ termsRequestDraft: request, termsRequestStage: null, termsRequestError: false })
+      return { ok: true }
+    },
+
+    askSendTermsRequest() {
+      if (!ctx.can('eligibility.propose')) return ctx.denied()
+      if (!ctx.get().termsRequestDraft) return ctx.refuse('TERMS_REQUEST_NOT_CONFIRMED')
+      ctx.set({ termsRequestStage: 'confirm' })
+      return { ok: true }
+    },
+
+    cancelTermsRequest() {
+      if (!ctx.can('eligibility.propose')) return ctx.denied()
+      ctx.set({ termsRequestStage: null })
+      return { ok: true }
+    },
+
+    /** Sends the request only after the person confirmed it. It is a recorded message: no term, rule or award changes. */
+    sendTermsRequest() {
+      if (!ctx.can('eligibility.propose')) return ctx.denied()
+      if (ctx.degraded()) return ctx.paused()
+      const state = ctx.get()
+      if (state.termsRequestStage !== 'confirm' || !state.termsRequestDraft) return ctx.refuse('TERMS_REQUEST_NOT_CONFIRMED')
+      const note = { id: ctx.newId('terms'), by: ctx.actor(), at: ctx.nowIso(), ...state.termsRequestDraft }
+      ctx.set({
+        termsRequests: [note, ...state.termsRequests], termsRequestDraft: null, termsRequestStage: null,
+        ...ctx.record('eligibility.terms_request_sent', note.id, `Request to the aid director about the ${note.topic} terms`),
+        ...ctx.flash('Request sent to the aid director'),
+      })
+      return { ok: true, requestId: note.id }
+    },
+
     /** The reviewer asks to send the drafted note. Nothing is sent yet: the person confirms next. */
     askSendGateNote() {
       if (!ctx.can('eligibility.propose')) return ctx.denied()
@@ -150,8 +188,12 @@ export const eligibilityPart = definePart({
       'gate-note-ask': (store) => store.askSendGateNote(),
       'gate-note-send': (store) => store.sendGateNote(),
       'gate-note-cancel': (store) => store.cancelGateNote(),
+      'terms-request-ask': (store) => store.askSendTermsRequest(),
+      'terms-request-send': (store) => store.sendTermsRequest(),
+      'terms-request-cancel': (store) => store.cancelTermsRequest(),
     },
     submit: {
+      'terms-request': (store, form) => { const data = new FormData(form); return store.draftTermsRequest({ topic: String(data.get('topic') ?? ''), reason: String(data.get('reason') ?? '') }) },
       'renewal-rate': (store, form) => {
         const raw = String(new FormData(form).get('rate') ?? '').trim()
         return store.setRenewalRate(raw === '' ? Number.NaN : Number(raw))
@@ -330,7 +372,7 @@ export const aidReviewerModule = defineModule({
   assistant: withAidYearsAnswers(routeAssistant({
     placeholder: 'Ask, e.g. “What happens if the GPA threshold changes?”',
     hint: 'For example: show eligibility, preview a threshold, or what the limit allows.',
-    intents: [{ id: 'aid-years-model', match: /renew(?!al terms?)|renov(?!ación)|\d+ ?%|award counts?|recuentos? de premios|\b36[07]\b|differ|difier/, route: 'aid-multi-year' }, { id: 'aid-disbursement', match: /disburs|expected date|late aid|paid out|awards? (are )?waiting|why.*(late|delayed|waiting)/, route: 'aid-disbursement', describe: (ctx) => describeDisbursement(ctx.get()) }, { id: 'aid-multi-year', match: /multi-?year|borrow|loan|next year|aid year/, route: 'aid-multi-year' }, { id: 'aid-terms', match: /timeframe|credits attempted|renewal term|requirement|counter/, route: 'aid-terms' }, { id: 'eligibility', match: /eligib|threshold|gpa|pace|sap|rule|preview|risk/, route: 'eligibility' }, { id: 'aid-exceptions', match: /exception|appeal|override/, route: 'aid-exceptions', describe: (ctx) => describeExceptions(ctx.get()) }, ruleIntent],
+    intents: [{ id: 'aid-years-model', match: /renew(?!al terms?)|renov(?!ación)|\d+ ?%|award counts?|recuentos? de premios|\b36[07]\b|differ|difier/, route: 'aid-multi-year' }, { id: 'aid-disbursement', match: /disburs|expected date|late aid|paid out|awards? (are )?waiting|why.*(late|delayed|waiting)/, route: 'aid-disbursement', describe: (ctx) => describeDisbursement(ctx.get()) }, { id: 'aid-multi-year', match: /multi-?year|borrow|loan|next year|aid year/, route: 'aid-multi-year' }, { id: 'aid-terms', match: /timeframe|credits attempted|renewal term|requirement|counter|who changes|plazo|condiciones de renovaci/, route: 'aid-terms', describe: (ctx) => termsAnswer(ctx, AID_TERMS) }, { id: 'eligibility', match: /eligib|threshold|gpa|pace|sap|rule|preview|risk/, route: 'eligibility' }, { id: 'aid-exceptions', match: /exception|appeal|override/, route: 'aid-exceptions', describe: (ctx) => describeExceptions(ctx.get()) }, ruleIntent],
   })),
   tour: [
     'Enter new thresholds and preview the modeled effect. Counts under five are shown as a floor.',
@@ -352,7 +394,7 @@ export const aidDirectorModule = defineModule({
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “What needs my decision?”',
     hint: 'For example: what needs my decision, or set the impact limit.',
-    intents: [{ ...decisionQueueIntent, describe: (ctx) => describeQueue(ctx.get()) }, { id: 'aid-terms', match: /timeframe|credits attempted|renewal term|requirement|counter/, route: 'aid-terms' }, ruleIntent, { id: 'eligibility', match: /eligib|threshold|gpa|pace|sap|rule|risk/, route: 'eligibility' }],
+    intents: [{ ...decisionQueueIntent, describe: (ctx) => describeQueue(ctx.get()) }, { id: 'aid-terms', match: /timeframe|credits attempted|renewal term|requirement|counter|who changes|plazo|condiciones de renovaci/, route: 'aid-terms', describe: (ctx) => termsAnswer(ctx, AID_TERMS) }, ruleIntent, { id: 'eligibility', match: /eligib|threshold|gpa|pace|sap|rule|risk/, route: 'eligibility' }],
   }),
   tour: [
     'Approve or decline a threshold change with a reason. The modeled effect is on the request.',

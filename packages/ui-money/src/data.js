@@ -10,6 +10,8 @@ export const ELIGIBILITY_ERRORS = Object.freeze({
   ELIGIBILITY_REQUESTED: { title: 'Already sent', message: 'This change is already waiting for the director.', action: 'Wait for the decision.' },
   RENEWAL_RATE_REJECTED: { title: 'Rate not allowed', message: 'The renewal rate must be a whole number from 0 to 100.', action: 'Enter a whole number from 0 to 100.' },
   ELIGIBILITY_BLOCKED: { title: 'Too many students affected', message: 'This change would newly put more students at risk than the director allows.', action: 'Propose a smaller change, or ask the director to widen the limit.' },
+  TERMS_REQUEST_REJECTED: { title: 'Request not drafted', message: 'Choose what to ask about and keep the reason short.', action: 'Choose a topic and shorten the reason.' },
+  TERMS_REQUEST_NOT_CONFIRMED: { title: 'Request not sent', message: 'A request is sent only after you draft and confirm it.', action: 'Write the draft, choose Send this request, then confirm.' },
   GATE_NOTE_NOT_NEEDED: { title: 'No note needed', message: 'There is no proposal over the limit to write about.', action: 'Preview or send a threshold change first.' },
   GATE_NOTE_NOT_CONFIRMED: { title: 'Note not sent', message: 'A note is sent only after you confirm it.', action: 'Choose Send this note, then confirm.' },
 })

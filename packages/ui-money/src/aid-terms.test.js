@@ -31,7 +31,8 @@ test('each term shows its value, or an explicit not-set state with the consequen
   assert.equal((out.match(/data-term-where/g) || []).length, 3)
   assert.match(out, /institution policy data that is set up with the college/)
   assert.match(out, /from 1 to 1,000 credits attempted/)
-  assert.ok(!/<form|<input|<button/.test(out), 'read only')
+  assert.ok(!/<form|<input|<textarea|<select/.test(out), 'read only')
+  assert.ok((out.match(/<button/g) || []).length === (out.match(/data-action="navigate"/g) || []).length, 'the only buttons open another screen')
 })
 
 test('values carry the source and effective date only when the server supplies them, and say so when it does not', () => {

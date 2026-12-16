@@ -153,5 +153,5 @@ test('the screen has one h1, no hard-coded colour, no fragment-built sentences a
 test('a question about the renewal terms still reaches the terms screen, not the modeled answer', () => {
   const store = standalone()
   store.ask('What are the renewal terms?')
-  assert.match(store.getState().answer.lines.join(' '), /Timeframe and renewal/)
+  assert.match(store.getState().answer.title, /Timeframe and renewal/)
 })

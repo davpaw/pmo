@@ -183,7 +183,9 @@ test('the reviewer sees disbursement dates and aid across years, and the aid ter
   assert.match(page(store), /Modeled, not promised/)
   store.navigate('aid-terms')
   assert.match(page(store), /Maximum timeframe[\s\S]*Not set/)
-  assert.ok(!/<form|<input/.test(store.getState().route === 'aid-terms' ? page(store).split('id="terms-aid-h"')[1].split('</section>')[0] : ''), 'read only')
+  const terms = page(store).split('id="terms-aid-h"')[1].split('</section>')[0]
+  assert.equal((terms.match(/<form/g) || []).length, 1, 'the only form drafts a request; no term can be edited')
+  assert.match(terms, /data-form="terms-request"/)
   const director = as(store, 'aid-director')
   director.navigate('aid-terms')
   assert.match(page(director), /Timeframe and renewal terms/)

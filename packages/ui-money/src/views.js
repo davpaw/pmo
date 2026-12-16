@@ -4,6 +4,7 @@ import { ELIGIBILITY_RULE_LIMITS, IMPACT_GATE_CEILING, SMALL_COUNT } from '@high
 import { DEFAULT_PLAN_TERMS, INSTALLMENT_INTERVAL_DAYS, PLAN_TERM_LIMITS } from '@highered/finance-operations'
 import { SAP_TERM_LIMITS } from '../../../src/contracts/money-policies.js'
 import { AID_TERMS_MESSAGES } from './aid-terms-copy.js'
+import { nearLimitCard, plainRuleCard, whoCard } from './aid-terms-more.js'
 import { ELIGIBILITY_MESSAGES } from './eligibility-copy.js'
 import { IMPACT_GATE_MESSAGES } from './impact-gate-copy.js'
 import { ACCOUNTS_MESSAGES } from './accounts-copy.js'
@@ -528,6 +529,7 @@ export const renderAidTerms = (state, { terms = AID_TERMS, provenance = {} } = {
     ${pausedNote(state)}
     <p>${t('intro')}</p>
     <p class="small muted">${t('terms.noStudents')}</p>
+    ${plainRuleCard(state, terms)}
     <div class="card" data-term="timeframe">
       <h3>${t('timeframe.title')}</h3>
       ${timeframe
@@ -553,5 +555,7 @@ export const renderAidTerms = (state, { terms = AID_TERMS, provenance = {} } = {
         : html`<p data-term-value="unset"><strong>${t('renewal.unset')}</strong></p><p data-term-consequence>${t('renewal.consequence')}</p>`}
       <p class="small muted" data-term-where>${t('renewal.where')}</p>
     </div>
+    ${nearLimitCard(state, terms)}
+    ${whoCard(state)}
   </section>`
 }
