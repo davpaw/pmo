@@ -1,4 +1,4 @@
-import { html, raw } from './html.js'
+import { html, isRaw, raw, toHtml } from './html.js'
 import { escapeHtml } from './escape.js'
 
 /**
@@ -15,14 +15,27 @@ const dataAttributes = (data = {}) => raw(Object.entries(data).map(([name, value
   return ` data-${name}="${escapeHtml(String(value))}"`
 }).join(''))
 
-export const BUTTON_KINDS = Object.freeze(['secondary', 'primary', 'approve', 'decline'])
+const BUTTON_ATTRIBUTES = Object.freeze(['id', 'aria-label', 'aria-controls', 'aria-expanded'])
+/**
+ * Extra button attributes: only id, aria-label, aria-controls, aria-expanded and data-* names are
+ * accepted, values are escaped (an html`` message is used as already escaped), and any other name (event handlers, style, href, ...) throws.
+ */
+const buttonAttributes = (attributes = {}) => raw(Object.entries(attributes).map(([name, value]) => {
+  if (!BUTTON_ATTRIBUTES.includes(name) && !(name.startsWith('data-') && DATA_NAME.test(name.slice(5)))) throw new TypeError(`Attribute not allowed on button: ${name}`)
+  // A value that is already an html`` result (a translated message) is escaped markup; anything else is escaped here.
+  return ` ${name}="${isRaw(value) ? toHtml(value) : escapeHtml(String(value))}"`
+}).join(''))
+
+export const BUTTON_KINDS = Object.freeze(['secondary', 'primary', 'approve', 'decline', 'quiet'])
 export const PILL_TONES = Object.freeze(['neutral', 'info', 'ok', 'warn', 'danger'])
 
 /**
  * The one button. `secondary` is the demo's default (1px border, panel colour on hover);
- * `primary` is the filled call to action; `approve` and `decline` keep the demo's coloured outlines.
+ * `primary` is the filled call to action; `approve` and `decline` keep the demo's coloured outlines;
+ * `quiet` is the borderless, underlined action. `attributes` carries an id, an accessible name and the
+ * aria-controls/aria-expanded pair (see buttonAttributes).
  */
-export const button = ({ label, kind = 'secondary', data = {}, type = 'button', disabled = false, title = '', name = '', value = '' }) => html`<button type="${type}" class="ds-button ds-button--${BUTTON_KINDS.includes(kind) ? kind : 'secondary'}"${dataAttributes(data)}${name ? raw(` name="${escapeHtml(name)}" value="${escapeHtml(value)}"`) : ''} ${disabled ? raw('disabled') : ''} ${title ? raw(`title="${escapeHtml(title)}"`) : ''}>${label}</button>`
+export const button = ({ label, kind = 'secondary', data = {}, type = 'button', disabled = false, title = '', name = '', value = '', attributes = {} }) => html`<button type="${type}" class="ds-button ds-button--${BUTTON_KINDS.includes(kind) ? kind : 'secondary'}"${dataAttributes(data)}${buttonAttributes(attributes)}${name ? raw(` name="${escapeHtml(name)}" value="${escapeHtml(value)}"`) : ''} ${disabled ? raw('disabled') : ''} ${title ? raw(`title="${escapeHtml(title)}"`) : ''}>${label}</button>`
 
 /** Input with native type-ahead suggestions and an optional AI assist trigger. */
 export const lookupInput = ({ id, name, value = '', placeholder = '', required = false, maxlength = '', minlength = '', options = [], autocomplete = 'on', aiPrompt = '', aiLabel = '', ariaInvalid = false, ariaDescribedBy = '' }) => {

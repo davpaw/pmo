@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { raw, toHtml } from './html.js'
+import { html, raw, toHtml } from './html.js'
 import { askBox, button, decisionCard, demoBar, eyebrow, lookupInput, mobileShell, railLayout, statusPill, summaryCard, MOBILE_CARD_LIMIT } from './patterns.js'
 import * as shared from './index.js'
 
@@ -28,6 +28,20 @@ test('button: kinds, data attributes, disabled and title', () => {
   assert.match(out(button({ label: 'Approve', kind: 'approve', data: { 'decision-action': 'approve' }, disabled: true, title: 'Needs a reason' })), /ds-button--approve" data-decision-action="approve" disabled\s+title="Needs a reason">Approve<\/button>/)
   assert.match(out(button({ label: 'x', kind: 'rainbow' })), /ds-button--secondary/, 'an unknown kind falls back')
   assert.match(out(button({ label: 'Save', kind: 'primary', type: 'submit' })), /type="submit" class="ds-button ds-button--primary"/)
+})
+
+test('button: id, accessible name, aria-controls, aria-expanded and data-* attributes, escaped; nothing else', () => {
+  const named = out(button({ label: 'Close', kind: 'quiet', data: { action: 'close-drawer' }, attributes: { id: 'drawer-close', 'aria-label': 'Close "panel"', 'aria-controls': 'menu', 'aria-expanded': false, 'data-topic': 'a<b' } }))
+  assert.equal(named, '<button type="button" class="ds-button ds-button--quiet" data-action="close-drawer" id="drawer-close" aria-label="Close &quot;panel&quot;" aria-controls="menu" aria-expanded="false" data-topic="a&lt;b"  >Close</button>')
+  for (const name of ['onclick', 'onfocus', 'style', 'href', 'class', 'type', 'innerHTML', 'aria-hidden', 'data-', 'data-Bad', 'data-x" onclick="y', 'ID', 'srcdoc']) assert.throws(() => button({ label: 'x', attributes: { [name]: '1' } }), TypeError, name)
+  assert.match(out(button({ label: 'x', attributes: { 'aria-label': html`Say ${'"hi" <b>'}` } })), /aria-label="Say &quot;hi&quot; &lt;b&gt;"/, 'a translated message is already escaped')
+  assert.doesNotMatch(out(button({ label: 'x', attributes: { id: '"><script>alert(1)</script>' } })), /<script>/)
+})
+
+test('button: output is unchanged for callers that pass no attributes', () => {
+  assert.equal(out(button({ label: 'Go' })), '<button type="button" class="ds-button ds-button--secondary"  >Go</button>')
+  assert.equal(out(button({ label: 'Go', attributes: {} })), out(button({ label: 'Go' })))
+  assert.equal(out(button({ label: 'Save', kind: 'primary', type: 'submit', data: { action: 'save' }, name: 'n', value: 'v', disabled: true, title: 'T' })), '<button type="submit" class="ds-button ds-button--primary" data-action="save" name="n" value="v" disabled title="T">Save</button>')
 })
 
 test('button: markup in a label, title or data value is text, and data names are checked', () => {

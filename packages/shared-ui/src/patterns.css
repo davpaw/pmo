@@ -24,6 +24,7 @@
 .ds-button--primary:hover, .btn--primary:hover { background: var(--accent-hover); }
 .ds-button--approve { border-color: var(--ok); }
 .ds-button--decline { border-color: var(--warn); }
+.ds-button--quiet { border-color: transparent; background: transparent; text-decoration: underline; }
 
 /* Status pill: the label carries the meaning; tone only reinforces it. `.chip` and its tone modifiers are the kernel's names. */
 .ds-pill, .chip { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-0-5) var(--space-2-5); border: var(--border-width) solid var(--border); border-radius: var(--radius-pill); background: var(--surface-2); color: var(--text-muted); font-size: var(--size-2xs); font-weight: var(--weight-semibold); white-space: normal; overflow-wrap: anywhere; max-inline-size: 100%; min-inline-size: 0; text-align: start; }

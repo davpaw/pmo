@@ -224,7 +224,7 @@ export const renderApiApp = (state, meta, tools = '', options = {}) => {
     </header>`}
     ${compact ? '' : renderConnectionStatus(state)}
     ${hostView ? html`<div class="layout layout--host ${drawer ? 'has-drawer' : ''}"><main id="main" tabindex="-1">${hostView.view(state, meta)}</main>
-      ${drawer ? html`<aside class="drawer" aria-labelledby="drawer-title"><div class="row row--between"><h2 id="drawer-title">${drawer.title}</h2><button type="button" id="drawer-close" class="btn btn--quiet" data-action="close-drawer" aria-label="${t(state, 'close')}">${t(state, 'close')}</button></div>${drawer.body}</aside>` : ''}</div>${renderUatBadge(state)}` : html`
+      ${drawer ? html`<aside class="drawer" aria-labelledby="drawer-title"><div class="row row--between"><h2 id="drawer-title">${drawer.title}</h2>${button({ label: t(state, 'close'), kind: 'quiet', data: { action: 'close-drawer' }, attributes: { id: 'drawer-close', 'aria-label': t(state, 'close') } })}</div>${drawer.body}</aside>` : ''}</div>${renderUatBadge(state)}` : html`
     <div class="layout ${compact ? 'layout--compact' : ''}">${compact ? '' : navigation}
     <main id="main" tabindex="-1">
       ${!ready ? html`${renderReadNotice({ label: toHtml(t(state, 'yourAccount')) }, state.identity, '', state.preferences)}${state.connection?.online === false ? '' : html`<a class="btn" href="${meta.loginUrl}">${t(state, 'signIn')}</a>`}` : html`

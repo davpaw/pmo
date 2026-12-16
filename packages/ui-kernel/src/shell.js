@@ -119,7 +119,7 @@ const renderDrawer = (state, meta) => {
   const { title, body } = build(state, state.drawer, meta)
   return html`<div class="scrim" data-action="close-drawer"></div>
   <aside class="drawer" aria-labelledby="drawer-title">
-    <div class="row row--between"><h2 id="drawer-title">${title}</h2><button type="button" id="drawer-close" class="btn btn--quiet" data-action="close-drawer" aria-label="${t(state, 'close')}">${t(state, 'close')}</button></div>
+    <div class="row row--between"><h2 id="drawer-title">${title}</h2>${button({ label: t(state, 'close'), kind: 'quiet', data: { action: 'close-drawer' }, attributes: { id: 'drawer-close', 'aria-label': t(state, 'close') } })}</div>
     ${body}
   </aside>`
 }

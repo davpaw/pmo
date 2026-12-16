@@ -19,7 +19,7 @@ test('kernel chip renders the shared status pill with its words in both language
 })
 
 test('kernel views build their buttons with the shared button', () => {
-  for (const [file, source] of sources) assert.ok(!/<button[^>]*class="btn(?: btn--primary)?"/.test(source.replace(/<button[^>]*id="drawer-close"[^>]*>/g, '')), `${file} hand-writes a .btn button`)
+  for (const [file, source] of sources) assert.ok(!/<button[^>]*class="[^"]*\bbtn\b/.test(source), `${file} hand-writes a .btn button`)
 })
 
 test('kernel stylesheet uses tokens and logical properties for controls', () => {
