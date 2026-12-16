@@ -8,6 +8,7 @@ import { ELIGIBILITY_MESSAGES } from './eligibility-copy.js'
 import { IMPACT_GATE_MESSAGES } from './impact-gate-copy.js'
 import { ACCOUNTS_MESSAGES } from './accounts-copy.js'
 import { PLAN_CHECK_MESSAGES } from './plan-check-copy.js'
+import { MISMATCH_KINDS, RECONCILIATION_MESSAGES, REVIEW_KINDS } from './reconciliation-copy.js'
 import { PLAN_CHECK_LIMITS, planAdvice, planInputErrors } from './plan-check-logic.js'
 import { PLAN_TERMS_MESSAGES } from './plan-terms-copy.js'
 import { balanceBands, bandOf, planTermIssues, termsFromFields } from './plan-terms.js'
@@ -359,36 +360,81 @@ export const renderPlanTerms = (state) => {
   </section>`
 }
 
-const RECONCILIATION_LABEL = Object.freeze({
-  'aid-disbursed-not-posted': 'Aid disbursed but not on the account',
-  'aid-posted-without-award': 'Aid on the account with no disbursed award',
-  'aid-posted-above-award': 'More aid on the account than was disbursed',
-  'plan-payments-differ': 'Plan payments differ from the ledger',
-  'credit-balance': 'Account in credit',
-})
+/** The figures of one run kept to compare the next with: how many accounts each check affects, and the amount. */
+export const reconciliationSnapshot = (result, at) => ({ at, asOf: result.asOf, accountsWithExceptions: result.accountsWithExceptions, byKind: Object.fromEntries(Object.entries(result.byKind).map(([kind, item]) => [kind, { accounts: item.accounts, differenceCents: item.differenceCents }])) })
 
-export const renderReconciliation = (state) => {
-  const result = financeData().reconciliation()
+/**
+ * `source.result` lets the caller pass the figures the server returned; otherwise they are read from the demonstration
+ * finance service. The accounts themselves are never shown here: a check with accounts leads to the reason-gated check.
+ */
+export const renderReconciliation = (state, { result = financeData().reconciliation() } = {}) => {
+  const messages = createMessages(RECONCILIATION_MESSAGES, state.preferences || {})
+  const formats = createFormatters(state.preferences || {})
+  const t = (id, values) => messages.message(id, values)
+  const number = (value) => new Intl.NumberFormat(formats.locale).format(value)
+  const money = (cents) => new Intl.NumberFormat(formats.locale, { style: 'currency', currency: 'USD' }).format(cents / 100)
+  const when = (value) => new Intl.DateTimeFormat(formats.locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: formats.timeZone }).format(new Date(value))
   const { ledger } = result
-  return html`<section aria-labelledby="recon-h">
-    <h2 id="recon-h">Reconciliation</h2>
+  const run = state.reconciliationRun
+  const previous = run?.previous ?? null
+  const mismatches = MISMATCH_KINDS.reduce((sum, kind) => sum + result.byKind[kind].accounts, 0)
+  const change = (kind) => {
+    if (!previous) return null
+    const delta = result.byKind[kind].accounts - (previous.byKind[kind]?.accounts ?? 0)
+    return delta === 0 ? t('change.flat') : t(delta > 0 ? 'change.up' : 'change.down', { count: Math.abs(delta) })
+  }
+  const row = (kind) => {
+    const item = result.byKind[kind]
+    return html`<tr data-kind="${kind}" data-accounts="${item.accounts}">
+      <th scope="row" data-check-label>${t(`kind.${kind}.label`)}</th>
+      <td data-check-count>${number(item.accounts)}</td>
+      <td data-check-amount>${money(item.differenceCents)}</td>
+      <td data-check-meaning>${t(`kind.${kind}.meaning`)}</td>
+      ${previous ? html`<td data-check-change>${change(kind)}</td>` : ''}
+      <td data-check-next>${item.accounts > 0 ? html`${t(`kind.${kind}.next`)}<br /><button type="button" class="ds-button ds-button--secondary" data-action="navigate" data-route="plan-check" data-count-link="${kind}">${t('check.open')}</button>` : t('check.none')}</td>
+    </tr>`
+  }
+  const table = (kinds, caption) => html`<div class="table-wrap"><table><caption>${t(caption)}</caption>
+    <thead><tr><th scope="col">${t('col.check')}</th><th scope="col">${t('col.accounts')}</th><th scope="col">${t('col.amount')}</th><th scope="col">${t('col.meaning')}</th>${previous ? html`<th scope="col">${t('col.change')}</th>` : ''}<th scope="col">${t('col.next')}</th></tr></thead>
+    <tbody>${kinds.map(row)}</tbody></table></div>`
+  return html`<section aria-labelledby="recon-h" data-reconciliation>
+    <h1 id="recon-h">${t('title')}</h1>
     ${pausedNote(state)}
-    <div class="card">
-      <h3>Ledger</h3>
-      <dl class="impact">
-        <div><dt>Accounts</dt><dd>${result.accounts}</dd></div>
-        <div><dt>Accounts with an exception</dt><dd>${result.accountsWithExceptions}</dd></div>
-        <div><dt>Charges</dt><dd>${dollars(ledger.chargesCents)}</dd></div>
-        <div><dt>Aid posted</dt><dd>${dollars(ledger.aidCents)}</dd></div>
-        <div><dt>Payments</dt><dd>${dollars(ledger.paymentsCents)}</dd></div>
-        <div><dt>Balance</dt><dd>${dollars(ledger.balanceCents)}</dd></div>
-      </dl>
+    <p>${t('intro')}</p>
+    <div class="card" data-recon-asof>
+      <h3>${t('asof.title')}</h3>
+      <p data-recon-asof-value>${result.asOf && Number.isFinite(Date.parse(result.asOf)) ? t('asof.value', { when: when(result.asOf) }) : ''}</p>
+      ${run && html`<p class="small muted" data-recon-refreshed aria-live="polite">${t('asof.refreshed', { when: when(run.current.at) })}</p>`}
+      <p class="small muted">${t('asof.help')}</p>
+      ${button({ label: t('asof.refresh'), data: { action: 'reconciliation-refresh' } })}
+      <p class="small muted" data-recon-compared>${previous ? (previous.at ? t('change.compared', { when: when(previous.at) }) : t('change.comparedOpen')) : t('change.none')}</p>
     </div>
-    <div class="card">
-      <h3>Where records do not agree</h3>
-      <ul class="plain">${Object.entries(result.byKind).map(([kind, item]) => html`<li class="row row--between" data-kind="${kind}"><span>${RECONCILIATION_LABEL[kind]}</span><span>${item.accounts} accounts, ${dollars(item.differenceCents)}</span></li>`)}</ul>
-      ${!result.awardsChecked && html`<p class="small muted">Aid awards are not loaded, so the aid checks were skipped.</p>`}
-      <p class="small muted">Counts and totals only. The accounts themselves open in the platform with a stated reason.</p>
+    <div class="card" data-recon-ledger>
+      <h3>${t('ledger.title')}</h3>
+      <dl class="impact">
+        <div><dt>${t('ledger.accounts')}</dt><dd>${number(result.accounts)}</dd></div>
+        <div><dt>${t('ledger.exceptions')}</dt><dd>${number(result.accountsWithExceptions)}</dd></div>
+        <div><dt>${t('ledger.charges')}</dt><dd>${money(ledger.chargesCents)}</dd></div>
+        <div><dt>${t('ledger.aid')}</dt><dd>${money(ledger.aidCents)}</dd></div>
+        <div><dt>${t('ledger.payments')}</dt><dd>${money(ledger.paymentsCents)}</dd></div>
+        <div><dt>${t('ledger.balance')}</dt><dd>${money(ledger.balanceCents)}</dd></div>
+      </dl>
+      <p class="small muted">${t('ledger.balanceHelp')}</p>
+    </div>
+    <div class="card" data-recon-checks>
+      <h3>${t('checks.title')}</h3>
+      ${result.awardsChecked ? (mismatches === 0 && html`<p data-recon-agree role="status">${t('all.agree')}</p>`) : html`<p class="small muted" data-recon-skipped>${t('awards.skipped')}</p>`}
+      ${table(MISMATCH_KINDS, 'checks.caption')}
+      <p class="small muted">${t('check.openNote')}</p>
+    </div>
+    <div class="card" data-recon-review>
+      <h3>${t('review.title')}</h3>
+      ${table(REVIEW_KINDS, 'review.caption')}
+    </div>
+    <p class="small muted">${t('scope')}</p>
+    <div class="card" data-recon-assistant>
+      <h3>${t('assistant.title')}</h3>
+      <p class="small muted">${t('assistant.body')}</p>
     </div>
   </section>`
 }

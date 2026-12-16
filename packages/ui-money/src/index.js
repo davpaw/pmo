@@ -9,6 +9,9 @@ import { PLAN_TERMS_MESSAGES } from './plan-terms-copy.js'
 import { fieldsFromTerms, fieldsFromTyped, planTermIssues, termsFromFields } from './plan-terms.js'
 import { ACCOUNTS_ERRORS, ELIGIBILITY_ERRORS, latestGateResult, changeStatus, currentRule, eligibilityData, financeData, ruleProposal } from './data.js'
 import { parsePlanSentence } from './plan-check-logic.js'
+import { MISMATCH_KINDS, RECONCILIATION_MESSAGES, REVIEW_KINDS } from './reconciliation-copy.js'
+import { plainOf } from './plain.js'
+import { reconciliationSnapshot } from './views.js'
 import { renderAccounts, renderAidTerms, renderDisbursement, renderEligibility, renderImpactGate, renderMultiYear, renderPlanCheck, renderPlanTerms, renderReconciliation } from './views.js'
 import { renderAidExceptions } from './exception-view.js'
 import { disbursementPart } from './disbursement-part.js'
@@ -176,8 +179,8 @@ export const accountsPart = definePart({
   id: 'money-accounts',
   errors: ACCOUNTS_ERRORS,
 
-  state: () => ({ planTerms: DEFAULT_PLAN_TERMS, planTermsErrors: [], planTermsIssues: [], planTermsDraft: null, planTermsChanges: [], planCheck: null, planCheckErrors: [], planCheckDraft: null, planCheckNote: null }),
-  onRoleChange: () => ({ planTermsErrors: [], planTermsIssues: [], planTermsDraft: null, planCheck: null, planCheckErrors: [], planCheckDraft: null, planCheckNote: null }),
+  state: () => ({ planTerms: DEFAULT_PLAN_TERMS, planTermsErrors: [], planTermsIssues: [], planTermsDraft: null, planTermsChanges: [], planCheck: null, planCheckErrors: [], planCheckDraft: null, planCheckNote: null, reconciliationRun: null }),
+  onRoleChange: () => ({ reconciliationRun: null,  planTermsErrors: [], planTermsIssues: [], planTermsDraft: null, planCheck: null, planCheckErrors: [], planCheckDraft: null, planCheckNote: null }),
 
   actions: (ctx) => ({
     /**
@@ -235,6 +238,19 @@ export const accountsPart = definePart({
       return { ok: Boolean(parsed), parsed }
     },
 
+    /**
+     * Read the reconciliation figures again and keep the ones shown before, so the screen can say what changed. It reads
+     * only: no record, ledger entry or plan is changed by checking again.
+     */
+    refreshReconciliation(source = financeData().reconciliation()) {
+      if (!ctx.can('rules.plans')) return ctx.denied()
+      const state = ctx.get()
+      const now = reconciliationSnapshot(source, ctx.nowIso())
+      const before = state.reconciliationRun?.current ?? { ...reconciliationSnapshot(source, null), at: null }
+      ctx.set({ reconciliationRun: { current: now, previous: before } })
+      return { ok: true }
+    },
+
     /** Would a plan of this many installments fit the terms now in force? It decides nothing and sends nothing. */
     checkPlanRequest({ balanceCents, installments }) {
       if (!ctx.can('rules.plans')) return ctx.denied()
@@ -256,6 +272,7 @@ export const accountsPart = definePart({
       'plan-check-draft': (store, element) => store.draftPlanCheck({ balance: element.form.elements.namedItem('balance').value, installments: element.form.elements.namedItem('installments').value }),
     },
     click: {
+      'reconciliation-refresh': (store) => store.refreshReconciliation(),
       'plan-check-use': (store, element) => store.draftPlanCheck({ installments: element.dataset.installments }),
     },
     submit: {
@@ -389,6 +406,34 @@ const modelPlanTerms = (ctx, utterance) => {
   return { ok: true, patch: { planTermsDraft: draft, planTermsErrors: [], planTermsIssues: [], answer: { kind: 'info', utterance, scopesUsed: [], at: ctx.nowIso(), title: say('answer.title'), lines, action: { label: say('answer.open'), route: 'plan-terms' } } } }
 }
 
+const WHY_RECORDS = /(?:why|cause|explain|draft|note|por qu[eé]|causa|explic|borrador|nota)[^]*(?:reconcil|disagree|mismatch|exception|records?|ledger|concilia|registros?|coinciden|discrepan)|(?:reconcil|disagree|mismatch|exception|concilia|discrepan)[^]*(?:why|cause|explain|draft|note|por qu[eé]|causa|explic|borrador|nota)/i
+
+/**
+ * Explains the likely cause of each mismatch the figures show and drafts a note for the right office (G-037). It reads the
+ * same figures as the screen. It sends nothing and writes nothing: a person reviews and sends any note, and the ledger is
+ * never changed from here.
+ */
+export const explainReconciliation = (ctx, utterance, result = financeData().reconciliation()) => {
+  if (!ctx.can('rules.plans') || !WHY_RECORDS.test(utterance)) return null
+  const state = ctx.get()
+  const messages = createMessages(RECONCILIATION_MESSAGES, state.preferences || {})
+  const formats = createFormatters(state.preferences || {})
+  const number = (value) => new Intl.NumberFormat(formats.locale).format(value)
+  const money = (cents) => new Intl.NumberFormat(formats.locale, { style: 'currency', currency: 'USD' }).format(cents / 100)
+  const say = (id, values) => plainOf(messages.message(id, values))
+  const open = [...MISMATCH_KINDS, ...REVIEW_KINDS].filter((kind) => result.byKind[kind].accounts > 0)
+  const lines = open.length === 0 ? [say('answer.allAgree')] : open.flatMap((kind) => {
+    const item = result.byKind[kind]
+    const figures = { accounts: number(item.accounts), amount: money(item.differenceCents) }
+    return [
+      say('answer.cause', { label: say(`kind.${kind}.label`), ...figures, cause: say(`kind.${kind}.cause`) }),
+      say('answer.draft', { office: say(`kind.${kind}.office`), draft: say(`kind.${kind}.draft`, figures) }),
+    ]
+  })
+  if (open.length > 0) lines.push(say('answer.review'))
+  return { ok: true, patch: { answer: { kind: 'info', utterance, scopesUsed: [], at: ctx.nowIso(), title: say('answer.title'), lines, action: { label: say('answer.open'), route: 'reconciliation' } } } }
+}
+
 export const accountsModule = defineModule({
   headerLayout: 'rail',
   id: 'student-accounts',
@@ -398,7 +443,7 @@ export const accountsModule = defineModule({
   routes: [MONEY_ROUTES.accounts, MONEY_ROUTES.reconciliation, MONEY_ROUTES.planCheck, MONEY_ROUTES.terms],
   views: { accounts: renderAccounts, reconciliation: renderReconciliation, 'plan-check': renderPlanCheck, 'plan-terms': renderPlanTerms },
   grants: ['rules.plans'],
-  assistant: { ...planTermsAssistant, ask: (ctx, utterance, about) => modelPlanTerms(ctx, utterance) || planTermsAssistant.ask(ctx, utterance, about) },
+  assistant: { ...planTermsAssistant, ask: (ctx, utterance, about) => modelPlanTerms(ctx, utterance) || explainReconciliation(ctx, utterance) || planTermsAssistant.ask(ctx, utterance, about) },
   tour: [
     'See how many accounts owe and how many could be offered a plan. Counts only, no names.',
     'Set the installments and the smallest balance offered a plan. Each change is recorded.',
