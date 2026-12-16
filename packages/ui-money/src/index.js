@@ -1,12 +1,13 @@
 import { moneyPlatform } from './api.js'
 export { moneyApi, moneyResources } from './api.js'
 import { definePart, defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
-import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
+import { decisionInboxRoute, decisionQueueIntent, requestsPart } from '@highered/ui-requests'
 import { DEFAULT_IMPACT_GATE, IMPACT_GATE_CEILING, applyImpactGateChange, applyEligibilityRuleChange } from '@highered/aid-eligibility'
 import { DEFAULT_PLAN_TERMS, applyPlanTermsChange, evaluatePlanRequest } from '@highered/finance-operations'
 import { ACCOUNTS_ERRORS, ELIGIBILITY_ERRORS, latestGateResult, changeStatus, currentRule, eligibilityData, ruleProposal } from './data.js'
 import { renderAccounts, renderAidTerms, renderDisbursement, renderEligibility, renderImpactGate, renderMultiYear, renderPlanCheck, renderPlanTerms, renderReconciliation } from './views.js'
 import { renderAidExceptions } from './exception-view.js'
+import { describeQueue, renderMoneyDecisions } from './decisions-view.js'
 
 export * from './data.js'
 export { renderAccounts, renderAidTerms, renderDisbursement, renderEligibility, renderImpactGate, renderMultiYear, renderPlanCheck, renderPlanTerms, renderReconciliation } from './views.js'
@@ -251,12 +252,12 @@ export const aidDirectorModule = defineModule({
   requires: [eligibilityPart],
   role: roleOf('aid-director', 'inbox'),
   routes: [decisionInboxRoute, MONEY_ROUTES.gate, MONEY_ROUTES.eligibility, MONEY_ROUTES.aidTerms],
-  views: { inbox: renderDecisionInbox, 'impact-gate': renderImpactGate, eligibility: renderEligibility, 'aid-terms': renderAidTerms },
+  views: { inbox: renderMoneyDecisions, 'impact-gate': renderImpactGate, eligibility: renderEligibility, 'aid-terms': renderAidTerms },
   grants: ['rules.eligibility'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “What needs my decision?”',
     hint: 'For example: what needs my decision, or set the impact limit.',
-    intents: [decisionQueueIntent, { id: 'aid-terms', match: /timeframe|credits attempted|renewal term|requirement|counter/, route: 'aid-terms' }, ruleIntent, { id: 'eligibility', match: /eligib|threshold|gpa|pace|sap|rule|risk/, route: 'eligibility' }],
+    intents: [{ ...decisionQueueIntent, describe: (ctx) => describeQueue(ctx.get()) }, { id: 'aid-terms', match: /timeframe|credits attempted|renewal term|requirement|counter/, route: 'aid-terms' }, ruleIntent, { id: 'eligibility', match: /eligib|threshold|gpa|pace|sap|rule|risk/, route: 'eligibility' }],
   }),
   tour: [
     'Approve or decline a threshold change with a reason. The modeled effect is on the request.',

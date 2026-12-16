@@ -2,6 +2,7 @@ import { button, decisionCard, html, lookupInput } from '@highered/shared-ui'
 import { SMALL_COUNT, ELIGIBILITY_RULE_LIMITS, validateEligibilityRule } from '@highered/aid-eligibility'
 import { renderApiRecord } from '@highered/ui-kernel'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
+import { renderServerDecisions } from './server-decisions.js'
 
 // Inventory: existing authorized reads cover individual eligibility, renewal,
 // disbursement, multi-year aid and account/plan checks; reconciliation is an
@@ -99,6 +100,7 @@ export const moneyApi = Object.freeze({
   if (id === lookup.id) return html`<p>${t.gaps}</p>${ready(state, id) && lookupKinds(state).length ? html`<form data-form="money-lookup"><label>${t.kind}<select name="kind">${lookupKinds(state).map(key => html`<option value="${key}">${unit(key).label}</option>`)}</select></label><label>${t.subject}${lookupInput({ id: 'money-subject', name: 'subject', required: true, maxlength: 100, options: LOOKUP_SUBJECT_SUGGESTIONS, aiPrompt: 'Suggest a valid person record reference for this money lookup.' })}</label><label>${t.access}${lookupInput({ id: 'money-access-reason', name: 'accessReason', required: true, minlength: 3, maxlength: 500, options: ACCESS_REASON_SUGGESTIONS, aiPrompt: 'Suggest an appropriate access reason for this money lookup.' })}</label>${state.role === 'student-accounts' ? html`<label>${t.installments}<input name="installments" type="number" min="2" max="24" step="1" /></label>` : ''}${button({ label: t.read, type: 'submit' })}</form>` : ''}`
   if ([inbox.id, proposals.id].includes(id)) {
    const items = rows(state, id)
+   if (id === inbox.id && state.route === 'inbox') return html`${outcome(state)}<p>${t.gaps}</p><p>${t.execution}</p>${renderServerDecisions(state, bodyOf(state.resources[id]), { items, card: item => card(item, state, ready(state, id)), unit })}`
    return html`${outcome(state)}${state.route === 'impact-gate' && html`<p data-limit-scope>${t.limit}</p>`}<p>${t.gaps}</p><p>${t.execution}</p>${items.length ? items.map(item => card(item, state, id === inbox.id && ready(state, id))) : html`<p>${t.empty}</p>`}
     ${id === proposals.id && state.role === 'aid-reviewer' && state.route === 'eligibility' && ready(state, id) && Array.isArray(data.proposals) ? html`<form data-form="money-rule"><p>${t.preview}</p><label>${t.gpa}<input name="minGpa" type="number" min="${ELIGIBILITY_RULE_LIMITS.minGpa.min}" max="${ELIGIBILITY_RULE_LIMITS.minGpa.max}" step="0.01" required /></label><label>${t.pace}<input name="minPace" type="number" min="${ELIGIBILITY_RULE_LIMITS.minPace.min}" max="${ELIGIBILITY_RULE_LIMITS.minPace.max}" step="0.1" required /></label><label>${t.reason}<textarea name="rationale" required minlength="3" maxlength="2000"></textarea></label>${button({ label: t.simulate, type: 'submit' })}</form>` : ''}`
   }

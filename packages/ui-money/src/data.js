@@ -85,6 +85,9 @@ export const ruleProposal = ({ id, change, current, simulation, gate, now }) => 
     { rule: 'The reviewer cannot loosen the limit that checks their own proposal', outcome: 'pass' },
     { rule: 'The person who proposes a change cannot approve it', outcome: 'pass' },
   ],
+  proposedBy: personOf('aid-reviewer'),
+  // The numbers behind the plan text, so the Decisions screen draws them in the person's language and locale.
+  money: { current: { minGpa: current.minGpa, minPace: current.minPace }, proposed: { minGpa: change.rule.minGpa, minPace: change.rule.minPace }, considered: simulation.considered, newlyAtRisk: simulation.newlyAtRisk, limitPct: gate.maxNewlyAtRiskPct },
   decision: null, closedReason: null,
   timeline: [{ at: now, label: `${personOf('aid-reviewer')} asked for approval` }, { at: now, label: 'Policy: financial aid director approval required' }],
 })
