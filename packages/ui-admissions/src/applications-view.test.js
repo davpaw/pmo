@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { toHtml } from '@highered/shared-ui'
 import { createHost } from '@highered/ui-kernel'
+import { seedApplications, reviewTrace } from '@highered/ui-lifecycle'
+import { ADMISSIONS_MESSAGES } from './admissions-copy.js'
 import { admissionsModule } from './index.js'
 import { renderApplications } from './views.js'
 
@@ -18,8 +20,7 @@ test('the count says what it counts and the grade average shows its scale', () =
   assert.match(html, /2 applications ready to decide/)
   assert.match(html, /5 applications in total/)
   assert.match(html, /Grade average 3\.9 on a 4\.0 scale/)
-  // The rule sentences come from the lifecycle records and stay English until that package is translated.
-  assert.doesNotMatch(toHtml(renderApplications(stateWith('es-US'))).replace(/<li data-rule>[\s\S]*?<\/li>/g, ''), /Grade average|Ready to decide/)
+  assert.doesNotMatch(toHtml(renderApplications(stateWith('es-US'))), /Grade average|Ready to decide/)
 })
 
 test('a suggestion lists the evidence it used and what it did not see, and records nothing', () => {
@@ -75,4 +76,43 @@ test('received files expose attachment review controls', () => {
   assert.match(html, /data-action="open-admissions-attachment"[^>]*data-item="transcript"/)
   assert.match(html, /data-action="open-admissions-attachment"[^>]*data-item="essay"/)
   assert.match(html, /data-action="open-admissions-attachment"[^>]*data-item="recommendation"/)
+})
+
+// Step 8.9.20: each rule is a neutral check and the finding is in its note, so a name never claims what its outcome contradicts.
+const marcus = (language, edit = (apps) => apps) => ({ ...stateWith(language, edit), selectedApplicationId: 'app-marcus' })
+const rowsOf = (state) => [...toHtml(renderApplications(state)).matchAll(/<li data-rule="(\w+)">(.*?)<\/li>/gs)].map(([, id, body]) => ({ id, text: body.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() }))
+
+test('a missing item reads as Needs review with File completeness and names what is missing, in both languages', () => {
+  const en = rowsOf(marcus('en-US'))
+  assert.match(en.find((row) => row.id === 'file').text, /Needs review\s+File completeness\s+Missing: Recommendation letter$/)
+  const es = rowsOf(marcus('es-US'))
+  assert.match(es.find((row) => row.id === 'file').text, /Expediente completo\s+Falta: Carta de recomendación$/)
+  assert.doesNotMatch(es.map((row) => row.text).join(' '), /File completeness|Grade average|Seats|Missing:/)
+})
+
+test('a complete file reads Pass with All 3 items received; grades and seats show their finding and minimum', () => {
+  const rows = rowsOf(stateWith('en-US'))
+  assert.match(rows.find((row) => row.id === 'file').text, /Pass\s+File completeness\s+All 3 items received$/)
+  assert.match(rows.find((row) => row.id === 'grades').text, /Grade average\s+3\.9 \(minimum 3\.0\)$/)
+  assert.match(rows.find((row) => row.id === 'seats').text, /Seats\s+\d+ left$/)
+  assert.match(rowsOf(stateWith('en-US'))[3].text, /A reviewer cannot decide their own application$/)
+})
+
+test('rule names never claim a result, whatever the outcomes, and every rule message has es-US parity', () => {
+  const app = seedApplications().find((item) => item.id === 'app-lena')
+  const seen = new Set()
+  for (const complete of [true, false]) for (const gpaOk of [true, false]) for (const seats of [3, 0]) {
+    const candidate = { ...structuredClone(app), gpa: gpaOk ? 3.5 : 2.5, file: complete ? app.file : { ...app.file, recommendation: false } }
+    const trace = reviewTrace(candidate, seats)
+    assert.deepEqual(trace.map((row) => row.id), ['file', 'grades', 'seats', 'reviewer'])
+    for (const row of trace) { assert.ok(['pass', 'needs-review'].includes(row.outcome)); seen.add(row.rule) }
+    assert.equal(trace[0].outcome, complete ? 'pass' : 'needs-review')
+    assert.equal(trace[1].outcome, gpaOk ? 'pass' : 'needs-review')
+    assert.equal(trace[2].outcome, seats ? 'pass' : 'needs-review')
+    assert.equal(trace[2].note, seats ? '3 left' : 'None left')
+  }
+  assert.deepEqual([...seen].sort(), ['A reviewer cannot decide their own application', 'File completeness', 'Grade average', 'Seats'])
+  const keys = (language) => Object.keys(ADMISSIONS_MESSAGES[language]).filter((key) => key.startsWith('rule.')).sort()
+  assert.deepEqual(keys('es-US'), keys('en-US'))
+  assert.ok(keys('en-US').length >= 8)
 })

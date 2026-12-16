@@ -17,6 +17,16 @@ const stageLabel = (state, app) => chip(app.offer.status === 'declined' ? plain(
 /** A queue row; the same markup as the lifecycle queue button, with the stage named in the person's language. */
 const queueRow = (state, app, detail) => html`<li><button type="button" class="queue-item" data-action="select-application" data-id="${app.id}" ${app.id === state.selectedApplicationId ? raw('aria-current="true"') : ''}>
   <span><strong>${app.name}</strong><small>${detail}</small></span>${stageLabel(state, app)}</button></li>`
+/** The finding for one rule, whole and in the person's language; item names and numbers are formatted for the locale. */
+const ruleNote = (state, app, item) => {
+  if (!item.noteKey) return ''
+  if (item.id === 'file' && item.values.missing.length) {
+    const names = item.values.missing.map((id) => id === 'requested' ? app.request.label : itemLabel(state, FILE_ITEMS.find((file) => file.id === id)))
+    return m(state, item.noteKey, { items: listOf(state, names) })
+  }
+  if (item.id === 'grades') return m(state, item.noteKey, { value: numberOf(state, item.values.value), min: numberOf(state, item.values.min) })
+  return m(state, item.noteKey, item.values)
+}
 const gradeText = (state, app) => plain(state, 'queue.gpa', { value: numberOf(state, app.gpa), scale: numberOf(state, GRADE_SCALE) })
 
 export const renderApplicationDetail = (state, app) => {
@@ -35,7 +45,7 @@ export const renderApplicationDetail = (state, app) => {
     <ul class="plain">${FILE_ITEMS.map((item) => html`<li class="request-row"><span>${itemLabel(state, item)}</span><span>${chip(plain(state, app.file[item.id] ? 'detail.received' : 'detail.missing'), app.file[item.id] ? 'ok' : 'warn')} ${app.file[item.id] ? html`<button type="button" class="btn btn--quiet" data-action="open-admissions-attachment" data-id="${app.id}" data-item="${item.id}">Review attachment</button>` : ''}</span></li>`)}
       ${app.request && html`<li class="request-row"><span>${m(state, 'detail.requested', { label: app.request.label })}</span>${chip(plain(state, app.request.done ? 'detail.received' : 'detail.waiting'), app.request.done ? 'ok' : 'warn')}</li>`}</ul>
     <h3>${m(state, 'detail.rules')}</h3>
-    <ul class="plain">${trace.map((item) => html`<li data-rule>${chip(...OUTCOME[item.outcome])} ${item.rule}${item.note && html`<small>${item.note}</small>`}</li>`)}</ul>
+    <ul class="plain">${trace.map((item) => { const note = ruleNote(state, app, item); return html`<li data-rule="${item.id}">${chip(...OUTCOME[item.outcome])} ${m(state, item.ruleKey)}${note && html`<small>${note}</small>`}</li>` })}</ul>
     ${open && html`<div class="notice" data-suggestion="${suggestion.decision}"><p><strong>${m(state, 'suggest.title', { decision: plain(state, `suggest.${suggestion.decision}`) })}</strong> ${m(state, `suggest.why.${suggestion.decision}`)}</p>
       <p>${m(state, 'suggest.criteria', { met: trace.filter((item) => item.outcome === 'pass').length, total: trace.length })}</p>
       <p>${received.length ? m(state, 'suggest.evidence', { items: listOf(state, received.map((item) => itemLabel(state, item))) }) : m(state, 'suggest.evidenceNone')}</p>

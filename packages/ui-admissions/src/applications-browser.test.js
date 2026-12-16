@@ -28,7 +28,7 @@ const probe = async () => {
       'en-US': { ready: '2 applications ready to decide', total: '5 applications in total', scale: 'Grade average 3.9 on a 4.0 scale', group: 'Ready to decide', admit: 'Admit', evidence: 'Evidence used:', notSeen: 'Not available to the assistant:', only: 'Nothing is recorded until you choose a button below.' },
       'es-US': { ready: '2 solicitudes listas para decidir', total: '5 solicitudes en total', scale: 'Promedio de calificaciones 3.9 en una escala de 4.0', group: 'Listas para decidir', admit: 'Admitir', evidence: 'Evidencia usada:', notSeen: 'No disponible para el asistente:', only: 'No se registra nada hasta que elijas un botón de abajo.' },
     }
-    // The rule sentences come from the lifecycle records (ui-lifecycle) and stay English until that package is translated; this screen's own words are checked.
+    // Step 8.9.20: the rule checks are message keys, so Marcus Tran's missing letter reads in the person's language.
     for (const [language, dir, textSize] of [['en-US', 'ltr', 1], ['es-US', 'ltr', 1], ['en-US', 'rtl', 2], ['es-US', 'rtl', 2]]) {
       store.setPreferences({ language, dir, textSize }); await frame()
       const words = COPY[language], label = `${language}/${dir}/${textSize}`
@@ -45,6 +45,12 @@ const probe = async () => {
       check(document.documentElement.dir === dir || getComputedStyle(document.documentElement).direction === dir, `${label}: direction not applied`)
       fits(`${label} detail`)
       if (language === 'es-US') { const seen = document.querySelector('.queue').innerText + detail.split(/reglas/i)[0] + detail.split(/reglas/i)[1].split(/sugerencia/i).slice(1).join(' '), leak = seen.match(/ready to decide|grade average|evidence used|admit\b/i); check(!leak, `${label}: English leaked into the screen: ${leak && leak[0]}`) }
+      document.querySelector('button[data-action=select-application][data-id=app-marcus]').click(); await frame()
+      const rules = [...document.querySelectorAll('.detail [data-rule]')].map(el => el.innerText.replace(/\s+/g, ' ').trim())
+      const wanted = language === 'en-US' ? ['File completeness Missing: Recommendation letter', 'Grade average 3.4 (minimum 3.0)', 'Seats '] : ['Expediente completo Falta: Carta de recomendación', 'Promedio 3.4 (mínimo 3.0)', 'Plazas ']
+      for (const line of wanted) check(rules.some(rule => rule.includes(line)), `${label}: rule line "${line}" is missing from ${JSON.stringify(rules)}`)
+      check(!rules.join(' ').includes('The file is complete'), `${label}: a rule still claims the file is complete`)
+      fits(`${label} rules`)
     }
     result({ ok: true, width: W })
   } catch (error) { result({ error: error.stack }) }

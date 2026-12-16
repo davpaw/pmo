@@ -92,11 +92,19 @@ export const seedApplications = (clock = () => new Date()) => {
 export const reviewTrace = (app, seatsLeft, criteria = DEFAULT_ADMISSIONS_CRITERIA) => {
   const { minGpa } = resolveAdmissionsCriteria(criteria)
   const missing = missingItems(app)
+  const received = FILE_ITEMS.length + (app.request?.done ? 1 : 0)
+  const left = Math.max(seatsLeft, 0)
+  // Each row names a neutral check and puts the finding in the note. `rule` and `note` are the English text; `ruleKey`, `noteKey`
+  // and `values` let a surface say the same thing in the person's language. Outcomes are 'pass' or 'needs-review' only.
   return [
-    { rule: 'The file is complete', outcome: missing.length ? 'needs-review' : 'pass', note: missing.map((item) => item.label).join(', ') },
-    { rule: `Grade average is at least ${minGpa.toFixed(1)}`, outcome: app.gpa >= minGpa ? 'pass' : 'needs-review', note: `${app.gpa.toFixed(1)}` },
-    { rule: `A seat is open in ${PROGRAM}, ${TERM}`, outcome: seatsLeft > 0 ? 'pass' : 'needs-review', note: `${seatsLeft} left` },
-    { rule: 'A reviewer cannot decide their own application', outcome: 'pass', note: '' },
+    { id: 'file', rule: 'File completeness', ruleKey: 'rule.file', outcome: missing.length ? 'needs-review' : 'pass',
+      note: missing.length ? `Missing: ${missing.map((item) => item.label).join(', ')}` : `All ${received} items received`,
+      noteKey: missing.length ? 'rule.file.missing' : 'rule.file.complete', values: { missing: missing.map((item) => item.id), count: received } },
+    { id: 'grades', rule: 'Grade average', ruleKey: 'rule.grades', outcome: app.gpa >= minGpa ? 'pass' : 'needs-review',
+      note: `${app.gpa.toFixed(1)} (minimum ${minGpa.toFixed(1)})`, noteKey: 'rule.grades.note', values: { value: app.gpa, min: minGpa } },
+    { id: 'seats', rule: 'Seats', ruleKey: 'rule.seats', outcome: seatsLeft > 0 ? 'pass' : 'needs-review',
+      note: left > 0 ? `${left} left` : 'None left', noteKey: 'rule.seats.note', values: { count: left } },
+    { id: 'reviewer', rule: 'A reviewer cannot decide their own application', ruleKey: 'rule.reviewer', outcome: 'pass', note: '', noteKey: null, values: {} },
   ]
 }
 

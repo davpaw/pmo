@@ -18,7 +18,7 @@ test('configured admissions host renders its own minimum and keeps the reason an
   const store = createHost({ modules: [createAdmissionsModule({ criteria: { minGpa: 3.8 } })] })
   store.selectApplication('app-lena')
   const page = renderAppHtml(store.getState(), store.meta)
-  assert.match(page, /Grade average is at least 3.8/)
+  assert.match(page, /Grade average<small>3\.2 \(minimum 3\.8\)<\/small>/)
   assert.match(page, /Review for not admitting/)
   assert.match(page, /name="reason"/)
   assert.equal(store.getState().applications.find((app) => app.id === 'app-lena').decision, null)
