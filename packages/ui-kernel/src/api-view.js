@@ -1,10 +1,11 @@
 import { renderKeyChallenge } from './key-challenge.js'
-import { button, html, raw, createFormatters, lookupInput, toHtml } from '@highered/shared-ui'
-import { renderCompactHeader, hasCompactHeader } from './compact-header.js'
+import { button, html, raw, createFormatters, lookupInput, mobileShell, summaryCard, toHtml } from '@highered/shared-ui'
+import { renderCompactHeader, hasCompactHeader, hasMobileShell } from './compact-header.js'
 import { renderDisplayMenu, renderDisplayControls } from './preferences.js'
 import { shellMessage as t } from './shell-copy.js'
 import { renderConnectionStatus } from './mobile-runtime.js'
 import { mobileMessage } from './mobile-copy.js'
+import { mobileCards } from './mobile-cards.js'
 import { renderReadNotice } from './reads.js'
 import { routeLabelText } from './route-label.js'
 import { READ_PARAMETER_TYPES } from '../../../src/contracts/contextual-read.js'
@@ -147,8 +148,52 @@ export const ownScreen = (config, route) => Boolean(config?.screens && Object.ha
  */
 const sectionOwnsDetail = (config, state) => config.sections?.[state.route]?.ownsDetail?.(state) === true
 
-export const renderApiApp = (state, meta, tools = '') => {
+/** The answer to an ask, from the compact header or the mobile shell: the notice, the suggestion to confirm, then the submission's result. */
+const renderAskOutcome = (state) => html`  ${state.answer && !['loaded', 'partial'].includes(state.answer.status) ? renderReadNotice({ label: toHtml(t(state, 'yourRequest')) }, state.answer, '', state.preferences) : ''}
+  ${state.suggestion ? (state.suggestion.effect === 'read' && state.suggestion.parameters?.length ? renderReadInputs(state) : html`<section class="card"><h2>${state.suggestion.label}</h2><p>${state.suggestion.effect === 'read' ? t(state, 'readCurrent') : t(state, 'submitExplanation')}</p>${button({ label: state.suggestion.effect === 'read' ? t(state, 'readRecord') : t(state, 'submitRequest'), data: { action: 'api-submit' }, disabled: Boolean(state.submission) })}</section>`) : ''}
+  ${state.answer?.status === 'loaded' && !state.suggestion ? html`<p role="status">${state.answer.data?.clarify || t(state, 'noService')}</p>` : ''}
+  ${state.submission?.agent && state.submission.status !== 'loading' && state.submission.status !== 'session-expired' ? renderAgentResult(state) : ''}
+  ${state.submission && !(state.submission.agent && state.submission.status !== 'loading' && state.submission.status !== 'session-expired') ? (['loaded', 'partial'].includes(state.submission.status) ? (state.submission.workUnitId && READ_PRESENTERS[state.submission.workUnitId]?.(state.submission.data, state)) || html`<section class="card"><h2>${t(state, 'serverResponse')}</h2>${renderApiRecord(state.submission.data, 0, state.preferences)}</section>` : renderReadNotice({ label: toHtml(t(state, 'yourSubmission')), workUnitId: state.submission.workUnitId }, state.submission, '', state.preferences)) : ''}`
+
+/**
+ * The mobile shell in the connected host (8.2.11): the same header, hamburger, AI section and card stack as the demonstration host.
+ * The ask goes through the same governed path (the route read, then an explicit submit), with the same sign-in, refresh and busy
+ * guards; the card context is checked by the host against the role's own cards. The session, consent and read rules are unchanged:
+ * a card whose read the session denied is withheld, and the screens, the refresh and the display choices are behind the hamburger.
+ */
+const renderApiMobileHome = (state, meta, tools, { menuOpen = false } = {}) => {
+  const role = meta.roles.find((item) => item.id === state.role)
+  const { cards, withheld } = mobileCards(state, meta)
+  const allowed = meta.roles.filter((item) => state.actor && meta.platform[item.id]?.roles?.some((id) => state.actor.roles.includes(id)))
+  const views = (meta.hostViews || []).filter((view) => view.audience.some((id) => state.actor.roles.includes(id)))
+  const stateLabel = activeStateLabel(state, meta, null)
+  const menu = html`<p data-private>${state.actor.id}</p>
+    ${shouldShowWorkspaceSwitch(state, meta, allowed, views) ? html`<label>${t(state, 'workspace')} <select id="role-select" data-change="role">${views.map((view) => html`<option value="view:${view.id}">${hostViewEntryText(state, view)}</option>`)}${allowed.map((item) => html`<option value="${item.id}" ${state.role === item.id ? raw('selected') : ''}>${roleEntryText(state, meta, item)}</option>`)}</select></label>` : ''}
+    <div class="rail">${(meta.routes[state.role] || []).map((route) => html`<button type="button" class="rail-item" data-action="navigate" data-route="${route.id}" ${route.id === state.route ? raw('aria-current="page"') : ''}>${routeLabelText(route.label, state)}</button>`)}</div>
+    ${button({ label: t(state, 'refresh'), data: { action: 'api-refresh' } })}
+    <div class="compact-menu-settings">${renderDisplayControls(state)}</div>
+    <p class="muted">${t(state, 'connectedFooter')}</p>`
+  const about = state.answer?.about && cards.find((card) => card.id === state.answer.about.card)
+  const stack = cards.map((card) => html`<div class="mobile-card" data-card-module="${card.context.module}" data-card-role="${card.context.role}" data-card-id="${card.context.card}" data-card-route="${card.context.route}">${summaryCard({
+    id: `mobile-card-${card.id}`, title: card.title, value: card.summary, headingLevel: 2,
+    open: { label: t(state, 'mobile.openCard', { card: card.title }), data: { action: 'navigate', route: card.route } },
+    ask: { label: t(state, 'mobile.askCard', { card: card.title }), text: card.questions[0] },
+  })}</div>`)
+  return html`<a class="skip" href="#main">${t(state, 'skip')}</a>
+<div class="mobile-home ${state.drawer ? 'has-drawer' : ''}">
+  ${mobileShell({
+    title: role.label, menuLabel: t(state, 'menu'), menu, menuOpen, headerExtra: stateLabel ? renderStateLabel(state, stateLabel) : '',
+    aiLabel: t(state, 'mobile.ai'), cardsLabel: t(state, 'mobile.cards'),
+    ask: { id: 'intent-input', label: t(state, 'askLabel'), placeholder: t(state, 'askCollege'), submitLabel: t(state, 'ask'), suggestions: [...new Set(cards.map((card) => card.questions[0]))] },
+    answer: html`${tools}${renderConnectionStatus(state)}<p class="muted mobile-ai-note">${t(state, 'mobile.aiNote')}</p>${about ? html`<p class="muted mobile-about">${t(state, 'mobile.about', { card: about.title })}</p>` : ''}${renderAskOutcome(state)}${withheld.length ? html`<p class="muted" role="status">${t(state, 'mobile.withheld')}</p>` : ''}${state.flash ? html`<p role="status">${state.flash.text}</p>` : ''}`,
+    cards: stack,
+  })}
+</div>${renderUatBadge(state)}`
+}
+
+export const renderApiApp = (state, meta, tools = '', options = {}) => {
   if (state.atlasChallenge) return renderKeyChallenge(state)
+  if (options.narrow && hasMobileShell(state, meta)) return renderApiMobileHome(state, meta, tools, options)
   const config = meta.platform[state.role] || { readOnly: true }
   const allowed = meta.roles.filter((role) => state.actor && meta.platform[role.id]?.roles?.some((id) => state.actor.roles.includes(id)))
   const views = state.identity.status === 'loaded' && state.actor ? (meta.hostViews || []).filter((view) => view.audience.some((id) => state.actor.roles.includes(id))) : []
@@ -184,11 +229,7 @@ export const renderApiApp = (state, meta, tools = '') => {
     <main id="main" tabindex="-1">
       ${!ready ? html`${renderReadNotice({ label: toHtml(t(state, 'yourAccount')) }, state.identity, '', state.preferences)}${state.connection?.online === false ? '' : html`<a class="btn" href="${meta.loginUrl}">${t(state, 'signIn')}</a>`}` : html`
         ${config.readOnly ? html`<p>${t(state, 'readOnly')}</p>` : html`${compact ? '' : html`<form class="intent" data-form="ask"><label for="intent-input">${t(state, 'askCollege')}</label><input id="intent-input" name="utterance" maxlength="280" />${button({ label: t(state, 'ask'), type: 'submit' })}</form>`}
-        ${state.answer && !['loaded', 'partial'].includes(state.answer.status) ? renderReadNotice({ label: toHtml(t(state, 'yourRequest')) }, state.answer, '', state.preferences) : ''}
-        ${state.suggestion ? (state.suggestion.effect === 'read' && state.suggestion.parameters?.length ? renderReadInputs(state) : html`<section class="card"><h2>${state.suggestion.label}</h2><p>${state.suggestion.effect === 'read' ? t(state, 'readCurrent') : t(state, 'submitExplanation')}</p>${button({ label: state.suggestion.effect === 'read' ? t(state, 'readRecord') : t(state, 'submitRequest'), data: { action: 'api-submit' }, disabled: Boolean(state.submission) })}</section>`) : ''}
-        ${state.answer?.status === 'loaded' && !state.suggestion ? html`<p role="status">${state.answer.data?.clarify || t(state, 'noService')}</p>` : ''}
-        ${state.submission?.agent && state.submission.status !== 'loading' && state.submission.status !== 'session-expired' ? renderAgentResult(state) : ''}
-        ${state.submission && !(state.submission.agent && state.submission.status !== 'loading' && state.submission.status !== 'session-expired') ? (['loaded', 'partial'].includes(state.submission.status) ? (state.submission.workUnitId && READ_PRESENTERS[state.submission.workUnitId]?.(state.submission.data, state)) || html`<section class="card"><h2>${t(state, 'serverResponse')}</h2>${renderApiRecord(state.submission.data, 0, state.preferences)}</section>` : renderReadNotice({ label: toHtml(t(state, 'yourSubmission')), workUnitId: state.submission.workUnitId }, state.submission, '', state.preferences)) : ''}
+        ${renderAskOutcome(state)}
         `}
         ${state.detail && !sectionOwnsDetail(config, state) ? resourceView({ id: 'detail', label: toHtml(t(state, 'details')) }, state.detail, state, config) : ''}
         ${(config.routes?.[state.route] || []).filter((resource) => !resource.quiet).map((resource) => resourceView(resource, state.resources[resource.id], state, config))}

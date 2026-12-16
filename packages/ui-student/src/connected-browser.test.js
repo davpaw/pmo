@@ -22,8 +22,21 @@ const probe = async () => {
     window.connectedStore = store
     await store.ready
     mountHost({ root: document.querySelector('#app'), store })
-    await until(() => document.querySelector('[data-connected-offer]'))
     const W = innerWidth
+    // Below 768px the connected landing route is the shared mobile shell (8.2.11): the AI section and the student's cards. The Home workflow below is drawn from 768px up.
+    if (W < 768) {
+      await until(() => document.querySelector('.ds-mobile'))
+      check(document.querySelectorAll('h1').length === 1 && !document.querySelector('.compact-topbar') && !document.querySelector('[data-connected-offer]'), 'The phone landing is not the mobile shell alone')
+      await until(() => document.querySelector('[data-card-id=offer] [data-action=navigate][data-route=registration]'))
+      for (const [language, dir, textSize] of [['en-US', 'ltr', 1], ['es-US', 'ltr', 1], ['en-US', 'rtl', 2], ['es-US', 'rtl', 2]]) {
+        store.setPreferences({ language, dir, textSize }); await frame()
+        check(innerWidth === W && document.documentElement.scrollWidth <= W + 1, `mobile shell ${language}/${dir}/${textSize}: horizontal overflow at ${W}px`)
+        check(document.querySelector('#intent-input') && document.querySelector('[data-card-id=offer] [data-action=ask-preset]'), `mobile shell ${language}/${dir}/${textSize}: the ask or the offer card is missing`)
+      }
+      result({ ok: true, width: innerWidth, posted: await (await fetch('/fixture/posts')).json() })
+      return
+    }
+    await until(() => document.querySelector('[data-connected-offer]'))
     const fits = label => { check(innerWidth === W && document.documentElement.scrollWidth <= W + 1, `${label}: horizontal overflow at ${W}px (viewport ${innerWidth}, content ${document.documentElement.scrollWidth}; wide: ${[...document.querySelectorAll('body *')].filter(el => el.getBoundingClientRect().right > W + 1 || el.getBoundingClientRect().left < -1).slice(0, 4).map(el => el.tagName + '.' + el.className + '/' + (el.id || el.dataset.action || el.name || '')).join(' | ')})`) }
     const card = () => document.querySelector('[data-connected-offer]')
     const named = label => { for (const control of card().querySelectorAll('input:not([type=hidden]), select, button')) check(control.labels?.length || control.textContent.trim() || control.getAttribute('aria-label'), `${label}: a control has no name`) }
@@ -80,7 +93,7 @@ const probe = async () => {
   } catch (error) { result({ error: error.stack || error.message }) }
 }
 
-test('the connected Home acts on the acceptance workflow in a real browser at 320px and 1024px, in two languages and both directions', { skip: !chrome, timeout: 90000 }, async t => {
+test('the connected Home acts on the acceptance workflow in a real browser at 320px, 768px and 1024px, in two languages and both directions', { skip: !chrome, timeout: 150000 }, async t => {
   const root = fileURLToPath(new URL('..', import.meta.url))
   const fixture = { accepted: false, posts: [] }
   const OFFER = () => ({ found: true, offerId: 'offer-1', revision: 'rev-1', status: fixture.accepted ? 'accepted' : 'open', depositCents: 50000, deadline: '2099-12-20T17:00:00.000Z', deposit: null, smsConsent: { active: fixture.accepted },
@@ -120,13 +133,14 @@ test('the connected Home acts on the acceptance workflow in a real browser at 32
   socket.addEventListener('message', event => { const data = JSON.parse(event.data), resolve = pending.get(data.id); if (resolve) { pending.delete(data.id); resolve(data.result) } })
   const call = (method, params = {}) => new Promise(resolve => { const id = ++sequence; pending.set(id, resolve); socket.send(JSON.stringify({ id, method, params })) })
   const evaluate = async expression => (await call('Runtime.evaluate', { expression, returnByValue: true })).result?.value
-  for (const width of [320, 1024]) {
+  for (const width of [320, 768, 1024]) {
     fixture.accepted = false; fixture.posts.length = 0
     await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 600 })
     await call('Page.navigate', { url: `http://127.0.0.1:${server.httpServer.address().port}/connected-probe` })
     const result = JSON.parse(await until(async () => { const text = await evaluate('document.querySelector("#result")?.textContent'); return text && text !== 'PENDING' ? text : null }))
     assert.equal(result.error, undefined, result.error)
     assert.equal(result.width, width)
+    if (width < 768) { assert.deepEqual(result.posted, [], 'the phone landing sends nothing'); continue }
     assert.deepEqual(result.posted.map((post) => post.path), ['/v1/enrollment/acceptance', '/v1/housing/housing-preference', '/v1/identity/first-card', '/v1/dining/plan-choice'])
     assert.deepEqual(result.posted[0].payload, { decision: 'accept', expectedRevision: 'rev-1' })
     assert.deepEqual(result.posted[2].payload, { photoRef: 'photos/mine.jpg' })

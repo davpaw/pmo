@@ -9,11 +9,17 @@ export const hasCompactHeader = (state, meta) => !state.hostView && meta.headerL
 export const hasRailHeader = (state, meta) => !state.hostView && !state.remote && meta.headerLayouts?.[state.role] === 'rail'
 
 /**
- * The mobile shell (8.2.8) is opt-in: a module that declares `mobile: { cards }` gets it below 768px, on its landing screen,
- * in the demo shell. A module without it keeps the compact header or its own layout, so replacing a module never changes mobile.
- * Presentation only: it supplies no role and no permission.
+ * The mobile shell (8.2.8, 8.2.11) is opt-in: a module that declares `mobile: { cards }` gets it below 768px, on its landing screen.
+ * A module without it keeps the compact header or its own layout, so replacing a module never changes mobile.
+ * In the connected host it also needs a signed-in person whose roles the module accepts and a module that is not read-only;
+ * otherwise the compact header stays, with its sign-in and read-only messages. Presentation only: it supplies no role and no permission.
  */
-export const hasMobileShell = (state, meta) => !state.hostView && !state.remote && Boolean(meta.mobile?.[state.role]?.declared) && state.route === meta.mobile[state.role].landing
+export const hasMobileShell = (state, meta) => {
+  if (state.hostView || !meta.mobile?.[state.role]?.declared || state.route !== meta.mobile[state.role].landing) return false
+  if (!state.remote) return true
+  const platform = meta.platform?.[state.role]
+  return state.identity?.status === 'loaded' && Boolean(state.actor) && !platform?.readOnly && Boolean(platform?.roles?.some((id) => state.actor.roles.includes(id)))
+}
 
 export const renderCompactHeader = (state, { menu, placeholder, homeRoute = 'home', disabledReason = '', stateLabel = '' }) => html`<header class="topbar compact-topbar">
   <button type="button" class="compact-logo" data-action="navigate" data-route="${homeRoute}" aria-label="${t(state, 'homeLogo')}"><span class="brand-mark" aria-hidden="true">H</span></button>

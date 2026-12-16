@@ -1,6 +1,6 @@
 import { ATLAS_SESSION_PATH } from '../../../src/contracts/atlas-access.js'
 import { headerLayoutOf } from './part.js'
-import { mobileSpecOf } from './mobile-cards.js'
+import { mobileCards, mobileSpecOf } from './mobile-cards.js'
 import { createApiClient } from './api-client.js'
 import { classifyRead } from './reads.js'
 import { checkHostViews } from './host-views.js'
@@ -210,12 +210,17 @@ export const createApiHost = ({ modules = [], platform, theme = 'daylight', pref
       void store.load()
       return { ok: true }
     },
-    async ask(text) {
+    /**
+     * `context` ({ module, role, card, route }) is what a mobile card's ask hands over (8.2.11). It is kept only when it is exactly one
+     * of the current role's own resolved cards; anything else is ignored. It adds no authority: the same guards and the same route apply.
+     */
+    async ask(text, context) {
       if (blocked()) return blocked()
       if (current()?.platform?.readOnly) return { ok: false, code: 'READ_ONLY' }
       if (!permitted(current()) || pending) return deny()
       const utterance = String(text ?? '').trim().slice(0, 280)
       if (!utterance) return { ok: false, code: 'EMPTY' }
+      const about = context && mobileCards(state, meta).cards.find((card) => ['module', 'role', 'card', 'route'].every((key) => card.context[key] === context[key]))?.context
       const generation = epoch
       busy(true)
       emit({ suggestion: null, submission: null, answer: { status: 'loading' } })
@@ -225,7 +230,7 @@ export const createApiHost = ({ modules = [], platform, theme = 'daylight', pref
         const result = record(response)
         const service = response.body?.service
         // A route is a suggestion only. The person explicitly submits before any proposal is made.
-        emit({ answer: result, suggestion: result.status === 'loaded' && service ? { ...service, utterance } : null })
+        emit({ answer: about ? { ...result, about } : result, suggestion: result.status === 'loaded' && service ? { ...service, utterance } : null })
       } finally { mutationInFlight = false; busy(false) }
     },
     async submitSuggestion(values = {}) {

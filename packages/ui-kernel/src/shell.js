@@ -146,7 +146,7 @@ ${renderUatBadge(state)}
 /** Renders the whole app for the current role from what the loaded modules declare. */
 export const renderApp = (state, meta, tools = '', options = {}) => {
   if (state.atlasChallenge) return renderKeyChallenge(state)
-  if (state.remote) return renderApiApp(state, meta, tools)
+  if (state.remote) return renderApiApp(state, meta, tools, options)
   const hostView = state.hostView && meta.hostViews.find((view) => view.id === state.hostView)
   if (hostView) return renderHostView(state, meta, hostView)
   if (options.narrow && hasMobileShell(state, meta)) return renderMobileHome(state, meta, tools, options)
