@@ -6058,6 +6058,29 @@
               "tags": ["mobile", "connected", "kernel"],
               "acceptance": ["In the connected host below 768px a module that declares mobile cards shows the shared mobile shell with the AI section first and the cards after it", "A module that declares no mobile cards keeps the compact header in the connected host", "A card whose read is denied by the session is withheld in the connected host", "The connected host test passes in English and Spanish, left to right and right to left, at 200% text and 320px, in real Chrome", "npm run pmo -- check passes"],
               "onboarding": "none"
+            },
+            {
+              "id": "8.2.12", "title": "Let the shared button carry an id, an accessible name and extra attributes, then use it for the kernel drawer close button", "summary": "8.2.6 moved the kernel buttons to the shared button(), but the drawer close button keeps its old 'btn btn--quiet' markup because the shared button() cannot carry an id or an aria-label. Extend button() in shared-ui with an allow-listed set of attributes (id, aria-label, aria-controls, aria-expanded, data-* names), escaped, with no way to pass event handlers or raw HTML, keeping the 10px radius, secondary default, quiet and outline variants and the 44px target. Then move the kernel drawer close button to it and remove the last hand-written .btn markup from the kernel.",
+              "status": "roadmap", "kind": "build", "modules": ["shared-ui", "ui-kernel"], "dependsOn": ["8.2.6"],
+              "scope": { "crossModuleReason": "The shared button lives in shared-ui and the drawer close button that needs it lives in ui-kernel." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Shared markup used by every role. Attribute names are allow-listed and values escaped so the helper cannot become a way to inject markup; existing callers must render byte for byte the same." },
+              "value": { "score": 3, "why": "Removes the last kernel exception to one shared button and gives every package a safe way to name its buttons." },
+              "tags": ["design-system", "ui-kernel"],
+              "acceptance": ["button() accepts id, aria-label, aria-controls, aria-expanded and data-* attributes, escapes values and rejects any other attribute name (test).", "Existing button() output is unchanged for existing callers (test).", "The kernel drawer close button uses button(), keeps its id and accessible name in en-US and es-US, and still closes the drawer and returns focus (real Chrome test).", "No hand-written btn markup remains in ui-kernel source (test)."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.13", "title": "Move hand-written .btn and .chip markup in the role packages to the shared button and status pill", "summary": "8.2.6 left other modules' hand-written .btn and .chip markup unchanged; it looks right only because the kernel and shared styles alias those class names. Inventory every package that writes .btn or .chip by hand, then move each to the shared button() and statusPill() so the pill always carries its words and every button has one shape. Do it package by package behind one inventory test that lists the remaining hand-written uses and shrinks to zero, so a new hand-written one fails the build. Keep every selector the package tests rely on working, or update those tests in the same change.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student", "ui-advisor", "ui-money", "ui-admissions"], "dependsOn": ["8.2.6"],
+              "scope": { "crossModuleReason": "The hand-written markup is spread across the role packages and one inventory test guards all of them." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Many packages share class names that their browser tests select. A changed class can break a test far from the change; keep the old class names on the new markup as 8.2.6 did, and run every package's tests." },
+              "value": { "score": 3, "why": "One button and one pill shape across every role, and a guard so the audit findings K2 and K4 do not return." },
+              "tags": ["design-system"],
+              "questions": [{ "id": "packages", "ask": "Which packages beyond the four listed write .btn or .chip by hand?", "why": "The list of modules decides the scope; the inventory will find the rest and the step will be re-scoped on a plan branch if it names more.", "blocking": false, "default": "Start with the four listed and re-scope on a plan branch for any others the inventory finds." }],
+              "acceptance": ["An inventory test lists every remaining hand-written .btn or .chip in the listed packages and fails when a new one appears.", "Each moved button uses button() and each pill uses statusPill() with its words, in en-US and es-US.", "Every package's existing tests pass, with selector changes made in the same change.", "A real Chrome test per package checks 10px radius, 44px targets, and no horizontal overflow at 320px, in both directions and at 200% text."],
+              "onboarding": "none"
             }
           ]
         },
