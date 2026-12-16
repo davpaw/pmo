@@ -2601,6 +2601,93 @@
               "onboarding": "none"
             }
           ]
+        },
+        {
+          "id": "4.9",
+          "title": "Common App scheduled applicant intake",
+          "summary": "Owner-directed Scheduler/workflow orchestration through GW MCP SFTP MCP services, separate first-year and transfer ingestion, recruiting objective/human review and IT operations status. Requirements: docs/plans/COMMON-APP-SDS-INTAKE.md",
+          "steps": [
+            {
+              "id": "4.9.1", "title": "Confirm Common App SDS workflow, source and event contracts", "summary": "Implement docs/plans/COMMON-APP-SDS-INTAKE.md. Confirm Scheduler MCP interfaces and the owner-directed GW MCP SFTP boundary; define two-stream identity, custody, recurring authorization and review/status contracts without executing applicant work. Existing workflow definitions are configuration, not an executor.",
+              "status": "roadmap", "kind": "decision", "modules": ["platform-server", "recruiting", "admissions", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["5.2.24", "1.4.1"],
+              "scope": { "docs": ["docs/plans/COMMON-APP-SDS-INTAKE.md"], "crossModuleReason": "Scheduler/MCP execution, institutional data ownership and the existing recruiting/operations surfaces must preserve one authorization, custody and status contract." },
+              "effort": { "size": "S" },
+              "risk": { "level": "high", "notes": "Applicant data remains institutional and protected; no credential or document payload enters public configuration, model context or operations events. External capabilities must be verified, never assumed delivered." },
+              "value": { "score": 5, "why": "Reliable first-year and transfer intake with visible review progress and actionable operational failures." },
+              "tags": ["common-app", "sds", "scheduler", "gw-mcp", "recruiting"],
+              "questions": [{ "id": "review-meaning", "ask": "How should object and subjective review be interpreted?", "why": "Objective file validation and human evaluation have different authority.", "blocking": false, "default": "Objective completeness/data validation followed by assigned human subjective review; admissions decisions remain governed." }, { "id": "schedule", "ask": "What pickup schedule should be the initial proposal?", "why": "Institutional delivery configuration is still required before activation.", "blocking": false, "default": "Daily at 08:15 America/New_York, independently tracked first-year and transfer streams." }],
+              "acceptance": ["Document exact Scheduler and MCP interfaces and distinguish proposed, configured, activated and observed execution.", "Define first-year and transfer/cycle/program keys, template ownership, safe event schema, artifact custody and objective versus subjective review authority.", "Record provider and external capability evidence gaps, institution activation requirements, and a bounded recurring authorization model."],
+              "onboarding": "config"
+            },
+            {
+              "id": "4.9.2", "title": "Verify the external GW MCP SFTP capability and MCP service contract", "summary": "Implement docs/plans/COMMON-APP-SDS-INTAKE.md. External work belongs in davpaw/GW-MCP under its own plan/step protocol. Capture merged, content-bound capability evidence and MCP conformance before any HigherEd runtime activation; do not add a direct HigherEd SFTP alternative.",
+              "status": "roadmap", "kind": "external", "modules": ["platform-server", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["4.9.1"],
+              "scope": { "docs": ["docs/plans/COMMON-APP-SDS-INTAKE.md"], "crossModuleReason": "Scheduler/MCP execution, institutional data ownership and the existing recruiting/operations surfaces must preserve one authorization, custody and status contract." },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Applicant data remains institutional and protected; no credential or document payload enters public configuration, model context or operations events. External capabilities must be verified, never assumed delivered." },
+              "value": { "score": 5, "why": "Reliable first-year and transfer intake with visible review progress and actionable operational failures." },
+              "externalDeps": ["GW MCP SFTP and MCP services in https://github.com/davpaw/GW-MCP; implemented and merged through its own protocol."],
+              "tags": ["common-app", "sds", "scheduler", "gw-mcp", "recruiting"],
+              "acceptance": ["GW MCP exposes approved list/retrieve/status MCP services with scoped service identity, pinned SFTP host keys, credential references, allowed paths/egress and bounded artifact references.", "Stand-in conformance rejects unauthorized tools, cross-institution paths, revoked credentials and unverified transfers; gateway acceptance is distinct from transfer completion.", "Record owner-repository merge/version evidence and activation readiness; unavailable capability stays blocked."],
+              "onboarding": "config"
+            },
+            {
+              "id": "4.9.3", "title": "Run approved SDS retrieval workflows through Scheduler and MCP services", "summary": "Implement docs/plans/COMMON-APP-SDS-INTAKE.md. Use the verified external capability; persist task, graph, activation revision and run/correlation state. Add complete Scheduler/GW MCP/provider setup and rotation guidance.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["4.9.2"],
+              "scope": { "docs": ["docs/plans/COMMON-APP-SDS-INTAKE.md"], "contracts": ["src/contracts/common-app-sds.js", "src/contracts/common-app-sds.test.js"], "crossModuleReason": "Platform execution and Scheduler/MCP orchestration require the same setup, custody and recurring authorization contract." },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Applicant data remains institutional and protected; no credential or document payload enters public configuration, model context or operations events. External capabilities must be verified, never assumed delivered." },
+              "value": { "score": 5, "why": "Reliable first-year and transfer intake with visible review progress and actionable operational failures." },
+              "tags": ["common-app", "sds", "scheduler", "gw-mcp", "recruiting"],
+              "acceptance": ["Schedule independent streams at the configured Eastern pickup time; prove DST, pause/revoke, missed-run catch-up and nonoverlap leases.", "Only approved workflow/tool revisions and bounded service authorization execute; saved definitions and task acceptance do not count as successful retrieval.", "Setup records private references, egress/host verification, stream/template/cycle configuration and operations owner, and refuses incomplete activation."],
+              "onboarding": "config"
+            },
+            {
+              "id": "4.9.4", "title": "Ingest and reconcile first-year and transfer deliveries durably", "summary": "Implement docs/plans/COMMON-APP-SDS-INTAKE.md. Create verified manifests and encrypted staged artifacts, then normalize actual approved templates with independent stream/cycle/program identities and restartable checkpoints.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "file-ingestion-manager", "admissions", "recruiting", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["4.9.3"],
+              "scope": { "docs": ["docs/plans/COMMON-APP-SDS-INTAKE.md"], "crossModuleReason": "Scheduler/MCP execution, institutional data ownership and the existing recruiting/operations surfaces must preserve one authorization, custody and status contract." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Applicant data remains institutional and protected; no credential or document payload enters public configuration, model context or operations events. External capabilities must be verified, never assumed delivered." },
+              "value": { "score": 5, "why": "Reliable first-year and transfer intake with visible review progress and actionable operational failures." },
+              "tags": ["common-app", "sds", "scheduler", "gw-mcp", "recruiting"],
+              "acceptance": ["Partial or hostile files are quarantined; only completed verified artifacts enter parsing and durable checkpoints.", "Repeated files, corrected records, overlapping runs and crash replay produce no duplicate applicants/documents; counts reconcile across accepted, duplicate, held and rejected outcomes.", "First-year and transfer identifiers never collide, source stages remain distinct, and no import creates enrollment or an admission decision.", "Distinguish no-new-data from missing/late/unknown deliveries; preserve recoverable evidence beyond provider retention under institutional policy."],
+              "onboarding": "data"
+            },
+            {
+              "id": "4.9.5", "title": "Route objective intake checks and subjective applicant review to recruiting", "summary": "Implement docs/plans/COMMON-APP-SDS-INTAKE.md. Use existing admissions/review-workspace cases for human judgment and existing recruiting surfaces for readiness/progress. Preserve decision ownership and source evidence.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "admissions", "recruiting", "review-workspace", "ui-recruiting", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["4.9.4", "4.8.1"],
+              "scope": { "docs": ["docs/plans/COMMON-APP-SDS-INTAKE.md"], "crossModuleReason": "Scheduler/MCP execution, institutional data ownership and the existing recruiting/operations surfaces must preserve one authorization, custody and status contract." },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Applicant data remains institutional and protected; no credential or document payload enters public configuration, model context or operations events. External capabilities must be verified, never assumed delivered." },
+              "value": { "score": 5, "why": "Reliable first-year and transfer intake with visible review progress and actionable operational failures." },
+              "tags": ["common-app", "sds", "scheduler", "gw-mcp", "recruiting"],
+              "acceptance": ["Objective validation has evidence and unknown outcomes; subjective review has assigned reviewers, versioned rubrics, conflicts/recusal and existing visibility/approval rules.", "Replay creates one appropriate case/handoff per application revision, including late supporting documents and held identity conflicts.", "Recruiting can see authorized readiness/review progress; admission decisions require existing authority and no automated admit/reject or protected-trait ranking."],
+              "onboarding": "config"
+            },
+            {
+              "id": "4.9.6", "title": "Publish SDS status to recruiting and IT operations and prove recovery", "summary": "Implement docs/plans/COMMON-APP-SDS-INTAKE.md. Deliver classified status events with durable outbox/replay to existing in-app consumers; verify the complete scheduled two-stream journey using synthetic MCP/SFTP stand-ins.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "recruiting", "ui-recruiting", "business-operations", "ui-operations", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["4.9.5"],
+              "scope": { "docs": ["docs/plans/COMMON-APP-SDS-INTAKE.md"], "crossModuleReason": "Scheduler/MCP execution, institutional data ownership and the existing recruiting/operations surfaces must preserve one authorization, custody and status contract." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Applicant data remains institutional and protected; no credential or document payload enters public configuration, model context or operations events. External capabilities must be verified, never assumed delivered." },
+              "value": { "score": 5, "why": "Reliable first-year and transfer intake with visible review progress and actionable operational failures." },
+              "tags": ["common-app", "sds", "scheduler", "gw-mcp", "recruiting"],
+              "acceptance": ["Versioned correlated events distinguish gateway acknowledgement, verified transfer, committed intake and human review outcomes; duplicate consumer delivery has no duplicate effect.", "Recruiting receives authorized case/readiness status; IT receives safe health/counters/reason codes and retention-risk alerts without applicant payloads.", "Show configured pause, failures, late/empty/unknown delivery, retry exhaustion, consumer isolation and operator recovery in existing surfaces with locale/role checks.", "Synthetic end-to-end evidence covers two streams, DST/cycle rollover, outages, replay/restart, malformed inputs, host-key/authorization refusal and redaction; live retrieval requires separate institutional authorization."],
+              "onboarding": "config"
+            },
+            {
+              "id": "4.9.7", "title": "Schedule multi-source applicant-master deduplication and cleansing", "summary": "Implement the scheduled multi-source applicant-master cleansing requirements in docs/plans/COMMON-APP-SDS-INTAKE.md. Use Scheduler workflows driven through MCP services and the shared person crosswalk to find duplicates across Common App and other application sources, propose evidence-backed normalization/linkage, and apply reviewed reversible corrections without collapsing legitimate applications.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "people", "admissions", "recruiting", "review-workspace", "ui-recruiting", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["4.9.4", "4.9.6", "7.9.10"],
+              "scope": { "docs": ["docs/plans/COMMON-APP-SDS-INTAKE.md"], "crossModuleReason": "The shared person crosswalk, applicant ownership, reviewer authority, recurring execution and setup must agree on provenance and reversible multi-source master corrections." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Incorrect linkage exposes or corrupts applicant records. Preserve institution boundaries, distinct source applications, review/document history, current revision checks, evidence and audited unmerge; no destructive automatic deduplication." },
+              "value": { "score": 5, "why": "Applicants arriving through several sources need one trustworthy master while retaining every real application and source fact." },
+              "tags": ["applicant-master", "deduplication", "data-quality", "scheduler", "mcp"],
+              "questions": [{ "id": "cleanse-cadence", "ask": "How often should the applicant-master scan run initially?", "why": "Occasional maintenance must have explicit timing and institutional ownership.", "blocking": false, "default": "Configurable weekly Sunday 10:00 America/New_York, plus authorized on-demand preview; changes need institutional approval." }],
+              "acceptance": ["Reuse the shared person crosswalk and keep canonical applicant, source identity and source/cycle/program application keys separate; legitimate multiple applications and supporting/review records survive linkage.", "An approved Scheduler/MCP maintenance workflow produces evidence-backed exact/conflict/likely/unknown results and field-level cleansing proposals; name/email resemblance alone never authorizes a merge.", "Human-reviewed merge/correction validates current authority and revisions, records survivor/aliases and provenance, and supports audited unmerge without hard deletion or loss of decisions and document access controls.", "Synthetic tests cover Common App plus another source, false matches, missing identifiers, conflicting fields, concurrent intake, stale proposals, repeated scans, crash/replay and merge/unmerge reference preservation.", "Configurable cadence, rule/precedence versions, review owner and recovery are in setup; recruiting gets authorized cleansing review state and IT gets redacted run health through durable deduplicated events."],
+              "onboarding": "config"
+            }
+          ]
         }
       ]
     },
