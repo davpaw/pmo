@@ -6221,6 +6221,86 @@
               "tags": ["ui-redesign", "wizard", "audit"],
               "acceptance": ["Every role package screen with several inputs is listed with its field count, consent and required-data flags.", "One roadmap step per package is added on a plan branch, depending on 8.2.24.", "No screen is changed by this step."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.2.27", "title": "Make the student profile form a wizard", "summary": "The student profile form (chosen name, pronunciation, pronoun choice, pronoun sets, own pronouns, and the visibility and share-with-proxy consents; 6 fields with consent) becomes a wizard using the shared wizard pattern (8.2.24): one group per step, a Review step that shows what will be shared and with whom, and Save and finish later. Same fields, same versioned save, same visibility rules. Follows docs/plans/WIZARD-CANDIDATES-2026-12-16.md. Built to match the prototype the owner approves in step 8.2.15 (guardrail G-039). G-036 (en-US and es-US, formatters, logical CSS, tokens, 44px targets, 200% text, rtl, no overflow at 320px) and G-037 (the AI explains and suggests, the person decides) apply.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student"], "dependsOn": ["8.2.24", "8.2.25"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "It carries visibility and proxy-sharing consents. Saved values and the consent record must be identical to the old form." },
+              "value": { "score": 3, "why": "Gives a long form the one-question-at-a-time flow the owner asked for and keeps its approvals and consents." },
+              "tags": ["ui-redesign", "wizard"],
+              "acceptance": ["The form is a wizard with a progress indicator, Back and Next, a Review step and, where the old form allowed it, Skip or Save and finish later.", "The submitted data, validation and approval or consent behaviour are identical to the old form (existing tests pass; add tests comparing the submitted output).", "The proxy-sharing consent step cannot be skipped by Next and the Review step shows the sharing result.", "Real Chrome in en-US and es-US, ltr and rtl, at 200% text and 320px with no overflow.", "The result matches the approved prototype."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.28", "title": "Make the applicant recommender request a wizard", "summary": "The recommender request (name, email, language, message; 4 required fields, and it contacts a third party) becomes a wizard using the shared wizard pattern (8.2.24): who, language, message, then a Review step showing exactly what will be sent before Submit. Same validation and same submit action. Follows docs/plans/WIZARD-CANDIDATES-2026-12-16.md. Built to match the prototype the owner approves in step 8.2.15 (guardrail G-039). G-036 (en-US and es-US, formatters, logical CSS, tokens, 44px targets, 200% text, rtl, no overflow at 320px) and G-037 (the AI explains and suggests, the person decides) apply.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-applicant"], "dependsOn": ["8.2.24"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "The request is sent to someone outside the institution; the Review step must show the message as sent." },
+              "value": { "score": 3, "why": "Gives a long form the one-question-at-a-time flow the owner asked for and keeps its approvals and consents." },
+              "tags": ["ui-redesign", "wizard"],
+              "acceptance": ["The form is a wizard with a progress indicator, Back and Next, a Review step and, where the old form allowed it, Skip or Save and finish later.", "The submitted data, validation and approval or consent behaviour are identical to the old form (existing tests pass; add tests comparing the submitted output).", "Nothing is sent until Submit on the Review step.", "Real Chrome in en-US and es-US, ltr and rtl, at 200% text and 320px with no overflow.", "The result matches the approved prototype."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.29", "title": "Make the recruiting package, target and campaign forms wizards", "summary": "The package compose form (cohort, channels, sections and media assets; the largest checkbox mix), the target configure form (label, summary, channels, notices) and the campaign create form (name, channel, subject, body; 4 required fields) become wizards using the shared wizard pattern (8.2.24), each with a Review step before the existing approval step. Same fields, same governed proposals, same approvals (G-037). Follows docs/plans/WIZARD-CANDIDATES-2026-12-16.md. Built to match the prototype the owner approves in step 8.2.15 (guardrail G-039). G-036 (en-US and es-US, formatters, logical CSS, tokens, 44px targets, 200% text, rtl, no overflow at 320px) and G-037 (the AI explains and suggests, the person decides) apply.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-recruiting"], "dependsOn": ["8.2.24"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Three forms in one package and they feed outbound campaigns; every send still needs the existing human approval and consent checks." },
+              "value": { "score": 3, "why": "Gives a long form the one-question-at-a-time flow the owner asked for and keeps its approvals and consents." },
+              "tags": ["ui-redesign", "wizard"],
+              "acceptance": ["The form is a wizard with a progress indicator, Back and Next, a Review step and, where the old form allowed it, Skip or Save and finish later.", "The submitted data, validation and approval or consent behaviour are identical to the old form (existing tests pass; add tests comparing the submitted output).", "Each wizard ends in the same proposal the old form created and adds no authority to send.", "Real Chrome in en-US and es-US, ltr and rtl, at 200% text and 320px with no overflow.", "The result matches the approved prototype."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.30", "title": "Make the report metric proposal a wizard", "summary": "The metric proposal form (measure, table, dimensions, rationale; 4 fields, 3 required) becomes a wizard using the shared wizard pattern (8.2.24): measure and table, dimensions, rationale, Review, Submit. Same proposal contract and same approval. Follows docs/plans/WIZARD-CANDIDATES-2026-12-16.md. Built to match the prototype the owner approves in step 8.2.15 (guardrail G-039). G-036 (en-US and es-US, formatters, logical CSS, tokens, 44px targets, 200% text, rtl, no overflow at 320px) and G-037 (the AI explains and suggests, the person decides) apply.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-reports"], "dependsOn": ["8.2.24"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Only the input flow changes; the governed proposal is unchanged." },
+              "value": { "score": 3, "why": "Gives a long form the one-question-at-a-time flow the owner asked for and keeps its approvals and consents." },
+              "tags": ["ui-redesign", "wizard"],
+              "acceptance": ["The form is a wizard with a progress indicator, Back and Next, a Review step and, where the old form allowed it, Skip or Save and finish later.", "The submitted data, validation and approval or consent behaviour are identical to the old form (existing tests pass; add tests comparing the submitted output).", "The proposal submitted matches the old form for the same answers.", "Real Chrome in en-US and es-US, ltr and rtl, at 200% text and 320px with no overflow.", "The result matches the approved prototype."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.31", "title": "Make the executive subscription form a wizard", "summary": "The executive subscription form (report id, operation, channel, rationale; 4 fields, 2 required) becomes a wizard using the shared wizard pattern (8.2.24) with option buttons for operation and channel, a Review step, and the existing execute confirmation kept. Same action and same authority. Follows docs/plans/WIZARD-CANDIDATES-2026-12-16.md. Built to match the prototype the owner approves in step 8.2.15 (guardrail G-039). G-036 (en-US and es-US, formatters, logical CSS, tokens, 44px targets, 200% text, rtl, no overflow at 320px) and G-037 (the AI explains and suggests, the person decides) apply.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-executive"], "dependsOn": ["8.2.24"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "A small form that sets up outbound subscriptions; the existing approval boundary stays." },
+              "value": { "score": 3, "why": "Gives a long form the one-question-at-a-time flow the owner asked for and keeps its approvals and consents." },
+              "tags": ["ui-redesign", "wizard"],
+              "acceptance": ["The form is a wizard with a progress indicator, Back and Next, a Review step and, where the old form allowed it, Skip or Save and finish later.", "The submitted data, validation and approval or consent behaviour are identical to the old form (existing tests pass; add tests comparing the submitted output).", "The subscription change still needs the existing execute confirmation.", "Real Chrome in en-US and es-US, ltr and rtl, at 200% text and 320px with no overflow.", "The result matches the approved prototype."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.32", "title": "Make the lifecycle proposal form a wizard", "summary": "The lifecycle proposal form (record, generated field inputs, rationale, expected revision; 5 fields, 4 required) becomes a wizard using the shared wizard pattern (8.2.24): one generated field per step from the action definition, rationale, Review, Submit. The expected revision stays a hidden value and the stale-revision rejection is unchanged. Follows docs/plans/WIZARD-CANDIDATES-2026-12-16.md. Built to match the prototype the owner approves in step 8.2.15 (guardrail G-039). G-036 (en-US and es-US, formatters, logical CSS, tokens, 44px targets, 200% text, rtl, no overflow at 320px) and G-037 (the AI explains and suggests, the person decides) apply.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-lifecycle"], "dependsOn": ["8.2.24"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Fields are generated from the action definitions, so the wizard steps must be generated too and keep the same validation and revision check." },
+              "value": { "score": 3, "why": "Gives a long form the one-question-at-a-time flow the owner asked for and keeps its approvals and consents." },
+              "tags": ["ui-redesign", "wizard"],
+              "acceptance": ["The form is a wizard with a progress indicator, Back and Next, a Review step and, where the old form allowed it, Skip or Save and finish later.", "The submitted data, validation and approval or consent behaviour are identical to the old form (existing tests pass; add tests comparing the submitted output).", "A stale revision is still rejected and the proposal matches the old form for the same answers.", "Real Chrome in en-US and es-US, ltr and rtl, at 200% text and 320px with no overflow.", "The result matches the approved prototype."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.33", "title": "Make the catalog source-review decision a wizard", "summary": "The source-review decision form (conflict, approve source or send back, reason, confirm; 5 fields, 4 required, with a confirm consent) becomes a wizard using the shared wizard pattern (8.2.24): choice as option buttons, reason, confirm, Review, Submit. Same decision contract and audit record. Follows docs/plans/WIZARD-CANDIDATES-2026-12-16.md. Built to match the prototype the owner approves in step 8.2.15 (guardrail G-039). G-036 (en-US and es-US, formatters, logical CSS, tokens, 44px targets, 200% text, rtl, no overflow at 320px) and G-037 (the AI explains and suggests, the person decides) apply.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-catalog"], "dependsOn": ["8.2.24"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "It records a catalog decision with a confirm; the confirm step cannot be bypassed." },
+              "value": { "score": 3, "why": "Gives a long form the one-question-at-a-time flow the owner asked for and keeps its approvals and consents." },
+              "tags": ["ui-redesign", "wizard"],
+              "acceptance": ["The form is a wizard with a progress indicator, Back and Next, a Review step and, where the old form allowed it, Skip or Save and finish later.", "The submitted data, validation and approval or consent behaviour are identical to the old form (existing tests pass; add tests comparing the submitted output).", "The confirm step cannot be skipped by Next and the audit record matches the old form.", "Real Chrome in en-US and es-US, ltr and rtl, at 200% text and 320px with no overflow.", "The result matches the approved prototype."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.34", "title": "Make the workflow step editor a wizard", "summary": "The workflow step form (label, kind, owner, description; 4 fields, 1 required) becomes a wizard using the shared wizard pattern (8.2.24) for creating a step, while editing a single field of an existing step stays inline. Same change proposal and same validation. Follows docs/plans/WIZARD-CANDIDATES-2026-12-16.md. Built to match the prototype the owner approves in step 8.2.15 (guardrail G-039). G-036 (en-US and es-US, formatters, logical CSS, tokens, 44px targets, 200% text, rtl, no overflow at 320px) and G-037 (the AI explains and suggests, the person decides) apply.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-workflow"], "dependsOn": ["8.2.24"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Editing in a canvas may be better inline; the step converts only the create flow and records the reason for any form left as is." },
+              "value": { "score": 3, "why": "Gives a long form the one-question-at-a-time flow the owner asked for and keeps its approvals and consents." },
+              "tags": ["ui-redesign", "wizard"],
+              "acceptance": ["The form is a wizard with a progress indicator, Back and Next, a Review step and, where the old form allowed it, Skip or Save and finish later.", "The submitted data, validation and approval or consent behaviour are identical to the old form (existing tests pass; add tests comparing the submitted output).", "Creating a step produces the same proposed change as the old form; editing one field stays inline.", "Real Chrome in en-US and es-US, ltr and rtl, at 200% text and 320px with no overflow.", "The result matches the approved prototype."],
+              "onboarding": "none"
             }
           ]
         },
