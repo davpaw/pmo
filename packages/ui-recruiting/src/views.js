@@ -1,7 +1,8 @@
-import { html, raw, statusPill } from '@highered/shared-ui'
+import { html, statusPill } from '@highered/shared-ui'
 import { campaignText, codeText } from './campaign-copy.js'
 import { pausedNote } from '@highered/ui-kernel'
 import { CHANNELS, POOLS } from '@highered/recruiting'
+import { audienceLine, renderFormWizard, wizardKey } from './recruiting-wizards.js'
 import { renderPackageComposer, renderPackageLibrary } from './package-view.js'
 import { renderGovernanceReport } from './report-view.js'
 import { renderApprovalLimits } from './limits-view.js'
@@ -9,7 +10,7 @@ import { renderPipelineScreen } from './pipeline-view.js'
 import { renderRecruiterTargets } from './targets-view.js'
 import { renderCohortsScreen } from './cohorts-view.js'
 import { LIST_FILTERS } from './catalog.js'
-import { STATUS_CHIP, audienceOf, campaignStatus } from './data.js'
+import { STATUS_CHIP, campaignStatus } from './data.js'
 
 const list = (value) => (Array.isArray(value) ? value : String(value ?? '').split(',')).map((item) => String(item).trim()).filter(Boolean)
 const lines = (text) => String(text ?? '').split('\n').map((item) => item.trim()).filter(Boolean)
@@ -63,28 +64,24 @@ const campaignCard = (state, campaign) => {
 export const renderCampaigns = (state) => {
   const kind = activeKind(state)
   const draft = state.campaignDraft?.kindId === kind.id && kind.channels.includes(state.campaignDraft.channel) ? state.campaignDraft : null
-  const channel = draft?.channel ?? kind.channels[0]
-  const audience = audienceOf(kind, channel)
+  const key = wizardKey.campaign(kind.id)
+  // The audience line and the Submit words follow the channel chosen so far, as the person moves through the wizard.
+  const picked = state.wizards?.[key]?.answers?.channel
+  const channel = kind.channels.includes(picked) ? picked : draft?.channel ?? kind.channels[0]
+  const { audience, text } = audienceLine(state, kind, channel)
   return html`<section aria-labelledby="campaigns-h">
     <h2 id="campaigns-h">Campaigns</h2>
     ${pausedNote(state)}
     ${kindTabs(state)}
     <div class="split">
-      <form class="card" data-form="campaign-create" data-id="${kind.id}">
-        <h3>New ${kind.label} campaign</h3>
+      <div class="stack" data-campaign-wizard data-id="${kind.id}">
         ${draft && html`<p class="notice" data-campaign-draft="${draft.channel}">${campaignText(state, 'pipe.startedFrom', { kind: kind.label, channel: codeText(state, 'channel', draft.channel) })}</p>`}
-        <p class="small muted">${audience.size} can be contacted by ${channel}. ${audience.approval.reason}</p>
-        <div class="fields">
-          <div class="field field--grow"><label for="cmp-name">Name</label><input id="cmp-name" name="name" maxlength="80" required /></div>
-          <div class="field"><label for="cmp-channel">Channel</label><select id="cmp-channel" name="channel">${kind.channels.map((option) => html`<option value="${option}" ${option === channel ? raw('selected') : ''}>${option}</option>`)}</select></div>
-          <div class="field field--grow"><label for="cmp-subject">Subject</label><input id="cmp-subject" name="subject" maxlength="200" required /></div>
-          <div class="field field--grow"><label for="cmp-body">Message</label><textarea id="cmp-body" name="body" rows="5" maxlength="2100" required></textarea></div>
-        </div>
-        ${state.draftProblems.length > 0 && html`<div class="notice notice--warn" role="alert"><strong>Change this before it can go</strong>
+        <p class="small muted" data-campaign-audience>${text}</p>
+        ${renderFormWizard(state, key, { heading: campaignText(state, 'wz.campaign.heading', { kind: kind.label }), submit: campaignText(state, audience.approval.required ? 'wz.campaign.submit.approval' : 'wz.campaign.submit.create'), reviewNote: html`<p class="ds-wizard__note" data-wizard-note>${campaignText(state, audience.approval.required ? 'wz.campaign.review.approval' : 'wz.campaign.review.create')}</p>` })}
+        ${state.draftProblems.length > 0 && html`<div class="notice notice--warn" role="alert"><strong>${campaignText(state, 'wz.campaign.fix')}</strong>
           <ul class="plain">${state.draftProblems.map((problem) => html`<li>${problem.why}</li>`)}</ul></div>`}
-        <p class="small muted">Includes: ${kind.notices.join(', ') || 'no required notices'}</p>
-        <button type="submit" class="btn btn--primary">${audience.approval.required ? 'Send for approval' : 'Create campaign'}</button>
-      </form>
+        <p class="small muted">${kind.notices.length > 0 ? campaignText(state, 'wz.campaign.includes', { notices: kind.notices.join(', ') }) : campaignText(state, 'wz.campaign.includesNone')}</p>
+      </div>
       <div>
         ${state.campaigns.length === 0 ? html`<p class="muted">No campaigns yet.</p>` : state.campaigns.map((campaign) => campaignCard(state, campaign))}
       </div>

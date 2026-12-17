@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { wizardDriver } from './wizard-test-kit.js'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
 import { CAMPAIGN_MESSAGES } from './campaign-copy.js'
 import { PIPELINE_MESSAGES, BAND_BELOW } from './pipeline-copy.js'
@@ -66,8 +67,12 @@ test('Start a campaign carries the kind and channel into the campaign form', () 
   const out = renderAppHtml(store.getState(), store.meta)
   assert.match(out, /data-campaign-draft="sms"/)
   assert.match(out, /New Student campaign/)
-  assert.match(out, /<option value="sms" selected>/)
-  assert.doesNotMatch(out, /<option value="email" selected>/)
+  const wizard = wizardDriver(store, 'campaign:student')
+  assert.equal(wizard.step(), 'name')
+  wizard.write('name', 'Fall visit')
+  assert.equal(wizard.step(), 'channel')
+  assert.match(wizard.html(), /data-value="sms" aria-pressed="true"/, 'the channel the pipeline started from is chosen')
+  assert.match(wizard.html(), /data-value="email" aria-pressed="false"/)
   assert.equal(store.getState().campaigns.length, 0)
   assert.equal(store.startCampaign('student', 'instagram').ok, false)
   assert.equal(store.startCampaign('nobody', 'sms').ok, false)

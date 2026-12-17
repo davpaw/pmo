@@ -2,6 +2,7 @@ import { html, statusPill } from '@highered/shared-ui'
 import { CAMPAIGN_CHANNELS, approvalState, auditTrail, deliveryTrail, isRestricted, lineageOf, preflightPackage, reconstructSend, routeApproval, searchLibrary, sendGate } from '@highered/recruiting'
 import { APPROVER_ORGS, MEDIA, ORG_LABEL, REGISTRY, SECTIONS } from './campaign-fixtures.js'
 import { campaignText as T, codeText, dateOf, listOf, numberOf } from './campaign-copy.js'
+import { renderFormWizard, wizardKey } from './recruiting-wizards.js'
 
 /**
  * The governed package views (steps 8.52.3 to 8.52.6). Text comes only from approved sections and media from approved
@@ -172,25 +173,11 @@ export const renderPackageComposer = (state) => html`<section aria-labelledby="p
   <h2 id="package-h">${T(state, 'pkg.title')}</h2>
   <p class="small muted">${T(state, 'pkg.intro')}</p>
   <div class="split">
-    <form class="card" data-form="package-compose">
-      <div class="fields">
-        <div class="field field--grow"><label for="pkg-cohort">${T(state, 'pkg.cohort')}</label>
-          <select id="pkg-cohort" name="cohort" style="inline-size:100%;min-inline-size:0" required>${state.publishedCohorts.length === 0 ? html`<option value="">${T(state, 'pkg.noCohort')}</option>` : html`<option value="">${T(state, 'pkg.chooseCohort')}</option>`}${state.publishedCohorts.map((cohort) => html`<option value="${cohort.id}">${T(state, 'pkg.cohortOption', { name: cohort.name, id: cohort.id, version: cohort.version, count: cohort.count })}</option>`)}</select></div>
-      </div>
-      <fieldset class="field" style="min-inline-size:0"><legend>${T(state, 'pkg.channels')}</legend>
-        ${CAMPAIGN_CHANNELS.map((channel) => html`<label><input type="checkbox" name="channel" value="${channel}" /> ${channelOf(state, channel)}</label>`)}
-      </fieldset>
-      <fieldset class="field" style="min-inline-size:0"><legend>${T(state, 'pkg.sections')}</legend>
-        ${Object.values(SECTIONS).map((section) => html`<label><input type="checkbox" name="section" value="${section.id}" /> ${sectionTitle(state, section.id)} <span class="small muted">${T(state, 'pkg.sectionNote', { owner: ownerOf(state, section.ownerOrg), notApproved: section.status === 'approved' ? '' : T(state, 'pkg.notApproved') })}</span></label>`)}
-      </fieldset>
-      ${CAMPAIGN_CHANNELS.map((channel) => html`<fieldset class="field" style="min-inline-size:0"><legend>${T(state, 'pkg.mediaLegend', { channel: channelOf(state, channel) })}</legend>
-        ${Object.values(MEDIA).map((asset) => html`<label><input type="checkbox" name="media-${channel}" value="${asset.id}" /> ${mediaTitle(state, asset.id)} <span class="small muted">${T(state, 'pkg.mediaNote', { kind: codeText(state, 'kind', asset.kind), owner: ownerOf(state, asset.ownerOrg) })}</span></label>`)}
-      </fieldset>`)}
+    <div class="stack" data-package-compose>
+      ${renderFormWizard(state, wizardKey.package, { heading: T(state, 'pkg.title'), submit: T(state, 'pkg.freeze'), reviewNote: html`<p class="ds-wizard__note" data-wizard-note>${T(state, 'wz.package.review')} ${T(state, 'pkg.optOut')}</p>` })}
       ${state.packageProblems.length > 0 && html`<div class="notice notice--warn" role="alert" data-package-problems><strong>${T(state, 'pkg.problemsTitle')}</strong>
         <ul class="plain">${state.packageProblems.map((problem) => html`<li>${problemLine(state, problem)}</li>`)}</ul></div>`}
-      <p class="small muted">${T(state, 'pkg.optOut')}</p>
-      <button type="submit" class="btn btn--primary">${T(state, 'pkg.freeze')}</button>
-    </form>
+    </div>
     <div>${state.packages.length === 0 ? html`<p class="muted">${T(state, 'pkg.none')}</p>` : state.packages.map((pkg) => packageCard(state, pkg))}</div>
   </div>
 </section>`

@@ -28,7 +28,9 @@ const probe = async () => {
     store.setPreferences({ language: 'en-US', locale: 'en-US', dir: 'ltr', textSize: 1 }); await frame()
     document.querySelector('[data-audience="sms"] [data-action="start-campaign"]').click(); await frame()
     check(store.getState().route === 'campaigns', 'the button did not open the campaigns page')
-    check(document.querySelector('#cmp-channel').value === 'sms', 'the channel was not carried into the form')
+    const wizard = () => document.querySelector('[data-campaign-wizard] [data-form-wizard]')
+    wizard().querySelector('[data-wz-field]').value = 'Fall visit'; wizard().querySelector('[data-action=rwz-next]').click(); await frame()
+    check(wizard().querySelector('[data-action=rwz-pick][data-value=sms]').getAttribute('aria-pressed') === 'true', 'the channel was not carried into the form')
     check(document.querySelector('[data-campaign-draft="sms"]'), 'the form does not say where it started')
     result({ ok: true, width: innerWidth })
   } catch (error) { result({ error: error.stack }) }

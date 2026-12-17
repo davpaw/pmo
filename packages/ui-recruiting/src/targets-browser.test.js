@@ -20,7 +20,7 @@ const probe = async () => {
     check(store.previewCohort({ domain: 'recruiting', prompt: 'show western pa prospects from campus visit', fields: ['id', 'territory'] }).ok, 'the second cohort was not previewed')
     await frame()
     const want_ = {
-      targets: { 'en-US': ['Student: kind settings', 'Check the audience', 'Who these settings would reach', 'Add a target kind', 'Open Cohorts'], 'es-US': ['Student: ajustes del tipo', 'Comprobar la audiencia', 'A quién llegarían estos ajustes', 'Agregar un tipo de destinatario', 'Abrir Cohortes'] },
+      targets: { 'en-US': ['Student: kind settings', 'What should this kind of target be called?', 'Who these settings would reach', 'Add a target kind', 'Open Cohorts'], 'es-US': ['Student: ajustes del tipo', '¿Cómo se debe llamar este tipo de destinatario?', 'A quién llegarían estos ajustes', 'Agregar un tipo de destinatario', 'Abrir Cohortes'] },
       cohorts: { 'en-US': ['Describe a cohort', 'The filter, in plain words', 'Review, then publish', 'Published cohorts', 'International web'], 'es-US': ['Describir una cohorte', 'El filtro, en palabras claras', 'Revisar y publicar', 'Cohortes publicadas', 'International web'] },
     }
     for (const route of ['targets', 'cohorts']) {

@@ -11,7 +11,8 @@ import { renderPackageReview } from './package-view.js'
 import { renderApprovalLimits } from './limits-view.js'
 import { funnelIntent, stuckIntent, widenIntent } from './pipeline-assistant.js'
 import { campaignText } from './campaign-copy.js'
-import { LIST_FILTERS } from './catalog.js'
+import { WIZARD_ACTIONS, focusAfterStep, wizardEventOf, wizardIdOf } from './form-wizard.js'
+import { campaignInput, nextFormWizard, packageInput, parseKey, submitFormWizard, targetFields } from './recruiting-wizards.js'
 import { patchFromFields, renderCampaigns, renderCohorts, renderPipeline, renderTargets } from './views.js'
 import { recruitingApi, recruitingCohortRead, recruitingResources } from './api.js'
 
@@ -19,6 +20,8 @@ export * from './data.js'
 export { patchFromFields } from './views.js'
 
 const MAX_NAME = 80
+const withoutWizard = (wizards = {}, key) => Object.fromEntries(Object.entries(wizards).filter(([id]) => id !== key))
+const WIZARD_REFUSAL = Object.freeze({ package: 'PACKAGE_REJECTED', campaign: 'CAMPAIGN_INVALID', target: 'TARGET_REJECTED' })
 const text = (value, limit) => String(value ?? '').trim().slice(0, limit)
 
 /**
@@ -66,13 +69,14 @@ export const recruitingPart = definePart({
     limitHistory: [],
     campaignDraft: null,
     targetPreview: null,
+    wizards: {},
     cohortProblem: null,
     limitPending: null,
     limitPreview: null,
     cohortPreview: null,
     publishedCohorts: cohortBuilder().cohorts(),
   }),
-  onRoleChange: (ctx) => ({ now: ctx.nowIso(), reportExport: null, cloneProblems: [], draftProblems: [], packageProblems: [], reviewProblem: null, targetErrors: [], limitPending: null, limitPreview: null, campaignDraft: null, targetPreview: null, cohortProblem: null, ...sampleRequest(ctx) }),
+  onRoleChange: (ctx) => ({ now: ctx.nowIso(), reportExport: null, cloneProblems: [], draftProblems: [], packageProblems: [], reviewProblem: null, targetErrors: [], limitPending: null, limitPreview: null, campaignDraft: null, targetPreview: null, wizards: {}, cohortProblem: null, ...sampleRequest(ctx) }),
 
   actions: (ctx) => {
     const canReport = () => ctx.can('campaign.create') || ctx.can('package.review')
@@ -118,7 +122,41 @@ export const recruitingPart = definePart({
         const kind = kindOf(kindId)
         if (!kind) return { ok: false, code: 'NOT_FOUND' }
         if (!kind.channels.includes(channel)) return ctx.refuse('CHANNEL_NOT_ALLOWED')
-        ctx.set({ activeKindId: kindId, campaignDraft: { kindId, channel }, draftProblems: [], targetErrors: [], route: 'campaigns', hostView: null, drawer: null })
+        ctx.set({ activeKindId: kindId, campaignDraft: { kindId, channel }, wizards: withoutWizard(ctx.get().wizards, `campaign:${kindId}`), draftProblems: [], targetErrors: [], route: 'campaigns', hostView: null, drawer: null })
+        return { ok: true }
+      },
+
+      /**
+       * The package, target and campaign wizards (step 8.2.29). A button changes only the wizard's own view state, kept in the host
+       * state until it is submitted or cancelled; nothing is created, saved or sent from here.
+       */
+      formWizard(key, event = {}) {
+        const state = ctx.get(), next = parseKey(key) && nextFormWizard(state, key, event)
+        if (!next) return { ok: false, code: 'NOT_FOUND' }
+        ctx.set({ wizards: next.discard ? withoutWizard(state.wizards, key) : { ...state.wizards, [key]: next.snapshot } })
+        return { ok: true }
+      },
+
+      /**
+       * Reads a wizard's answers for Submit or Check the audience: the input the old form handed to its action, or the Review step with
+       * what is missing. The caller runs the old action with it, so permission, policy, consent and approval are still that action's.
+       */
+      readFormWizard(key, field) {
+        const state = ctx.get(), parsed = parseKey(key), read = parsed && submitFormWizard(state, key, field)
+        if (!read) return { ok: false, code: 'NOT_FOUND' }
+        ctx.set({ wizards: { ...state.wizards, [key]: read.snapshot } })
+        if (!read.ok) return { ok: false, code: WIZARD_REFUSAL[parsed.form] }
+        if (parsed.form === 'package') return { ok: true, form: 'package', input: packageInput(read.answers) }
+        const kind = kindOf(parsed.kindId)
+        if (!kind) return { ok: false, code: 'NOT_FOUND' }
+        return parsed.form === 'campaign'
+          ? { ok: true, form: 'campaign', kindId: kind.id, input: campaignInput(read.answers) }
+          : { ok: true, form: 'target', kindId: kind.id, patch: patchFromFields(kind, targetFields(kind, read.answers), 'settings') }
+      },
+
+      /** After the old action ran: a created package, campaign or saved setting clears its wizard; a refusal leaves the answers on Review. */
+      finishFormWizard(key, ok) {
+        if (ok) ctx.set({ wizards: withoutWizard(ctx.get().wizards, key) })
         return { ok: true }
       },
 
@@ -460,6 +498,9 @@ export const recruitingPart = definePart({
 
   bindings: {
     click: {
+      ...Object.fromEntries(WIZARD_ACTIONS.map((action) => [action, (store, el, ui) => { const { key, event } = wizardEventOf(el); focusAfterStep(ui, wizardIdOf(key), event); return store.formWizard(key, event) }])),
+      'rwz-submit': (store, el, ui) => runWizard(store, el, ui, false),
+      'rwz-preview': (store, el, ui) => runWizard(store, el, ui, true),
       'select-target': (store, el) => store.selectTarget(el.dataset.id),
       'start-campaign': (store, el) => store.startCampaign(el.dataset.id, el.dataset.channel),
       'send-campaign': (store, el) => store.sendCampaign(el.dataset.id),
@@ -483,20 +524,11 @@ export const recruitingPart = definePart({
         const decision = event?.submitter?.value ?? data.get('decision')
         return store.decidePackage(form.dataset.id, { orgId: form.dataset.org, decision, rationale: data.get('rationale') })
       },
-      'package-compose': (store, form) => {
-        const data = new FormData(form)
-        const channels = data.getAll('channel')
-        const mediaByChannel = Object.fromEntries(channels.map((channel) => [channel, data.getAll(`media-${channel}`)]))
-        return store.composePackage({ cohortId: data.get('cohort'), channels, sectionIds: data.getAll('section'), mediaByChannel })
-      },
-      'campaign-create': (store, form) => store.createCampaign(form.dataset.id, Object.fromEntries(new FormData(form))),
+      // The approver's limit form. The recruiter's settings are a wizard now (step 8.2.29), run by rwz-submit and rwz-preview.
       'target-configure': (store, form, event) => {
-        const data = new FormData(form), fields = Object.fromEntries(data)
-        for (const key of LIST_FILTERS) fields[key] = data.getAll(key)
-        if (form.dataset.scope === 'limit') return event?.submitter?.value === 'preview' ? store.previewLimit(form.dataset.id, fields.autoSendBelow) : store.requestLimit(form.dataset.id, fields.autoSendBelow)
-        const kind = store.getState().targetKinds.find((item) => item.id === form.dataset.id)
-        const patch = patchFromFields(kind, fields, form.dataset.scope)
-        return event?.submitter?.value === 'preview' ? store.previewTarget(form.dataset.id, patch) : store.configureTarget(form.dataset.id, patch)
+        if (form.dataset.scope !== 'limit') return { ok: false, code: 'NOT_FOUND' }
+        const { autoSendBelow } = Object.fromEntries(new FormData(form))
+        return event?.submitter?.value === 'preview' ? store.previewLimit(form.dataset.id, autoSendBelow) : store.requestLimit(form.dataset.id, autoSendBelow)
       },
       'target-add': (store, form) => store.addTarget(Object.fromEntries(new FormData(form))),
       'cohort-preview': (store, form) => { const data = new FormData(form); return store.previewCohort({ ...Object.fromEntries(data), fields: data.getAll('field') }) },
@@ -504,6 +536,26 @@ export const recruitingPart = definePart({
     },
   },
 })
+
+/**
+ * Submit on a wizard's Review step, or Check the audience: read the answers, then run the same store action the old form ran with the
+ * same input. A created package, campaign or saved setting clears the wizard; a refusal leaves the answers on Review for the person to edit.
+ */
+const runWizard = (store, el, ui, preview) => {
+  const { key, event } = wizardEventOf(el)
+  const read = store.readFormWizard(key, event.field)
+  if (!read.ok) { ui?.focusAfter?.(`#${wizardIdOf(key)}-title`); return read }
+  if (read.form === 'target') {
+    const result = preview ? store.previewTarget(read.kindId, read.patch) : store.configureTarget(read.kindId, read.patch)
+    if (!preview) store.finishFormWizard(key, result.ok)
+    return result
+  }
+  if (preview) return { ok: false, code: 'NOT_FOUND' }
+  const result = read.form === 'package' ? store.composePackage(read.input) : store.createCampaign(read.kindId, read.input)
+  store.finishFormWizard(key, result.ok)
+  if (!result.ok) ui?.focusAfter?.(`#${wizardIdOf(key)}-title`)
+  return result
+}
 
 const ROUTES = Object.freeze({
   pipeline: Object.freeze({ id: 'pipeline', label: 'Pipeline', icon: '▤' }),

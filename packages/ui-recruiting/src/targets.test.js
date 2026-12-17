@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { wizardDriver } from './wizard-test-kit.js'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
 import { CAMPAIGN_MESSAGES } from './campaign-copy.js'
 import { APPROVER_MESSAGES } from './approver-copy.js'
@@ -58,13 +59,19 @@ test('comma lists are replaced by values chosen from the platform lists, and not
   const out = screen(store, 'data-targets')
   const catalog = lookupCatalog()
   assert.doesNotMatch(out, /comma list|list="t-|<datalist/)
-  assert.match(out, /name="excludeTerritory" value="International" checked/)
-  for (const territory of catalog.excludeTerritory) assert.match(out, new RegExp(`name="excludeTerritory" value="${territory}"`))
-  assert.match(out, /<select id="t-source" name="source"><option value="">Any<\/option>/)
+  const wizard = wizardDriver(store, 'target:student')
+  wizard.edit('filter-excludeTerritory')
+  const territories = wizard.html()
+  assert.match(territories, /data-value="International" aria-pressed="true"/)
+  for (const territory of catalog.excludeTerritory) assert.match(territories, new RegExp(`data-value="${territory}"`))
+  wizard.edit('filter-source')
+  assert.match(wizard.html(), /Choose one, or none for any value\./)
+  assert.doesNotMatch(wizard.html(), /aria-pressed="true"/, 'a kind with no source filter starts on Any')
   store.selectTarget('medical')
-  const medical = screen(store, 'data-targets')
-  for (const part of ['Health', 'Nutrition', 'Exercise', 'Biochem', 'Microbiology']) assert.match(medical, new RegExp(`name="majorAny" value="${part}" checked`))
-  assert.match(medical, /name="majorAny" value="Accounting, BSBA"/)
+  const medical = wizardDriver(store, 'target:medical')
+  medical.edit('filter-majorAny')
+  for (const part of ['Health', 'Nutrition', 'Exercise', 'Biochem', 'Microbiology']) assert.match(medical.html(), new RegExp(`data-value="${part}" aria-pressed="true"`))
+  assert.match(medical.html(), /data-value="Accounting, BSBA" aria-pressed="false"/)
   const round = patchFromFields(kindOf(store, 'medical'), { label: 'Medical', summary: 's', 'channel-email': 'on', majorAny: ['Health', 'Nutrition'], notices: 'Unsubscribe link' })
   assert.deepEqual(round.filter, { majorAny: ['Health', 'Nutrition'] })
   assert.deepEqual(patchFromFields(kindOf(store), { majorAny: 'a, b' }).filter, { majorAny: ['a', 'b'] })
@@ -81,7 +88,8 @@ test('Check the audience shows who the edited settings reach and who is left out
   const out = screen(store, 'data-targets')
   assert.match(out, /Who these settings would reach/)
   assert.match(out, new RegExp(`data-channel="email"[\\s\\S]*?${email.matched}[\\s\\S]*?${email.excludedDuplicates}[\\s\\S]*?${email.excludedNoConsent}[\\s\\S]*?<strong>${email.size}</strong>[\\s\\S]*?${audienceOf(kindOf(store), 'email').size}`))
-  assert.match(out, /value="Campus visit" selected/)
+  const checked = wizardDriver(store, 'target:student'); checked.edit('filter-source')
+  assert.match(checked.html(), /data-value="Campus visit" aria-pressed="true"/, 'the wizard shows the settings that were checked')
   assert.deepEqual(kindOf(store).filter, { excludeTerritory: ['International'] })
   assert.equal(store.getState().ledger.some((item) => item.action.startsWith('policy.')), false)
   assert.equal(store.configureTarget('student', patch).ok, true)
@@ -141,7 +149,11 @@ test('Spanish shows both screens in Spanish with no English labels', () => {
   store.previewTarget('student', patchOf(store, { filter: { excludeTerritory: ['International'], source: 'Campus visit' } }))
   const out = screen(store, 'data-targets')
   assert.match(out, /Destinatarios/); assert.match(out, /Student: ajustes del tipo/); assert.match(out, /Comprobar la audiencia/)
-  assert.match(out, /Territorios excluidos/); assert.match(out, /A quién llegarían estos ajustes/); assert.match(out, /Agregar un tipo de destinatario/); assert.match(out, /Abrir Cohortes/)
+  const spanishWizard = wizardDriver(store, 'target:student'); spanishWizard.edit('filter-excludeTerritory')
+  assert.match(spanishWizard.html(), /Territorios excluidos/); spanishWizard.toReview()
+  assert.match(spanishWizard.html(), /Comprobar la audiencia/); assert.match(spanishWizard.html(), /Guardar ajustes/)
+  assert.doesNotMatch(spanishWizard.html(), /Check the audience|Save settings|Review your answers|Step \d/)
+  assert.match(out, /A quién llegarían estos ajustes/); assert.match(out, /Agregar un tipo de destinatario/); assert.match(out, /Abrir Cohortes/)
   assert.doesNotMatch(out, /kind settings|Check the audience|Add a target kind|Who it reaches|Save settings|comma/)
   store.navigate('cohorts')
   store.previewCohort({ domain: 'recruiting', prompt: 'show international prospects from website source' })

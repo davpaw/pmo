@@ -1,9 +1,9 @@
-import { html, raw } from '@highered/shared-ui'
+import { html } from '@highered/shared-ui'
 import { pausedNote } from '@highered/ui-kernel'
-import { CHANNELS, POOLS } from '@highered/recruiting'
-import { LIST_FILTERS, lookupCatalog } from './catalog.js'
+import { POOLS } from '@highered/recruiting'
 import { CAMPAIGN_MESSAGES, campaignText, codeText, dateOf, numberOf } from './campaign-copy.js'
 import { limitChangesOf } from './limits-view.js'
+import { renderFormWizard, wizardKey } from './recruiting-wizards.js'
 
 /**
  * The recruiter's Targets screen does three separate jobs, each under its own heading: change a kind's settings, add a kind,
@@ -13,7 +13,6 @@ import { limitChangesOf } from './limits-view.js'
  */
 const activeKind = (state) => state.targetKinds.find((kind) => kind.id === state.activeKindId) ?? state.targetKinds[0]
 const has = (id) => Object.hasOwn(CAMPAIGN_MESSAGES['en-US'], id)
-const asArray = (value) => (Array.isArray(value) ? value : value ? [value] : [])
 
 const tabs = (state) => html`<nav class="row" aria-label="${campaignText(state, 'pipe.kinds')}">
   ${state.targetKinds.map((kind) => html`<button type="button" style="max-inline-size:100%;white-space:normal" class="btn ${kind.id === state.activeKindId ? 'btn--primary' : 'btn--quiet'}" data-action="select-target" data-id="${kind.id}" aria-pressed="${kind.id === state.activeKindId}">${kind.label}</button>`)}
@@ -23,16 +22,6 @@ export const targetErrorText = (state, item, max = 0) => {
   const key = `target.error.${item.code}`
   return campaignText(state, has(key) ? key : 'target.error.OTHER', { max: numberOf(state, max) })
 }
-
-const multiChoice = (state, key, options, chosen) => {
-  const items = [...new Set([...options, ...chosen])]
-  return html`<fieldset class="field field--grow" data-filter="${key}"><legend>${campaignText(state, `filter.${key}`)}</legend>
-    <div style="max-block-size:11rem;overflow:auto;padding-inline-end:0.25rem">${items.map((item, index) => html`<label style="display:flex;gap:0.5rem;align-items:flex-start"><input type="checkbox" name="${key}" value="${item}" ${chosen.includes(item) ? raw('checked') : ''} /> <span>${item}</span></label>`)}</div>
-  </fieldset>`
-}
-
-const singleChoice = (state, key, options, chosen) => html`<div class="field field--grow" data-filter="${key}"><label for="t-${key}">${campaignText(state, `filter.${key}`)}</label>
-  <select id="t-${key}" name="${key}"><option value="">${campaignText(state, 'settings.any')}</option>${[...new Set([...options, ...chosen])].map((item) => html`<option value="${item}" ${chosen.includes(item) ? raw('selected') : ''}>${item}</option>`)}</select></div>`
 
 const impact = (state, kind, preview) => {
   const say = (id, values) => campaignText(state, id, values)
@@ -49,35 +38,15 @@ const impact = (state, kind, preview) => {
 
 const settingsForm = (state, kind) => {
   const say = (id, values) => campaignText(state, id, values)
-  const pool = POOLS[kind.pool], catalog = lookupCatalog()
-  const draft = state.targetPreview?.kindId === kind.id ? { ...kind, ...state.targetPreview.patch } : kind
   const last = limitChangesOf(state, kind.id)[0]
   return html`<section aria-labelledby="settings-h" data-kind-settings>
-    <form class="card" data-form="target-configure" data-id="${kind.id}" data-scope="settings">
+    <div class="stack" data-target-settings data-id="${kind.id}">
       <h2 id="settings-h">${say('settings.title', { kind: kind.label })}</h2>
       <p class="muted">${say('settings.help')}</p>
-      <div class="fields">
-        <div class="field field--grow"><label for="t-label">${say('settings.label')}</label><input id="t-label" name="label" value="${draft.label}" maxlength="60" required /></div>
-        <div class="field field--grow"><label for="t-summary">${say('settings.summary')}</label><input id="t-summary" name="summary" value="${draft.summary}" /></div>
-      </div>
-      <h3>${say('settings.filters')}</h3>
-      <p class="small muted">${say('settings.pickMany')}</p>
-      <div class="fields">
-        ${pool.filters.map((key) => (LIST_FILTERS.includes(key) ? multiChoice(state, key, catalog[key] ?? [], asArray(draft.filter[key])) : singleChoice(state, key, catalog[key] ?? [], asArray(draft.filter[key]))))}
-      </div>
-      <div class="fields">
-        <fieldset class="field"><legend>${say('settings.channels')}</legend>
-          ${kind.limits.channels.map((channel) => html`<label style="display:flex;gap:0.5rem"><input type="checkbox" name="channel-${channel}" ${draft.channels.includes(channel) ? raw('checked') : ''} /> <span>${codeText(state, 'channel', channel)}</span></label>`)}
-        </fieldset>
-        <div class="field field--grow"><label for="t-notices">${say('settings.notices')}</label><textarea id="t-notices" name="notices" rows="3">${draft.notices.join('\n')}</textarea></div>
-      </div>
+      ${renderFormWizard(state, wizardKey.target(kind.id), { heading: say('settings.title', { kind: kind.label }), submit: say('settings.save'), previewLabel: say('settings.check'), reviewNote: html`<p class="ds-wizard__note" data-wizard-note>${say('wz.target.review')}</p>` })}
       <p class="small muted">${kind.autoSendBelow === 0 ? say('settings.limitAlways') : say('settings.limitIs', { count: kind.autoSendBelow, max: numberOf(state, kind.limits.autoSendBelow) })}${last ? ` ${say('limits.change.line', { from: numberOf(state, last.from), to: numberOf(state, last.to), who: last.by, date: dateOf(state, last.at) })}` : ''}</p>
-      <div class="row">
-        <button type="submit" name="intent" value="preview" class="btn">${say('settings.check')}</button>
-        <button type="submit" name="intent" value="save" class="btn btn--primary">${say('settings.save')}</button>
-        ${!kind.preset && html`<button type="button" class="btn btn--quiet" data-action="remove-target" data-id="${kind.id}">${say('settings.remove')}</button>`}
-      </div>
-    </form>
+      ${!kind.preset && html`<div class="row"><button type="button" class="btn btn--quiet" data-action="remove-target" data-id="${kind.id}">${say('settings.remove')}</button></div>`}
+    </div>
     ${impact(state, kind, state.targetPreview?.kindId === kind.id ? state.targetPreview : null)}
   </section>`
 }

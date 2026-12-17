@@ -52,6 +52,6 @@ test('the Campaigns page changes language and shows Spanish words, with no Engli
   const english = page({ language: 'en-US', locale: 'en-US' })
   assert.match(english, /Governed package/); assert.match(english, /Campaign governance report/); assert.match(english, /Package library/)
   const spanish = page({ language: 'es-US', locale: 'es-US' })
-  for (const word of ['Paquete regulado', 'Informe de gobernanza de campañas', 'Biblioteca de paquetes', 'Congelar paquete', 'Correo electrónico']) assert.match(spanish, new RegExp(word))
+  for (const word of ['Paquete regulado', 'Informe de gobernanza de campañas', 'Biblioteca de paquetes', '¿Para qué cohorte publicada es este paquete?', 'Correo electrónico']) assert.match(spanish, new RegExp(word))
   for (const word of ['Governed package', 'Campaign governance report', 'Package library', 'Freeze package']) assert.doesNotMatch(spanish, new RegExp(word))
 })

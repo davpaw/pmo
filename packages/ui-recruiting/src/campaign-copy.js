@@ -4,6 +4,7 @@ import { LIMITS_MESSAGES } from './limits-copy.js'
 import { PIPELINE_MESSAGES } from './pipeline-copy.js'
 import { TARGETS_MESSAGES } from './targets-copy.js'
 import { CONNECTED_COHORTS_MESSAGES } from './connected-cohorts-copy.js'
+import { WIZARD_MESSAGES_RECRUITING } from './wizard-copy.js'
 
 /**
  * Whole messages for the campaign package views (step 8.52.10, G-036). No sentence is assembled from fragments, plurals are
@@ -484,7 +485,7 @@ export const CAMPAIGN_MESSAGES = {
   },
 }
 
-for (const language of Object.keys(CAMPAIGN_MESSAGES)) Object.assign(CAMPAIGN_MESSAGES[language], APPROVER_MESSAGES[language], LIMITS_MESSAGES[language], PIPELINE_MESSAGES[language], TARGETS_MESSAGES[language], CONNECTED_COHORTS_MESSAGES[language])
+for (const language of Object.keys(CAMPAIGN_MESSAGES)) Object.assign(CAMPAIGN_MESSAGES[language], APPROVER_MESSAGES[language], LIMITS_MESSAGES[language], PIPELINE_MESSAGES[language], TARGETS_MESSAGES[language], CONNECTED_COHORTS_MESSAGES[language], WIZARD_MESSAGES_RECRUITING[language])
 
 const cache = new Map()
 const messagesFor = (state) => {
