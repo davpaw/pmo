@@ -1,6 +1,6 @@
 import {renderPolicyMonitor} from './policy-monitor.js'
 import {renderPolicyEditor,renderPolicyDrafts,renderPolicyScenarios,renderPolicyFindings,renderPolicyReport,policyAuthoringBindings} from './policy-authoring.js'
-import { html, raw, createFormatters } from '@highered/shared-ui'
+import { html, raw, createFormatters, button } from '@highered/shared-ui'
 import { createGovernanceApi } from './api.js'
 import { renderApiRecord } from '@highered/ui-kernel'
 
@@ -29,22 +29,22 @@ const selected = value => value ? raw('selected') : ''
 const control = (key,t,filters,values) => html`<label>${t[key]}${values ? html`<select name="${key}"><option value="">${t.all}</option>${values.map(value => html`<option value="${value}" ${selected(filters[key] === value)}>${t[value] || value}</option>`)}</select>` : html`<input name="${key}" type="${key === 'at' ? 'date' : 'search'}" value="${filters[key] || ''}" />`}</label>`
 const filterForm = (state,body) => {
  const t=policyWorkspaceCopy(state), filters=filtersOf(state)
- return html`<form class="fields" data-form="policy-workspace-filters">${filterNames.map(key => control(key,t,filters,key==='groupBy' ? ['workspace','module','category','organization','jurisdiction','framework'] : key==='category' ? body.taxonomy?.categories : key==='framework' ? body.taxonomy?.frameworks : key==='duration' ? ['ongoing','temporary','seasonal','emergency'] : key==='state' ? ['active','scheduled','expired','superseded'] : null))}<button class="btn" type="submit">${t.apply}</button></form>`
+ return html`<form class="fields" data-form="policy-workspace-filters">${filterNames.map(key => control(key,t,filters,key==='groupBy' ? ['workspace','module','category','organization','jurisdiction','framework'] : key==='category' ? body.taxonomy?.categories : key==='framework' ? body.taxonomy?.frameworks : key==='duration' ? ['ongoing','temporary','seasonal','emergency'] : key==='state' ? ['active','scheduled','expired','superseded'] : null))}${button({ label: t.apply, type: 'submit' })}</form>`
 }
 const sourceList = (row,t) => row.metadata?.sources?.length ? html`<ul>${row.metadata.sources.map(source => html`<li><strong>${source.id}</strong> <span>${source.reference}</span> <span>${source.section || ''}</span></li>`)}</ul>` : html`<p>${t.sourceMissing}</p>`
 const date = (value,f,t) => value ? f.date(value) : t.unknown
 const rowView = (row,state) => {
  const t=policyWorkspaceCopy(state), f=createFormatters(state.preferences), m=row.metadata
- return html`<article class="card"><h3>${row.title}</h3><p><code>${row.id}</code> · ${t.version} ${f.number(row.version)} · ${row.inventory?.state || t.unknown}</p><p>${row.objective}</p><dl><dt>${t.owner}</dt><dd>${m?.ownerId || t.ownerMissing}</dd><dt>${t.enforcement}</dt><dd>${row.inventory?.enforcement || t.unknown}</dd><dt>${t.at}</dt><dd>${date(row.effectiveFrom,f,t)} — ${row.effectiveUntil ? date(row.effectiveUntil,f,t) : t.ongoing}</dd><dt>${t.reviewBy}</dt><dd>${date(m?.reviewBy,f,t)}</dd></dl>${sourceList(row,t)}<button type="button" class="btn" data-action="policy-workspace-open" data-id="${row.id}">${t.open}</button></article>`
+ return html`<article class="card"><h3>${row.title}</h3><p><code>${row.id}</code> · ${t.version} ${f.number(row.version)} · ${row.inventory?.state || t.unknown}</p><p>${row.objective}</p><dl><dt>${t.owner}</dt><dd>${m?.ownerId || t.ownerMissing}</dd><dt>${t.enforcement}</dt><dd>${row.inventory?.enforcement || t.unknown}</dd><dt>${t.at}</dt><dd>${date(row.effectiveFrom,f,t)} — ${row.effectiveUntil ? date(row.effectiveUntil,f,t) : t.ongoing}</dd><dt>${t.reviewBy}</dt><dd>${date(m?.reviewBy,f,t)}</dd></dl>${sourceList(row,t)}${button({ label: t.open, data: { action: 'policy-workspace-open', id: row.id } })}</article>`
 }
 const scopeForm = state => {
  const t=policyWorkspaceCopy(state)
- return html`<form class="fields" data-form="policy-workspace-scope">${['institution','organization','workspace','module','at'].map(key => html`<label>${t[key]}<input name="${key}" type="${key==='at' ? 'date' : 'text'}" ${['institution','organization'].includes(key) ? raw('required') : ''} /></label>`)}<button class="btn" type="submit">${t.checkScope}</button></form>`
+ return html`<form class="fields" data-form="policy-workspace-scope">${['institution','organization','workspace','module','at'].map(key => html`<label>${t[key]}<input name="${key}" type="${key==='at' ? 'date' : 'text'}" ${['institution','organization'].includes(key) ? raw('required') : ''} /></label>`)}${button({ label: t.checkScope, type: 'submit' })}</form>`
 }
 const details = (body,state) => {
  const t=policyWorkspaceCopy(state), id=state.viewState?.policyId, rows=(body.rows || []).filter(row => row.id===id), f=createFormatters(state.preferences)
- if (body.scope) return html`<h3>${t.scopeResult}</h3><p>${body.precedence}</p>${renderApiRecord({scope:body.scope,at:body.at,rows:(body.rows || []).filter(row=>row.id===id)},0,state.preferences)}<button class="btn" data-action="policy-workspace-open" data-id="${id}">${t.returnDetail}</button>`
- return html`<button type="button" class="btn" data-action="policy-workspace-back">${t.back}</button>${rows.length ? html`<h3>${rows[0].title}</h3><p><code>${id}</code></p>${scopeForm(state)}<h4>${t.historyTitle}</h4>
+ if (body.scope) return html`<h3>${t.scopeResult}</h3><p>${body.precedence}</p>${renderApiRecord({scope:body.scope,at:body.at,rows:(body.rows || []).filter(row=>row.id===id)},0,state.preferences)}${button({ label: t.returnDetail, type: 'submit', data: { action: 'policy-workspace-open', id: id } })}`
+ return html`${button({ label: t.back, data: { action: 'policy-workspace-back' } })}${rows.length ? html`<h3>${rows[0].title}</h3><p><code>${id}</code></p>${scopeForm(state)}<h4>${t.historyTitle}</h4>
  <div class="table-wrap"><table class="data policy-history-table">
      <thead><tr><th scope="col" class="col-version">${t.version}</th><th scope="col" class="col-state">${t.status}</th><th scope="col" class="col-owner">${t.owner}</th><th scope="col" class="col-dates">${t.dates}</th><th scope="col" class="col-review">${t.reviewBy}</th><th scope="col" class="col-sources">${t.source}</th></tr></thead>
      <tbody>${rows.map(row => html`<tr><td class="num">${f.number(row.version)}</td><td>${row.inventory?.state || t.unknown}</td><td>${row.metadata?.ownerId || t.ownerMissing}</td><td class="nowrap">${date(row.effectiveFrom,f,t)} — ${row.effectiveUntil ? date(row.effectiveUntil,f,t) : t.ongoing}</td><td class="nowrap">${date(row.metadata?.reviewBy,f,t)}</td><td class="num">${row.metadata?.sources?.length ? f.number(row.metadata.sources.length) : t.sourceMissing}</td></tr>`)}</tbody>

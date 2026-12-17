@@ -1,4 +1,4 @@
-import { html, raw, statusPill } from '@highered/shared-ui'
+import { html, raw, statusPill, button } from '@highered/shared-ui'
 import { LEDGER_FILTERS, filterLedger, pausedNote, when } from '@highered/ui-kernel'
 import { RETENTION } from './data.js'
 
@@ -30,7 +30,7 @@ export const renderAudit = (state) => {
         <div class="stat"><dt>Last verified</dt><dd style="font-size:1rem">${verifiedAt}</dd></div>
         <div class="stat"><dt>Chain head</dt><dd class="mono">${state.verification?.head ? shortHash(state.verification.head) : 'Unknown'}</dd></div>
       </dl>
-      <div class="row"><button type="button" class="btn btn--primary" data-action="verify-ledger">Verify chain</button>
+      <div class="row">${button({ label: 'Verify chain', kind: 'primary', data: { action: 'verify-ledger' } })}
         <span class="muted">Recomputes every entry’s fingerprint and checks it links to the one before.</span></div>
     </section>
     <section class="card" aria-labelledby="ledger-title">
@@ -66,7 +66,7 @@ export const renderAudit = (state) => {
             <td class="num">${item.restricted ? statusPill({ label: 'Restricted', tone: 'warn' }) : number(item.records)}</td>
             <td class="num">${!due ? '–' : due.restricted ? 'Not visible' : number(due.expiring)}</td></tr>`
         })}</tbody></table></div>
-      <div class="row"><button type="button" class="btn" data-action="preview-retention">Preview expiry</button>
+      <div class="row">${button({ label: 'Preview expiry', data: { action: 'preview-retention' } })}
         <span class="muted">${preview ? `Previewed ${when(preview.at)}. Nothing was deleted.` : 'A preview only counts records. It never deletes.'}</span></div>
     </section>
   </div>`

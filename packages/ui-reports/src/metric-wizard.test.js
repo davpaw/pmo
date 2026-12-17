@@ -42,7 +42,7 @@ const answerAll = (store) => {
 test('the form is a wizard: a start card, progress, one question per step, Back, Skip and a Review step', () => {
   const store = standalone(); store.navigate('metrics')
   assert.match(page(store), /Propose a metric/)
-  assert.match(page(store), /data-action="metric-wizard-start">Start a proposal</)
+  assert.match(page(store), /data-action="metric-wizard-start"[^>]*>Start a proposal</)
   assert.doesNotMatch(metricsHtml(store), /data-form="metric-propose"|<select|type="checkbox"/)
   click(store, 'metric-wizard-start')
   const first = wizardHtml(store)

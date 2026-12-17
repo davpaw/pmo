@@ -23,4 +23,4 @@ export {
 export { renderApiRecord } from './api-view.js'
 
 /** Template helpers for composition hosts (such as the suite's host views) that depend only on the kernel. */
-export { html, raw } from '@highered/shared-ui'
+export { button, html, linkButton, raw, statusPill, toHtml } from '@highered/shared-ui'

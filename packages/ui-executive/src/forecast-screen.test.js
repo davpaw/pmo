@@ -53,7 +53,7 @@ test('two scenarios can be saved and compared, a third is refused, and one can b
   const out = page(s)
   assert.match(out, /Saved 1/); assert.match(out, /Saved 2/); assert.match(out, /On the sliders/)
   assert.equal((out.match(/<th scope="col" class="num">/g) || []).length >= 3, true)
-  assert.match(out, /data-action="save-scenario" disabled/)
+  assert.match(out, /data-action="save-scenario"[^>]*\sdisabled/)
   assert.equal(s.removeScenario(0).ok, true)
   assert.equal(s.getState().forecastSaved.length, 1)
   assert.equal(s.removeScenario(9).code, 'NOT_FOUND')

@@ -51,5 +51,5 @@ test('without a session the rail says so, has no ask box and the main column off
   const out = page(await rig(null))
   assert.doesNotMatch(out, /ask-first-input/)
   assert.match(railOf(out), /role="status"/)
-  assert.match(out, /class="btn" href=/)
+  assert.match(out, /class="ds-button ds-button--secondary" href=/)
 })

@@ -15,9 +15,9 @@ const dataAttributes = (data = {}) => raw(Object.entries(data).map(([name, value
   return ` data-${name}="${escapeHtml(String(value))}"`
 }).join(''))
 
-const BUTTON_ATTRIBUTES = Object.freeze(['id', 'aria-label', 'aria-controls', 'aria-expanded'])
+const BUTTON_ATTRIBUTES = Object.freeze(['id', 'aria-label', 'aria-controls', 'aria-expanded', 'aria-pressed', 'aria-describedby', 'formnovalidate'])
 /**
- * Extra button attributes: only id, aria-label, aria-controls, aria-expanded and data-* names are
+ * Extra button attributes: only id, aria-label, aria-controls, aria-expanded, aria-pressed, aria-describedby, formnovalidate and data-* names are
  * accepted, values are escaped (an html`` message is used as already escaped), and any other name (event handlers, style, href, ...) throws.
  */
 const buttonAttributes = (attributes = {}) => raw(Object.entries(attributes).map(([name, value]) => {
@@ -36,6 +36,16 @@ export const PILL_TONES = Object.freeze(['neutral', 'info', 'ok', 'warn', 'dange
  * aria-controls/aria-expanded pair (see buttonAttributes).
  */
 export const button = ({ label, kind = 'secondary', data = {}, type = 'button', disabled = false, title = '', name = '', value = '', attributes = {} }) => html`<button type="${type}" class="ds-button ds-button--${BUTTON_KINDS.includes(kind) ? kind : 'secondary'}"${dataAttributes(data)}${buttonAttributes(attributes)}${name ? raw(` name="${escapeHtml(name)}" value="${escapeHtml(value)}"`) : ''} ${disabled ? raw('disabled') : ''} ${title ? raw(`title="${escapeHtml(title)}"`) : ''}>${label}</button>`
+
+const LINK_TARGET = /^(\/(?!\/)|#|https?:|data:(text\/csv|application\/json);)/
+/**
+ * A link that looks like a button (the same ds-button shape). Use it for navigation or a download, never for an action.
+ * The address must be relative, an anchor, http(s), or a csv or json data address for a download; anything else throws.
+ */
+export const linkButton = ({ label, href, kind = 'secondary', download = '' }) => {
+  if (!LINK_TARGET.test(String(href))) throw new TypeError(`Link address not allowed on a link button: ${String(href).slice(0, 20)}`)
+  return html`<a class="ds-button ds-button--${BUTTON_KINDS.includes(kind) ? kind : 'secondary'}" href="${href}"${download ? raw(` download="${escapeHtml(download)}"`) : ''}>${label}</a>`
+}
 
 /** Input with native type-ahead suggestions and an optional AI assist trigger. */
 export const lookupInput = ({ id, name, value = '', placeholder = '', required = false, maxlength = '', minlength = '', options = [], autocomplete = 'on', aiPrompt = '', aiLabel = '', ariaInvalid = false, ariaDescribedBy = '' }) => {

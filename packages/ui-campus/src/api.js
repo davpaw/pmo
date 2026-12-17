@@ -1,4 +1,4 @@
-import { decisionCard, html } from '@highered/shared-ui'
+import { decisionCard, html, button } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 
 const resource = (id, label, path) => Object.freeze({ id, label, path })
@@ -72,7 +72,7 @@ export const campusApi = Object.freeze({
     }
     if (id === 'campus-proposals') return html`${(body.proposals || []).filter(item => units(item).includes('highered.campus-life.campus-message')).map(item => html`<p>Server request ${item.id}: ${item.status}</p>`)}
       ${state.actor && recentOutcome.get(state.actor) ? html`<p role="status">Server request ${recentOutcome.get(state.actor).id} is ${recentOutcome.get(state.actor).status}. Approval and publication are separate server states.</p>` : ''}
-      <form data-form="campus-announcement"><h3>Submit an announcement for review</h3><label>Announcement summary<textarea name="summary" required minlength="3" maxlength="500"></textarea></label><button class="btn">Submit proposal</button></form><p>Student affairs must approve; this does not publish a message.</p>`
+      <form data-form="campus-announcement"><h3>Submit an announcement for review</h3><label>Announcement summary<textarea name="summary" required minlength="3" maxlength="500"></textarea></label>${button({ label: 'Submit proposal', type: 'submit' })}</form><p>Student affairs must approve; this does not publish a message.</p>`
     if (id === 'campus-moderation') return html`${renderApiRecord(body.data ?? body)}<p>Reported content and incident disclosures remain restricted to authorized server roles.</p>`
     const gaps = {
       'campus-housing': 'Accessible bed and roommate rule changes have no connected operation.',

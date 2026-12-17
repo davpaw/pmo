@@ -1,4 +1,4 @@
-import { html } from '@highered/shared-ui'
+import { html, button } from '@highered/shared-ui'
 import { pausedNote } from '@highered/ui-kernel'
 import { POOLS } from '@highered/recruiting'
 import { CAMPAIGN_MESSAGES, campaignText, codeText, dateOf, numberOf } from './campaign-copy.js'
@@ -15,7 +15,7 @@ const activeKind = (state) => state.targetKinds.find((kind) => kind.id === state
 const has = (id) => Object.hasOwn(CAMPAIGN_MESSAGES['en-US'], id)
 
 const tabs = (state) => html`<nav class="row" aria-label="${campaignText(state, 'pipe.kinds')}">
-  ${state.targetKinds.map((kind) => html`<button type="button" style="max-inline-size:100%;white-space:normal" class="btn ${kind.id === state.activeKindId ? 'btn--primary' : 'btn--quiet'}" data-action="select-target" data-id="${kind.id}" aria-pressed="${kind.id === state.activeKindId}">${kind.label}</button>`)}
+  ${state.targetKinds.map((kind) => button({ label: kind.label, kind: kind.id === state.activeKindId ? 'primary' : 'quiet', data: { action: 'select-target', id: kind.id }, attributes: { 'aria-pressed': String(kind.id === state.activeKindId) } }))}
 </nav>`
 
 export const targetErrorText = (state, item, max = 0) => {
@@ -45,7 +45,7 @@ const settingsForm = (state, kind) => {
       <p class="muted">${say('settings.help')}</p>
       ${renderFormWizard(state, wizardKey.target(kind.id), { heading: say('settings.title', { kind: kind.label }), submit: say('settings.save'), previewLabel: say('settings.check'), reviewNote: html`<p class="ds-wizard__note" data-wizard-note>${say('wz.target.review')}</p>` })}
       <p class="small muted">${kind.autoSendBelow === 0 ? say('settings.limitAlways') : say('settings.limitIs', { count: kind.autoSendBelow, max: numberOf(state, kind.limits.autoSendBelow) })}${last ? ` ${say('limits.change.line', { from: numberOf(state, last.from), to: numberOf(state, last.to), who: last.by, date: dateOf(state, last.at) })}` : ''}</p>
-      ${!kind.preset && html`<div class="row"><button type="button" class="btn btn--quiet" data-action="remove-target" data-id="${kind.id}">${say('settings.remove')}</button></div>`}
+      ${!kind.preset && html`<div class="row">${button({ label: say('settings.remove'), kind: 'quiet', data: { action: 'remove-target', id: kind.id } })}</div>`}
     </div>
     ${impact(state, kind, state.targetPreview?.kindId === kind.id ? state.targetPreview : null)}
   </section>`
@@ -61,7 +61,7 @@ const addForm = (state) => {
       <div class="field"><label for="add-pool">${say('add.pool')}</label><select id="add-pool" name="pool" aria-describedby="add-pool-help">${Object.keys(POOLS).map((id) => html`<option value="${id}">${say(`pool.${id}`)}</option>`)}</select></div>
     </div>
     <p class="small muted" id="add-pool-help">${say('add.poolHelp')}</p>
-    <button type="submit" class="btn btn--primary">${say('add.submit')}</button>
+    ${button({ label: say('add.submit'), kind: 'primary', type: 'submit' })}
   </form></section>`
 }
 
@@ -76,6 +76,6 @@ export const renderRecruiterTargets = (state) => {
     ${settingsForm(state, kind)}
     ${addForm(state)}
     <section class="card" aria-labelledby="pointer-h" data-cohort-pointer><h2 id="pointer-h">${say('cohortPointer.title')}</h2><p>${say('cohortPointer.body')}</p>
-      <button type="button" class="btn" data-action="navigate" data-route="cohorts">${say('cohortPointer.open')}</button></section>
+      ${button({ label: say('cohortPointer.open'), data: { action: 'navigate', route: 'cohorts' } })}</section>
   </div>`
 }

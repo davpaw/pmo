@@ -1,4 +1,5 @@
 import { definePart, html, raw } from '@highered/ui-kernel'
+import { button } from '@highered/shared-ui'
 import { adjustPopulationManifest, createPopulationManifest, filterPopulationManifest, populationVariance } from '@highered/synthetic-data'
 import { createPopulationCohortService } from '@highered/recruiting'
 
@@ -97,8 +98,8 @@ export const populationView = (state) => {
     <p class="population-number">${number(target)}</p>
     <p class="muted">Target ${number(variance[category].baseline)} · change ${variance[category].delta >= 0 ? '+' : ''}${number(variance[category].delta)}</p>
     <div class="population-card-actions">
-      <button type="button" class="btn btn--quiet" data-action="population-scale" data-category="${category}" data-direction="down" aria-label="Decrease ${cohortLabels[category] || category}">−10%</button>
-      <button type="button" class="btn btn--quiet" data-action="population-scale" data-category="${category}" data-direction="up" aria-label="Increase ${cohortLabels[category] || category}">+10%</button>
+      ${button({ label: '−10%', kind: 'quiet', data: { action: 'population-scale', category: category, direction: 'down' }, attributes: { 'aria-label': `Decrease ${cohortLabels[category] || category}` } })}
+      ${button({ label: '+10%', kind: 'quiet', data: { action: 'population-scale', category: category, direction: 'up' }, attributes: { 'aria-label': `Increase ${cohortLabels[category] || category}` } })}
     </div>
   </article>`)
 
@@ -116,9 +117,9 @@ export const populationView = (state) => {
       <label>Primary role<select data-change="population-role"><option value="all" ${population.role === 'all' ? raw('selected') : ''}>All roles</option>${Object.entries(roleLabels).filter(([id]) => id !== 'all').map(([id, label]) => html`<option value="${id}" ${population.role === id ? raw('selected') : ''}>${label}</option>`)}</select></label>
       <label>Cohort<select data-change="population-cohort"><option value="all" ${population.cohort === 'all' ? raw('selected') : ''}>All cohorts</option>${Object.entries(cohortLabels).filter(([id]) => id !== 'all').map(([id, label]) => html`<option value="${id}" ${population.cohort === id ? raw('selected') : ''}>${label}</option>`)}</select></label>
       <label>Protected-slice threshold<input type="number" min="0" max="1000" step="1" value="${population.threshold}" data-change="population-threshold" /></label>
-      <button type="button" class="btn" data-action="population-preview">Preview cohort</button>
-      <button type="button" class="btn btn--quiet" data-action="population-reset">Reset preset</button>
-      <button type="button" class="btn btn--quiet" data-action="population-export">Export manifest</button>
+      ${button({ label: 'Preview cohort', data: { action: 'population-preview' } })}
+      ${button({ label: 'Reset preset', kind: 'quiet', data: { action: 'population-reset' } })}
+      ${button({ label: 'Export manifest', kind: 'quiet', data: { action: 'population-export' } })}
     </div>
     ${cohortPreview ? html`<section class="population-preview" role="region" aria-label="Cohort preview"><h2>Cohort preview</h2>${cohortPreview.suppressed ? html`<p class="notice">The slice is suppressed below the threshold of ${population.threshold}.</p>` : html`<p><strong>${number(cohortPreview.count)}</strong> matching synthetic records</p><ul>${cohortPreview.sample.map((row) => html`<li><code>${row.id}</code> · ${row.primaryRole} · ${row.memberships.join(', ')}</li>`)}</ul>`}</section>` : ''}
     <div class="population-grid">${cards}</div>

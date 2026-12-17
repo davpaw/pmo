@@ -1,4 +1,4 @@
-import { WIZARD_MESSAGES, html, raw, statusPill, toHtml, wizardView } from '@highered/shared-ui'
+import { WIZARD_MESSAGES, html, raw, statusPill, toHtml, wizardView, button } from '@highered/shared-ui'
 import { pausedNote } from '@highered/ui-kernel'
 import { METRIC_SOURCES, describeDefinition, describeSchedule, formatCell, nextOccurrence } from '@highered/reports'
 import { metricLocaleOf, metricStepText, metricText } from './metric-copy.js'
@@ -41,7 +41,7 @@ export const renderDesigner = (state) => {
           <textarea id="report-question" name="question" rows="3" maxlength="500" placeholder="Alert me when housing occupancy by building goes above 95%, checked daily">${design?.question || ''}</textarea></div>
       </div>
       <p class="small muted">The designer sees only the names of ${catalog.metrics.length} governed metrics, never a row. It cannot list or describe a person.</p>
-      <button type="submit" class="btn btn--primary">Design</button>
+      ${button({ label: 'Design', kind: 'primary', type: 'submit' })}
     </form>
     ${problems.length > 0 ? html`<div class="notice notice--warn" role="status"><p><strong>${outcome.status === 'refused' ? 'Not something a report can show.' : 'The draft needs changes.'}</strong></p><ul class="plain">${problems.map((item) => html`<li>${item}</li>`)}</ul></div>` : ''}
     ${outcome?.status === 'ok' ? html`<div class="card" data-design="ok">
@@ -52,7 +52,7 @@ export const renderDesigner = (state) => {
       <h4>Preview today</h4>
       ${resultTable(preview)}
       <p class="small muted">Saving keeps this definition, not the numbers. Agents re-run it from the definition. A data steward publishes it before they do.</p>
-      <button type="button" class="btn btn--primary" data-action="report-send">Save and send to the data steward</button>
+      ${button({ label: 'Save and send to the data steward', kind: 'primary', data: { action: 'report-send' } })}
     </div>` : ''}
     <div class="card"><h3>What you can build from</h3>
       <ul class="plain">${catalog.metrics.map((item) => html`<li class="row row--between"><span>${item.label}${item.dimensions.length ? html` · by ${item.dimensions.map((id) => catalog.dimensions[id].label.toLowerCase()).join(', ')}` : ''}</span>${item.basis === 'observed' ? '' : statusPill({ label: BASIS_TEXT[item.basis], tone: 'warn' })}</li>`)}</ul>
@@ -72,8 +72,8 @@ export const renderLibrary = (state) => {
       <p class="small muted">Agents re-run every published report from its saved definition: on its schedule, or when its condition is met. No model is used to run a report. Delivery is queued for the GW MCP interface; nothing is sent from here.</p>
       <p class="small">Agent clock: ${state.agentNow ? `${state.agentNow.slice(0, 16).replace('T', ' ')} UTC` : 'not started'}</p>
       <div class="row">
-        <button type="button" class="btn" data-action="report-agents-run" data-hours="0">Run agents now</button>
-        <button type="button" class="btn" data-action="report-agents-run" data-hours="24">Move on a day and run</button>
+        ${button({ label: 'Run agents now', data: { action: 'report-agents-run', hours: '0' } })}
+        ${button({ label: 'Move on a day and run', data: { action: 'report-agents-run', hours: '24' } })}
       </div>
       ${state.agentLog.length > 0 ? html`<ul class="plain" data-agent-log>${state.agentLog.map((item) => html`<li>${item}</li>`)}</ul>` : html`<p class="small muted">Agents have not run yet.</p>`}
       ${state.outbox.length > 0 ? html`<h4>Queued for delivery</h4><ul class="plain" data-outbox>${state.outbox.map((item) => html`<li><strong>${item.title}</strong> to ${item.to} by ${item.channel} · ${item.reason}${item.alerts.length ? html`<br /><small class="muted">${item.alerts.join('; ')}</small>` : ''}</li>`)}</ul>` : ''}
@@ -89,7 +89,7 @@ export const renderLibrary = (state) => {
       ${definitionCard(report.definition)}
       ${next ? html`<p class="small muted">Next scheduled run: ${next.toISOString().slice(0, 16).replace('T', ' ')} UTC (${describeSchedule(report.definition.schedule)}).</p>` : ''}
       ${published ? resultTable(reportsFor(catalogFor(state)).run(report.definition)) : ''}
-      ${published ? html`<div class="row row--between"><span class="small muted">${subscribed ? 'You get this report.' : 'Get this report from the agents.'}</span>${subscribed ? '' : html`<button type="button" class="btn" data-action="report-subscribe" data-id="${report.id}">Send me this report</button>`}</div>` : ''}
+      ${published ? html`<div class="row row--between"><span class="small muted">${subscribed ? 'You get this report.' : 'Get this report from the agents.'}</span>${subscribed ? '' : html`${button({ label: 'Send me this report', data: { action: 'report-subscribe', id: report.id } })}`}</div>` : ''}
       ${analyst && report.state === 'rejected' ? html`<p class="notice notice--warn">Declined${report.decisionNote ? `: ${report.decisionNote}` : ''}. Design it again to change it.</p>` : ''}
       ${library.runs(report.id).length ? html`<h4>Recent runs</h4><ul class="plain">${library.runs(report.id).slice(0, 5).map((run) => html`<li class="small">${runLine(run)}</li>`)}</ul>` : ''}
     </div>`
@@ -108,7 +108,7 @@ const metricProposal = (state) => {
     return html`<div class="card" data-metric-wizard-start><h3>${heading}</h3>
       <p class="small muted">${metricText(locale, 'intro')}</p>
       ${stored?.answers ? html`<p class="small muted" data-metric-draft-kept>${metricText(locale, 'kept')}</p>` : ''}
-      <button type="button" class="btn btn--primary" data-action="metric-wizard-start">${metricText(locale, stored?.answers ? 'resume' : 'start')}</button></div>`
+      ${button({ label: metricText(locale, stored?.answers ? 'resume' : 'start'), kind: 'primary', data: { action: 'metric-wizard-start' } })}</div>`
   }
   const wizard = buildMetricWizard(locale, stored), step = wizard.current()
   const reviewNote = wizard.isReview() ? html`<p role="status">${metricText(locale, 'review')}</p>` : ''

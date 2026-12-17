@@ -61,7 +61,7 @@ const previewCard = (state, preview) => {
       <label style="display:flex;gap:0.5rem;align-items:flex-start"><input type="checkbox" name="confirm" required /> <span>${say('publish.confirm')}</span></label>
       <div class="fields"><div class="field field--grow"><label for="cohort-name">${say('publish.name')}</label><input id="cohort-name" name="name" maxlength="80" required /></div></div>
       ${state.cohortProblem === 'COHORT_CONFIRM_REQUIRED' && html`<p class="notice notice--warn" role="alert">${say('publish.confirmRequired')}</p>`}
-      <button type="submit" class="btn btn--primary">${say('publish.submit')}</button>
+      ${button({ label: say('publish.submit'), kind: 'primary', type: 'submit' })}
     </form>
   </section>`
 }
@@ -92,7 +92,7 @@ export const renderCohortsScreen = (state) => {
         <p class="small muted">${say('cohorts.fieldsReports')}</p>${fieldBoxes(state, REPORT_FIELDS, chosen)}
         ${button({ label: say('cohorts.suggest'), data: { action: 'ask-preset', text: say('cohorts.suggestPrompt') } })}
       </fieldset>
-      <button type="submit" class="btn btn--primary">${say('cohorts.preview')}</button>
+      ${button({ label: say('cohorts.preview'), kind: 'primary', type: 'submit' })}
     </form>
     ${preview ? previewCard(state, preview) : ''}
     <section class="card" aria-labelledby="published-h" data-published-cohorts>

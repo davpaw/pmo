@@ -1,4 +1,4 @@
-import { createFormatters, html, raw } from '@highered/shared-ui'
+import { createFormatters, html, raw, button, statusPill } from '@highered/shared-ui'
 import { bar } from '@highered/ui-kernel'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { messagesFor, plainOf } from './forecast-copy.js'
@@ -54,11 +54,11 @@ const sentenceBlock = (text, state, data) => {
   const { say, plain, pct } = text, suggestion = view(state)?.suggestion
   const words = (settings) => plain('ai.scenarioSettings', { aid: pct(settings.aidPct), outreach: plain(`level.${settings.outreach}`), sections: sectionsText(text, data.base, settings.sections) })
   return html`<form class="card" data-form="scenario-sentence-live"><label for="cs-sentence">${say('sentence.label')}</label>
-    <div class="row"><input id="cs-sentence" name="sentence" type="text" maxlength="280" autocomplete="off" /><button class="btn">${say('sentence.ask')}</button></div>
+    <div class="row"><input id="cs-sentence" name="sentence" type="text" maxlength="280" autocomplete="off" />${button({ label: say('sentence.ask'), type: 'submit' })}</div>
     ${suggestion === 'none' ? html`<p role="status" class="notice">${say('sentence.none')}</p>` : suggestion ? html`<div role="status" data-sentence-suggestion="${suggestion.source}">
       <p>${say('sentence.suggested', { settings: words(suggestion.settings) })} ${say(suggestion.source === 'model' ? 'sentence.sourceModel' : 'sentence.sourceRules')}</p>
       ${suggestion.clamped?.length ? html`<p class="notice notice--warn">${say('suggestion.clamped')}</p>` : ''}
-      <div class="row"><button type="button" class="btn" data-action="scenario-apply-live">${say('sentence.apply')}</button><button type="button" class="btn btn--quiet" data-action="scenario-dismiss-live">${say('sentence.dismiss')}</button></div></div>` : ''}</form>`
+      <div class="row">${button({ label: say('sentence.apply'), data: { action: 'scenario-apply-live' } })}${button({ label: say('sentence.dismiss'), kind: 'quiet', data: { action: 'scenario-dismiss-live' } })}</div></div>` : ''}</form>`
 }
 
 /** The scenario card: sliders from the server's limits, the server's run, and the current figures to compare against. */
@@ -74,15 +74,15 @@ export const renderScenario = (body, state) => {
     <p id="${id}-values" class="muted">${say('scenario.values', { scenario: display, current: currentDisplay })}</p></div>`
   const reading = say(f.unmet > 0 ? 'reading.short' : 'reading.fit', { enrolled: n(f.expected), low: n(f.low), high: n(f.high), yield: pct(f.yieldPct, 1), admits: n(base.admits), full: pct(f.utilizationPct), unmet: n(f.unmet), tuition: money(f.netRevenueM) })
   return html`<div class="stack" data-connected-scenario>
-    <p class="muted" data-basis="${data.basis}"><span class="chip chip--warn">${plain(`basis.${data.basis}`, { date: asOf })}</span></p>
+    <p class="muted" data-basis="${data.basis}">${statusPill({ label: plain(`basis.${data.basis}`, { date: asOf }), tone: 'warn' })}</p>
     ${data.clamped?.length ? html`<p class="notice notice--warn">${say('suggestion.clamped')}</p>` : ''}
     <div class="fields">
       ${slider('cs-aid', 'aidPct', plain('scenario.aid'), pct(scenario.aidPct), pct(current.settings.aidPct))}
       ${slider('cs-outreach', 'outreach', plain('scenario.outreach'), plain(`level.${scenario.outreach}`), plain(`level.${current.settings.outreach}`))}
       ${slider('cs-sections', 'sections', plain('scenario.sections'), sectionsText(text, base, scenario.sections), sectionsText(text, base, current.settings.sections))}
     </div>
-    <div class="row"><button type="button" class="btn" data-action="scenario-reset-live" ${changed ? '' : raw('disabled')}>${say('scenario.reset')}</button>
-      <button type="button" class="btn" data-action="scenario-save-live">${say('scenario.save')}</button></div>
+    <div class="row">${button({ label: say('scenario.reset'), data: { action: 'scenario-reset-live' }, disabled: !changed })}
+      ${button({ label: say('scenario.save'), data: { action: 'scenario-save-live' } })}</div>
     ${sentenceBlock(text, state, data)}
     <p data-forecast-reading><strong>${say('reading.title')}</strong> ${reading}</p>
     <dl class="stats">
@@ -120,7 +120,7 @@ export const renderSaved = (body, state) => {
     <div class="table-wrap" role="group" aria-label="${plain('compare.caption')}" tabindex="0"><table class="data"><caption class="sr-only">${say('compare.caption')}</caption>
       <thead><tr><th scope="col">${say('compare.measure')}</th>${columns.map((column) => html`<th scope="col" class="num">${column.head}</th>`)}</tr></thead>
       <tbody>${rows.map(([id, value]) => html`<tr><th scope="row">${say(id)}</th>${columns.map((column) => html`<td class="num">${value(column.run)}</td>`)}</tr>`)}</tbody></table></div>
-    <div class="row">${data.scenarios.map((item, index) => html`<button type="button" class="btn btn--quiet" data-action="scenario-remove-live" data-id="${item.id}">${say('compare.remove', { n: index + 1 })}</button>`)}</div>
+    <div class="row">${data.scenarios.map((item, index) => html`${button({ label: say('compare.remove', { n: index + 1 }), kind: 'quiet', data: { action: 'scenario-remove-live', id: item.id } })}`)}</div>
   </section>`
 }
 

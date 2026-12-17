@@ -1,4 +1,4 @@
-import { createFormatters, html, statusPill } from '@highered/shared-ui'
+import { createFormatters, html, statusPill, button } from '@highered/shared-ui'
 import { mineOf } from '@highered/ui-lifecycle'
 import { noticeMessages, plainOf } from './notices-copy.js'
 import { groupNotices, noticeKind, noticeSource, smsConsentAt } from './notices-model.js'
@@ -29,9 +29,9 @@ const consentBlock = (state, m, f, on) => {
     <p id="consent-wording">${m.message('consent.wording')}</p>
     ${on
     ? html`<p data-consent-date>${at ? m.message('consent.givenOn', { date: plainOf(f.dateTime(at)) }) : m.message('consent.givenNoDate')}</p>
-      <button type="button" class="btn" data-action="withdraw-sms-consent" data-channel="sms">${m.message('consent.withdraw')}</button>`
+      ${button({ label: m.message('consent.withdraw'), data: { action: 'withdraw-sms-consent', channel: 'sms' } })}`
     : html`<p class="muted">${m.message('consent.off')} ${m.message('consent.pending')}</p>
-      <button type="button" class="btn btn--primary" aria-describedby="consent-wording" data-action="confirm-sms-consent" data-channel="sms">${m.message('consent.agree')}</button>`}
+      ${button({ label: m.message('consent.agree'), kind: 'primary', data: { action: 'confirm-sms-consent', channel: 'sms' }, attributes: { 'aria-describedby': 'consent-wording' } })}`}
   </section>`
 }
 
@@ -73,7 +73,7 @@ export const renderNotices = (state) => {
       <p>${m.message('prefs.body', { zone: f.timeZone, language: languageName(preferences) })}</p>
     </section>
     <section class="card" aria-labelledby="inbox-title">
-      <div class="row row--between"><h2 id="inbox-title">${m.message('inbox.title')}</h2>${unread.length > 0 && html`<button type="button" class="btn btn--quiet" data-action="read-notices">${m.message('inbox.markAll')}</button>`}</div>
+      <div class="row row--between"><h2 id="inbox-title">${m.message('inbox.title')}</h2>${unread.length > 0 && html`${button({ label: m.message('inbox.markAll'), kind: 'quiet', data: { action: 'read-notices' } })}`}</div>
       ${own.length ? html`${group('unread', unread)}${group('earlier', earlier)}` : html`<p class="muted">${m.message('inbox.empty')}</p>`}
     </section>
   </div>`

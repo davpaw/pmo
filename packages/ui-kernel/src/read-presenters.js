@@ -68,7 +68,7 @@ export const renderProgramDetails = (data, state) => {
   const rows = [[t(state, 'status.program.core'), count(core.length)], [t(state, 'status.program.electives'), count(record.electives)], [t(state, 'status.program.revisions'), count(record.openRevisions)]].filter(([, value]) => value !== null)
   return html`<section class="card" data-read-status="program"><h2>${present(record.majorName) ?? t(state, 'status.program.title')}</h2>
     <dl class="impact">${rows.map(([label, value]) => html`<div><dt>${label}</dt><dd>${value}</dd></div>`)}</dl>
-    ${core.length ? html`<ul class="chips" aria-label="${t(state, 'status.program.core')}">${core.map((code) => html`<li class="chip">${code}</li>`)}</ul>` : ''}
+    ${core.length ? html`<ul class="chips" aria-label="${t(state, 'status.program.core')}">${core.map((code) => html`<li class="ds-pill ds-pill--neutral">${code}</li>`)}</ul>` : ''}
     <p class="muted">${t(state, 'status.program.readOnly')}</p></section>`
 }
 

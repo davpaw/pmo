@@ -1,4 +1,4 @@
-import { eyebrow, html, raw, statusPill } from '@highered/shared-ui'
+import { eyebrow, html, raw, statusPill, button } from '@highered/shared-ui'
 import { copyFor, deadlineLine, fill } from './copy.js'
 import { renderRecommenderWizard } from './recommender-wizard.js'
 import { money, renderTimeline, when } from '@highered/ui-kernel'
@@ -25,9 +25,9 @@ export const renderFile = (app, state = {}) => {
     <p class="muted">${deadlineLine(t, app, state, new Date(state.now || Date.now()))}</p>
     <ul class="plain">${rows.map((row) => html`<li class="request-row" data-item="${row.id}"><span>${row.label}</span>
       <span class="row">${statusPill({ label: row.done ? t.received : t.missing, tone: row.done ? 'ok' : 'warn' })}
-      ${!row.done && editable && row.id !== 'recommendation' && html`<button type="button" class="btn" data-action="upload-item" data-item="${row.id}">${t.add[row.id] || t.add.requested}</button>`}</span></li>`)}</ul>
+      ${!row.done && editable && row.id !== 'recommendation' && html`${button({ label: t.add[row.id] || t.add.requested, data: { action: 'upload-item', item: row.id } })}`}</span></li>`)}</ul>
     ${!app.file.recommendation && editable && renderRecommenderWizard(state, state.recommenderUi)}
-    ${app.stage === 'prospect' && html`<div class="row"><button type="button" class="btn btn--primary" data-action="submit-application">${t.submit}</button>
+    ${app.stage === 'prospect' && html`<div class="row">${button({ label: t.submit, kind: 'primary', data: { action: 'submit-application' } })}
       ${missing.length > 0 && html`<span class="muted">${t.submitHint}</span>`}</div>
       <p class="muted">${t.afterSubmit}</p>`}
   </section>`
@@ -46,8 +46,8 @@ export const renderOffer = (app) => app.stage === 'admitted' && app.offer.status
   <h2 id="offer-title">Your offer</h2>
   <p>A seat in ${PROGRAM}, ${TERM}. Accept by ${OFFER_DEADLINE} with a ${money(app.offer.deposit)} deposit.</p>
   <div class="row">
-    <button type="button" class="btn btn--primary" data-action="accept-offer">Accept and pay the deposit (demo)</button>
-    <button type="button" class="btn" data-action="decline-offer">Decline and release the seat</button>
+    ${button({ label: 'Accept and pay the deposit (demo)', kind: 'primary', data: { action: 'accept-offer' } })}
+    ${button({ label: 'Decline and release the seat', data: { action: 'decline-offer' } })}
   </div>
 </section>`
 
@@ -57,9 +57,9 @@ export const renderAid = (app) => {
   if (app.aid.status === 'offered') {
     body = html`${renderPackage(app.aid.package)}
       <div class="row">
-        <button type="button" class="btn btn--primary" data-action="respond-aid" data-mode="free">Accept the grant and scholarship</button>
-        <button type="button" class="btn" data-action="respond-aid" data-mode="all">Accept everything, including the loan</button>
-        <button type="button" class="btn btn--quiet" data-action="respond-aid" data-mode="decline">Decline aid</button>
+        ${button({ label: 'Accept the grant and scholarship', kind: 'primary', data: { action: 'respond-aid', mode: 'free' } })}
+        ${button({ label: 'Accept everything, including the loan', data: { action: 'respond-aid', mode: 'all' } })}
+        ${button({ label: 'Decline aid', kind: 'quiet', data: { action: 'respond-aid', mode: 'decline' } })}
       </div>`
   } else if (['accepted', 'declined'].includes(app.aid.status)) {
     body = html`<p>${app.aid.status === 'declined' ? 'You declined aid.' : app.aid.loanAccepted ? 'You accepted everything, including the loan.' : 'You accepted the grant and scholarship, not the loan.'}</p>
@@ -78,7 +78,7 @@ export const renderMatriculation = (app) => {
     <h2 id="matric-title">Enrollment checklist</h2>
     <ul class="plain">${list.items.map((item) => html`<li class="request-row" data-step="${item.id}"><span>${item.label}</span>
       <span class="row">${statusPill({ label: item.done ? 'Done' : 'To do', tone: item.done ? 'ok' : 'warn' })}
-      ${!item.done && item.manual && app.stage === 'admitted' && html`<button type="button" class="btn" data-action="complete-step" data-step="${item.id}">${item.id === 'health' ? 'Send form (demo)' : 'Sign up (demo)'}</button>`}</span></li>`)}</ul>
+      ${!item.done && item.manual && app.stage === 'admitted' && html`${button({ label: item.id === 'health' ? 'Send form (demo)' : 'Sign up (demo)', data: { action: 'complete-step', step: item.id } })}`}</span></li>`)}</ul>
     ${list.complete ? html`<p class="notice">Every item is done. You are enrolled.</p>` : html`<p class="muted">You are enrolled as soon as every item is done.</p>`}
   </section>`
 }
@@ -93,7 +93,7 @@ export const renderRegistration = (app) => {
       return html`<article class="card option ${chosen ? 'is-selected' : ''}" aria-labelledby="first-${option.id}">
         <h3 id="first-${option.id}">${option.name}</h3><p class="muted">${option.credits} credits</p>
         <ul class="plain">${option.courses.map((course) => html`<li class="today"><strong>${course.code}</strong><span>${course.title}<small>${course.time}</small></span></li>`)}</ul>
-        ${app.stage === 'registered' ? (chosen ? statusPill({ label: 'Your schedule', tone: 'ok' }) : '') : html`<button type="button" class="btn btn--primary" data-action="register" data-option="${option.id}">Register for this schedule</button>`}
+        ${app.stage === 'registered' ? (chosen ? statusPill({ label: 'Your schedule', tone: 'ok' }) : '') : html`${button({ label: 'Register for this schedule', kind: 'primary', data: { action: 'register', option: option.id } })}`}
       </article>`
     })}</div>
   </section>`

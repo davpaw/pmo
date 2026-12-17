@@ -11,8 +11,8 @@ const sources = ['shell.js', 'api-view.js', 'key-challenge.js', 'mobile-runtime.
 test('kernel chip renders the shared status pill with its words in both languages', () => {
   for (const [text, tone] of Object.values(OUTCOME)) {
     const out = toHtml(chip(text, tone, { language: 'es-US' }))
-    assert.match(out, new RegExp(`class="ds-pill ds-pill--${tone} chip chip--${tone}"`))
-    assert.match(out, /class="ds-pill ds-pill--\w+ chip chip--\w+"/)
+    assert.match(out, new RegExp(`class="ds-pill ds-pill--${tone}"`))
+    assert.match(out, /class="ds-pill ds-pill--\w+"/)
   }
   assert.match(toHtml(chip('Aprobado', 'ok', { language: 'es-US' })), />Aprobado</)
   assert.match(toHtml(chip('x', 'nonsense')), /ds-pill--neutral/)

@@ -1,4 +1,4 @@
-import { definePart, html, raw } from '@highered/ui-kernel'
+import { button, definePart, linkButton, html, raw } from '@highered/ui-kernel'
 import atlasData from '../../../src/contracts/module-atlas.generated.json' with { type: 'json' }
 import { COVERED_STATE_IDS, NO_SCREEN, PLATFORM_STATE_INFO, SCREEN_STATE_IDS, STATE_INFO, contractScreens, contractState, labelOf, screenLabelOf, screenState } from './state-labels.js'
 
@@ -101,7 +101,7 @@ const summaryTiles = (meta) => {
 }
 
 const controls = (state, meta) => html`<div class="atlas-controls">
-  <div class="atlas-seg" role="group" aria-label="Layout">${layoutsFor(meta).map((layout) => html`<button type="button" class="btn ${state.atlas.layout === layout.id ? 'btn--primary' : ''}" data-action="atlas-layout" data-mode="${layout.id}" aria-pressed="${state.atlas.layout === layout.id ? 'true' : 'false'}">${layout.label}</button>`)}</div>
+  <div class="atlas-seg" role="group" aria-label="Layout">${layoutsFor(meta).map((layout) => button({ label: layout.label, kind: state.atlas.layout === layout.id ? 'primary' : 'secondary', data: { action: 'atlas-layout', mode: layout.id }, attributes: { 'aria-pressed': state.atlas.layout === layout.id ? 'true' : 'false' } }))}</div>
   <label class="atlas-search"><span>Filter</span><input id="atlas-query" type="search" data-change="atlas-query" value="${state.atlas.query}" placeholder="Module, role or family" autocomplete="off" /></label>
   <label class="atlas-check"><input id="atlas-needs-work" type="checkbox" data-change="atlas-needs-work" ${state.atlas.needsWork ? raw('checked') : ''} /> Only cells that still need work</label>
 </div>
@@ -261,7 +261,7 @@ const PLAN_LIMITS = Object.freeze({ title: 160, summary: 2000, acceptance: 2000 
 const emptyDraft = (pkg) => ({ pkg, type: 'ui-modification', title: '', summary: '', size: 'S', acceptance: '' })
 
 const packageSteps = (pkgId) => atlasData.plan.packages[pkgId] || []
-const planButton = (pkg) => html`<button type="button" class="btn" data-action="open-drawer" data-topic="atlas-package" data-ref="${pkg.id}">Plan UI work<span class="sr-only"> for ${pkg.id}</span></button>`
+const planButton = (pkg) => html`${button({ label: html`Plan UI work<span class="sr-only"> for ${pkg.id}</span>`, data: { action: 'open-drawer', topic: 'atlas-package', ref: pkg.id } })}`
 const packageLinks = (ids) => (ids.length
   ? html`<ul class="atlas-list">${ids.map((id) => packageById[id]).filter(Boolean).map((pkg) => html`<li><span>${pkg.id}</span> ${planButton(pkg)}</li>`)}</ul>`
   : html`<p class="muted">No package serves this module yet.</p>`)
@@ -359,8 +359,8 @@ export const packageDrawer = (state, drawer, meta) => {
       <h3>Command</h3>
       ${step ? html`<p class="muted">Run it on a plan/&lt;slug&gt; branch; the plan PR is reviewed like any plan change. The browser never changes the plan.</p>
         <pre class="atlas-command"><code id="atlas-plan-command">${command}</code></pre>
-        <p class="row"><button type="button" class="btn btn--primary" data-action="atlas-plan-copy" data-ref="${pkg.id}">Copy command</button>
-        <a class="btn" href="${fileHref}" download="${pkg.uiEpic.id}-${pkg.id}-ui-step.json">Download .json</a></p>
+        <p class="row">${button({ label: 'Copy command', kind: 'primary', data: { action: 'atlas-plan-copy', ref: pkg.id } })}
+        ${linkButton({ label: 'Download .json', href: fileHref, download: `${pkg.uiEpic.id}-${pkg.id}-ui-step.json` })}</p>
         ${state.atlas.copied === pkg.id ? html`<p role="status">Copied.</p>` : ''}`
         : html`<p class="muted" role="status">Fill in the title, the summary and at least one acceptance line to generate the command.</p>`}`,
   }

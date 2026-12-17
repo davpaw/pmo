@@ -1,4 +1,4 @@
-import { decisionCard, html } from '@highered/shared-ui'
+import { decisionCard, html, button } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 
 // Inventory: pipeline/targets read authorized cohorts; campaign requests and
@@ -71,9 +71,9 @@ export const recruitingApi = Object.freeze({
   const t = copy(state), data = body.data ?? body
   const counts = Object.fromEntries(Object.entries(data).filter(([key]) => ['found', 'size', 'excludedDuplicates', 'excludedNoConsent', 'pool', 'approval', 'pipeline', 'byStage', 'targetKind', 'channel', 'message'].includes(key)))
   if (id === cohort.id || id === 'detail') return html`${renderApiRecord(displayCounts(counts, state.preferences), 0, state.preferences)}<p>${t.counts}</p><p>${t.authority}</p>
-   ${id === cohort.id && ready(state, id) ? html`<form data-form="recruiting-target"><label>${t.target}<input name="targetKind" required pattern="[a-z0-9-]+" maxlength="80" /></label><label>${t.channel}<select name="channel"><option value="email">Email</option><option value="sms">SMS</option></select></label><button class="btn" type="submit">${t.inspect}</button></form>` : ''}<p role="status">${t.limits}</p>`
+   ${id === cohort.id && ready(state, id) ? html`<form data-form="recruiting-target"><label>${t.target}<input name="targetKind" required pattern="[a-z0-9-]+" maxlength="80" /></label><label>${t.channel}<select name="channel"><option value="email">Email</option><option value="sms">SMS</option></select></label>${button({ label: t.inspect, type: 'submit' })}</form>` : ''}<p role="status">${t.limits}</p>`
   if (id === proposals.id) return html`${outcome(state)}${(data.proposals || []).filter(campaign).map(item => card(item, state))}
-   ${ready(state, id) && state.actor?.roles?.includes('recruiter') ? html`<form data-form="recruiting-campaign"><h3>${t.propose}</h3><label>${t.target}<input name="targetKind" required pattern="[a-z0-9-]+" maxlength="80" /></label><label>${t.goal}<textarea name="summary" required minlength="3" maxlength="500"></textarea></label><button class="btn" type="submit">${t.submit}</button></form>` : ''}<p role="status">${t.noSend}</p>`
+   ${ready(state, id) && state.actor?.roles?.includes('recruiter') ? html`<form data-form="recruiting-campaign"><h3>${t.propose}</h3><label>${t.target}<input name="targetKind" required pattern="[a-z0-9-]+" maxlength="80" /></label><label>${t.goal}<textarea name="summary" required minlength="3" maxlength="500"></textarea></label>${button({ label: t.submit, type: 'submit' })}</form>` : ''}<p role="status">${t.noSend}</p>`
   if (id === inbox.id) {
    const waiting = (data.queue || []).filter(campaign), recent = (data.recent || []).filter(campaign)
    return html`${outcome(state)}<p>${t.decisions}</p>${waiting.length ? waiting.map(item => card(item, state, ready(state, id))) : html`<p>${t.empty}</p>`}${recent.length ? html`<h3>${t.recent}</h3>${recent.map(item => card(item, state))}` : ''}<p>${t.separate}</p>${state.route === 'targets' ? html`<p role="status">${t.limits}</p>` : ''}`

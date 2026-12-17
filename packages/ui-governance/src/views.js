@@ -1,4 +1,4 @@
-import { decisionCard, html, raw, statusPill } from '@highered/shared-ui'
+import { decisionCard, html, raw, statusPill, button } from '@highered/shared-ui'
 import { pausedNote, renderTimeline, roleLabel, when } from '@highered/ui-kernel'
 import { AUTHORITY_LABEL, POLICIES, policyById, reviewerReason } from './policies.js'
 
@@ -66,18 +66,18 @@ const renderDraftActions = (state, draft, policy, { author, reviewer }) => {
     return html`<form class="fields" data-form="draft-value" data-id="${draft.id}">
         <div class="field"><label for="val-${draft.id}">${policy.param.label} (${policy.param.min} to ${policy.param.max} ${policy.param.unit})</label>
           <input id="val-${draft.id}" name="value" type="number" inputmode="numeric" step="1" min="${policy.param.min}" max="${policy.param.max}" value="${draft.newValue}" required /></div>
-        <button type="submit" class="btn">Save value</button>
+        ${button({ label: 'Save value', type: 'submit' })}
       </form>
       <div class="row">
-        <button type="button" class="btn ${draft.status === 'draft' ? 'btn--primary' : ''}" data-action="simulate-draft" data-id="${draft.id}">${draft.status === 'draft' ? 'Run simulation' : 'Run simulation again'}</button>
-        ${draft.status === 'simulated' && !draft.assessment?.blocking ? html`<button type="button" class="btn btn--primary" data-action="submit-draft" data-id="${draft.id}">Submit for review</button>` : html`<span class="muted">${draft.assessment?.blocking ? 'Fix the failed safeguard check to unlock review.' : 'Run the simulation to unlock review.'}</span>`}
+        ${button({ label: draft.status === 'draft' ? 'Run simulation' : 'Run simulation again', kind: draft.status === 'draft' ? 'primary' : 'secondary', data: { action: 'simulate-draft', id: draft.id } })}
+        ${draft.status === 'simulated' && !draft.assessment?.blocking ? html`${button({ label: 'Submit for review', kind: 'primary', data: { action: 'submit-draft', id: draft.id } })}` : html`<span class="muted">${draft.assessment?.blocking ? 'Fix the failed safeguard check to unlock review.' : 'Run the simulation to unlock review.'}</span>`}
       </div>`
   }
   if (author && draft.status === 'in-review') {
     return html`<p class="notice">Waiting for ${draft.required - draft.approvals.length} more ${draft.required - draft.approvals.length === 1 ? 'reviewer' : 'reviewers'}. You wrote this draft, so you cannot review it.</p>`
   }
   if (author && draft.status === 'approved') {
-    return html`<div class="row"><button type="button" class="btn btn--primary" data-action="publish-draft" data-id="${draft.id}">Publish version ${state.policies.find((entry) => entry.id === draft.policyId).version + 1}</button></div>`
+    return html`<div class="row">${button({ label: html`Publish version ${state.policies.find((entry) => entry.id === draft.policyId).version + 1}`, kind: 'primary', data: { action: 'publish-draft', id: draft.id } })}</div>`
   }
   if (reviewer && draft.status === 'in-review' && reviewed) {
     return html`<p class="notice">You have recorded your review. ${draft.required - draft.approvals.length} more needed.</p>`
@@ -128,7 +128,7 @@ export const renderStudio = (state, meta) => {
             ${author && !open(policy.id) && html`<form class="fields" data-form="new-draft" data-id="${policy.id}">
               <div class="field"><label for="new-${policy.id}">New value (${policy.param.min} to ${policy.param.max})</label>
                 <input id="new-${policy.id}" name="value" type="number" inputmode="numeric" step="1" min="${policy.param.min}" max="${policy.param.max}" value="${current.value}" required /></div>
-              <button type="submit" class="btn">Start a draft</button></form>`}
+              ${button({ label: 'Start a draft', type: 'submit' })}</form>`}
             ${open(policy.id) && statusPill({ label: 'Draft open', tone: 'info' })}
           </li>`
         })}

@@ -1,4 +1,4 @@
-import { html, raw } from '@highered/shared-ui'
+import { html, raw, button } from '@highered/shared-ui'
 import { pausedNote } from '@highered/ui-kernel'
 import { approvalFor } from '@highered/recruiting'
 import { audienceOf } from './data.js'
@@ -37,7 +37,7 @@ const errorText = (state, item, kind) => {
 }
 
 const tabs = (state) => html`<nav class="row" aria-label="${campaignText(state, 'limits.kinds')}">
-  ${state.targetKinds.map((kind) => html`<button type="button" style="max-inline-size:100%;white-space:normal" class="btn ${kind.id === state.activeKindId ? 'btn--primary' : 'btn--quiet'}" data-action="select-target" data-id="${kind.id}" aria-pressed="${kind.id === state.activeKindId}">${kind.label}</button>`)}
+  ${state.targetKinds.map((kind) => button({ label: kind.label, kind: kind.id === state.activeKindId ? 'primary' : 'quiet', data: { action: 'select-target', id: kind.id }, attributes: { 'aria-pressed': String(kind.id === state.activeKindId) } }))}
 </nav>`
 
 const whatIf = (state, kind, value) => {
@@ -66,7 +66,7 @@ const confirmation = (state, kind, pending) => {
     <p id="confirm-body">${say('confirm.body', { from: numberOf(state, kind.autoSendBelow), to: numberOf(state, pending.value) })}</p>
     <p>${say('confirm.effect', { channels: freed })}</p>
     <p class="muted">${say('confirm.audit')}</p>
-    <div class="row"><button type="button" class="btn btn--primary" data-action="confirm-limit">${say('confirm.yes')}</button><button type="button" class="btn btn--quiet" data-action="cancel-limit">${say('confirm.no')}</button></div>
+    <div class="row">${button({ label: say('confirm.yes'), kind: 'primary', data: { action: 'confirm-limit' } })}${button({ label: say('confirm.no'), kind: 'quiet', data: { action: 'cancel-limit' } })}</div>
   </section>`
 }
 
@@ -87,7 +87,7 @@ const limitForm = (state, kind) => {
       <input id="t-limit" name="autoSendBelow" type="number" inputmode="numeric" min="0" max="${max}" step="1" value="${shown}" aria-describedby="t-limit-help" ${max === 0 ? raw('disabled') : ''} />
     </div></div>
     <p class="small muted" id="t-limit-help">${say('limit.unit')} ${say(max === 0 ? 'limit.maxZero' : 'limit.rule')} ${max > 0 ? say('limit.max', { max: numberOf(state, max) }) : ''}</p>
-    ${max > 0 && html`<div class="row"><button type="submit" name="intent" value="save" class="btn btn--primary">${say('limit.save')}</button><button type="submit" name="intent" value="preview" class="btn btn--quiet" formnovalidate>${say('limit.preview')}</button></div>`}
+    ${max > 0 && html`<div class="row">${button({ label: say('limit.save'), kind: 'primary', type: 'submit', name: 'intent', value: 'save' })}${button({ label: say('limit.preview'), kind: 'quiet', type: 'submit', name: 'intent', value: 'preview', attributes: { formnovalidate: '' } })}</div>`}
     <section aria-labelledby="history-h" data-limit-history>
       <h3 id="history-h">${say('history.title')}</h3>
       <p>${say('history.below', { count: counts.below })} ${say('history.above', { count: counts.above })}</p>

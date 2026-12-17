@@ -1,4 +1,4 @@
-import { createFormatters, html, raw, statusPill } from '@highered/shared-ui'
+import { createFormatters, html, raw, statusPill, button } from '@highered/shared-ui'
 import { bar, pausedNote } from '@highered/ui-kernel'
 import { FORECAST_BASE, FORECAST_BASIS, FUNNEL, INTERVENTIONS, OUTREACH_LEVELS, SCENARIO_LIMITS, SEGMENTS, forecast } from './data.js'
 import { messagesFor, plainOf } from './forecast-copy.js'
@@ -35,7 +35,7 @@ export const scenarioWords = (state, scenario) => {
 const basisLine = (state, kind) => {
   const { say, plain, date } = textOf(state)
   const basis = FORECAST_BASIS[kind]
-  return html`<p class="muted" data-basis="${basis.basis}"><span class="chip ${basis.basis === 'modeled' ? 'chip--warn' : 'chip--ok'}">${plain(`basis.${basis.basis}`, { date: date(basis.asOf) })}</span>${FORECAST_BASIS.sample ? html` <span>${say('basis.sample')}</span>` : ''}</p>`
+  return html`<p class="muted" data-basis="${basis.basis}">${statusPill({ label: plain(`basis.${basis.basis}`, { date: date(basis.asOf) }), tone: basis.basis === 'modeled' ? 'warn' : 'ok' })}${FORECAST_BASIS.sample ? html` <span>${say('basis.sample')}</span>` : ''}</p>`
 }
 
 const slider = (id, label, field, value, limits, valueText, scale = '') => html`<div class="field">
@@ -55,8 +55,8 @@ const suggestion = (state, text) => {
     <ul class="plain">${FIELDS.map((field) => html`<li>${say('suggestion.line', { field: label[field], from: from[field], to: to[field] })}</li>`)}</ul>
     ${s.clamped?.length ? html`<p class="notice notice--warn">${say('suggestion.clamped')}</p>` : ''}
     <p class="muted">${say('suggestion.note')}</p>
-    <div class="row"><button type="button" class="btn btn--primary" data-action="apply-scenario-suggestion">${say('suggestion.apply')}</button>
-      <button type="button" class="btn btn--quiet" data-action="dismiss-scenario-suggestion">${say('suggestion.dismiss')}</button></div>
+    <div class="row">${button({ label: say('suggestion.apply'), kind: 'primary', data: { action: 'apply-scenario-suggestion' } })}
+      ${button({ label: say('suggestion.dismiss'), kind: 'quiet', data: { action: 'dismiss-scenario-suggestion' } })}</div>
   </section>`
 }
 
@@ -81,7 +81,7 @@ const compare = (state, text) => {
       <thead><tr><th scope="col">${say('compare.measure')}</th>${columns.map((column) => html`<th scope="col" class="num">${column.head}</th>`)}</tr></thead>
       <tbody>${rows.map(([id, value]) => html`<tr><th scope="row">${say(id)}</th>${columns.map((column) => html`<td class="num">${value(column.measures)}</td>`)}</tr>`)}</tbody>
     </table></div>
-    <div class="row">${saved.map((_scenario, index) => html`<button type="button" class="btn btn--quiet" data-action="remove-scenario" data-index="${index}">${say('compare.remove', { n: index + 1 })}</button>`)}</div>
+    <div class="row">${saved.map((_scenario, index) => html`${button({ label: say('compare.remove', { n: index + 1 }), kind: 'quiet', data: { action: 'remove-scenario', index: index } })}`)}</div>
   </section>`
 }
 
@@ -109,8 +109,8 @@ export const renderForecast = (state) => {
         ${slider('sc-sections', plain('scenario.sections'), 'sections', f.scenario.sections, SCENARIO_LIMITS.sections, { scenario: now.sections, line: plain('scenario.values', { scenario: now.sections, current: base.sections }) })}
       </div>
       <div class="row">
-        <button type="button" class="btn" data-action="reset-scenario" ${isCurrent(f.scenario) ? raw('disabled') : ''}>${say('scenario.reset')}</button>
-        <button type="button" class="btn" data-action="save-scenario" ${saved.length >= SAVED_LIMIT ? raw('disabled aria-describedby="sc-save-note"') : ''}>${say('scenario.save')}</button>
+        ${button({ label: say('scenario.reset'), data: { action: 'reset-scenario' }, disabled: isCurrent(f.scenario) })}
+        ${button({ label: say('scenario.save'), data: { action: 'save-scenario' }, disabled: saved.length >= SAVED_LIMIT, attributes: saved.length >= SAVED_LIMIT ? { 'aria-describedby': 'sc-save-note' } : {} })}
       </div>
       ${saved.length >= SAVED_LIMIT ? html`<p id="sc-save-note" class="muted">${say('scenario.saveFull')}</p>` : ''}
     </section>
@@ -164,7 +164,7 @@ export const renderForecast = (state) => {
           <p class="muted">${say('rec.for', { segment: plain(`seg.${item.segment}.name`) })}</p>
           <p class="muted" data-assumption>${say('rec.assumption', { text: plain(`rec.${item.id}.assumption`) })}</p>
           <p class="muted" data-counts>${say('rec.counts', { text: plain(`rec.${item.id}.counts`, { segment: segment(item.segment)?.size ?? 0 }) })}</p></div>
-        ${pending(item.id) ? statusPill({ label: plain('rec.pending'), tone: 'warn' }) : html`<button type="button" class="btn btn--primary" data-action="propose-intervention" data-id="${item.id}">${say('rec.send')}</button>`}
+        ${pending(item.id) ? statusPill({ label: plain('rec.pending'), tone: 'warn' }) : html`${button({ label: say('rec.send'), kind: 'primary', data: { action: 'propose-intervention', id: item.id } })}`}
       </li>`)}</ul>
     </section>
   </div>`

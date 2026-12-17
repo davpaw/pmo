@@ -1,4 +1,4 @@
-import { html, statusPill } from '@highered/shared-ui'
+import { html, statusPill, button } from '@highered/shared-ui'
 import { campaignText, codeText } from './campaign-copy.js'
 import { pausedNote } from '@highered/ui-kernel'
 import { CHANNELS, POOLS } from '@highered/recruiting'
@@ -42,7 +42,7 @@ export const patchFromFields = (kind, fields, scope = 'settings') => {
 const activeKind = (state) => state.targetKinds.find((kind) => kind.id === state.activeKindId) ?? state.targetKinds[0]
 
 const kindTabs = (state) => html`<nav class="row" aria-label="Target kind">
-  ${state.targetKinds.map((kind) => html`<button type="button" style="max-inline-size:100%;white-space:normal" class="btn ${kind.id === state.activeKindId ? 'btn--primary' : 'btn--quiet'}" data-action="select-target" data-id="${kind.id}" aria-pressed="${kind.id === state.activeKindId}">${kind.label}</button>`)}
+  ${state.targetKinds.map((kind) => button({ label: kind.label, kind: kind.id === state.activeKindId ? 'primary' : 'quiet', data: { action: 'select-target', id: kind.id }, attributes: { 'aria-pressed': String(kind.id === state.activeKindId) } }))}
 </nav>`
 
 export const renderPipeline = (state) => renderPipelineScreen(state)
@@ -55,7 +55,7 @@ const campaignCard = (state, campaign) => {
     <div class="row row--between"><h3>${campaign.name}</h3>${statusPill({ label: label, tone: tone })}</div>
     <p class="small muted">${campaign.kindLabel} · ${campaign.channel} · ${campaign.audienceSize} contacts${kind ? '' : ' · target kind removed'}</p>
     <p>${campaign.subject}</p>
-    ${status === 'ready' && html`<button type="button" class="btn btn--primary" data-action="send-campaign" data-id="${campaign.id}">Send to ${campaign.audienceSize} contacts</button>`}
+    ${status === 'ready' && html`${button({ label: html`Send to ${campaign.audienceSize} contacts`, kind: 'primary', data: { action: 'send-campaign', id: campaign.id } })}`}
     ${status === 'awaiting-approval' && html`<p class="small muted">Waiting for the ${kind?.approverRole === 'talent-lead' ? 'talent acquisition lead' : 'enrollment manager'}. You cannot approve your own campaign.</p>`}
     ${status === 'declined' && html`<p class="small muted">The approver declined it. The reason is in the decision history.</p>`}
   </article>`

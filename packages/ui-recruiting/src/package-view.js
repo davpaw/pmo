@@ -1,4 +1,4 @@
-import { html, statusPill } from '@highered/shared-ui'
+import { html, statusPill, button } from '@highered/shared-ui'
 import { CAMPAIGN_CHANNELS, approvalState, auditTrail, deliveryTrail, isRestricted, lineageOf, preflightPackage, reconstructSend, routeApproval, searchLibrary, sendGate } from '@highered/recruiting'
 import { APPROVER_ORGS, MEDIA, ORG_LABEL, REGISTRY, SECTIONS } from './campaign-fixtures.js'
 import { campaignText as T, codeText, dateOf, listOf, numberOf } from './campaign-copy.js'
@@ -35,7 +35,7 @@ const preflightBlock = (state, pkg) => {
 
 const deliveryBlock = (state, pkg, gate) => {
   const mine = state.deliveries.filter((item) => item.packageId === pkg.id && item.contentHash === pkg.contentHash)
-  if (mine.length === 0) return gate.ok ? html`<button type="button" class="btn btn--primary" data-action="package-dispatch" data-id="${pkg.id}">${T(state, 'card.run')}</button>` : ''
+  if (mine.length === 0) return gate.ok ? html`${button({ label: T(state, 'card.run'), kind: 'primary', data: { action: 'package-dispatch', id: pkg.id } })}` : ''
   return html`<ul class="plain small" data-deliveries>${deliveryTrail(mine).map((item) => html`<li data-delivery="${item.channel}" data-status="${item.status}"><strong>${channelOf(state, item.channel)}</strong>: ${codeText(state, 'delivery', item.status)}${item.reason ? ` ${codeText(state, 'reason', item.reason)}` : ''} <span class="muted">${T(state, 'card.deliveryMeta', { version: item.version, snapshot: item.cohortSnapshotId, approvers: listOf(state, item.approvers) })}</span></li>`)}</ul>`
 }
 
@@ -70,7 +70,7 @@ const packageCard = (state, pkg) => {
       <dt>${T(state, 'card.needsFrom')}</dt><dd data-route>${route.independentReview ? T(state, 'card.routeIndependent', { orgs, reasons: route.reasons.map((reason) => codeText(state, 'route', reason)).join(' ') }) : T(state, 'card.routeAuthor', { orgs })}</dd>
     </dl>
     ${pkg.channels.map((channel) => html`<details><summary>${T(state, 'card.variant', { channel: channelOf(state, channel) })}</summary><p data-variant="${channel}">${pkg.variants[channel].body}</p></details>`)}
-    ${current === 'draft' && html`<button type="button" class="btn btn--primary" data-action="package-submit" data-id="${pkg.id}">${T(state, 'card.submit')}</button>`}
+    ${current === 'draft' && html`${button({ label: T(state, 'card.submit'), kind: 'primary', data: { action: 'package-submit', id: pkg.id } })}`}
     ${preflightBlock(state, pkg)}
     ${deliveryBlock(state, pkg, gate)}
     ${lineageBlock(state, pkg)}
@@ -98,7 +98,7 @@ export const renderPackageReview = (state) => {
         ${trailList(state, pkg, state.packageDecisions)}
         ${route.orgs.filter((orgId) => orgs.includes(orgId)).map((orgId) => html`<form class="stack" data-form="package-decide" data-id="${pkg.id}" data-org="${orgId}">
           <div class="field"><label for="why-${pkg.id}-${orgId}">${T(state, 'review.reason', { org: ownerOf(state, orgId) })}</label><input id="why-${pkg.id}-${orgId}" name="rationale" maxlength="300" required /></div>
-          <div class="row"><button type="submit" class="btn btn--primary" name="decision" value="approve">${T(state, 'review.approve')}</button><button type="submit" class="btn" name="decision" value="reject">${T(state, 'review.decline')}</button></div>
+          <div class="row">${button({ label: T(state, 'review.approve'), kind: 'primary', type: 'submit', name: 'decision', value: 'approve' })}${button({ label: T(state, 'review.decline'), type: 'submit', name: 'decision', value: 'reject' })}</div>
         </form>`)}
       </article>`
     })}
@@ -144,7 +144,7 @@ export const renderPackageLibrary = (state) => {
         ${select('state', T(state, 'clone.state'), [['approved', T(state, 'clone.approved')], ['sent', T(state, 'clone.sent')]])}
         <div class="field field--grow" style="min-inline-size:0"><label for="lib-query">${T(state, 'clone.query')}</label><input id="lib-query" name="query" style="inline-size:100%;min-inline-size:0" maxlength="40" value="${filter.query ?? ''}" /></div>
       </div>
-      <button type="submit" class="btn">${T(state, 'clone.filter')}</button>
+      ${button({ label: T(state, 'clone.filter'), type: 'submit' })}
     </form>
     ${state.cloneProblems.length > 0 && html`<div class="notice notice--warn" role="alert" data-clone-problems><strong>${T(state, 'clone.failed')}</strong>
       <ul class="plain">${state.cloneProblems.map((problem) => {
@@ -161,7 +161,7 @@ export const renderPackageLibrary = (state) => {
           <div class="field" style="min-inline-size:0"><label for="clone-cohort-${entry.id}">${T(state, 'clone.cohort')}</label><select id="clone-cohort-${entry.id}" name="cohort" style="inline-size:100%;min-inline-size:0"><option value="">${T(state, 'clone.sameCohort')}</option>${state.publishedCohorts.map((cohort) => html`<option value="${cohort.id}">${T(state, 'pkg.cohortShort', { name: cohort.name, id: cohort.id, version: cohort.version })}</option>`)}</select></div>
           <fieldset class="field" style="min-inline-size:0"><legend>${T(state, 'pkg.channels')}</legend>${CAMPAIGN_CHANNELS.map((channel) => html`<label><input type="checkbox" name="channel" value="${channel}" ${source.channels.includes(channel) ? 'checked' : ''} /> ${channelOf(state, channel)}</label>`)}</fieldset>
           <fieldset class="field" style="min-inline-size:0"><legend>${T(state, 'card.sections')}</legend>${Object.values(SECTIONS).map((section) => html`<label><input type="checkbox" name="section" value="${section.id}" ${source.sections.some((item) => item.id === section.id) ? 'checked' : ''} /> ${sectionTitle(state, section.id)}</label>`)}</fieldset>
-          <button type="submit" class="btn btn--primary">${T(state, 'clone.make')}</button>
+          ${button({ label: T(state, 'clone.make'), kind: 'primary', type: 'submit' })}
         </form>
       </article>`
     })}

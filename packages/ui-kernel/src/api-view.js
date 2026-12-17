@@ -1,5 +1,5 @@
 import { renderKeyChallenge } from './key-challenge.js'
-import { button, demoBar, html, raw, railLayout, createFormatters, lookupInput, mobileShell, summaryCard, toHtml } from '@highered/shared-ui'
+import { button, demoBar, html, linkButton, raw, railLayout, createFormatters, lookupInput, mobileShell, summaryCard, toHtml } from '@highered/shared-ui'
 import { renderCompactHeader, hasMobileShell } from './compact-header.js'
 import { renderDisplayMenu, renderDisplayControls } from './preferences.js'
 import { renderPreferencesLink, renderPreferencesPage } from './theme-page.js'
@@ -243,7 +243,7 @@ export const renderApiApp = (state, meta, tools = '', options = {}) => {
     ${renderConnectionStatus(state)}${tools}`
   const content = options.preferences?.open ? renderPreferencesPage(state, options.preferences.view) : hostView ? hostView.view(state, meta) : html`
       ${ready && !config.readOnly && !requestBlocked ? renderAskFirst(state, meta, { ask: { id: ASK_INPUT_ID, placeholder: t(state, 'askCollege') }, answer: renderAskOutcome(state, meta), below: renderBoxes(state, meta) }) : ''}
-      ${!ready ? html`${renderReadNotice({ label: toHtml(t(state, 'yourAccount')) }, state.identity, '', state.preferences)}${state.connection?.online === false ? '' : html`<a class="btn" href="${meta.loginUrl}">${t(state, 'signIn')}</a>`}` : pageHeading(state, meta, ready, html`
+      ${!ready ? html`${renderReadNotice({ label: toHtml(t(state, 'yourAccount')) }, state.identity, '', state.preferences)}${state.connection?.online === false ? '' : html`${linkButton({ label: t(state, 'signIn'), href: meta.loginUrl })}`}` : pageHeading(state, meta, ready, html`
         ${config.readOnly ? html`<p>${t(state, 'readOnly')}</p>` : ''}
         ${ready && !config.readOnly && !requestBlocked ? '' : renderAskOutcome(state, meta)}
         ${state.detail && !sectionOwnsDetail(config, state) ? resourceView({ id: 'detail', label: toHtml(t(state, 'details')) }, state.detail, state, config) : ''}

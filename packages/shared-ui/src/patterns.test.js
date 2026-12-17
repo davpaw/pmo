@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { html, raw, toHtml } from './html.js'
-import { askBox, button, contextBox, BOX_KINDS, decisionCard, demoBar, eyebrow, lookupInput, mobileShell, railLayout, statusPill, summaryCard, MOBILE_CARD_LIMIT } from './patterns.js'
+import { askBox, button, linkButton, contextBox, BOX_KINDS, decisionCard, demoBar, eyebrow, lookupInput, mobileShell, railLayout, statusPill, summaryCard, MOBILE_CARD_LIMIT } from './patterns.js'
 import * as shared from './index.js'
 
 const out = value => toHtml(value)
@@ -36,6 +36,19 @@ test('button: id, accessible name, aria-controls, aria-expanded and data-* attri
   for (const name of ['onclick', 'onfocus', 'style', 'href', 'class', 'type', 'innerHTML', 'aria-hidden', 'data-', 'data-Bad', 'data-x" onclick="y', 'ID', 'srcdoc']) assert.throws(() => button({ label: 'x', attributes: { [name]: '1' } }), TypeError, name)
   assert.match(out(button({ label: 'x', attributes: { 'aria-label': html`Say ${'"hi" <b>'}` } })), /aria-label="Say &quot;hi&quot; &lt;b&gt;"/, 'a translated message is already escaped')
   assert.doesNotMatch(out(button({ label: 'x', attributes: { id: '"><script>alert(1)</script>' } })), /<script>/)
+})
+
+test('button: aria-pressed, aria-describedby and formnovalidate are accepted; style and event handlers still throw', () => {
+  assert.match(out(button({ label: 'x', attributes: { 'aria-pressed': 'true', 'aria-describedby': 'n', formnovalidate: '' } })), /aria-pressed="true" aria-describedby="n" formnovalidate=""/)
+  assert.throws(() => button({ label: 'x', attributes: { style: 'color:red' } }), TypeError)
+  assert.throws(() => button({ label: 'x', attributes: { onclick: 'f()' } }), TypeError)
+})
+
+test('linkButton: the button shape on a link, a download name, and only safe addresses', () => {
+  assert.equal(out(linkButton({ label: 'Sign in', href: '/login' })), '<a class="ds-button ds-button--secondary" href="/login">Sign in</a>')
+  assert.match(out(linkButton({ label: 'Get <b>', href: 'https://example.test/a?b=1&c=2', kind: 'primary' })), /ds-button--primary" href="https:\/\/example.test\/a\?b=1&amp;c=2">Get &lt;b&gt;</)
+  assert.match(out(linkButton({ label: 'Save', href: 'data:application/json;charset=utf-8,%7B%7D', download: 'a"b.json' })), /download="a&quot;b.json"/)
+  for (const href of ['javascript:alert(1)', 'data:text/html,x', '//evil.test/x', 'ftp://x', undefined]) assert.throws(() => linkButton({ label: 'x', href }), TypeError)
 })
 
 test('button: output is unchanged for callers that pass no attributes', () => {

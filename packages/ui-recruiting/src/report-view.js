@@ -1,4 +1,4 @@
-import { html, statusPill } from '@highered/shared-ui'
+import { html, statusPill, button, linkButton } from '@highered/shared-ui'
 import { CAMPAIGN_CHANNELS, REPORT_STATES, campaignReport, reconstructionOf } from '@highered/recruiting'
 import { ORG_LABEL } from './campaign-fixtures.js'
 import { campaignText as T, codeText, dateOf, listOf, numberOf } from './campaign-copy.js'
@@ -33,7 +33,7 @@ export const renderGovernanceReport = (state) => {
         ${select('approval', T(state, 'rep.approval'), ['draft', 'in-review', 'approved', 'rejected', 'expired', 'invalidated'].map((key) => [key, stateLabel(state, key)]))}
         ${select('execution', T(state, 'rep.outcome'), [['not-run', T(state, 'rep.notRun')], ['dispatched', stateLabel(state, 'dispatched')], ['failed', stateLabel(state, 'failed')]])}
       </div>
-      <button type="submit" class="btn">${T(state, 'rep.filter')}</button>
+      ${button({ label: T(state, 'rep.filter'), type: 'submit' })}
     </form>
     <dl class="small" data-report-totals>
       <dt>${T(state, 'rep.packages')}</dt><dd data-total="packages">${numberOf(state, totals.packages)}</dd>
@@ -49,7 +49,7 @@ export const renderGovernanceReport = (state) => {
         <td>${ownerOf(state, row.orgId)}</td>
         <td>${row.approvers.length ? listOf(state, row.approvers) : T(state, 'rep.noOne')}</td>
         <td>${row.cohortSnapshotId}</td>
-        <td><button type="button" class="btn btn--link" data-action="report-replay" data-id="${row.packageId}">${T(state, 'rep.replayButton')}</button></td>
+        <td>${button({ label: T(state, 'rep.replayButton'), data: { action: 'report-replay', id: row.packageId } })}</td>
       </tr>`)}</tbody>
     </table></div>`}
     ${replay && html`<article class="card" style="overflow-wrap:anywhere;min-inline-size:0" data-replay="${replay.packageId}" data-consistent="${replay.consistent ? 'yes' : 'no'}">
@@ -64,10 +64,10 @@ export const renderGovernanceReport = (state) => {
       ${replay.deliveries.length === 0 ? html`<p class="muted">${T(state, 'rep.noDeliveries')}</p>` : html`<ul class="plain">${replay.deliveries.map((item) => html`<li data-replay-delivery="${item.channel}">${T(state, 'rep.deliveryLine', { channel: channelOf(state, item.channel), status: codeText(state, 'delivery', item.status), reason: item.reason ? ` ${codeText(state, 'reason', item.reason)}` : '', at: dateOf(state, item.at) })}</li>`)}</ul>`}
     </article>`}
     <div class="row" data-report-export>
-      <button type="button" class="btn" data-action="report-export" data-format="csv">${T(state, 'rep.exportCsv')}</button>
-      <button type="button" class="btn" data-action="report-export" data-format="json">${T(state, 'rep.exportJson')}</button>
+      ${button({ label: T(state, 'rep.exportCsv'), data: { action: 'report-export', format: 'csv' } })}
+      ${button({ label: T(state, 'rep.exportJson'), data: { action: 'report-export', format: 'json' } })}
     </div>
     ${exported && html`<div class="field" data-export-result="${exported.format}"><label for="rep-export">${T(state, report.rows.length === exported.rows ? 'rep.exportLabelMatch' : 'rep.exportLabelOld', { format: exported.format.toUpperCase() })}</label><textarea id="rep-export" readonly rows="8">${exported.text}</textarea>
-      <a class="btn btn--link" download="campaign-governance.${exported.format}" href="data:${exported.format === 'csv' ? 'text/csv' : 'application/json'};charset=utf-8,${encodeURIComponent(exported.text)}">${T(state, 'rep.download')}</a></div>`}
+      ${linkButton({ label: T(state, 'rep.download'), download: `campaign-governance.${exported.format}`, href: `data:${exported.format === 'csv' ? 'text/csv' : 'application/json'};charset=utf-8,${encodeURIComponent(exported.text)}` })}</div>`}
   </section>`
 }

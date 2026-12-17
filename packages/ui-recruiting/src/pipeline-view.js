@@ -1,4 +1,4 @@
-import { html, statusPill } from '@highered/shared-ui'
+import { html, statusPill, button } from '@highered/shared-ui'
 import { bar } from '@highered/ui-kernel'
 import { POOLS } from '@highered/recruiting'
 import { BAND_BELOW } from './pipeline-copy.js'
@@ -27,7 +27,7 @@ export const filterText = (state, kind) => {
 const activeKind = (state) => state.targetKinds.find((kind) => kind.id === state.activeKindId) ?? state.targetKinds[0]
 
 const tabs = (state) => html`<nav class="row" aria-label="${campaignText(state, 'pipe.kinds')}">
-  ${state.targetKinds.map((kind) => html`<button type="button" style="max-inline-size:100%;white-space:normal" class="btn ${kind.id === state.activeKindId ? 'btn--primary' : 'btn--quiet'}" data-action="select-target" data-id="${kind.id}" aria-pressed="${kind.id === state.activeKindId}">${kind.label}</button>`)}
+  ${state.targetKinds.map((kind) => button({ label: kind.label, kind: kind.id === state.activeKindId ? 'primary' : 'quiet', data: { action: 'select-target', id: kind.id }, attributes: { 'aria-pressed': String(kind.id === state.activeKindId) } }))}
 </nav>`
 
 const approvalLine = (state, kind, audience) => {
@@ -49,7 +49,7 @@ const channelCard = (state, kind, channel, canStart) => {
     </dl>
     <p class="small muted">${say('audience.sizeHelp', { channel: name })}</p>
     <p>${statusPill({ label: say(audience.approval.required ? 'approval.chipNeeded' : 'approval.chipRecruiter'), tone: audience.approval.required ? 'warn' : 'ok' })} <span class="small">${approvalLine(state, kind, audience)}</span></p>
-    ${canStart && html`<button type="button" class="btn btn--primary" data-action="start-campaign" data-id="${kind.id}" data-channel="${channel}">${say('pipe.start', { channel: name })}</button>`}
+    ${canStart && html`${button({ label: say('pipe.start', { channel: name }), kind: 'primary', data: { action: 'start-campaign', id: kind.id, channel: channel } })}`}
   </section>`
 }
 

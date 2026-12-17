@@ -38,7 +38,7 @@ const wizardPage = (state, stored) => {
 // Before and after the wizard, a short card says what it is for and starts or continues it; the answers kept so far are not shown until it is open.
 const subscriptionPanel = state => {
  const stored = storedWizard(state), text = key => subscriptionText(state, key)
- return html`<section data-subscription-wizard style="--space-5:var(--space-1);--space-3:var(--space-1)" aria-labelledby="subscription-intro-title"><h3 id="subscription-intro-title">${text('title')}</h3>${stored?.open ? html`<div data-subscription-wizard-open>${wizardPage(state, stored)}</div>` : html`<p>${text('intro')}</p>${stored ? html`<p class="muted" data-subscription-draft-kept>${text('kept')}</p>` : ''}<div class="row"><button type="button" class="btn btn--primary" data-action="subscription-wizard-start">${text(stored ? 'continue' : 'start')}</button></div>`}</section>`
+ return html`<section data-subscription-wizard style="--space-5:var(--space-1);--space-3:var(--space-1)" aria-labelledby="subscription-intro-title"><h3 id="subscription-intro-title">${text('title')}</h3>${stored?.open ? html`<div data-subscription-wizard-open>${wizardPage(state, stored)}</div>` : html`<p>${text('intro')}</p>${stored ? html`<p class="muted" data-subscription-draft-kept>${text('kept')}</p>` : ''}<div class="row">${button({ label: text(stored ? 'continue' : 'start'), kind: 'primary', data: { action: 'subscription-wizard-start' } })}</div>`}</section>`
 }
 const held = new WeakMap(), outcomes = new WeakMap()
 const once = (store, path, body) => {

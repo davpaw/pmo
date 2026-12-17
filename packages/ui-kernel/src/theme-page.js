@@ -1,4 +1,4 @@
-import { html, toHtml, createFormatters, PRESETS, RADII, THEME_DENSITIES, SCALE_RANGE } from '@highered/shared-ui'
+import { html, toHtml, createFormatters, PRESETS, RADII, THEME_DENSITIES, SCALE_RANGE, button } from '@highered/shared-ui'
 import { shellMessage as t, shellPreferences } from './shell-copy.js'
 import { renderPreferenceControls, renderThemeControl } from './preferences.js'
 import './theme-copy.js'
@@ -51,9 +51,9 @@ export const renderPreferencesPage = (state, view) => {
         <span class="theme-chips" style="--c-bg:${item.theme.bg};--c-panel:${item.theme.panel};--c-accent:${item.theme.accent};--c-text:${item.theme.text}" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>${item.name[language]}</span></button>`)}
     </div>
     <div class="theme-actions">
-      <button type="button" class="btn btn--primary ds-button ds-button--primary" data-action="theme-lucky">${t(state, 'prefs.getLucky')}</button>
-      <button type="button" class="btn ds-button" data-action="theme-undo" ${canUndo ? '' : html`disabled`}>${t(state, 'prefs.undo')}</button>
-      <button type="button" class="btn ds-button" data-action="theme-reset">${t(state, 'prefs.reset')}</button>
+      ${button({ label: t(state, 'prefs.getLucky'), kind: 'primary', data: { action: 'theme-lucky' } })}
+      ${button({ label: t(state, 'prefs.undo'), data: { action: 'theme-undo' }, disabled: !canUndo })}
+      ${button({ label: t(state, 'prefs.reset'), data: { action: 'theme-reset' } })}
     </div>
     <div class="theme-tokens">
       ${COLOR_FIELDS.map(color)}

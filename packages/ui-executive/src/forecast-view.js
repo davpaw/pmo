@@ -64,13 +64,13 @@ export const renderForecast = (body, state, t) => {
     ${model.stale ? html`<p role="status">${statusPill({ label: t.stale, tone: 'warn' })}</p>` : ''}
     ${latest ? html`<div class="grid grid--3">
       <dl class="stat" data-forecast-headline><dt>${primary.label || primary.id}${latest.term ? html` · ${latest.term}` : ''}</dt><dd>${number.format(latest.cell.value)}</dd>
-        <dd class="muted"><span class="chip ${latest.cell.basis === 'modeled' ? 'chip--warn' : 'chip--ok'}">${basisLabel(latest.cell.basis)}</span></dd></dl>
+        <dd class="muted">${statusPill({ label: basisLabel(latest.cell.basis), tone: latest.cell.basis === 'modeled' ? 'warn' : 'ok' })}</dd></dl>
       ${delta !== null ? html`<dl class="stat" data-forecast-change><dt>${t.change} ${before.term}</dt><dd>${signed.format(delta)}${before.cell.value ? html` <span class="muted">(${percent.format(delta / before.cell.value)})</span>` : ''}</dd></dl>` : ''}
       ${series.length > 1 ? html`<div class="stat" data-forecast-trend><div class="muted">${t.trend}</div>${sparkline(series.map((item) => item.cell), trendLabel)}</div>` : ''}
     </div>` : ''}
     ${model.rows.length ? html`<div class="table-wrap" role="group" aria-label="${t.tableLabel}" tabindex="0"><table class="data">
       <thead><tr><th scope="col">${t.term}</th>${model.columns.map((column) => html`<th scope="col" class="num">${column.label || column.id}</th><th scope="col">${t.basis}</th>`)}</tr></thead>
-      <tbody>${model.rows.map((row) => html`<tr><th scope="row">${row.term}</th>${row.cells.map((cell) => html`<td class="num">${cell.value === null ? html`<span class="muted">${t.hidden}</span>` : number.format(cell.value)}</td><td><span class="chip ${cell.basis === 'modeled' ? 'chip--warn' : cell.basis === 'observed' ? 'chip--ok' : ''}">${basisLabel(cell.basis)}</span></td>`)}</tr>`)}</tbody>
+      <tbody>${model.rows.map((row) => html`<tr><th scope="row">${row.term}</th>${row.cells.map((cell) => html`<td class="num">${cell.value === null ? html`<span class="muted">${t.hidden}</span>` : number.format(cell.value)}</td><td>${statusPill({ label: basisLabel(cell.basis), tone: cell.basis === 'modeled' ? 'warn' : cell.basis === 'observed' ? 'ok' : 'neutral' })}</td>`)}</tr>`)}</tbody>
     </table></div>` : html`<p>${t.empty_forecast}</p>`}
   </section>`
 }

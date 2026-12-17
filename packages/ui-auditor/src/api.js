@@ -1,4 +1,4 @@
-import { html } from '@highered/shared-ui'
+import { html, button } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 
 export const auditResources = [
@@ -20,7 +20,7 @@ const allows = (path, method) => {
 export const auditApi = {
   allows,
   render(id, body) {
-    if (id === 'events' || (id === 'detail' && Array.isArray(body?.events))) return html`<p role="status">Showing ${Math.min(body.events?.length ?? 0, 100)} of ${body.total ?? 'an unknown number of'} matching events. This is a bounded view; withheld content is not available.</p>${renderApiRecord(body)}<form data-form="audit-events"><label>Event type <input name="type" maxlength="100" pattern="[a-zA-Z0-9_.-]+" required /></label><button class="btn" type="submit">Read matching events</button></form>`
+    if (id === 'events' || (id === 'detail' && Array.isArray(body?.events))) return html`<p role="status">Showing ${Math.min(body.events?.length ?? 0, 100)} of ${body.total ?? 'an unknown number of'} matching events. This is a bounded view; withheld content is not available.</p>${renderApiRecord(body)}<form data-form="audit-events"><label>Event type <input name="type" maxlength="100" pattern="[a-zA-Z0-9_.-]+" required /></label>${button({ label: 'Read matching events', type: 'submit' })}</form>`
     if (!['audit', 'detail'].includes(id)) return undefined
     const entries = body?.entries
     if (!Array.isArray(entries)) return html`<p role="alert">The server did not return audit entries. History is unavailable.</p>`
@@ -31,7 +31,7 @@ export const auditApi = {
       ${body.protectedCounts ? html`<h3>Protected counts</h3>${renderApiRecord(body.protectedCounts)}` : ''}
       ${renderApiRecord(entries)}
       <p>Server head: ${body.head ?? 'Not supplied'}</p>
-      <form data-form="audit-page"><label>Read entries after sequence <input name="after" type="number" min="0" max="999999999999999" step="1" required value="${last?.seq ?? 0}" /></label><button class="btn" type="submit">Read page</button></form>`
+      <form data-form="audit-page"><label>Read entries after sequence <input name="after" type="number" min="0" max="999999999999999" step="1" required value="${last?.seq ?? 0}" /></label>${button({ label: 'Read page', type: 'submit' })}</form>`
   },
   bindings: { submit: { 'audit-events': (store, form) => {
     const type = String(form.elements.namedItem('type')?.value ?? '')

@@ -8,7 +8,7 @@
 .prefs__field label, .prefs__choice { font-size: var(--size-sm); }
 .prefs__choice { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; }
 .prefs__choices { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); }
-.prefs .btn { justify-self: start; }
+.prefs .btn, .prefs .ds-button { justify-self: start; }
 .prefs__colors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr)); gap: var(--space-3); }
 .prefs__field--color input[type='color'] { width: 100%; min-height: 44px; padding: var(--space-0-5); border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-2); }
 .prefs select, .prefs input[type='text'], .prefs input:not([type]), .prefs input[type='file'] { min-height: 44px; padding: 0 var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-2); color: var(--text); font: inherit; }

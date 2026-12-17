@@ -1,7 +1,7 @@
 export { createPolicyWorkspace, policyWorkspaceRoutes, policyWorkspaceResource, renderPolicyWorkspaceUnavailable } from './policy-workspace.js'
 export { createGovernanceApi, governanceResources } from './api.js'
 import { definePart, personOf } from '@highered/ui-kernel'
-import { html, toHtml } from '@highered/shared-ui'
+import { html, toHtml, button } from '@highered/shared-ui'
 import {
   POLICIES, assessPolicyChange, isValidValue, policyById, reviewersRequired, simulatePolicy,
 } from './policies.js'
@@ -113,7 +113,7 @@ export const renderDictionaryWorkspace = ({ role = 'steward', query = '', select
         </ul>
       </aside>
       <article class="card" aria-live="polite">
-        <div class="row row--between"><div><h2>${selected?.name || 'Entity'}</h2><p class="muted">${selected?.module || 'module'} · ${selected?.workspace || 'workspace'}</p></div>${allowed ? html`<button type="button" class="btn btn--primary" data-action="create-dictionary-draft" data-entity-id="${selected?.id || ''}">Create draft</button>` : ''}</div>
+        <div class="row row--between"><div><h2>${selected?.name || 'Entity'}</h2><p class="muted">${selected?.module || 'module'} · ${selected?.workspace || 'workspace'}</p></div>${allowed ? html`${button({ label: 'Create draft', kind: 'primary', data: { action: 'create-dictionary-draft', 'entity-id': selected?.id || '' } })}` : ''}</div>
         <p>${selected?.summary || 'No summary is available for this entity.'}</p>
         <h3>Attributes</h3>
         <ul class="plain">${attributes.length ? attributes : html`<li class="muted">No attributes are defined on this entity.</li>`}</ul>

@@ -1,4 +1,4 @@
-import { html, raw } from '@highered/shared-ui'
+import { html, raw, button } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 import { createLifecycleApi, lifecycleResources, LIFECYCLE_API_ACTIONS } from '@highered/ui-lifecycle'
 // Existing lifecycle self-service routes authorize the platform student account.
@@ -58,12 +58,12 @@ export const applicantApi = Object.freeze({
     const t = copy(state), response = outcomes.get(state.actor)
     return html`${id === notices.id ? '' : renderApiRecord(displayRecord(body.data ?? body, state.preferences), 0, state.preferences)}
       <p role="status">${id === notices.id ? t.notices : t.gaps}</p>
-      ${id === notices.id ? (body.notices || []).map(notice => html`<article>${renderApiRecord(displayRecord(notice, state.preferences), 0, state.preferences)}${!notice.readAt ? html`<button class="btn" data-action="applicant-notice-read" data-id="${notice.id}">${t.markRead}</button>` : ''}</article>`) : ''}
+      ${id === notices.id ? (body.notices || []).map(notice => html`<article>${renderApiRecord(displayRecord(notice, state.preferences), 0, state.preferences)}${!notice.readAt ? html`${button({ label: t.markRead, type: 'submit', data: { action: 'applicant-notice-read', id: notice.id } })}` : ''}</article>`) : ''}
       ${response ? html`<section role="status"><h3>${t.result}</h3>${renderApiRecord(response.body?.proposal ? { id: response.body.proposal.id, status: response.body.proposal.status } : { code: response.body?.error?.code || response.code || 'NOT_CONFIRMED' }, 0, state.preferences)}</section>` : ''}
       ${actions.filter(action => LIFECYCLE_API_ACTIONS[action].resource === id && ready(state, id, action)).map(action => html`<form class="card" data-form="applicant-proposal" data-operation="${action}">
         <h3>${t.actions[action]}</h3><p>${t.proposal}</p>
         ${(LIFECYCLE_API_ACTIONS[action].fields || []).map(field => html`<label>${t.fields[field.name]}${field.options ? html`<select name="${field.name}">${field.options.map(value => html`<option value="${value}">${t.options[value]}</option>`)}</select>` : html`<input name="${field.name}" maxlength="200" ${field.optional ? '' : raw('required')} />`}</label>`)}
-        <label for="applicant-reason-${action}">${t.reason}</label><textarea id="applicant-reason-${action}" name="rationale" required minlength="3" maxlength="2000"></textarea><button class="btn" type="submit">${t.request}</button>
+        <label for="applicant-reason-${action}">${t.reason}</label><textarea id="applicant-reason-${action}" name="rationale" required minlength="3" maxlength="2000"></textarea>${button({ label: t.request, type: 'submit' })}
       </form>`)}`
   },
   renderEmpty(id, body, state) { return this.render(id, body, state) },

@@ -1,5 +1,6 @@
 import { html, raw, toHtml } from './html.js'
 import { createMessages } from './locale.js'
+import { button } from './patterns.js'
 import {
   BACKGROUND_IMAGE_MAX_LENGTH, BACKGROUND_PRESETS, DENSITIES, MESSAGE_LANGUAGES, TEXT_SIZES,
   CUSTOM_COLOR_KEYS, THEME_OPTIONS, isBackgroundImage, isColor, validateCustomColors,
@@ -171,13 +172,13 @@ export const preferencesPanel = ({ preferences, issues = [], status = '', pronou
     ${field('pref-theme', message('theme'), html`<select id="pref-theme" name="theme">${themeOptions.map(item => option(item.id, item.label, preferences.theme))}</select>`)}
     <div class="prefs__field"><label><input type="checkbox" name="customOn" value="1" ${preferences.custom ? raw('checked') : ''} aria-describedby="pref-colors-help"> ${message('colorsOn')}</label><p class="prefs__help" id="pref-colors-help">${message('colorsHelp')}</p></div>
     <div class="prefs__colors">${CUSTOM_COLOR_KEYS.map(key => html`<div class="prefs__field prefs__field--color"><label for="pref-color-${key}">${message(key)}</label><input id="pref-color-${key}" type="color" name="${key}" value="${colors[key]}"></div>`)}</div>
-    <button type="button" class="btn" data-action="preferences-reset-colors">${message('resetColors')}</button>
+    ${button({ label: message('resetColors'), data: { action: 'preferences-reset-colors' } })}
   </fieldset>
   <fieldset class="prefs__group"><legend>${message('background')}</legend>
     <div class="prefs__choices" role="radiogroup" aria-label="${message('background')}">${['none', ...BACKGROUND_PRESETS, 'image'].map(id => html`<label class="prefs__choice"><input type="radio" name="background" value="${id}" ${background === id ? raw('checked') : ''}> ${message(id === 'none' ? 'bgNone' : id === 'image' ? 'bgImage' : id)}</label>`)}</div>
     ${field('pref-file', message('file'), html`<input id="pref-file" type="file" name="backgroundFile" accept="image/png,image/jpeg,image/webp" aria-describedby="pref-file-help">`, message('fileHelp'))}
     <input type="hidden" name="backgroundImage" value="${preferences.background?.kind === 'image' ? preferences.background.dataUrl : ''}">
-    ${preferences.background?.kind === 'image' ? html`<p class="prefs__help">${message('imageKept')}</p><button type="button" class="btn" data-action="preferences-remove-image">${message('removeImage')}</button>` : ''}
+    ${preferences.background?.kind === 'image' ? html`<p class="prefs__help">${message('imageKept')}</p>${button({ label: message('removeImage'), data: { action: 'preferences-remove-image' } })}` : ''}
   </fieldset>
   <fieldset class="prefs__group"><legend>${message('region')}</legend>
     ${field('pref-language', message('language'), html`<select id="pref-language" name="language">${MESSAGE_LANGUAGES.map(tag => option(tag, languageName(tag, preferences.language), preferences.language))}</select>`)}
@@ -198,9 +199,9 @@ export const preferencesPanel = ({ preferences, issues = [], status = '', pronou
   ${pronouns ? html`<fieldset class="prefs__group"><legend>${message('pronouns')}</legend>
     <p>${pronouns.summary ? message('pronounsShown', { summary: pronouns.summary }) : message('pronounsNone')}</p>
     <p class="prefs__help">${message('pronounsHelp')}</p>
-    <button type="button" class="btn" data-action="navigate" data-route="${pronouns.route}">${message('pronounsEdit')}</button>
+    ${button({ label: message('pronounsEdit'), data: { action: 'navigate', route: pronouns.route } })}
   </fieldset>` : ''}
-  <div class="prefs__actions"><button type="submit" class="btn btn--primary">${message('save')}</button><button type="button" class="btn" data-action="preferences-reset">${message('resetAll')}</button></div>
+  <div class="prefs__actions">${button({ label: message('save'), kind: 'primary', type: 'submit' })}${button({ label: message('resetAll'), data: { action: 'preferences-reset' } })}</div>
   <p id="${PREFERENCES_STATUS_ID}" class="prefs__status" role="status" aria-live="polite" tabindex="-1">${statusId || ''}</p>
   ${stored ? '' : html`<p class="prefs__help" id="preferences-storage" role="status">${message('storage')}</p>`}
   <ul class="prefs__issues" id="preferences-issues" role="alert">${issues.map(issue => html`<li>${issueText(issue)}</li>`)}</ul>

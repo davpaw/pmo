@@ -1,4 +1,4 @@
-import { html, createFormatters, toHtml } from '@highered/shared-ui'
+import { html, createFormatters, statusPill, toHtml } from '@highered/shared-ui'
 import { readPreferences } from '@highered/shared-personalization'
 import { shellMessage, sourceText } from './shell-copy.js'
 
@@ -9,8 +9,7 @@ export const OUTCOME = Object.freeze({ pass: [sourceText('outcomePass'), 'ok'], 
 export const chip = (text, tone = 'neutral', preferences = readPreferences()) => {
   const key = ['outcomePass', 'outcomeReview', 'outcomeNote'].find(key => sourceText(key) === text)
   const shared = ['neutral', 'info', 'ok', 'warn', 'danger'].includes(tone) ? tone : 'neutral'
-  // The shared status pill shape plus the kernel's long-standing chip names, so existing selectors keep matching.
-  return html`<span class="ds-pill ds-pill--${shared} chip chip--${shared}">${key ? shellMessage(preferences, key) : text}</span>`
+  return statusPill({ label: key ? shellMessage(preferences, key) : text, tone: shared })
 }
 
 export const renderTimeline = (items, preferences = readPreferences()) => html`<ol class="timeline">${items.map((item) => html`<li><time datetime="${item.at}">${when(item.at, preferences)}</time> ${item.label}</li>`)}</ol>`

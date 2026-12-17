@@ -1,4 +1,4 @@
-import { createFormatters, html, statusPill } from '@highered/shared-ui'
+import { createFormatters, html, statusPill, button } from '@highered/shared-ui'
 import { pausedNote } from '@highered/ui-kernel'
 import { HOUSING_RULE_LIMITS, ROOMMATE_RULE_LIMITS } from '@highered/dorms'
 import { DINING_RULE_LIMITS } from '@highered/food-plans'
@@ -25,7 +25,7 @@ const ruleForm = ({ form, id, title, field, limit, value, unit, note, owner }) =
         <input id="${id}" name="${field}" type="number" min="${limit.min}" max="${limit.max}" step="1" value="${value}" /></div>
     </div>
     <p class="small muted">Between ${limit.min} and ${limit.max} whole numbers. ${note} Each change is recorded.</p>
-    <button type="submit" class="btn btn--primary">Save</button>
+    ${button({ label: 'Save', kind: 'primary', type: 'submit' })}
   </form>`
   : html`<div class="card"><p class="small muted">Only the owning office changes this setting.</p></div>`)
 
@@ -119,7 +119,7 @@ export const renderDining = (state) => {
         <input id="dining-tolerance" name="paceTolerancePct" type="number" min="${limit.min}" max="${limit.max}" step="1" value="${state.diningPreview ?? rule.paceTolerancePct}" data-change="dining-preview" /></div></div>
       <p class="small muted">${m('rule.help', { min: n(limit.min), max: n(limit.max) })}</p>
       ${preview ? html`<div class="notice" role="status"><strong>${m('preview.title', { tolerance: pct(state.diningPreview) })}</strong><p>${m('preview.counts', { low: n(preview.runningLow), under: n(preview.underused), on: n(preview.onPace) })}</p></div>` : ''}
-      <button type="submit" class="btn btn--primary">${m('rule.save')}</button>
+      ${button({ label: m('rule.save'), kind: 'primary', type: 'submit' })}
     </form>
     <form class="card" data-form="dining-reminder">
       <h3>${m('reminder.title')}</h3>
@@ -129,7 +129,7 @@ export const renderDining = (state) => {
       <p class="small muted">${m('reminder.consent')}</p>
       <label><input type="checkbox" name="confirm" value="yes" required /> ${m('reminder.confirm')}</label>
       ${state.diningReminder ? html`<p role="status">${m('reminder.done', { audience: plainOf(m(`reminder.${state.diningReminder.audience === 'running-low' ? 'low' : 'under'}`)) })}</p>` : ''}
-      <button type="submit" class="btn btn--primary">${m('reminder.request')}</button>
+      ${button({ label: m('reminder.request'), kind: 'primary', type: 'submit' })}
     </form>` : html`<div class="card"><p class="small muted">${m('rule.owner')}</p></div>`}
   </section>`
 }
@@ -239,7 +239,7 @@ export const renderAnnouncements = (state) => {
           <select id="ann-audience" name="audience">${ANNOUNCEMENT_AUDIENCES.map((audience) => html`<option value="${audience}">${AUDIENCE_LABEL[audience]} · reaches ${service.reach(audience)}</option>`)}</select></div>
       </div>
       <p class="small muted">Student affairs approves it after seeing the audience size and the screening result. You cannot approve your own announcement.</p>
-      <button type="submit" class="btn btn--primary">Send to student affairs</button>
+      ${button({ label: 'Send to student affairs', kind: 'primary', type: 'submit' })}
     </form>` : ''}
     <div class="card">
       <h3>Announcements</h3>
