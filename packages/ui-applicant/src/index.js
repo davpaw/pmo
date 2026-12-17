@@ -3,7 +3,7 @@ export { applicantApi, applicantResources } from './api.js'
 import { defineModule, roleOf } from '@highered/ui-kernel'
 import { lifecyclePart, mineOf, nextStepFor } from '@highered/ui-lifecycle'
 import { renderJourney, renderNotices } from './views.js'
-import { validateRequest } from './copy.js'
+import { RECOMMENDER_ACTIONS, emptyRecommenderUi, fieldsFrom, focusAfterEvent, nextRecommender, sendRecommendation, submitRecommender } from './recommender-wizard.js'
 import { noticeMessages, plainOf } from './notices-copy.js'
 import { isWithheld, noticeSource } from './notices-model.js'
 import { createFormatters } from '@highered/shared-ui'
@@ -81,6 +81,26 @@ export const applicantModule = defineModule({
   views: { journey: renderJourney, notices: renderNotices },
   grants: ['applicant.self'],
   assistant: applicantAssistant,
+  // The recommender wizard's own view state: its step and typed answers. Nothing here is sent; Send request on Review is the only way out.
+  state: () => ({ recommenderUi: emptyRecommenderUi() }),
+  actions: (ctx) => ({
+    recommenderWizard(event) {
+      const state = ctx.get()
+      if (state.role !== 'applicant') return { ok: false, code: 'POLICY_DENIED' }
+      const next = nextRecommender(state, state.recommenderUi, event)
+      ctx.set({ recommenderUi: next })
+      return { ok: true, ui: next }
+    },
+    /** Checks the answers exactly as the old form did; the view state returns to the first step only after the caller has sent them. */
+    recommenderSubmit(fields) {
+      const state = ctx.get()
+      if (state.role !== 'applicant') return { ok: false, code: 'POLICY_DENIED' }
+      const checked = submitRecommender(state, state.recommenderUi, fields)
+      if (!checked.ok) { ctx.set({ recommenderUi: checked.ui }); return { ok: false, code: 'INVALID', ui: checked.ui } }
+      return { ok: true, values: checked.values }
+    },
+    recommenderReset() { ctx.set({ recommenderUi: emptyRecommenderUi() }); return { ok: true } },
+  }),
   bindings: {
     click: {
       'submit-application': (store) => store.submitApplication(),
@@ -100,14 +120,27 @@ export const applicantModule = defineModule({
       'confirm-sms-consent': (store) => store.setNoticePref('sms', true),
       'withdraw-sms-consent': (store) => store.setNoticePref('sms', false),
       'read-notices': (store) => store.markNoticesRead(),
+      ...Object.fromEntries(RECOMMENDER_ACTIONS.map((action) => [action, (store, el, ui) => {
+        const event = { type: action.slice('rec-'.length), value: el.dataset.value, id: el.dataset.id, fields: fieldsFrom(el) }
+        const result = store.recommenderWizard(event)
+        if (result.ok) { const target = focusAfterEvent(null, result.ui, event); if (target) ui?.focusAfter?.(target) }
+        return result
+      }])),
+      // Send request, on the Review step only: the same check and the same send as the old form's submit.
+      'rec-submit': (store, el, ui) => {
+        const checked = store.recommenderSubmit(fieldsFrom(el))
+        if (!checked.ok) { const target = focusAfterEvent(null, checked.ui ?? { error: null }, { type: 'next' }); if (target) ui?.focusAfter?.(target); return checked }
+        const sent = sendRecommendation(store, checked.values)
+        if (sent.ok) store.recommenderReset()
+        return sent
+      },
     },
     submit: {
       // The request goes out only from this explicit confirm. There is no server work unit
       // for recommender invitations yet, so the store must offer one or nothing is sent.
       'recommender-request': (store, form) => {
         const values = Object.fromEntries(['name', 'email', 'language', 'message'].map((field) => [field, String(form.elements.namedItem(field)?.value || '').trim()]))
-        if (!validateRequest(values)) return { ok: false, code: 'INVALID' }
-        return typeof store.requestRecommendation === 'function' ? store.requestRecommendation(values) : { ok: false, code: 'NOT_AVAILABLE' }
+        return sendRecommendation(store, values)
       },
     },
   },
