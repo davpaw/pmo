@@ -196,8 +196,9 @@ test('connected, a hold another office owns is listed without a clearance form',
   const out = toHtml(api.render('detail', body, state))
   assert.match(out, /data-hold-readonly="H1"/)
   assert.match(out, /This hold belongs to Academic Advising/)
-  assert.doesNotMatch(out, /value="H1" readonly/)
-  assert.match(out, /value="H2" readonly/)
+  assert.doesNotMatch(out, /name="holdId" value="H1"/)
+  assert.match(out, /<input type="hidden" name="holdId" value="H2"/)
+  assert.match(out, /data-key="clearHold:H2"/)
 })
 
 test('the screen is in Spanish with the same structure, and records are shown as held and escaped', () => {

@@ -91,7 +91,8 @@ test('connected admissions reads the server queue and proposes against its recor
   assert.equal(store.getState().remote, true)
   assert.deepEqual(calls.map(call => call.path), ['/v1/admissions/queue', '/v1/enrollment/offer', '/v1/review/dockets', '/v1/review/rollup', '/v1/review/case'])
   assert.match(page(store), /server-app/)
-  assert.match(page(store), /Submit request/)
+  assert.match(page(store), /data-action="lifecycle-wizard-start"[^>]*>Start the request/)
+  assert.match(page(store), /<input type="hidden" name="applicationId" value="server-app"/)
   assert.match(page(store), /href="#main"/)
   assert.doesNotMatch(page(store), /Priya Nair/)
   assert.equal(typeof store.decideApplication, 'undefined')
@@ -104,6 +105,34 @@ test('connected admissions reads the server queue and proposes against its recor
   assert.equal(calls.filter(call => call.method === 'POST').length, 1)
   assert.equal(calls.find(call => call.method === 'POST').body.subject, 'server-person')
   assert.match(page(store), /awaiting approval|awaiting_approval/i)
+})
+
+test('connected admissions: the decision wizard sends the old form request through the admissions submit and shows the recorded request', async () => {
+  const calls = []
+  const store = connected(['admissions-reader'], (path, options) => {
+    calls.push({ path, method: options.method, body: options.body && JSON.parse(options.body) })
+    if (options.method === 'POST') return response({ proposal: { id: 'wizard-proposal', status: 'awaiting_approval' } }, 201)
+    return response({ data: { found: true, rows: [{ applicationId: 'server-app', stage: 'in-review', revision: 'observed-application' }] } })
+  })
+  await store.ready
+  assert.equal(store.meta.platform.admissions.domain.viewState, true)
+  const hidden = [{ name: 'expectedRevision', value: 'observed-application' }, { name: 'applicationId', value: 'server-app' }]
+  const press = (action, { value, typed } = {}) => {
+    const step = store.getState().viewState.lifecycleWizard?.step
+    const input = typed === undefined ? null : { dataset: { wizardInput: step }, value: typed }
+    const root = { dataset: { operation: 'decideApplication', key: 'decideApplication:server-app' }, querySelector: () => input, querySelectorAll: () => hidden }
+    return store.meta.bindings.click[action](store, { dataset: { action, value }, closest: () => root }, {})
+  }
+  await press('lifecycle-wizard-start'); await press('wz-pick', { value: 'admit' }); await press('wz-next')
+  await press('wz-next', { typed: 'server-person' }); await press('wz-next', { typed: 'Review assigned application' }); await press('wz-next', { typed: 'Meets published criteria' })
+  assert.equal(calls.filter(call => call.method === 'POST').length, 0)
+  const sent = await press('wz-submit')
+  assert.equal(sent.status, 201)
+  const posts = calls.filter(call => call.method === 'POST')
+  assert.equal(posts.length, 1)
+  assert.deepEqual(posts[0].body, { rationale: 'Meets published criteria', goal: 'Recommend an admissions decision', payload: { expectedRevision: 'observed-application', applicationId: 'server-app', decision: 'admit' }, subject: 'server-person', accessReason: 'Review assigned application' })
+  assert.equal(store.getState().viewState.lifecycleWizard, null)
+  assert.match(page(store), /Request recorded by the server/)
 })
 
 test('connected admissions preserves server refusals, missing data and expired identity without seeded files', async () => {

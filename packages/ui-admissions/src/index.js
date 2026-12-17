@@ -7,7 +7,7 @@ export { renderCommitteeReview } from './committee-review.js'
 import { admissionsCohortAnalytics, runAdmissionsEvaluationWorkflow } from './evaluation.js'
 
 export const ADMISSIONS_ROUTE = Object.freeze({ id: 'applications', label: 'Applications', icon: '☰' })
-const lifecycleApi = createLifecycleApi({ actions: ['decideApplication', 'createOffer'] })
+const lifecycleApi = createLifecycleApi({ actions: ['decideApplication', 'createOffer'], send: (store, action, values) => admissionsApi.submit(store, action, values) })
 const submittedByActor = new WeakMap()
 const admissionsApi = {
   ...lifecycleApi,
@@ -25,6 +25,7 @@ const admissionsApi = {
     return html`${lifecycleApi.render(id, data, state)}${id === 'admissions.queue' && proposal ? html`<section role="status"><h3>Request recorded by the server</h3>${renderApiRecord({ id: proposal.id, status: proposal.status })}<p>This is a proposal. The admissions decision awaits its required review and server execution.</p></section>` : ''}`
   },
   bindings: {
+    click: lifecycleApi.bindings.click,
     submit: {
       ...lifecycleApi.bindings.submit,
       'lifecycle-proposal': (store, form) => admissionsApi.submit(store, form.dataset.operation, Object.fromEntries([...form.elements].filter(el => el.name).map(el => [el.name, el.value]))),

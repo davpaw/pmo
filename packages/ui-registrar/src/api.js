@@ -103,6 +103,7 @@ export const createRegistrarApi = () => {
   }
 
   return {
+    viewState: true,
     allows(path, method) {
       if (governanceApi.allows(path, method)) return true
       if (enrollmentApi.allows(path, method)) return true
@@ -162,6 +163,7 @@ export const createRegistrarApi = () => {
       click: {
         ...(apiRequests.bindings.click || {}),
         ...(governanceApi.bindings?.click || {}),
+        ...(enrollmentApi.bindings?.click || {}),
       },
       submit: {
         ...(apiRequests.bindings.submit || {}),

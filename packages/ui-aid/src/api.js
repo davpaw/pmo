@@ -44,6 +44,7 @@ const card = (proposal, canDecide) => decisionCard({
 })
 
 export const aidApi = Object.freeze({
+  viewState: true,
   allows(path, method) {
     if (lifecycle.allows(path, method)) return true
     if (method === 'GET') return /^\/v1\/(admissions\/application-status|student-aid\/aid-summary|aid-eligibility\/eligibility)\?subject=[^&#]+&accessReason=[^&#]+$/.test(path)
@@ -76,6 +77,7 @@ export const aidApi = Object.freeze({
     return undefined
   },
   bindings: {
+    click: lifecycle.bindings.click,
     submit: {
       ...lifecycle.bindings.submit,
       'aid-lookup': (store, form) => {

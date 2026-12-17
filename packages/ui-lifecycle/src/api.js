@@ -1,5 +1,7 @@
 import { html, lookupInput, raw } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
+import { LIFECYCLE_API_ACTIONS } from './api-actions.js'
+import { proposalClick, proposalClicks, proposalPanel } from './proposal-view.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 
 const unit = (id) => {
@@ -30,27 +32,13 @@ const display = (value, preferences, key = '', currency, depth = 0) => {
   return value
 }
 
-/** These are request controls, never local state transitions. */
-export const LIFECYCLE_API_ACTIONS = Object.freeze({
-  submitApplication: { unit: 'admissions.application-submit', resource: 'admissions.application-status', label: 'Submit an application for review', empty: true, fields: [{ name: 'term', label: 'Term code' }, { name: 'intendedMajor', label: 'Intended program' }, { name: 'evidenceRef', label: 'Application evidence reference' }] },
-  uploadItem: { unit: 'admissions.document-submission', resource: 'admissions.application-status', label: 'Request evidence review', fields: [{ name: 'evidenceRef', label: 'Existing evidence reference' }] },
-  acceptOffer: { unit: 'enrollment.acceptance', resource: 'enrollment.offer', label: 'Request offer acceptance', fixed: { decision: 'accept' } },
-  declineOffer: { unit: 'enrollment.acceptance', resource: 'enrollment.offer', label: 'Request offer decline', fixed: { decision: 'decline' } },
-  respondLoan: { unit: 'student-aid.loan-decision', resource: 'student-aid.aid-summary', label: 'Request a loan decision', fields: [{ name: 'loanId', label: 'Loan reference' }, { name: 'decision', label: 'Decision', options: ['accept', 'reduce', 'decline'] }, { name: 'amount', label: 'Requested amount (if reducing)', optional: true }] },
-  completeStep: { unit: 'enrollment.onboarding-task', resource: 'enrollment.matriculation', label: 'Request onboarding completion', fields: [{ name: 'taskId', label: 'Onboarding task reference' }, { name: 'evidenceRef', label: 'Completion evidence reference' }] },
-  releaseAid: { unit: 'student-aid.package-release', resource: 'student-aid.aid-summary', label: 'Request aid package release or hold', subject: true, fields: [{ name: 'aidYear', label: 'Aid year' }, { name: 'decision', label: 'Decision', options: ['release', 'hold'] }, { name: 'evidenceRef', label: 'Review evidence reference' }] },
-  respondAid: { unit: 'student-aid.package-response', resource: 'student-aid.aid-summary', label: 'Request a response to the whole aid package', fields: [{ name: 'aidYear', label: 'Aid year' }, { name: 'decision', label: 'Decision', options: ['accept', 'decline'] }] },
-  clearHold: { unit: 'registration.hold-clearance', resource: 'registration.schedule', label: 'Request hold clearance', subject: true, fields: [{ name: 'holdId', label: 'Hold reference' }, { name: 'evidenceRef', label: 'Clearance evidence reference' }] },
-  createOffer: { unit: 'enrollment.offer-strategy', resource: 'enrollment.offer', label: 'Request an enrollment offer', empty: true, subject: true, fields: [{ name: 'deadline', label: 'Offer deadline' }, { name: 'depositCents', label: 'Deposit in cents' }] },
-  register: { unit: 'registration.registration-change', resource: 'registration.schedule', label: 'Request registration change', fields: [{ name: 'sectionId', label: 'Section reference' }, { name: 'operation', label: 'Change', options: ['add', 'drop', 'swap'] }] },
-  decideApplication: { unit: 'admissions.decision', resource: 'admissions.queue', label: 'Recommend an admissions decision', fields: [{ name: 'applicationId', label: 'Application reference' }, { name: 'decision', label: 'Recommendation', options: ['admit', 'deny', 'waitlist', 'request-info'] }], subject: true },
-})
+export { LIFECYCLE_API_ACTIONS }
 export const LIFECYCLE_API_UNAVAILABLE = Object.freeze({
   setNoticePref: 'Use the platform notification preferences; prototype preferences are not copied to the server.',
 })
 
 /** Consumers opt into named operations; the server still authorizes every request. */
-export const createLifecycleApi = ({ actions = [], unavailable = [], notices = false } = {}) => {
+export const createLifecycleApi = ({ actions = [], unavailable = [], notices = false, send } = {}) => {
   for (const action of actions) if (!LIFECYCLE_API_ACTIONS[action]) throw new Error(`Unknown lifecycle action: ${action}`)
   for (const action of unavailable) if (!LIFECYCLE_API_UNAVAILABLE[action]) throw new Error(`Unknown lifecycle gap: ${action}`)
   const submissions = new WeakMap()
@@ -125,8 +113,6 @@ export const createLifecycleApi = ({ actions = [], unavailable = [], notices = f
       register: ['Request registration change', 'Solicitar cambio de inscripción'],
       decideApplication: ['Recommend an admissions decision', 'Recomendar decisión de admisión'],
     }
-    const fields = { term: 'Código del período', intendedMajor: 'Programa previsto', evidenceRef: 'Referencia de evidencia', loanId: 'Referencia del préstamo', decision: 'Decisión', amount: 'Importe al reducir', taskId: 'Referencia de tarea', aidYear: 'Año de ayuda', holdId: 'Referencia de retención', deadline: 'Fecha límite de oferta', depositCents: 'Depósito en centavos', sectionId: 'Referencia de sección', operation: 'Cambio', applicationId: 'Referencia de solicitud' }
-    const options = { accept: 'Aceptar', decline: 'Rechazar', reduce: 'Reducir', release: 'Liberar', hold: 'Retener', add: 'Agregar', drop: 'Eliminar', swap: 'Intercambiar', admit: 'Admitir', deny: 'Denegar', waitlist: 'Lista de espera', 'request-info': 'Solicitar información' }
     if (id === 'notices' && notices) return html`<p>${text('Private decision notices. Approval and execution are separate.', 'Avisos privados de decisiones. La aprobación y la ejecución son pasos separados.')}</p>${(data.notices || []).map(notice => html`<article>${renderApiRecord(display(notice, preferences), 0, preferences)}${notice.readAt ? '' : html`<button class="btn" data-action="lifecycle-notice-read" data-id="${notice.id}">${text('Mark notice read', 'Marcar aviso como leído')}</button>`}</article>`)}`
     const context = state.actor && reads.get(state.actor)
     const forms = selected.filter(action => action.resource === id && (!empty || action.empty)).flatMap(action => action.id === 'clearHold' ? (data.holds || []).filter(hold => !hold.clearedAt).map(hold => ({ ...action, record: hold })) : action.id === 'decideApplication' ? (data.rows || []).map(row => ({ ...action, record: row })) : [{ ...action, record: data }])
@@ -134,16 +120,13 @@ export const createLifecycleApi = ({ actions = [], unavailable = [], notices = f
     const fresh = !state.identity || state.identity.status === 'loaded' && state.connection?.online && !state.connection.needsRefresh && !state.connection.uncertain && !read?.stale && !data.notLoaded && (!data.partial || id === 'registration.schedule' && data.holds?.length)
     return html`${empty ? '' : renderApiRecord(display(data, preferences), 0, preferences)}
       ${selected.some(action => action.resource === id && action.subject) ? html`<form data-form="lifecycle-read" data-path="${lifecycleResources[id]?.path}"><label>${text('Person record reference', 'Referencia del registro de persona')}${lookupInput({ id: `lifecycle-read-subject-${id}`, name: 'subject', required: true, maxlength: 100, options: SUBJECT_SUGGESTIONS, aiPrompt: 'Suggest a valid person record reference for this lifecycle read request.' })}</label><label>${text('Reason to access this record', 'Motivo para acceder al registro')}${lookupInput({ id: `lifecycle-read-access-${id}`, name: 'accessReason', required: true, minlength: 3, maxlength: 500, options: ACCESS_REASON_SUGGESTIONS, aiPrompt: 'Suggest an appropriate access reason for this lifecycle read request.' })}</label><button class="btn">${text('Read current record', 'Leer registro actual')}</button></form>` : ''}
-      ${fresh ? forms.filter(action => action.id === 'register' || action.record.revision).map(action => html`<form class="card" data-form="lifecycle-proposal" data-operation="${action.id}"><h3>${text(...labels[action.id])}</h3><p>${text('This submits a proposal. Approval and execution are separate; the server checks the record revision again before changing anything.', 'Esto envía una propuesta. La aprobación y la ejecución son pasos separados; el servidor vuelve a comprobar la revisión antes de modificar el registro.')}</p>
-        ${action.id === 'register' ? '' : html`<input type="hidden" name="expectedRevision" value="${action.record.revision}" />`}
-        ${(action.fields || []).map(field => (action.id === 'decideApplication' && field.name === 'applicationId') || (action.id === 'clearHold' && field.name === 'holdId') ? html`<label>${text(field.label, fields[field.name])}<input name="${field.name}" value="${action.record.applicationId || action.record.id}" readonly /></label>` : html`<label>${text(field.label, fields[field.name])}${field.options ? html`<select name="${field.name}">${field.options.map(value => html`<option value="${value}">${es ? options[value] : value}</option>`)}</select>` : html`<input name="${field.name}" maxlength="200" ${field.optional ? '' : raw('required')} />`}</label>`)}
-        ${action.subject ? html`<label>${text('Person record reference', 'Referencia del registro de persona')}${lookupInput({ id: `lifecycle-subject-${action.id}-${id}`, name: 'subject', value: context?.path === lifecycleResources[id]?.path ? context.subject : '', required: true, maxlength: 100, options: SUBJECT_SUGGESTIONS, aiPrompt: 'Suggest a valid person record reference for this lifecycle request.' })}</label><label>${text('Reason to access this record', 'Motivo para acceder al registro')}${lookupInput({ id: `lifecycle-access-${action.id}-${id}`, name: 'accessReason', value: context?.path === lifecycleResources[id]?.path ? context.accessReason : '', required: true, minlength: 3, maxlength: 500, options: ACCESS_REASON_SUGGESTIONS, aiPrompt: 'Suggest an appropriate access reason for this lifecycle request.' })}</label>` : ''}
-        <label>${text('Reason', 'Motivo')}<textarea name="rationale" required minlength="3" maxlength="2000"></textarea></label><button class="btn">${text('Submit request', 'Enviar solicitud')}</button></form>`) : ''}
+      ${fresh ? forms.filter(action => action.id === 'register' || action.record.revision).map(action => proposalPanel({ state, action, title: text(...labels[action.id]), resource: id, context })) : ''}
       ${unavailable.map(action => html`<p role="status">${LIFECYCLE_API_UNAVAILABLE[action]}</p>`)}`
   }
-  return Object.freeze({ allows, submit, submitObserved: observed, loadRecord, render,
+  const wizardClick = proposalClick({ actions, send: (store, actionId, values) => (send ? send(store, actionId, values) : observed(store, actionId, values)) })
+  return Object.freeze({ viewState: true, allows, submit, submitObserved: observed, loadRecord, render,
     renderEmpty: (id, data, state) => render(id, data, state, true),
-    bindings: { click: { 'lifecycle-notice-read': async (store, el) => {
+    bindings: { click: { ...proposalClicks(wizardClick), 'lifecycle-notice-read': async (store, el) => {
       const state = store.getState(), actor = state.actor
       const read = Object.values(state.resources).find(read => read.data?.notices?.some(notice => notice.id === el.dataset.id && !notice.readAt))
       if (!actor || !read || read.stale || !state.connection.online || state.connection.needsRefresh || state.connection.uncertain) return { ok: false, code: 'NOT_READY' }
