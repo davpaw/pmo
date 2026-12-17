@@ -66,8 +66,8 @@ test('statusPill always shows its words and falls back to neutral', () => {
 
 test('railLayout has a labelled rail and a focusable main with the given id', () => {
   const layout = out(railLayout({ railLabel: 'Navigation', rail: 'RAIL', main: 'MAIN', mainId: 'content' }))
-  assert.match(layout, /<aside class="ds-rail" aria-label="Navigation">RAIL<\/aside>/)
-  assert.match(layout, /<main class="ds-main" id="content" tabindex="-1">MAIN<\/main>/)
+  assert.match(layout, /<aside class="ds-rail" aria-label="Navigation" data-container="rail">RAIL<\/aside>/)
+  assert.match(layout, /<main class="ds-main" id="content" data-container="main" tabindex="-1">MAIN<\/main>/)
   assert.match(out(railLayout({ railLabel: 'n', rail: '', main: '' })), /id="main"/)
 })
 
@@ -76,11 +76,12 @@ test('demoBar lists its label, controls and note in order', () => {
   assert.match(bar, /role="region" aria-label="Demo"/)
   assert.ok(bar.indexOf('Demo') < bar.indexOf('>A<') && bar.indexOf('>A<') < bar.indexOf('>B<') && bar.indexOf('>B<') < bar.indexOf('Pick a scenario.'))
   assert.doesNotMatch(out(demoBar({ label: 'Demo' })), /ds-demo-bar__note/)
+  assert.match(out(demoBar({ label: 'Demo' })), /data-container="session-tools"/, 'a UAT container name (8.2.22)')
 })
 
 test('askBox labels its field, submits through data-form and offers suggestions through ask-preset', () => {
   const box = out(askBox({ label: 'What would you like to do?', placeholder: 'Say it', submitLabel: 'Go', suggestions: ['What needs my approval?', 'Show "risk" <now>'] }))
-  assert.match(box, /<form class="ds-ask" data-form="ask">/)
+  assert.match(box, /<form class="ds-ask" data-form="ask" data-container="ask">/)
   assert.match(box, /<label class="ds-ask__label" for="ask-input">What would you like to do\?<\/label>/)
   assert.match(box, /<input class="ds-ask__input" id="ask-input" name="utterance"/)
   assert.match(box, /type="submit" class="ds-button ds-button--primary"[^>]*>Go</)
@@ -114,7 +115,7 @@ const card = (extra = {}) => decisionCard({
 
 test('decisionCard: structure, ordered plan, reason field and actions', () => {
   const html = out(card())
-  assert.match(html, /<article class="ds-decision" data-decision-id="p1" aria-labelledby="p1-title">/)
+  assert.match(html, /<article class="ds-decision" data-decision-id="p1" data-container="decision-p1" aria-labelledby="p1-title">/)
   assert.match(html, /<h4 id="p1-title">Create or revise an academic plan<\/h4>/)
   assert.match(html, /ds-pill--warn">Needs decision</)
   assert.match(html, /<ol><li>Create a plan<\/li><li>Build a schedule<\/li><\/ol>/)
@@ -167,15 +168,15 @@ test('mobileShell puts the header, then the menu, then the AI section, then the 
   const at = text => page.indexOf(text)
   assert.ok(at('ds-mobile__header') < at('ds-mobile__menu"') && at('ds-mobile__menu"') < at('ds-mobile__ai') && at('ds-mobile__ai') < at('ds-mobile__cards'), 'AI section before cards')
   assert.match(page, /<h1 class="ds-mobile__title">Alex Rivera<\/h1>/)
-  assert.match(page, /<form class="ds-ask" data-form="ask">/, 'the AI section is the shared askBox')
-  assert.match(page, /<main class="ds-mobile__main" id="main" tabindex="-1">/)
+  assert.match(page, /<form class="ds-ask" data-form="ask" data-container="ask">/, 'the AI section is the shared askBox')
+  assert.match(page, /<main class="ds-mobile__main" id="main" data-container="main" tabindex="-1">/)
   assert.match(out(shell({ mainId: 'content' })), /id="content"/)
 })
 
 test('mobileShell: the hamburger names the menu it controls and the menu is hidden until opened', () => {
   const closed = out(shell())
   assert.match(closed, /<button type="button" class="ds-button ds-mobile__menu-toggle" data-action="toggle-menu" aria-expanded="false" aria-controls="mobile-menu" aria-label="Menu">/)
-  assert.match(closed, /<nav class="ds-mobile__menu" id="mobile-menu" aria-label="Menu" hidden>/)
+  assert.match(closed, /<nav class="ds-mobile__menu" id="mobile-menu" data-container="mobile-menu" aria-label="Menu" hidden>/)
   const open = out(shell({ menuOpen: true, menuId: 'nav', menuAction: 'open-nav' }))
   assert.match(open, /aria-expanded="true" aria-controls="nav"/)
   assert.match(open, /data-action="open-nav"/)
@@ -203,7 +204,7 @@ test('mobileShell: nothing that is not code is shown as markup', () => {
 
 test('summaryCard: title, one-line value, detail, status, then ask and open', () => {
   const card = out(summary())
-  assert.match(card, /<article class="ds-summary" aria-labelledby="due-title">/)
+  assert.match(card, /<article class="ds-summary" data-container="card-due" aria-labelledby="due-title">/)
   assert.match(card, /<h3 class="ds-summary__title" id="due-title">Next class<\/h3>/)
   assert.match(card, /<p class="ds-summary__value">Biology 101, 9:00<\/p>/)
   assert.match(card, /<p class="ds-summary__detail">Room 204<\/p>/)

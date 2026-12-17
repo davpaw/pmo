@@ -26,6 +26,6 @@ export const renderCompactHeader = (state, { menu, placeholder, homeRoute = 'hom
   </form>
   <details class="header-menu" id="header-menu">
     <summary id="header-menu-toggle" aria-label="${t(state, 'menu')}" aria-controls="header-menu-panel"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary>
-    <div class="header-menu-panel" id="header-menu-panel">${menu}</div>
+    <div class="header-menu-panel" id="header-menu-panel" data-container="compact-menu">${menu}</div>
   </details>
 </header>`

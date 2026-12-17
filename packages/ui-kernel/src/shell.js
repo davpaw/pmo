@@ -68,9 +68,9 @@ const renderBanner = (state, meta) => {
   </div>`
 }
 
-const renderRail = (state, meta, { who = true, preferencesOpen = false } = {}) => {
+const renderRail = (state, meta, { who = true, preferencesOpen = false, cid = 'compact-navigation' } = {}) => {
   const role = roleOf(state, meta)
-  return html`<nav class="rail" aria-label="${t(state, 'main')}">
+  return html`<nav class="rail" data-container="${cid}" aria-label="${t(state, 'main')}">
     ${who ? html`<p class="rail-who">${role.person}<small>${role.title}</small></p>` : ''}
     ${meta.routes[state.role].map((item) => html`<button type="button" class="rail-item" data-action="navigate" data-route="${item.id}"
       ${state.route === item.id && !preferencesOpen ? raw('aria-current="page"') : ''}><span aria-hidden="true">${item.icon}</span>${routeLabelText(item.label, state)}</button>`)}
@@ -89,7 +89,7 @@ const renderAnswer = (state, meta) => {
   const extras = meta.answerExtras[state.role]?.(state, answer) || ''
   if (answer.kind === 'blocked') {
     const error = shellError(state, meta.errors[answer.code] ? answer.code : 'POLICY_DENIED', meta.errors[answer.code] || meta.errors.POLICY_DENIED)
-    return html`<section class="card answer answer--blocked" role="alert" aria-label="${t(state, 'answerBlocked')}">
+    return html`<section class="card answer answer--blocked" data-container="answer" role="alert" aria-label="${t(state, 'answerBlocked')}">
       <p class="eyebrow">${t(state, 'youAsked', { utterance: answer.utterance })}</p>
       ${renderAbout(state, meta, answer)}
       <h2>${error.title}</h2>
@@ -101,7 +101,7 @@ const renderAnswer = (state, meta) => {
       </div>
     </section>`
   }
-  return html`<section class="card answer" role="region" aria-label="${t(state, 'answer')}">
+  return html`<section class="card answer" data-container="answer" role="region" aria-label="${t(state, 'answer')}">
     <p class="eyebrow">${t(state, 'youAsked', { utterance: answer.utterance })}</p>
     ${renderAbout(state, meta, answer)}
     <h2>${answer.title}</h2>
@@ -122,13 +122,13 @@ const renderDrawer = (state, meta) => {
   if (!build) return ''
   const { title, body } = build(state, state.drawer, meta)
   return html`<div class="scrim" data-action="close-drawer"></div>
-  <aside class="drawer" aria-labelledby="drawer-title">
+  <aside class="drawer" data-container="drawer" aria-labelledby="drawer-title">
     <div class="row row--between"><h2 id="drawer-title">${title}</h2>${button({ label: t(state, 'close'), kind: 'quiet', data: { action: 'close-drawer' }, attributes: { id: 'drawer-close', 'aria-label': t(state, 'close') } })}</div>
     ${body}
   </aside>`
 }
 
-const renderFooter = (state, meta) => html`<footer class="proto-foot">
+const renderFooter = (state, meta) => html`<footer class="proto-foot" data-container="prototype-footer">
   <p><strong>${t(state, 'prototype')}</strong> ${t(state, 'fixtureNotice')}</p>
   <div class="row">
     ${button({ label: t(state, 'resetDemo'), data: { action: 'reset' } })}
@@ -233,7 +233,7 @@ ${renderSessionBanner(state, meta)}
     railLabel: t(state, 'main'),
     rail: html`${renderPortalCard(state)}${renderPersonCard(role.person, role.title)}
       ${askBox({ id: 'rail-ask-input', label: t(state, 'askLabel'), placeholder: t(state, 'askPlaceholder'), submitLabel: t(state, 'ask') })}
-      ${renderRail(state, meta, { who: false, preferencesOpen: options.preferences?.open })}${renderPreferencesLink(state, { open: options.preferences?.open })}${renderSessionTools(state, meta, null)}${renderRailPreferences(state)}`,
+      ${renderRail(state, meta, { who: false, preferencesOpen: options.preferences?.open, cid: 'navigation' })}${renderPreferencesLink(state, { open: options.preferences?.open })}${renderSessionTools(state, meta, null)}${renderRailPreferences(state)}`,
     main: options.preferences?.open ? renderPreferencesPage(state, options.preferences.view) : html`${renderAnswer(state, meta)}${view(state, meta)}${renderFooter(state, meta)}`,
   })}
   ${renderDrawer(state, meta)}

@@ -18,12 +18,12 @@ const initialsOf = (text) => String(text || '').split(/\s+/).filter(Boolean).map
 export const renderPortalCard = (state) => {
   const name = t(state, 'rail.institution')
   const mark = Array.from(String(toHtml(name)).replace(/<[^>]*>/g, '').trim())[0] || ''
-  return html`<section class="rail-portal" aria-label="${t(state, 'rail.portal')}">
+  return html`<section class="rail-portal" data-container="institution" aria-label="${t(state, 'rail.portal')}">
     <p class="eyebrow">${t(state, 'rail.portal')}</p>
     <div class="rail-portal__brand"><span class="rail-portal__mark" aria-hidden="true">${mark}</span><strong class="rail-portal__name">${name}</strong></div>
   </section>`
 }
 
 /** The person card: initials, name and role. */
-export const renderPersonCard = (name, title, secret = false) => html`<div class="rail-person" ${secret ? raw('data-private') : ''}><span class="rail-person__avatar" aria-hidden="true">${initialsOf(name)}</span>
+export const renderPersonCard = (name, title, secret = false) => html`<div class="rail-person" ${secret ? raw('data-private') : ''} data-container="person"><span class="rail-person__avatar" aria-hidden="true">${initialsOf(name)}</span>
   <p class="rail-who"><span class="rail-who__name">${name}</span>${title ? html`<small>${title}</small>` : ''}</p></div>`

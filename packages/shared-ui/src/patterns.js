@@ -58,12 +58,12 @@ export const statusPill = ({ label, tone = 'neutral', data = {} }) => html`<span
 
 /** A fixed rail beside a fluid main area. Below 768px the rail stacks above the content. */
 export const railLayout = ({ railLabel, rail, main, mainId = 'main' }) => html`<div class="ds-shell">
-  <aside class="ds-rail" aria-label="${railLabel}">${rail}</aside>
-  <main class="ds-main" id="${mainId}" tabindex="-1">${main}</main>
+  <aside class="ds-rail" aria-label="${railLabel}" data-container="rail">${rail}</aside>
+  <main class="ds-main" id="${mainId}" data-container="main" tabindex="-1">${main}</main>
 </div>`
 
 /** A strip above the shell for simulation controls: who is signed in, which scenario is running. */
-export const demoBar = ({ label, regionLabel = label, controls = [], note = '' }) => html`<div class="ds-demo-bar" role="region" aria-label="${regionLabel}">
+export const demoBar = ({ label, regionLabel = label, controls = [], note = '' }) => html`<div class="ds-demo-bar" role="region" aria-label="${regionLabel}" data-container="session-tools">
   <span class="ds-demo-bar__label">${label}</span>
   ${controls.map(control => html`<span class="ds-demo-bar__control">${control}</span>`)}
   ${note ? html`<span class="ds-demo-bar__note">${note}</span>` : ''}
@@ -73,7 +73,7 @@ export const demoBar = ({ label, regionLabel = label, controls = [], note = '' }
  * "What would you like to do?": one field, a submit button and suggested requests.
  * Submits through `data-form` and suggestions through the kernel's `ask-preset` action.
  */
-export const askBox = ({ id = 'ask-input', formKind = 'ask', fieldName = 'utterance', label, placeholder = '', submitLabel, suggestions = [], value = '' }) => html`<form class="ds-ask" data-form="${formKind}">
+export const askBox = ({ id = 'ask-input', formKind = 'ask', fieldName = 'utterance', label, placeholder = '', submitLabel, suggestions = [], value = '' }) => html`<form class="ds-ask" data-form="${formKind}" data-container="ask">
   <label class="ds-ask__label" for="${id}">${label}</label>
   <div class="ds-ask__row">
     <input class="ds-ask__input" id="${id}" name="${fieldName}" value="${value}" placeholder="${placeholder}" autocomplete="off">
@@ -112,7 +112,7 @@ export const decisionCard = ({ id, title, headingLevel = 4, ref = '', status = n
     ${reasonField({ id, reasonId, reasonName, reasonValue, form })}
     ${note}
     <div class="ds-decision__actions">${actions.map(actionButton)}</div>`
-  return html`<article class="ds-decision${attention ? ' ds-decision--attention' : ''}" data-decision-id="${id}" aria-labelledby="${id}-title">
+  return html`<article class="ds-decision${attention ? ' ds-decision--attention' : ''}" data-decision-id="${id}" data-container="decision-${id}" aria-labelledby="${id}-title">
   <header class="ds-decision__head">
     ${raw(`<h${level} id="${escapeHtml(id)}-title">`)}${title}${raw(`</h${level}>`)}
     ${ref ? html`<span class="ds-decision__ref">${ref}</span>` : ''}
@@ -150,10 +150,10 @@ export const mobileShell = ({ title, menuLabel, menuId = 'mobile-menu', menuActi
     <h1 class="ds-mobile__title">${title}</h1>
     ${headerExtra ? html`<div class="ds-mobile__header-extra">${headerExtra}</div>` : ''}
   </header>
-  <nav class="ds-mobile__menu" id="${menuId}" aria-label="${menuLabel}" ${menuOpen ? '' : raw('hidden')}>${menu}</nav>
-  <main class="ds-mobile__main" id="${mainId}" tabindex="-1">
-    <section class="ds-mobile__ai" aria-label="${aiLabel}">${askBox(ask)}<div class="ds-mobile__answer" aria-live="polite">${answer}</div></section>
-    ${cards.length ? html`<section aria-label="${cardsLabel}"><ul class="ds-mobile__cards">${cards.map(card => html`<li>${card}</li>`)}</ul></section>` : ''}
+  <nav class="ds-mobile__menu" id="${menuId}" data-container="mobile-menu" aria-label="${menuLabel}" ${menuOpen ? '' : raw('hidden')}>${menu}</nav>
+  <main class="ds-mobile__main" id="${mainId}" data-container="main" tabindex="-1">
+    <section class="ds-mobile__ai" data-container="mobile-ai" aria-label="${aiLabel}">${askBox(ask)}<div class="ds-mobile__answer" aria-live="polite">${answer}</div></section>
+    ${cards.length ? html`<section data-container="mobile-cards" aria-label="${cardsLabel}"><ul class="ds-mobile__cards">${cards.map(card => html`<li>${card}</li>`)}</ul></section>` : ''}
   </main>
 </div>`
 }
@@ -166,7 +166,7 @@ export const mobileShell = ({ title, menuLabel, menuId = 'mobile-menu', menuActi
 export const summaryCard = ({ id, title, value, detail = '', status = null, headingLevel = 3, open = null, ask }) => {
   if (!ask?.label || !ask?.text) throw new TypeError('summaryCard needs ask: { label, text }; every card can be asked about')
   const level = HEADING_LEVELS.includes(headingLevel) ? headingLevel : 3
-  return html`<article class="ds-summary" aria-labelledby="${id}-title">
+  return html`<article class="ds-summary" data-container="card-${id}" aria-labelledby="${id}-title">
   <header class="ds-summary__head">
     ${raw(`<h${level} class="ds-summary__title" id="${escapeHtml(id)}-title">`)}${title}${raw(`</h${level}>`)}
     ${status ? statusPill(status) : ''}

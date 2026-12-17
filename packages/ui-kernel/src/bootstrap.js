@@ -8,6 +8,7 @@ import { html } from '@highered/shared-ui'
 import { createMobileController } from './mobile-runtime.js'
 import { createHost } from './host.js'
 import { copyToClipboard } from './clipboard.js'
+import { decorateContainerIds, announceCopied } from './container-ids.js'
 import { shellMessages } from './shell-copy.js'
 import { renderApp } from './shell.js'
 import { hasMobileShell } from './compact-header.js'
@@ -97,6 +98,7 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     const tools = mobile.view()
     const preferences = prefsOpen ? { open: true, view: editor.view() } : null
     root.innerHTML = toHtml(html`${renderApp(state, meta, compact ? tools : '', { narrow: mobileHome, menuOpen, preferences })}${compact ? '' : tools}`)
+    decorateContainerIds(root, state, meta)
     const menu = root.querySelector('#header-menu')
     if (menu && menuWasOpen) menu.open = true
     mobile.updateControls(root)
@@ -198,6 +200,7 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
       if (menuOpen) menu?.querySelector('button, select, input, a')?.focus()
     },
     'copy-runtime-id': async (_s, el) => { await copyToClipboard(el.dataset.text) },
+    'copy-container-id': async (s, el) => { if (await copyToClipboard(el.dataset.text)) announceCopied(root, s.getState(), el.dataset.text) },
     'dismiss-answer': (s) => s.dismissAnswer(),
     'open-drawer': (s, el) => { drawerOpener = selectorFor(el); s.openDrawer(el.dataset.topic, el.dataset.ref || null) },
     'close-drawer': (s) => { focusAfter = drawerOpener; s.closeDrawer() },

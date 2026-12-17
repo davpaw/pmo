@@ -142,6 +142,7 @@ export const createHost = ({ modules = [], clock = () => new Date(), theme = 'da
     mobile: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, mobileSpecOf(module)]))),
     roles: Object.freeze(roleModules.map((module) => module.role)),
     stateLabels: roleStateLabels(roleModules),
+    moduleIds: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, module.id]))),
     routes: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, module.routes]))),
     views: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, module.views]))),
     placeholders: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, module.assistant?.placeholder || sourceText('askPlaceholder')]))),

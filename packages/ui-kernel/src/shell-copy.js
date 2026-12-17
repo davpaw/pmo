@@ -144,10 +144,14 @@ Object.assign(SHELL_MESSAGES['en-US'], {
   'rail.institution': 'University of Pittsburgh',
   'rail.preferences': 'Preferences',
   'rail.session': 'Session tools',
+  'cid.copy': 'Copy container ID {id}',
+  'cid.copied': 'Copied container ID {id}',
 })
 Object.assign(SHELL_MESSAGES['es-US'], {
   'rail.portal': 'Portal de entrada',
   'rail.institution': 'Universidad de Pittsburgh',
   'rail.preferences': 'Preferencias',
   'rail.session': 'Herramientas de sesión',
+  'cid.copy': 'Copiar el ID del contenedor {id}',
+  'cid.copied': 'ID del contenedor copiado: {id}',
 })
