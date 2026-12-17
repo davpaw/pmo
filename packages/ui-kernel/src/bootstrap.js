@@ -3,7 +3,7 @@ import '@highered/shared-ui/preferences-panel.css'
 import '@highered/shared-ui/theme-menu.css'
 import './style.css'
 import { GLOBAL_THEME_STORAGE_KEY, PREFERENCES_STORAGE_KEY, readPreferences, storePreferences, applyPreferences } from '@highered/shared-personalization'
-import { keepThemeMenuOpen, toHtml } from '@highered/shared-ui'
+import { keepThemeMenuOpen, toHtml, RADII } from '@highered/shared-ui'
 import { html } from '@highered/shared-ui'
 import { createMobileController } from './mobile-runtime.js'
 import { createHost } from './host.js'
@@ -12,6 +12,8 @@ import { shellMessages } from './shell-copy.js'
 import { renderApp } from './shell.js'
 import { hasMobileShell } from './compact-header.js'
 import { RAIL_MENU_ID } from './preferences.js'
+import { createThemeEditor, applySavedTheme, paintTheme, themeProperties } from './theme-editor.js'
+import { renderContrastBody, liveOutputs } from './theme-page.js'
 
 const BASE_KEY_ATTRS = ['action', 'scope', 'option', 'id', 'route', 'role', 'text', 'topic', 'ref', 'field', 'item', 'mode', 'step', 'channel']
 const INTENT_IDS = ['intent-input', 'mobile-ask-input']
@@ -46,6 +48,10 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
   let sessionChoices = {}
   let appliedAt = null
   let menuOpen = false
+  // The Preferences page (8.2.18) is a main-area view the rail's Themes item opens. It closes when the person goes to another view.
+  let prefsOpen = false
+  let prefsViewKey = null
+  const viewKeyOf = (state) => state.atlasChallenge?.id || state.hostView || `${state.role}/${state.route}`
   // Below 768px a module that declares mobile cards gets the mobile shell (8.2.8); the width decides what is rendered, so no id repeats.
   const narrowQuery = window.matchMedia?.('(max-width: 767.98px)')
   const ui = { focusMain: () => { focusMainIfLost = true }, focusAfter: (selector) => { focusAfter = selector } }
@@ -78,14 +84,19 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
       if (stored.ok) sessionChoices = { ...sessionChoices, ...state.preferences }
     }
     applyPreferences({ ...state.preferences, theme: state.theme, language: shellMessages(state).language })
+    // The saved theme (colours, radius, density, type scale) goes on top; with nothing saved this removes its tokens and the page is as it was.
+    if (editor.editing()) paintTheme(themeProperties(editor.view().theme)); else applySavedTheme(state.preferences)
     const restoreMenu = keepThemeMenuOpen(root)
     const railMenuWasOpen = Boolean(root.querySelector(`#${RAIL_MENU_ID}`)?.open)
     const menuWasOpen = Boolean(root.querySelector('#header-menu')?.open)
     const mobileHome = Boolean(narrowQuery?.matches) && hasMobileShell(state, meta)
     if (!mobileHome) menuOpen = false
+    if (prefsOpen && viewKeyOf(state) !== prefsViewKey) prefsOpen = false
+    if (prefsOpen) editor.sync()
     const compact = mobileHome || !state.hostView
     const tools = mobile.view()
-    root.innerHTML = toHtml(html`${renderApp(state, meta, compact ? tools : '', { narrow: mobileHome, menuOpen })}${compact ? '' : tools}`)
+    const preferences = prefsOpen ? { open: true, view: editor.view() } : null
+    root.innerHTML = toHtml(html`${renderApp(state, meta, compact ? tools : '', { narrow: mobileHome, menuOpen, preferences })}${compact ? '' : tools}`)
     const menu = root.querySelector('#header-menu')
     if (menu && menuWasOpen) menu.open = true
     mobile.updateControls(root)
@@ -155,16 +166,23 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
   const choosePreferences = patch => {
     const choices = { ...sessionChoices, ...patch }
     const result = storePreferences(choices, { institution: institutionPreferences })
-    if (!result.ok) return
+    if (!result.ok) return false
     sessionChoices = choices
     store.setPreferences(result.preferences)
+    return true
   }
+  const editor = createThemeEditor({ read: () => store.getState().preferences, save: (fields) => choosePreferences(fields) })
   const chooseTheme = id => choosePreferences({ theme: id })
 
   const shellClicks = {
     'atlas-auth-retry': s => s.requestAtlasKey(),
     'atlas-auth-cancel': s => { focusAfter = '[data-action="atlas-auth-retry"]'; s.cancelAtlasKey() },
-    navigate: (s, el) => s.navigate(el.dataset.route),
+    navigate: (s, el) => { const wasOpen = prefsOpen; prefsOpen = false; s.navigate(el.dataset.route); if (wasOpen) { focusMainIfLost = true; render() } },
+    'open-preferences': (s) => { prefsOpen = true; prefsViewKey = viewKeyOf(s.getState()); window.scrollTo(0, 0); focusAfter = '#prefs-h'; render() },
+    'theme-preset': (_s, el) => { focusAfter = selectorFor(el); editor.choosePreset(el.dataset.id); render() },
+    'theme-lucky': (_s, el) => { focusAfter = selectorFor(el); editor.lucky(); render() },
+    'theme-undo': (_s, el) => { focusAfter = selectorFor(el); editor.undo(); render() },
+    'theme-reset': (_s, el) => { focusAfter = selectorFor(el); editor.reset(); render() },
     'ask-preset': (s, el) => {
       // A mobile card's ask carries the card context; the host accepts it only when it is one of the role's own cards.
       const card = el.closest('[data-card-id]')
@@ -208,13 +226,38 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     if (!mobile.allowEvent(event)) return
     const el = event.target.closest('[data-action]')
     if (!el || !root.contains(el)) return
-    if (el.closest('#mobile-menu') && ['navigate', 'open-drawer', 'reset'].includes(el.dataset.action)) { menuOpen = false; focusAfter = '#main' }
+    if (el.closest('#mobile-menu') && ['navigate', 'open-drawer', 'reset', 'open-preferences'].includes(el.dataset.action)) { menuOpen = false; focusAfter = '#main' }
     const menu = el.closest('#header-menu')
-    if (menu && ['navigate', 'open-drawer', 'api-refresh', 'api-reconcile', 'reset'].includes(el.dataset.action)) {
+    if (menu && ['navigate', 'open-drawer', 'api-refresh', 'api-reconcile', 'reset', 'open-preferences'].includes(el.dataset.action)) {
       menu.open = false
       focusAfter = '#main'
     }
     clicks[el.dataset.action]?.(store, el, ui)
+  })
+
+  /** A theme token being dragged or typed: preview it on the page at once; it is saved (if it passes contrast) when the edit ends. */
+  const tokenValue = (token, raw) => (token === 'radius' ? RADII[Number(raw)] : token === 'scale' ? Number(raw) : raw)
+  root.addEventListener('input', (event) => {
+    if (!mobile.allowEvent(event)) return
+    const el = event.target.closest?.('[data-theme-token]')
+    if (!el || !root.contains(el)) return
+    const token = el.dataset.themeToken
+    const view = editor.preview({ [token]: tokenValue(token, el.value) })
+    const state = store.getState()
+    paintTheme(themeProperties(view.theme))
+    const outputs = liveOutputs(state, view.theme)
+    if (['accent', 'bg', 'panel', 'text'].includes(token)) root.querySelector(`#hex-${token}`).textContent = el.value
+    if (token === 'radius') root.querySelector('#out-radius').textContent = outputs.radius
+    if (token === 'scale') root.querySelector('#out-scale').textContent = outputs.scale
+    const box = root.querySelector('#theme-contrast')
+    if (box) { box.className = `theme-contrast ${view.check.ok ? 'ok' : 'warn'}`; box.innerHTML = toHtml(renderContrastBody(state, view)) }
+    const notice = root.querySelector('#theme-notice')
+    if (notice) notice.textContent = ''
+  })
+  root.addEventListener('change', (event) => {
+    if (!mobile.allowEvent(event)) return
+    const token = event.target.closest?.('[data-theme-token]')
+    if (token && root.contains(token)) { focusAfter = selectorFor(token); editor.commit(); render(); return }
   })
 
   root.addEventListener('change', (event) => {
@@ -318,7 +361,10 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
 }
 
 /** Runs a set of modules in the page: one module alone, or the whole pilot. */
-export const bootstrap = ({ modules, tour, hostViews = [], institutionPreferences = {}, platformUrl = import.meta.env.VITE_PLATFORM_API_URL, root = document.querySelector('#app') }) => {
+/** The kernel's default look is the approved prototype's Midnight (8.2.18). An institution's own theme and a person's saved choice both win over it. */
+export const KERNEL_DEFAULT_THEME = 'midnight'
+export const bootstrap = ({ modules, tour, hostViews = [], institutionPreferences: institution = {}, platformUrl = import.meta.env.VITE_PLATFORM_API_URL, root = document.querySelector('#app') }) => {
+  const institutionPreferences = { theme: KERNEL_DEFAULT_THEME, ...institution }
   const preferences = readPreferences({ institution: institutionPreferences })
   const store = createHost({ modules, tour, hostViews, theme: preferences.theme, preferences, platform: { displayProfile: true, online: navigator.onLine !== false, locale: preferences.locale, url: platformUrl, returnPath: location.pathname + location.hash, development: import.meta.env.DEV, devToken: import.meta.env.DEV ? import.meta.env.VITE_PLATFORM_DEV_TOKEN : undefined } })
   mountHost({ root, store, institutionPreferences })

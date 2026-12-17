@@ -1,12 +1,12 @@
 /** Public, local preference contract. This contains display choices, never identity or domain records. */
 import { THEME_IDS, GLOBAL_THEME_STORAGE_KEY } from './index.js'
-import { DENSITIES, APPEARANCE_PROPERTIES, appearanceProperties, validBackground, validCustom } from './appearance.js'
+import { DENSITIES, APPEARANCE_PROPERTIES, appearanceProperties, validBackground, validCustom, validLook } from './appearance.js'
 
 export const PREFERENCES_STORAGE_KEY = 'highered-preferences-v1'
 export const PREFERENCES_VERSION = 1
 export const TEXT_SIZES = Object.freeze([1, 1.25, 1.5, 2])
 export const MESSAGE_LANGUAGES = Object.freeze(['en-US', 'es-US'])
-const fields = ['language', 'locale', 'timeZone', 'dir', 'theme', 'textSize', 'reducedMotion', 'density', 'custom', 'background']
+const fields = ['language', 'locale', 'timeZone', 'dir', 'theme', 'textSize', 'reducedMotion', 'density', 'custom', 'background', 'look']
 export const preferenceStorage = () => { try { return globalThis.localStorage } catch { return null } }
 const tag = value => {
   if (typeof value !== 'string' || value.length > 100) return null
@@ -29,6 +29,7 @@ const valid = (key, value) => {
   if (key === 'density') return DENSITIES.includes(value) ? value : null
   if (key === 'custom') return validCustom(value)
   if (key === 'background') return validBackground(value)
+  if (key === 'look') return validLook(value)
   return null
 }
 const choices = input => Object.fromEntries(fields.flatMap(key => {
@@ -55,7 +56,7 @@ const browserDefaults = () => {
 export const readPreferences = ({ storage = preferenceStorage(), institution = {}, browser = browserDefaults() } = {}) => {
   const user = saved(storage), sharedTheme = readThemePreference(storage)
   if (sharedTheme) user.theme = sharedTheme
-  const defaults = { language: 'en-US', locale: 'en-US', timeZone: 'UTC', theme: 'daylight', textSize: 1, reducedMotion: false, density: 'comfortable', custom: false, background: false }
+  const defaults = { language: 'en-US', locale: 'en-US', timeZone: 'UTC', theme: 'daylight', textSize: 1, reducedMotion: false, density: 'comfortable', custom: false, background: false, look: false }
   const layers = [choices(browser), choices(institution), user]
   const result = { ...defaults }
   let explicitDir

@@ -87,6 +87,25 @@ export const validCustom = value => {
   return result.ok ? normalizeCustomColors(value) : null
 }
 
+/**
+ * The rest of an edited theme (8.2.18): the shape of the interface. `preset` names the gallery preset the theme started from (or null once
+ * edited), `radius` is one of the allowed corner radii in px, `density` is the spacing step and `scale` multiplies the type size.
+ * The colours of a theme are the `custom` field, which already refuses a pair that fails contrast. `false` means no edited look.
+ */
+export const LOOK_RADII = Object.freeze([0, 4, 8, 12, 16, 24])
+export const LOOK_DENSITIES = Object.freeze(['compact', 'comfortable', 'spacious'])
+export const LOOK_SCALE = Object.freeze({ min: 0.9, max: 1.25 })
+export const validLook = value => {
+  if (value === false) return false
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const { preset, radius, density, scale } = value
+  if (Object.keys(value).length !== 4) return null
+  if (!(preset === null || (typeof preset === 'string' && /^[a-z]{1,24}$/.test(preset)))) return null
+  if (!LOOK_RADII.includes(radius) || !LOOK_DENSITIES.includes(density)) return null
+  if (typeof scale !== 'number' || !Number.isFinite(scale) || scale < LOOK_SCALE.min || scale > LOOK_SCALE.max) return null
+  return { preset, radius, density, scale: Math.round(scale * 100) / 100 }
+}
+
 /** Every override the person can make as root properties, so a reset removes them all. */
 export const APPEARANCE_PROPERTIES = Object.freeze(['--bg', '--bg-elev', '--surface-1', '--text', '--accent', '--on-accent', '--scrim', '--preference-background-image'])
 

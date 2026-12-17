@@ -103,7 +103,7 @@ test('G-037: the AI section says the assistant proposes and the person decides; 
   const out = page(host(optIn(3)))
   assert.match(out, /The assistant explains and suggests\. You decide/)
   const actions = [...out.matchAll(/data-action="([a-z-]+)"/g)].map((m) => m[1])
-  assert.deepEqual([...new Set(actions)].sort(), ['ask-preset', 'navigate', 'reset', 'toggle-menu'], 'only ask, open, menu and reset the demo')
+  assert.deepEqual([...new Set(actions)].sort(), ['ask-preset', 'navigate', 'open-preferences', 'reset', 'toggle-menu'], 'only ask, open, menu, open the Preferences page (display only) and reset the demo')
 })
 
 test('a card the role may not see is withheld and the home says so', () => {

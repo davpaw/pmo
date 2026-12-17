@@ -5,14 +5,14 @@ const storage = () => { const map = new Map(); return { getItem: key => map.get(
 const read = options => readPreferences({ storage: null, browser: {}, ...options })
 
 test('documented defaults, field precedence and canonical locale/time zone', () => {
-  assert.deepEqual(read(), { language: 'en-US', locale: 'en-US', timeZone: 'UTC', dir: 'ltr', theme: 'daylight', textSize: 1, reducedMotion: false, density: 'comfortable', custom: false, background: false })
+  assert.deepEqual(read(), { language: 'en-US', locale: 'en-US', timeZone: 'UTC', dir: 'ltr', theme: 'daylight', textSize: 1, reducedMotion: false, density: 'comfortable', custom: false, background: false, look: false })
   const s = storage()
   const options = { storage: s, browser: { language: 'es-MX', locale: 'es-MX', timeZone: 'America/Chicago', reducedMotion: true }, institution: { language: 'en-US', locale: 'en-GB', theme: 'midnight' } }
   assert.equal(readPreferences(options).language, 'en-US')
   assert.equal(readPreferences(options).timeZone, 'America/Chicago')
   const result = storePreferences({ language: 'es-us', locale: 'fr-fr', textSize: 1.5 }, options)
   assert.equal(result.ok, true); assert.equal(result.persisted, true)
-  assert.deepEqual(readPreferences(options), { language: 'es-US', locale: 'fr-FR', timeZone: 'America/Chicago', dir: 'ltr', theme: 'midnight', textSize: 1.5, reducedMotion: true, density: 'comfortable', custom: false, background: false })
+  assert.deepEqual(readPreferences(options), { language: 'es-US', locale: 'fr-FR', timeZone: 'America/Chicago', dir: 'ltr', theme: 'midnight', textSize: 1.5, reducedMotion: true, density: 'comfortable', custom: false, background: false, look: false })
   assert.deepEqual(JSON.parse(s.getItem(KEY)), { version: 1, language: 'es-US', locale: 'fr-FR', textSize: 1.5 }, 'defaults are not accidentally saved as user overrides')
   assert.equal(readPreferences({ ...options, institution: { ...options.institution, theme: 'access' } }).theme, 'access')
 })

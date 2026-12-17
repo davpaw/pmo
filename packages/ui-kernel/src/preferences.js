@@ -1,6 +1,7 @@
 import { readPreferences, storePreferences, THEME_OPTIONS, TEXT_SIZES, MESSAGE_LANGUAGES } from '@highered/shared-personalization'
 import { html, raw, createFormatters, THEME_MENU_ID } from '@highered/shared-ui'
 import { shellMessage as t, shellPreferences } from './shell-copy.js'
+import { renderPreferencesMenuItem } from './theme-page.js'
 
 /** Pure store boundary; persistence belongs to bootstrap, never a domain action. */
 export const initialHostPreferences = (preferences, theme = 'daylight', locale) => readPreferences({ storage: null, browser: locale ? { language: locale, locale } : {}, institution: { theme, ...preferences } })
@@ -26,7 +27,7 @@ export const renderRailPreferences = state => html`<details class="rail-prefs" i
 </details>`
 
 /** The same controls laid flat for the compact header menu. `scope` prefixes every id so a second copy can share the page (the rail layout's Display menu, 8.2.9). */
-export const renderDisplayControls = (state, scope = '') => html`${renderThemeControl(state, scope)}${renderPreferenceControls(state, scope)}${syncLine(state)}`
+export const renderDisplayControls = (state, scope = '') => html`${renderThemeControl(state, scope)}${renderPreferenceControls(state, scope)}${scope === '' ? renderPreferencesMenuItem(state) : ''}${syncLine(state)}`
 
 export const renderPreferenceControls = (state, scope = '') => {
   const preferences = shellPreferences(state), formats = createFormatters(preferences)

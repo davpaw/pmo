@@ -2,6 +2,7 @@ import { renderKeyChallenge } from './key-challenge.js'
 import { askBox, button, demoBar, html, raw, railLayout, createFormatters, lookupInput, mobileShell, summaryCard, toHtml } from '@highered/shared-ui'
 import { renderCompactHeader, hasMobileShell } from './compact-header.js'
 import { renderDisplayMenu, renderDisplayControls, renderRailPreferences } from './preferences.js'
+import { renderPreferencesLink, renderPreferencesPage } from './theme-page.js'
 import { renderBrandBar, renderPortalCard, renderPersonCard } from './rail-shell.js'
 import { shellMessage as t } from './shell-copy.js'
 import { renderConnectionStatus } from './mobile-runtime.js'
@@ -200,7 +201,7 @@ const renderApiMobileHome = (state, meta, tools, { menuOpen = false } = {}) => {
 
 export const renderApiApp = (state, meta, tools = '', options = {}) => {
   if (state.atlasChallenge) return renderKeyChallenge(state)
-  if (options.narrow && hasMobileShell(state, meta)) return renderApiMobileHome(state, meta, tools, options)
+  if (options.narrow && hasMobileShell(state, meta) && !options.preferences?.open) return renderApiMobileHome(state, meta, tools, options)
   const config = meta.platform[state.role] || { readOnly: true }
   const allowed = meta.roles.filter((role) => state.actor && meta.platform[role.id]?.roles?.some((id) => state.actor.roles.includes(id)))
   const views = state.identity.status === 'loaded' && state.actor ? (meta.hostViews || []).filter((view) => view.audience.some((id) => state.actor.roles.includes(id))) : []
@@ -214,7 +215,7 @@ export const renderApiApp = (state, meta, tools = '', options = {}) => {
         : state.connection.needsRefresh ? mobileMessage('refreshNeeded', state.preferences?.language || state.locale)
           : state.connection.uncertain ? mobileMessage('uncertain', state.preferences?.language || state.locale)
             : state.busy ? mobileMessage('busy', state.preferences?.language || state.locale) : ''
-  const navigation = html`<nav class="rail" aria-label="${t(state, 'main')}">${ready ? (meta.routes[state.role] || []).map(route => html`<button type="button" class="rail-item" data-action="navigate" data-route="${route.id}" ${route.id === state.route ? raw('aria-current="page"') : ''}>${routeLabelText(route.label, state)}</button>`) : ''}</nav>`
+  const navigation = html`<nav class="rail" aria-label="${t(state, 'main')}">${ready ? (meta.routes[state.role] || []).map(route => html`<button type="button" class="rail-item" data-action="navigate" data-route="${route.id}" ${route.id === state.route && !options.preferences?.open ? raw('aria-current="page"') : ''}>${routeLabelText(route.label, state)}</button>`) : ''}</nav>`
   const workspace = (scope = '') => shouldShowWorkspaceSwitch(state, meta, allowed, views) ? html`<label for="${scope}role-select">${t(state, 'workspace')} <select id="${scope}role-select" data-change="role">${views.map((view) => html`<option value="view:${view.id}" ${hostView?.id === view.id ? raw('selected') : ''}>${hostViewEntryText(state, view)}</option>`)}${allowed.map((role) => html`<option value="${role.id}" ${!hostView && state.role === role.id ? raw('selected') : ''}>${roleEntryText(state, meta, role)}</option>`)}</select></label>` : ''
   const activeRole = meta.roles.find((role) => role.id === state.role)
   const stateLabel = activeStateLabel(state, meta, hostView)
@@ -235,10 +236,11 @@ export const renderApiApp = (state, meta, tools = '', options = {}) => {
   const rail = html`${renderPortalCard(state)}${renderPersonCard(state.actor?.id || t(state, 'signInContinue'), ready && !hostView ? activeRole?.label : '', true)}
     ${ready && !config.readOnly && !hostView && !requestBlocked ? askBox({ id: 'rail-ask-input', label: t(state, 'askLabel'), placeholder: t(state, 'askCollege'), submitLabel: t(state, 'ask') }) : requestBlocked ? html`<p class="muted" role="status">${requestBlocked}</p>` : ''}
     ${hostView ? '' : navigation}
+    ${renderPreferencesLink(state, { open: options.preferences?.open })}
     ${demoBar({ label: t(state, 'prototype'), regionLabel: t(state, 'rail.session'), controls: [workspace('rail-'), button({ label: t(state, 'refresh'), data: { action: 'api-refresh' } })], note: renderStateLabel(state, stateLabel) })}
     ${renderConnectionStatus(state)}${tools}
     ${renderRailPreferences(state)}`
-  const content = hostView ? hostView.view(state, meta) : html`
+  const content = options.preferences?.open ? renderPreferencesPage(state, options.preferences.view) : hostView ? hostView.view(state, meta) : html`
       ${!ready ? html`${renderReadNotice({ label: toHtml(t(state, 'yourAccount')) }, state.identity, '', state.preferences)}${state.connection?.online === false ? '' : html`<a class="btn" href="${meta.loginUrl}">${t(state, 'signIn')}</a>`}` : pageHeading(state, meta, ready, html`
         ${config.readOnly ? html`<p>${t(state, 'readOnly')}</p>` : ''}
         ${renderAskOutcome(state)}

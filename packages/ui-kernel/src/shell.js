@@ -2,6 +2,7 @@ import { renderKeyChallenge } from './key-challenge.js'
 import { renderApiApp } from './api-view.js'
 import { renderCompactHeader, hasMobileShell } from './compact-header.js'
 import { renderDisplayMenu, renderDisplayControls, renderRailPreferences } from './preferences.js'
+import { renderPreferencesLink, renderPreferencesPage } from './theme-page.js'
 import { renderBrandBar, renderPortalCard, renderPersonCard } from './rail-shell.js'
 import { shellMessage as t, shellError, shellFlash, sourceText } from './shell-copy.js'
 import { askBox, button, demoBar, html, mobileShell, raw, railLayout, summaryCard, toHtml } from '@highered/shared-ui'
@@ -67,12 +68,12 @@ const renderBanner = (state, meta) => {
   </div>`
 }
 
-const renderRail = (state, meta, { who = true } = {}) => {
+const renderRail = (state, meta, { who = true, preferencesOpen = false } = {}) => {
   const role = roleOf(state, meta)
   return html`<nav class="rail" aria-label="${t(state, 'main')}">
     ${who ? html`<p class="rail-who">${role.person}<small>${role.title}</small></p>` : ''}
     ${meta.routes[state.role].map((item) => html`<button type="button" class="rail-item" data-action="navigate" data-route="${item.id}"
-      ${state.route === item.id ? raw('aria-current="page"') : ''}><span aria-hidden="true">${item.icon}</span>${routeLabelText(item.label, state)}</button>`)}
+      ${state.route === item.id && !preferencesOpen ? raw('aria-current="page"') : ''}><span aria-hidden="true">${item.icon}</span>${routeLabelText(item.label, state)}</button>`)}
   </nav>`
 }
 
@@ -140,15 +141,15 @@ const renderFooter = (state, meta) => html`<footer class="proto-foot">
  * no role navigation, ask box or person here: it holds the institution card, the view's name, the session tools and the display
  * choices. Below 768px the compact top bar stays, as it was.
  */
-const renderHostView = (state, meta, hostView) => html`<a class="skip" href="#main">${t(state, 'skip')}</a>
+const renderHostView = (state, meta, hostView, options = {}) => html`<a class="skip" href="#main">${t(state, 'skip')}</a>
 <div class="rail-narrow">${renderTopbar(state, meta, '', hostView)}</div>
 ${renderBrandBar(state)}
 ${renderBanner(state, meta)}
 <div class="layout-rail layout--host-rail ${state.drawer ? 'has-drawer' : ''}">
   ${railLayout({
     railLabel: t(state, 'main'),
-    rail: html`${renderPortalCard(state)}${renderPersonCard(hostView.label, '')}${renderSessionTools(state, meta, hostView)}${renderRailPreferences(state)}`,
-    main: html`${hostView.view(state, meta)}${renderFooter(state, meta)}`,
+    rail: html`${renderPortalCard(state)}${renderPersonCard(hostView.label, '')}${renderPreferencesLink(state, { open: options.preferences?.open })}${renderSessionTools(state, meta, hostView)}${renderRailPreferences(state)}`,
+    main: options.preferences?.open ? renderPreferencesPage(state, options.preferences.view) : html`${hostView.view(state, meta)}${renderFooter(state, meta)}`,
   })}
   ${renderDrawer(state, meta)}
 </div>
@@ -160,9 +161,9 @@ export const renderApp = (state, meta, tools = '', options = {}) => {
   if (state.atlasChallenge) return renderKeyChallenge(state)
   if (state.remote) return renderApiApp(state, meta, tools, options)
   const hostView = state.hostView && meta.hostViews.find((view) => view.id === state.hostView)
-  if (hostView) return renderHostView(state, meta, hostView)
-  if (options.narrow && hasMobileShell(state, meta)) return renderMobileHome(state, meta, tools, options)
-  return renderRailApp(state, meta, tools)
+  if (hostView) return renderHostView(state, meta, hostView, options)
+  if (options.narrow && hasMobileShell(state, meta) && !options.preferences?.open) return renderMobileHome(state, meta, tools, options)
+  return renderRailApp(state, meta, tools, options)
 }
 
 /**
@@ -219,7 +220,7 @@ const renderSessionTools = (state, meta, hostView) => {
  * The rail layout (8.2.5, headerLayout 'rail'). At 768px and wider: the brand bar across the top, then a rail (institution, person, ask box, routes, session tools, display choices) beside the view.
  * Below 768px: the compact header. Both are in the page and style.css shows one, so a resize needs no re-render; the ids differ.
  */
-const renderRailApp = (state, meta, tools) => {
+const renderRailApp = (state, meta, tools, options = {}) => {
   const role = roleOf(state, meta)
   const view = meta.views[state.role][meta.routes[state.role].some(item => item.id === state.route) ? state.route : role.landing]
   return html`<a class="skip" href="#main">${t(state, 'skip')}</a>
@@ -232,8 +233,8 @@ ${renderSessionBanner(state, meta)}
     railLabel: t(state, 'main'),
     rail: html`${renderPortalCard(state)}${renderPersonCard(role.person, role.title)}
       ${askBox({ id: 'rail-ask-input', label: t(state, 'askLabel'), placeholder: t(state, 'askPlaceholder'), submitLabel: t(state, 'ask') })}
-      ${renderRail(state, meta, { who: false })}${renderSessionTools(state, meta, null)}${renderRailPreferences(state)}`,
-    main: html`${renderAnswer(state, meta)}${view(state, meta)}${renderFooter(state, meta)}`,
+      ${renderRail(state, meta, { who: false, preferencesOpen: options.preferences?.open })}${renderPreferencesLink(state, { open: options.preferences?.open })}${renderSessionTools(state, meta, null)}${renderRailPreferences(state)}`,
+    main: options.preferences?.open ? renderPreferencesPage(state, options.preferences.view) : html`${renderAnswer(state, meta)}${view(state, meta)}${renderFooter(state, meta)}`,
   })}
   ${renderDrawer(state, meta)}
 </div>

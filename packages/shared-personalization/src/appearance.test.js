@@ -91,7 +91,7 @@ test('an invalid patch changes nothing, and a stored invalid value falls back to
 test('reset clears each override', () => {
   const storage = memory()
   storePreferences({ custom: good, background: { kind: 'image', dataUrl: PNG } }, { storage })
-  const reset = storePreferences({ custom: false, background: false }, { storage })
+  const reset = storePreferences({ custom: false, background: false, look: false }, { storage })
   assert.equal(reset.ok, true)
   assert.deepEqual([readPreferences({ storage }).custom, readPreferences({ storage }).background], [false, false])
 })
@@ -114,4 +114,22 @@ test('applying refuses an unreadable custom choice instead of painting it', () =
   applyPreferences({ custom: { ...good, text: '#eeeeee' } }, root)
   assert.equal(root.properties.has('--text'), false)
   assert.equal(root.attributes.has('data-custom-theme'), false)
+})
+
+test('the look field (8.2.18) keeps preset, radius, density and type scale, and refuses anything else', () => {
+  const look = { preset: 'plum', radius: 24, density: 'spacious', scale: 1.1 }
+  const stored = storePreferences({ look }, { storage: null, browser: {} })
+  assert.equal(stored.ok, true)
+  assert.deepEqual(stored.preferences.look, look)
+  assert.equal(storePreferences({ look: false }, { storage: null, browser: {} }).preferences.look, false)
+  assert.deepEqual(storePreferences({ look: { ...look, preset: null } }, { storage: null, browser: {} }).preferences.look.preset, null)
+  for (const bad of [{ ...look, radius: 7 }, { ...look, density: 'huge' }, { ...look, scale: 2 }, { ...look, scale: 0.5 }, { ...look, scale: Number.NaN }, { ...look, preset: 'Not A Preset' }, { ...look, extra: 1 }, { radius: 8 }, 'plum', []]) {
+    assert.equal(storePreferences({ look: bad }, { storage: null, browser: {} }).ok, false, JSON.stringify(bad))
+  }
+})
+
+test('with nothing saved the look and the colours are off, so nothing changes until a theme is edited', () => {
+  const preferences = readPreferences({ storage: null, browser: {} })
+  assert.equal(preferences.look, false)
+  assert.equal(preferences.custom, false)
 })

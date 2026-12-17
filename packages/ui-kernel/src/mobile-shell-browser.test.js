@@ -101,7 +101,7 @@ test('the mobile shell at 320, 390 and 767px, en/es, ltr/rtl and 200% text, in a
     await evaluate("document.querySelector('.ds-mobile__menu-toggle').focus()")
     await key('Enter'); await frame()
     let got = await evaluate(`({ expanded: document.querySelector('.ds-mobile__menu-toggle').getAttribute('aria-expanded'), shown: getComputedStyle(document.querySelector('#mobile-menu')).display !== 'none', focusIn: document.querySelector('#mobile-menu').contains(document.activeElement), overflow: document.documentElement.scrollWidth - innerWidth, items: document.querySelectorAll('#mobile-menu .rail-item').length })`)
-    assert.deepEqual([got.expanded, got.shown, got.focusIn, got.items], ['true', true, true, 2], `${language}: menu opens by keyboard`)
+    assert.deepEqual([got.expanded, got.shown, got.focusIn, got.items], ['true', true, true, 3], `${language}: menu opens by keyboard (two routes and the Preferences page)`)
     assert.ok(got.overflow <= 1, `${language}: open menu does not overflow`)
     await key('Escape'); await frame()
     got = await evaluate(`({ expanded: document.querySelector('.ds-mobile__menu-toggle').getAttribute('aria-expanded'), shown: getComputedStyle(document.querySelector('#mobile-menu')).display !== 'none', focusOn: document.activeElement === document.querySelector('.ds-mobile__menu-toggle') })`)
