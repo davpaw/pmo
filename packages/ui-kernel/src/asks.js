@@ -13,6 +13,12 @@ import { shellText } from './shell-copy.js'
  *   route    optional route of the module the ask is about; it must be one of the module's routes
  *   grant    optional capability the role must hold; the pill is withheld without it
  *   reads    optional ids of the read units behind the ask; the pill is withheld while any is denied to the person
+ *   box      optional (step 8.2.21): `true` or { title?, explain?, values?, relevant? } draws the ask as an answer or change box
+ *            (kind decides which) on the screen the ask is about (its route, else the landing screen), but only while the ask is
+ *            permitted (grant and reads, as for the pill) and `relevant(state)` is true. `values(state)` returns the few
+ *            figures the box shows, [{ label, value }] as text already formatted for the person's locale; `title` and `explain` are
+ *            text or routeLabel messages. A box with no rule is relevant whenever it is permitted. The rule and the figures come from
+ *            the module's own records, so the box says only what is true now; a rule that throws counts as not relevant.
  *
  * "What can I do?" answers with these as option pills. The kernel filters them by the role's grants and reads every time it
  * draws them and again when one is run, so a pill never appears (and cannot be run) for something the person may not do.
@@ -44,6 +50,12 @@ export const checkAsks = (module) => {
     if (ask.route !== undefined && !(module.routes || []).some((route) => route.id === ask.route)) throw new Error(`${name} is about a route the module does not have: ${ask.route}`)
     if (ask.reads !== undefined && (!Array.isArray(ask.reads) || !ask.reads.every((id) => typeof id === 'string' && id))) throw new Error(`${name} lists reads that are not read unit ids`)
     if (ask.grant !== undefined && (typeof ask.grant !== 'string' || !ask.grant)) throw new Error(`${name} names a grant that is not a capability`)
+    if (ask.box !== undefined && ask.box !== true) {
+      const box = ask.box
+      if (!box || typeof box !== 'object' || Array.isArray(box)) throw new Error(`${name} has a box that is not true or an object`)
+      for (const key of ['relevant', 'values']) if (box[key] !== undefined && typeof box[key] !== 'function') throw new Error(`${name} has a box ${key} that is not a function of the state`)
+      for (const key of ['title', 'explain']) if (box[key] !== undefined && !isRouteLabel(box[key])) throw new Error(`${name} has a box ${key} that is not text or a route label message`)
+    }
   }
 }
 
@@ -110,3 +122,38 @@ const ABOUT = /^(?:what is this(?: page| screen)?|about this page|about this scr
 export const isOptionsAsk = (value) => OPTIONS.test(norm(value))
 /** True when the text is the person asking about the page they are on. */
 export const isAboutAsk = (value) => ABOUT.test(norm(value))
+
+/** Most boxes drawn at once, so the screen keeps the few things that matter now. */
+export const MAX_BOXES = 4
+
+const guard = (fn, fallback) => { try { return fn() } catch { return fallback } }
+
+/**
+ * The answer and change boxes that are relevant to this person now (8.2.21): [{ id, kind, title, explain, values, route, context, example }].
+ * A box is drawn only when its ask is permitted (grant and reads, the same filter as the pill), it is about the current screen
+ * (its route, else the landing screen) and its relevance rule does not say no. An ask without `box` never becomes a box, so with
+ * nothing relevant the list is empty and the home shows the ask box and pills only.
+ */
+export const boxesOf = (spec, state) => {
+  if (!spec?.declared) return []
+  const permitted = new Map(asksOf(spec, state).asks.map((ask) => [ask.id, ask]))
+  const out = []
+  for (const declared of spec.declared) {
+    const ask = permitted.get(declared.id)
+    if (!declared.box || !ask) continue
+    if ((declared.route || spec.landing) !== (state.route || spec.landing)) continue
+    const rule = declared.box === true ? {} : declared.box
+    if (rule.relevant && !guard(() => Boolean(rule.relevant(state)), false)) continue
+    const values = rule.values ? guard(() => rule.values(state), []) : []
+    out.push({
+      id: ask.id, kind: ask.kind, title: rule.title ? text(rule.title, state) : ask.title, explain: rule.explain ? text(rule.explain, state) : '',
+      values: Array.isArray(values) ? values.filter((item) => item && item.label !== undefined && item.value !== undefined).map((item) => ({ label: String(item.label), value: String(item.value) })).slice(0, 3) : [],
+      route: ask.route, context: ask.context, example: ask.example,
+    })
+    if (out.length === MAX_BOXES) break
+  }
+  return out
+}
+
+/** The boxes for a state and its meta, for the current role. */
+export const boxesFor = (state, meta, role = state.role) => meta.asks?.[role] ? boxesOf(meta.asks[role], state) : []

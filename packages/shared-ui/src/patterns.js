@@ -158,6 +158,47 @@ export const mobileShell = ({ title, menuLabel, menuId = 'mobile-menu', menuActi
 </div>`
 }
 
+export const BOX_KINDS = Object.freeze(['answer', 'change'])
+
+/**
+ * The answer and change box (step 8.2.21, the approved 8.2.15 prototype). One pattern, two kinds:
+ *   answer  read only: it shows what is true now and changes nothing.
+ *   change  needs approval: it shows a "Needs approval" label (`approvalLabel`), and Run it only opens a confirm panel
+ *           (`confirm`); the box asks for the proposal only when the person presses the confirm button.
+ * A box has a title, `values` ([{ label, value }]), example-ask `examples` ([{ label, data }], the pills), one primary action
+ * (`run: { label, data }`), an Explain button (`explain: { label, text }`, text shown in place) and a link-styled
+ * "This should be different" action (`different: { label, data }`). Every text comes from the caller (G-036), values and
+ * labels are escaped, and a missing required part throws, so a box cannot be drawn without its example asks or its way out.
+ * `confirm: { text, sendLabel, cancelLabel, sendData }` is required for a change box.
+ */
+export const contextBox = ({ id, kind = 'answer', kindLabel, approvalLabel = '', title, values = [], examplesLabel, examples = [], run, explain, different, confirm = null, headingLevel = 3, status = '', data = {} }) => {
+  if (!BOX_KINDS.includes(kind)) throw new TypeError(`contextBox kind must be one of ${BOX_KINDS.join(', ')}`)
+  if (!id || !title || !run?.label || !explain?.label || !different?.label || !kindLabel) throw new TypeError('contextBox needs id, title, kindLabel, run, explain and different')
+  if (kind === 'change' && (!approvalLabel || !confirm?.sendLabel || !confirm?.cancelLabel || !confirm?.text)) throw new TypeError('A change box needs approvalLabel and confirm: { text, sendLabel, cancelLabel }; it never runs without the person confirming')
+  const level = HEADING_LEVELS.includes(headingLevel) ? headingLevel : 3
+  const change = kind === 'change'
+  const base = `box-${id}`, explainId = `${base}-explain`, confirmId = `${base}-confirm`
+  return html`<article class="ds-box ds-box--${kind}" data-container="box-${id}" data-box="${id}" data-kind="${kind}" aria-labelledby="${base}-title"${dataAttributes(data)}>
+  <header class="ds-box__head">
+    <p class="ds-box__kind">${statusPill({ label: kindLabel, tone: change ? 'warn' : 'info' })}${change ? html` <span class="ds-box__approval">${approvalLabel}</span>` : ''}</p>
+    ${raw(`<h${level} class="ds-box__title" id="${escapeHtml(base)}-title">`)}${title}${raw(`</h${level}>`)}
+  </header>
+  ${values.length ? html`<dl class="ds-box__values">${values.map((item) => html`<div><dt>${item.label}</dt><dd>${item.value}</dd></div>`)}</dl>` : ''}
+  ${examples.length ? html`<ul class="ds-box__pills" aria-label="${examplesLabel}">${examples.map((example) => html`<li>${button({ label: example.label, data: example.data ?? {} })}</li>`)}</ul>` : ''}
+  <div class="ds-box__actions">
+    ${button({ label: run.label, kind: 'primary', data: run.data ?? {}, attributes: change ? { 'aria-controls': confirmId, 'aria-expanded': 'false' } : {} })}
+    ${button({ label: explain.label, kind: 'quiet', data: { action: 'box-explain', box: id }, attributes: { 'aria-controls': explainId, 'aria-expanded': 'false' } })}
+    ${button({ label: different.label, kind: 'quiet', data: different.data ?? { action: 'box-different', box: id } })}
+  </div>
+  ${change ? html`<div class="ds-box__confirm" id="${confirmId}" role="group" aria-label="${approvalLabel}" hidden>
+    <p>${confirm.text}</p>
+    <div class="ds-box__actions">${button({ label: confirm.sendLabel, kind: 'primary', data: confirm.sendData ?? {} })}${button({ label: confirm.cancelLabel, data: { action: 'box-cancel', box: id } })}</div>
+  </div>` : ''}
+  <p class="ds-box__explain" id="${explainId}" hidden>${explain.text ?? ''}</p>
+  <p class="ds-box__status" role="status" aria-live="polite" data-box-status="${id}">${status}</p>
+</article>`
+}
+
 /**
  * One summary on the mobile home: a title, a one-line value, optional detail and a status, then what a person can do
  * with it. Every card can be asked about, so `ask` is required: `{ label, text }` reports through the kernel's

@@ -104,6 +104,40 @@ Object.assign(SHELL_MESSAGES['es-US'], {
   "error.NOT_READY.flash": "Todavía no está listo. Este paso no está disponible en el estado actual."
 })
 
+// The answer and change boxes (8.2.21): whole messages, same keys in both languages.
+Object.assign(SHELL_MESSAGES['en-US'], {
+  'boxes.group': 'Relevant to you now',
+  'boxes.answer': 'Answer',
+  'boxes.change': 'Change',
+  'boxes.needsApproval': 'Needs approval',
+  'boxes.examples': 'Example asks',
+  'boxes.run': 'Run it',
+  'boxes.explain': 'Explain',
+  'boxes.different': 'This should be different',
+  'boxes.explainAnswer': 'This box only shows you information. It changes nothing. I explain and suggest; you decide.',
+  'boxes.explainChange': 'This is a change, so it needs approval. Run it asks for a proposal first, and nothing changes until you confirm it.',
+  'boxes.confirm': 'Nothing has changed. This asks for a proposal that you review and confirm before anything is changed.',
+  'boxes.send': 'Ask for a proposal',
+  'boxes.cancel': 'Cancel',
+  'boxes.noFeedback': 'Feedback is not set up here. Tell your product owner what should be different about this box.',
+})
+Object.assign(SHELL_MESSAGES['es-US'], {
+  'boxes.group': 'Relevante para ti ahora',
+  'boxes.answer': 'Respuesta',
+  'boxes.change': 'Cambio',
+  'boxes.needsApproval': 'Requiere aprobación',
+  'boxes.examples': 'Preguntas de ejemplo',
+  'boxes.run': 'Ejecutar',
+  'boxes.explain': 'Explicar',
+  'boxes.different': 'Esto debería ser distinto',
+  'boxes.explainAnswer': 'Este cuadro solo te muestra información. No cambia nada. Yo explico y sugiero; tú decides.',
+  'boxes.explainChange': 'Esto es un cambio, así que requiere aprobación. Ejecutar pide primero una propuesta, y nada cambia hasta que la confirmes.',
+  'boxes.confirm': 'Nada ha cambiado. Esto pide una propuesta que revisas y confirmas antes de que se cambie algo.',
+  'boxes.send': 'Pedir una propuesta',
+  'boxes.cancel': 'Cancelar',
+  'boxes.noFeedback': 'Los comentarios no están configurados aquí. Dile a tu responsable de producto qué debería ser distinto en este cuadro.',
+})
+
 export const shellPreferences = (state = {}) => state.preferences || readPreferences({ storage: null, browser: {}, institution: { ...state, language: state.language || state.locale || 'en-US' } })
 const cache = new Map()
 export const shellMessages = state => {

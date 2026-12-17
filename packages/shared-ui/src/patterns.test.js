@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { html, raw, toHtml } from './html.js'
-import { askBox, button, decisionCard, demoBar, eyebrow, lookupInput, mobileShell, railLayout, statusPill, summaryCard, MOBILE_CARD_LIMIT } from './patterns.js'
+import { askBox, button, contextBox, BOX_KINDS, decisionCard, demoBar, eyebrow, lookupInput, mobileShell, railLayout, statusPill, summaryCard, MOBILE_CARD_LIMIT } from './patterns.js'
 import * as shared from './index.js'
 
 const out = value => toHtml(value)
@@ -254,4 +254,46 @@ test('the main column is one shrinkable track, so a long answer card cannot wide
   const main = css.match(/^\.ds-main\s*\{([^}]*)\}/m)?.[1] ?? ''
   assert.match(main, /grid-template-columns:\s*minmax\(0,\s*1fr\)/)
   assert.match(main, /min-width:\s*0/)
+})
+
+const boxParts = { id: 'hold', title: 'A <b>hold</b>', kindLabel: 'Answer', examplesLabel: 'Example asks', examples: [{ label: 'Why a hold?', data: { action: 'ask-preset', text: 'Why a hold?' } }], run: { label: 'Run it', data: { action: 'ask-preset', text: 'Why a hold?' } }, explain: { label: 'Explain', text: 'Read only.' }, different: { label: 'This should be different' } }
+const changeParts = { ...boxParts, id: 'swap', kind: 'change', kindLabel: 'Change', approvalLabel: 'Needs approval', run: { label: 'Run it', data: { action: 'box-run', box: 'swap' } }, confirm: { text: 'Nothing has changed.', sendLabel: 'Ask for a proposal', cancelLabel: 'Cancel', sendData: { action: 'ask-preset', text: 'Swap' } } }
+
+test('contextBox: an answer box has a title, values, example pills, Run it, Explain and This should be different', () => {
+  assert.deepEqual([...BOX_KINDS], ['answer', 'change'])
+  const answer = out(contextBox({ ...boxParts, values: [{ label: 'Balance', value: html`<bdi>$120</bdi>` }] }))
+  assert.match(answer, /^<article class="ds-box ds-box--answer" data-container="box-hold" data-box="hold" data-kind="answer" aria-labelledby="box-hold-title">/)
+  assert.match(answer, /<h3 class="ds-box__title" id="box-hold-title">A &lt;b&gt;hold&lt;\/b&gt;<\/h3>/, 'the title is escaped')
+  assert.match(answer, /<dt>Balance<\/dt><dd><bdi>\$120<\/bdi><\/dd>/)
+  assert.match(answer, /<ul class="ds-box__pills" aria-label="Example asks"><li><button[^>]*data-action="ask-preset"/)
+  assert.match(answer, /ds-button--primary" data-action="ask-preset"[^>]*>Run it<\/button>/)
+  assert.match(answer, /data-action="box-explain"[^>]*aria-controls="box-hold-explain" aria-expanded="false"[^>]*>Explain/)
+  assert.match(answer, /data-action="box-different" data-box="hold"[^>]*>This should be different/)
+  assert.doesNotMatch(answer, /Needs approval|ds-box__confirm/, 'an answer box asks for no approval')
+  assert.match(answer, /id="box-hold-explain" hidden/)
+})
+
+test('contextBox: a change box is marked Needs approval, Run it controls a hidden confirm panel, and only the panel asks', () => {
+  const change = out(contextBox(changeParts))
+  assert.match(change, /ds-box--change/)
+  assert.match(change, /<span class="ds-box__approval">Needs approval<\/span>/)
+  assert.match(change, /data-action="box-run" data-box="swap" aria-controls="box-swap-confirm" aria-expanded="false"/)
+  assert.match(change, /<div class="ds-box__confirm" id="box-swap-confirm" role="group" aria-label="Needs approval" hidden>/)
+  assert.equal([...change.matchAll(/data-action="ask-preset"/g)].length, 2, 'the example pill and the confirm button ask; Run it does not')
+})
+
+test('contextBox refuses a box without its parts, and a change box that could run without a confirm', () => {
+  for (const missing of ['title', 'run', 'explain', 'different', 'kindLabel']) assert.throws(() => contextBox({ ...boxParts, [missing]: undefined }), TypeError, missing)
+  assert.throws(() => contextBox({ ...boxParts, kind: 'decide' }), /kind must be one of/)
+  assert.throws(() => contextBox({ ...changeParts, confirm: null }), /never runs without the person confirming/)
+  assert.throws(() => contextBox({ ...changeParts, approvalLabel: '' }), /approvalLabel/)
+  assert.throws(() => contextBox({ ...boxParts, data: { 'x" onclick="y': 1 } }), TypeError)
+})
+
+test('the box styles are tokens only, mirror in rtl and keep 44px targets', () => {
+  const rules = css.slice(css.indexOf('/* Answer and change box'))
+  assert.match(rules, /\.ds-box__actions \.ds-button \{[^}]*min-block-size: max\(var\(--tap-min/)
+  assert.match(rules, /\.ds-box__pills \.ds-button \{[^}]*min-block-size: max\(var\(--tap-min/)
+  assert.match(rules, /\.ds-box \[hidden\] \{ display: none; \}/)
+  assert.match(rules, /border-inline-start/)
 })

@@ -9,6 +9,7 @@ import { renderConnectionStatus } from './mobile-runtime.js'
 import { mobileMessage } from './mobile-copy.js'
 import { mobileCards } from './mobile-cards.js'
 import { renderReadNotice } from './reads.js'
+import { renderBoxes } from './boxes.js'
 import { renderAskFirst, renderKernelAnswer, kernelAnswerKind, leadSuggestions, ASK_INPUT_ID } from './ask-first.js'
 import { routeLabelText } from './route-label.js'
 import { READ_PARAMETER_TYPES } from '../../../src/contracts/contextual-read.js'
@@ -242,7 +243,7 @@ export const renderApiApp = (state, meta, tools = '', options = {}) => {
     ${renderConnectionStatus(state)}${tools}
     ${renderRailPreferences(state)}`
   const content = options.preferences?.open ? renderPreferencesPage(state, options.preferences.view) : hostView ? hostView.view(state, meta) : html`
-      ${ready && !config.readOnly && !requestBlocked ? renderAskFirst(state, meta, { ask: { id: ASK_INPUT_ID, placeholder: t(state, 'askCollege') }, answer: renderAskOutcome(state, meta) }) : ''}
+      ${ready && !config.readOnly && !requestBlocked ? renderAskFirst(state, meta, { ask: { id: ASK_INPUT_ID, placeholder: t(state, 'askCollege') }, answer: renderAskOutcome(state, meta), below: renderBoxes(state, meta) }) : ''}
       ${!ready ? html`${renderReadNotice({ label: toHtml(t(state, 'yourAccount')) }, state.identity, '', state.preferences)}${state.connection?.online === false ? '' : html`<a class="btn" href="${meta.loginUrl}">${t(state, 'signIn')}</a>`}` : pageHeading(state, meta, ready, html`
         ${config.readOnly ? html`<p>${t(state, 'readOnly')}</p>` : ''}
         ${ready && !config.readOnly && !requestBlocked ? '' : renderAskOutcome(state, meta)}

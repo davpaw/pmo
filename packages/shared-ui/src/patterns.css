@@ -131,3 +131,26 @@
 .ds-wizard__help { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--info); border-radius: var(--radius-md); background: var(--info-soft); color: var(--info-text); }
 .ds-wizard__help-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .ds-wizard__help-body { overflow-wrap: anywhere; }
+
+/* Answer and change box (8.2.21). An answer box is read only; a change box is marked Needs approval and only proposes. */
+.ds-box { display: grid; gap: var(--space-3); min-inline-size: 0; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); }
+.ds-box--change { border-color: var(--warn); }
+.ds-box > * { min-inline-size: 0; }
+.ds-box [hidden] { display: none; }
+.ds-box__head { display: grid; gap: var(--space-1-5); }
+.ds-box__kind { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; }
+.ds-box__approval { color: var(--warn-text); font-size: var(--size-2xs); font-weight: var(--weight-bold); overflow-wrap: anywhere; }
+.ds-box__title { margin: 0; color: var(--text); text-transform: none; letter-spacing: normal; font-size: var(--size-md); font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
+.ds-box__values { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: 0; }
+.ds-box__values > div { min-inline-size: 0; }
+.ds-box__values dt { color: var(--text-muted); font-size: var(--size-2xs); overflow-wrap: anywhere; }
+.ds-box__values dd { margin: 0; font-size: var(--size-lg); font-weight: var(--weight-bold); overflow-wrap: anywhere; }
+.ds-box__pills { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.ds-box__pills li { min-inline-size: 0; max-inline-size: 100%; }
+.ds-box__pills .ds-button { min-block-size: max(var(--tap-min, 2.75rem), 2.75rem); max-inline-size: 100%; border-radius: var(--radius-pill); color: var(--text-muted); text-align: start; overflow-wrap: anywhere; }
+.ds-box__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.ds-box__actions .ds-button { min-block-size: max(var(--tap-min, 2.75rem), 2.75rem); max-inline-size: 100%; overflow-wrap: anywhere; text-align: start; }
+.ds-box__confirm { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--warn); border-radius: var(--radius-md); background: var(--warn-soft); color: var(--warn-text); }
+.ds-box__confirm p, .ds-box__explain, .ds-box__status { margin: 0; overflow-wrap: anywhere; }
+.ds-box__explain { padding: var(--space-3); border-inline-start: 3px solid var(--info); background: var(--info-soft); color: var(--info-text); }
+.ds-box__status:empty { display: none; }

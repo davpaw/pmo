@@ -7,6 +7,7 @@ import { renderBrandBar, renderPortalCard, renderPersonCard } from './rail-shell
 import { shellMessage as t, shellError, shellFlash, sourceText } from './shell-copy.js'
 import { button, demoBar, html, mobileShell, raw, railLayout, summaryCard, toHtml } from '@highered/shared-ui'
 import { mobileCards } from './mobile-cards.js'
+import { renderBoxes } from './boxes.js'
 import { renderAskFirst, renderKernelAnswer, kernelAnswerKind, leadSuggestions, ASK_INPUT_ID as ASK_INPUT_ID_, ASK_ANSWER_ID } from './ask-first.js'
 import { renderSessionBanner } from './reads.js'
 import { routeLabelText } from './route-label.js'
@@ -239,7 +240,7 @@ ${renderSessionBanner(state, meta)}
     railLabel: t(state, 'main'),
     rail: html`${renderPortalCard(state)}${renderPersonCard(role.person, role.title)}
       ${renderRail(state, meta, { who: false, preferencesOpen: options.preferences?.open, cid: 'navigation' })}${renderPreferencesLink(state, { open: options.preferences?.open })}${renderSessionTools(state, meta, null)}${renderRailPreferences(state)}`,
-    main: options.preferences?.open ? renderPreferencesPage(state, options.preferences.view) : html`${renderAskFirst(state, meta, { ask: { id: ASK_INPUT_ID, placeholder: askPlaceholder(state, meta) }, answer: renderAnswer(state, meta) })}${view(state, meta)}${renderFooter(state, meta)}`,
+    main: options.preferences?.open ? renderPreferencesPage(state, options.preferences.view) : html`${renderAskFirst(state, meta, { ask: { id: ASK_INPUT_ID, placeholder: askPlaceholder(state, meta) }, answer: renderAnswer(state, meta), below: renderBoxes(state, meta) })}${view(state, meta)}${renderFooter(state, meta)}`,
   })}
   ${renderDrawer(state, meta)}
 </div>
