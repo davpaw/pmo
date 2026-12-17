@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "example-continuing-education",
+  "institution": "Synthetic Example College",
+  "name": "Synthetic example catalog export",
+  "transport": "file",
+  "format": "csv",
+  "parserVersion": "explicit-fields-v1",
+  "timeZone": "America/New_York",
+  "currency": "USD",
+  "refresh": "manual",
+  "publicationPolicy": "stage_review_publish",
+  "fields": {
+    "courseCode": "Course",
+    "courseTitle": "Name",
+    "credits": "Credits",
+    "sectionCode": "Section",
+    "dates": "Dates",
+    "days": "Days",
+    "times": "Times",
+    "price": "Price",
+    "capacity": "Capacity"
+  }
+}

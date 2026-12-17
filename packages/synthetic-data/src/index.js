@@ -7,6 +7,7 @@ export { SAP_RULE } from './services/student-services.js'
 export { demonstrationApplicants, DEMONSTRATION_APPLICANT_STAGES } from './demonstration-applicants.js'
 export { generatePersonProfileFixtures, PERSON_PROFILE_RATES } from './person-profiles.js'
 export { DEFAULT_POPULATION_TARGETS, POPULATION_CATEGORIES, validatePopulationManifest, createPopulationManifest, adjustPopulationManifest, filterPopulationManifest, populationVariance } from './population.js'
+export { CCAC_CATALOG_FACTS, generateContinuingEducationScenario } from './continuing-education.js'
 
 export const syntheticDataPackage = Object.freeze({
   name: '@highered/synthetic-data',

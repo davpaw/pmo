@@ -1,0 +1,4204 @@
+{
+  "version": 1,
+  "mode": "capture",
+  "profile": {
+    "version": 1,
+    "id": "ccac-community-education",
+    "institution": "Community College of Allegheny County",
+    "name": "CCAC Community Education visible offerings",
+    "transport": "website",
+    "format": "ccac-html",
+    "parserVersion": "ccac-html-v1",
+    "entryUrl": "https://shopcommunityed.ccac.edu/",
+    "categories": [
+      {
+        "name": "Academic Skills",
+        "url": "https://shopcommunityed.ccac.edu/Courses/Academic_Skills.aspx"
+      },
+      {
+        "name": "Arts, Crafts & Music",
+        "url": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music.aspx"
+      },
+      {
+        "name": "Business / Career",
+        "url": "https://shopcommunityed.ccac.edu/Courses/Business___Career.aspx"
+      },
+      {
+        "name": "Computers",
+        "url": "https://shopcommunityed.ccac.edu/Courses/Computers.aspx"
+      },
+      {
+        "name": "Dance & Music",
+        "url": "https://shopcommunityed.ccac.edu/Courses/Dance_and_Music.aspx"
+      },
+      {
+        "name": "Financial Management & Budgets",
+        "url": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets.aspx"
+      },
+      {
+        "name": "Fitness, Health, Sports Rec",
+        "url": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea.aspx"
+      },
+      {
+        "name": "Food",
+        "url": "https://shopcommunityed.ccac.edu/Courses/Food_and_Spirits.aspx"
+      },
+      {
+        "name": "General Interest",
+        "url": "https://shopcommunityed.ccac.edu/Courses/General_Interest.aspx"
+      },
+      {
+        "name": "Health & Wellness",
+        "url": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness.aspx"
+      },
+      {
+        "name": "Health Careers",
+        "url": "https://shopcommunityed.ccac.edu/Courses/Health_Careers.aspx"
+      },
+      {
+        "name": "House and Garden",
+        "url": "https://shopcommunityed.ccac.edu/Courses/House_and_Garden.aspx"
+      },
+      {
+        "name": "Languages",
+        "url": "https://shopcommunityed.ccac.edu/Courses/Languages.aspx"
+      },
+      {
+        "name": "Mind and Spirituality",
+        "url": "https://shopcommunityed.ccac.edu/Courses/Mind_and_Spirituality.aspx"
+      },
+      {
+        "name": "Music",
+        "url": "https://shopcommunityed.ccac.edu/Courses/Music.aspx"
+      },
+      {
+        "name": "Public Safety Institute",
+        "url": "https://shopcommunityed.ccac.edu/Courses/Public_Safety_Institute.aspx"
+      },
+      {
+        "name": "Sports and Recreations",
+        "url": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations.aspx"
+      },
+      {
+        "name": "Technical Skills Training",
+        "url": "https://shopcommunityed.ccac.edu/Courses/Technical_Skills_Training.aspx"
+      },
+      {
+        "name": "Writing",
+        "url": "https://shopcommunityed.ccac.edu/Courses/Writing.aspx"
+      }
+    ],
+    "allowedHosts": [
+      "shopcommunityed.ccac.edu"
+    ],
+    "allowedPaths": [
+      "/",
+      "/Courses/"
+    ],
+    "timeZone": "America/New_York",
+    "currency": "USD",
+    "refresh": "manual",
+    "creditsAssumption": {
+      "value": 0,
+      "basis": "Continuing-education source profile: zero academic credit; contact hours and CEUs are separate and unknown unless disclosed."
+    },
+    "limits": {
+      "delayMs": 500,
+      "timeoutMs": 20000,
+      "retries": 2,
+      "maxPages": 1000,
+      "maxBytes": 3000000,
+      "maxRedirects": 4,
+      "maxRetryAfterMs": 60000
+    },
+    "coverageNotice": "Visible registration offerings only. CCAC removes courses when full or begun; this is not a complete historical catalog.",
+    "publicationPolicy": "stage_review_publish"
+  },
+  "source": null,
+  "startedAt": "2026-12-17T01:07:07.218Z",
+  "resources": [
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/robots.txt",
+      "finalUrl": "https://shopcommunityed.ccac.edu/robots.txt",
+      "role": "robots",
+      "status": 404,
+      "mediaType": "text/html",
+      "fetchedAt": "2026-12-17T01:07:07.405Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "dc1d54dab6ec8c00f70137927504e4f222c8395f10760b6beecfcfa94e08249f",
+      "byteCount": 1245,
+      "file": "raw/dc1d54dab6ec8c00f70137927504e4f222c8395f10760b6beecfcfa94e08249f.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/",
+      "finalUrl": "https://shopcommunityed.ccac.edu/",
+      "role": "entry",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:07:07.990Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "fe5e1786e1acbd6340a29e72217d2c7e37691077edb8ca129b78350cd918b794",
+      "byteCount": 25051,
+      "file": "raw/fe5e1786e1acbd6340a29e72217d2c7e37691077edb8ca129b78350cd918b794.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Academic_Skills.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Academic_Skills.aspx",
+      "role": "category",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:07:10.710Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "e97ece7394c2dcf1f6597f491cdbd9221433fa98f4111d30604e1265c215b616",
+      "byteCount": 21614,
+      "file": "raw/e97ece7394c2dcf1f6597f491cdbd9221433fa98f4111d30604e1265c215b616.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music.aspx",
+      "role": "category",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:07:13.451Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "3b7fb873d1e137c9e57b0421d8770e1aa744a1a942e31ccb5e13558cefd7fdc4",
+      "byteCount": 69812,
+      "file": "raw/3b7fb873d1e137c9e57b0421d8770e1aa744a1a942e31ccb5e13558cefd7fdc4.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Business___Career.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Business___Career.aspx",
+      "role": "category",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:07:16.091Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "2c67eb449900b664c3b4a7f18748f523dcd721face0f9dad59f67cbb677f6576",
+      "byteCount": 32936,
+      "file": "raw/2c67eb449900b664c3b4a7f18748f523dcd721face0f9dad59f67cbb677f6576.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Computers.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Computers.aspx",
+      "role": "category",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:07:18.813Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "8490e48c199230dd6c62f5b0c8bec81313cbd988fbe89a11bd90b5c3889bb4ba",
+      "byteCount": 38956,
+      "file": "raw/8490e48c199230dd6c62f5b0c8bec81313cbd988fbe89a11bd90b5c3889bb4ba.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Dance_and_Music.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Dance_and_Music.aspx",
+      "role": "category",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:07:21.503Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "08398dbf0f26e74394f1d15049fae1d28a16bedc1d9035113d41b6371f4d1d4a",
+      "byteCount": 30474,
+      "file": "raw/08398dbf0f26e74394f1d15049fae1d28a16bedc1d9035113d41b6371f4d1d4a.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets.aspx",
+      "role": "category",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:07:24.144Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "cc95e51e15fd10fcb781be9bca0d07f337ec7d6c9d5b07b3b35e5a0d2fcf2716",
+      "byteCount": 48531,
+      "file": "raw/cc95e51e15fd10fcb781be9bca0d07f337ec7d6c9d5b07b3b35e5a0d2fcf2716.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea.aspx",
+      "role": "category",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:07:26.837Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "a52c3f2c7d9c22611fb89b2706fffb6cb4898b1fe7a5770b62591b8546566071",
+      "byteCount": 61382,
+      "file": "raw/a52c3f2c7d9c22611fb89b2706fffb6cb4898b1fe7a5770b62591b8546566071.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Food_and_Spirits.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Food_and_Spirits.aspx",
+      "role": "category",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:07:29.416Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "98a57a53065ade7b801c5efe8d6db8f6dfd0793b09f407cc4e3dcc693bfdc3f2",
+      "byteCount": 26393,
+      "file": "raw/98a57a53065ade7b801c5efe8d6db8f6dfd0793b09f407cc4e3dcc693bfdc3f2.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest.aspx",
+      "role": "category",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:07:32.086Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "d74c69b5243a8a18124f08cf8eb1ad2958eb9b48c8124628d33b9f5e0edb7f7b",
+      "byteCount": 47612,
+      "file": "raw/d74c69b5243a8a18124f08cf8eb1ad2958eb9b48c8124628d33b9f5e0edb7f7b.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness.aspx",
+      "role": "category",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:07:34.715Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "52436cddb940ef19975230505a092cc1951411c632db0a141a03f35dc96ca9cb",
+      "byteCount": 37351,
+      "file": "raw/52436cddb940ef19975230505a092cc1951411c632db0a141a03f35dc96ca9cb.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Health_Careers.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Health_Careers.aspx",
+      "role": "category",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:07:37.301Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "3bc6eaf303dafe84891b64e03700c8cf476914fc0ccb98825b2e796cc6d80870",
+      "byteCount": 23795,
+      "file": "raw/3bc6eaf303dafe84891b64e03700c8cf476914fc0ccb98825b2e796cc6d80870.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/House_and_Garden.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/House_and_Garden.aspx",
+      "role": "category",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:07:39.933Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "454ddcc6f4799f4cd72ad2f9b5420a7c9a3b5c70c4f6f7d8a6b1f754cab06d9e",
+      "byteCount": 26573,
+      "file": "raw/454ddcc6f4799f4cd72ad2f9b5420a7c9a3b5c70c4f6f7d8a6b1f754cab06d9e.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Languages.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages.aspx",
+      "role": "category",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:07:42.650Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "33b3332782adb469efbdc6e45c91ea3fd646bd33b2dfe3f5fdc432ce42e71bfe",
+      "byteCount": 81853,
+      "file": "raw/33b3332782adb469efbdc6e45c91ea3fd646bd33b2dfe3f5fdc432ce42e71bfe.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Mind_and_Spirituality.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Mind_and_Spirituality.aspx",
+      "role": "category",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:07:45.259Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "95547d0ad28d89d0f8bc616fa4b570aff86a587ca3402034003c01877b2f5b9f",
+      "byteCount": 25248,
+      "file": "raw/95547d0ad28d89d0f8bc616fa4b570aff86a587ca3402034003c01877b2f5b9f.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Music.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Music.aspx",
+      "role": "category",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:07:47.891Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "e9b7b15321d6a4a5205f83b5b91bdf2549bfb0b28c2373dd04e3edc055629e5b",
+      "byteCount": 36302,
+      "file": "raw/e9b7b15321d6a4a5205f83b5b91bdf2549bfb0b28c2373dd04e3edc055629e5b.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Public_Safety_Institute.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Public_Safety_Institute.aspx",
+      "role": "category",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:07:50.523Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "1554fd3441d80f3ebf9f2f4b51c5510bdeb21fb9611cacc1b21febd09660141b",
+      "byteCount": 31460,
+      "file": "raw/1554fd3441d80f3ebf9f2f4b51c5510bdeb21fb9611cacc1b21febd09660141b.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations.aspx",
+      "role": "category",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:07:53.217Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "70d188423f41c9e30aef00c0dd48b705469fb697dfbe8bcec2ea5e50b19a3d62",
+      "byteCount": 61729,
+      "file": "raw/70d188423f41c9e30aef00c0dd48b705469fb697dfbe8bcec2ea5e50b19a3d62.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Technical_Skills_Training.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Technical_Skills_Training.aspx",
+      "role": "category",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:07:55.827Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "bea5ce734e87e0a3a5559b8d4202490e23c1276c81da3b7b2cfa40eb758de36a",
+      "byteCount": 26983,
+      "file": "raw/bea5ce734e87e0a3a5559b8d4202490e23c1276c81da3b7b2cfa40eb758de36a.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Writing.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Writing.aspx",
+      "role": "category",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:07:58.450Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "bd3fde353cfd85cdc334ad1669d05a732684db1b9e3cb13d61323f3b2a75d5ac",
+      "byteCount": 36584,
+      "file": "raw/bd3fde353cfd85cdc334ad1669d05a732684db1b9e3cb13d61323f3b2a75d5ac.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Academic_Skills/Auto_Emission_Test_-_ATE_106.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Academic_Skills/Auto_Emission_Test_-_ATE_106.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:07:59.066Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "ff20e3271291521a2e172787c9ae9420c6a88c7f237bb538918ebe0d0b24a678",
+      "byteCount": 36434,
+      "file": "raw/ff20e3271291521a2e172787c9ae9420c6a88c7f237bb538918ebe0d0b24a678.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Academic_Skills/State_Inspection_Test.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Academic_Skills/State_Inspection_Test.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:07:59.678Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "2c58442e15077a6126879dd6520eeeda03c6943310e029d0cb0769596290eff9",
+      "byteCount": 36565,
+      "file": "raw/2c58442e15077a6126879dd6520eeeda03c6943310e029d0cb0769596290eff9.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Acting_and_Directing_Workshop.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Acting_and_Directing_Workshop.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:00.263Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "2e202216bf9f884a672931bf0510cc3f06c54ab3b7ed7bc1ff3be5157bdd783a",
+      "byteCount": 26935,
+      "file": "raw/2e202216bf9f884a672931bf0510cc3f06c54ab3b7ed7bc1ff3be5157bdd783a.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Adv_Stand-Up_Comedy_Workshop.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Adv_Stand-Up_Comedy_Workshop.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:00.850Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "29579a8931b2124d0c3c52ee540388378e29eceb0ff05946a51a9cf02d88cee8",
+      "byteCount": 26361,
+      "file": "raw/29579a8931b2124d0c3c52ee540388378e29eceb0ff05946a51a9cf02d88cee8.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Art_Emot_Learn_Expression.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Art_Emot_Learn_Expression.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:01.439Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "28e8c7a5a38a196921307fd364f76a91b310adcadb06576af5b71b8118cc760c",
+      "byteCount": 27855,
+      "file": "raw/28e8c7a5a38a196921307fd364f76a91b310adcadb06576af5b71b8118cc760c.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Basic_Jewelry_Design.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Basic_Jewelry_Design.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:02.027Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "af0b2c1b5357f6aabe26fcc1e99d5a1e390fe3babb49c4192163dd65c789d47d",
+      "byteCount": 24884,
+      "file": "raw/af0b2c1b5357f6aabe26fcc1e99d5a1e390fe3babb49c4192163dd65c789d47d.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Beginning_Crocheting.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Beginning_Crocheting.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:02.613Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "eefcc724f12dbdfcda372235f487787c6acc8d1fbf8f09de1239bae60fbef121",
+      "byteCount": 22812,
+      "file": "raw/eefcc724f12dbdfcda372235f487787c6acc8d1fbf8f09de1239bae60fbef121.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Card_Make_Stamping.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Card_Make_Stamping.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:03.202Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "e3ca89037f67eb0d4648c61f4df6616cd23a15f33eeedde31dbc77e2bb966b0f",
+      "byteCount": 21505,
+      "file": "raw/e3ca89037f67eb0d4648c61f4df6616cd23a15f33eeedde31dbc77e2bb966b0f.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Basic_Color_Theory.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Basic_Color_Theory.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:03.790Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "7cd59a0a6745d4fc966de999939ef0870c059a77cbe466c9123ef4fffb83334a",
+      "byteCount": 29218,
+      "file": "raw/7cd59a0a6745d4fc966de999939ef0870c059a77cbe466c9123ef4fffb83334a.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Color_Theory_Advanced.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Color_Theory_Advanced.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:04.382Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "7bf48773362aeb057a177e5effd2bde6eb0526c4804b55aee89b36ce45effe47",
+      "byteCount": 30630,
+      "file": "raw/7bf48773362aeb057a177e5effd2bde6eb0526c4804b55aee89b36ce45effe47.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Drawing_Basics.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Drawing_Basics.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:04.969Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "0b05b82054d85349f7e9b5cea9b862a4e41a975aa5a57d160d791fb9a1ca1124",
+      "byteCount": 32544,
+      "file": "raw/0b05b82054d85349f7e9b5cea9b862a4e41a975aa5a57d160d791fb9a1ca1124.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Editing_Photos_With_Lightroom.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Editing_Photos_With_Lightroom.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:05.551Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "293d3140d3b8fab36f8342df95f8b84c3f350eab183e64c32e17dafaaa54240b",
+      "byteCount": 21137,
+      "file": "raw/293d3140d3b8fab36f8342df95f8b84c3f350eab183e64c32e17dafaaa54240b.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Floristry_Training_Certificate.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Floristry_Training_Certificate.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:06.161Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "67a23733be74a847d4a5eed30f21caa4c151d28454f16399a0809072f36c43b1",
+      "byteCount": 30934,
+      "file": "raw/67a23733be74a847d4a5eed30f21caa4c151d28454f16399a0809072f36c43b1.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Foundations_for_Realistic_Draw.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Foundations_for_Realistic_Draw.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:06.751Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "7745cf5b7b9f8dabc370f34457ba70a1e15203711d75a25952f3e64123f595d0",
+      "byteCount": 26134,
+      "file": "raw/7745cf5b7b9f8dabc370f34457ba70a1e15203711d75a25952f3e64123f595d0.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Ink_and_Watercolors.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Ink_and_Watercolors.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:07.346Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "b017bfd565f50e6a35453a3ab35e8b5e769a3f19032c0071c1a4e502184dd544",
+      "byteCount": 24588,
+      "file": "raw/b017bfd565f50e6a35453a3ab35e8b5e769a3f19032c0071c1a4e502184dd544.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Introduction_to_Abstract_Art.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Introduction_to_Abstract_Art.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:07.936Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "eb74d25ae4dcc9cbd00d3d81f931c03bd2a07271b203d9dd914f5453965c3766",
+      "byteCount": 25531,
+      "file": "raw/eb74d25ae4dcc9cbd00d3d81f931c03bd2a07271b203d9dd914f5453965c3766.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Stand-Up_Comedy2.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Stand-Up_Comedy2.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:08.520Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "0ff852ca7b78aeab73d167ebbf17de65be0bd8d6a1a21added06e7acd4dbd343",
+      "byteCount": 28164,
+      "file": "raw/0ff852ca7b78aeab73d167ebbf17de65be0bd8d6a1a21added06e7acd4dbd343.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Knitting_1_-_Beginner_-_Learn.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Knitting_1_-_Beginner_-_Learn.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:09.139Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "1c212b0fe72133799ef7731f99a0c112776478ead03b3c33239fa9641dbb2eb4",
+      "byteCount": 36329,
+      "file": "raw/1c212b0fe72133799ef7731f99a0c112776478ead03b3c33239fa9641dbb2eb4.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Knitting_2_-_Advanced_Beginner.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Knitting_2_-_Advanced_Beginner.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:09.753Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "9a64869869d431da106f97bbf96d6a1ce91309a41ea7df1a4b26737546014298",
+      "byteCount": 33881,
+      "file": "raw/9a64869869d431da106f97bbf96d6a1ce91309a41ea7df1a4b26737546014298.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Knitting_3_-_Advanced_Beginner.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Knitting_3_-_Advanced_Beginner.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:10.367Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "bde8ede1f7e8addc3fb98ddd96159982a036057de47a83828a38f67c4177a4e5",
+      "byteCount": 31589,
+      "file": "raw/bde8ede1f7e8addc3fb98ddd96159982a036057de47a83828a38f67c4177a4e5.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Painting_in_Oil_and_Acrylics.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Painting_in_Oil_and_Acrylics.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:10.992Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "c5433103476519beb34f79b82ac1c86653a891f795ebd1ce7507c73038d65637",
+      "byteCount": 35137,
+      "file": "raw/c5433103476519beb34f79b82ac1c86653a891f795ebd1ce7507c73038d65637.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Painting_Watercolor_2.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Painting_Watercolor_2.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:11.611Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "b96304dd144a8018cebab56a6e4bb9afd070bf0cef30ac0c5db1f42df6649e67",
+      "byteCount": 31135,
+      "file": "raw/b96304dd144a8018cebab56a6e4bb9afd070bf0cef30ac0c5db1f42df6649e67.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Business___Career/Financial_Literacy_for_Modern.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Business___Career/Financial_Literacy_for_Modern.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:12.195Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "cde3143efa1f8182efe69cdbd40ce2d9156eb10b54b7d76e660a24234370a44c",
+      "byteCount": 24109,
+      "file": "raw/cde3143efa1f8182efe69cdbd40ce2d9156eb10b54b7d76e660a24234370a44c.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Business___Career/Gen_Ai_Ess_Creat_Prod_Future.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Business___Career/Gen_Ai_Ess_Creat_Prod_Future.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:12.777Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "8c3b0ab265e0c52df727dbac3cc52249dbe351350591c17169f5e383720e1383",
+      "byteCount": 21340,
+      "file": "raw/8c3b0ab265e0c52df727dbac3cc52249dbe351350591c17169f5e383720e1383.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Business___Career/How_to_Start_Investing_in_Real.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Business___Career/How_to_Start_Investing_in_Real.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:13.381Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "93d9b275d7f34a7d8945818385f80f1f0a32daa04d8a34411105f5645dd9c458",
+      "byteCount": 29581,
+      "file": "raw/93d9b275d7f34a7d8945818385f80f1f0a32daa04d8a34411105f5645dd9c458.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Business___Career/Introduction_to_Residential_Re.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Business___Career/Introduction_to_Residential_Re.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:13.977Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "546fd00ade8354410f23398735de0e787ce58e85d51caf4916d1f39a9805b49d",
+      "byteCount": 24372,
+      "file": "raw/546fd00ade8354410f23398735de0e787ce58e85d51caf4916d1f39a9805b49d.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Business___Career/Podcast_Cont_Creat_Lab_Build.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Business___Career/Podcast_Cont_Creat_Lab_Build.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:14.569Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "87c1e1b2bf5bbb079c04476631cdc5e14ae2e375279ff665530a4f89ffd9c939",
+      "byteCount": 25173,
+      "file": "raw/87c1e1b2bf5bbb079c04476631cdc5e14ae2e375279ff665530a4f89ffd9c939.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Business___Career/Property_Management_and_Landlord1.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Business___Career/Property_Management_and_Landlord1.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:15.163Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "99c8e60b63db4fa0588b279fd211fed1e607eeaf03132a3f00da17f766a13f5f",
+      "byteCount": 28126,
+      "file": "raw/99c8e60b63db4fa0588b279fd211fed1e607eeaf03132a3f00da17f766a13f5f.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Computer_Basics2.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Computer_Basics2.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:15.762Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "5b26c19d6c735c8a8198b77aab649fadb093bc12fbbcd4fa5b0dad24f2790e3c",
+      "byteCount": 26227,
+      "file": "raw/5b26c19d6c735c8a8198b77aab649fadb093bc12fbbcd4fa5b0dad24f2790e3c.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Computer_Employability_Skills.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Computer_Employability_Skills.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:16.386Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "db3eb8ffff1d6518f424d895fd610552ffaf28e3abfe3584ce548d53b2229688",
+      "byteCount": 33640,
+      "file": "raw/db3eb8ffff1d6518f424d895fd610552ffaf28e3abfe3584ce548d53b2229688.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Excel_Macros1.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Excel_Macros1.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:16.975Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "31d1ce99021cf9f6d0536d36a705bbf9a264525edfd99e59f2c40ac42b86152a",
+      "byteCount": 23329,
+      "file": "raw/31d1ce99021cf9f6d0536d36a705bbf9a264525edfd99e59f2c40ac42b86152a.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Excel_Workshop_12.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Excel_Workshop_12.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:17.591Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "ff445771ec1978e1cd93bfb034d7de91f8ddaad59b951fa36a6446083e9b3978",
+      "byteCount": 39990,
+      "file": "raw/ff445771ec1978e1cd93bfb034d7de91f8ddaad59b951fa36a6446083e9b3978.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Excel_Workshop_24.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Excel_Workshop_24.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:18.181Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "4a8598f811363569678f4db265cc6ecd568666fb68a8153e67112f15ff70aad7",
+      "byteCount": 29906,
+      "file": "raw/4a8598f811363569678f4db265cc6ecd568666fb68a8153e67112f15ff70aad7.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Google_Basics.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Google_Basics.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:18.774Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "97a6660332e3d216b0003e79de5e66808bafc233f15980478d26512669ec3aa1",
+      "byteCount": 24856,
+      "file": "raw/97a6660332e3d216b0003e79de5e66808bafc233f15980478d26512669ec3aa1.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Google_Workspace.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Google_Workspace.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:19.369Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "cca1322cc81ddc12f2c5efb352234866336dfd3686440e2c0ce8a528112da4e1",
+      "byteCount": 23523,
+      "file": "raw/cca1322cc81ddc12f2c5efb352234866336dfd3686440e2c0ce8a528112da4e1.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Microsoft_Basic.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Microsoft_Basic.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:19.956Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "34cfad351877521064d63925c831a8a50f081cc78e5029b51345e7dbed7d5c61",
+      "byteCount": 25384,
+      "file": "raw/34cfad351877521064d63925c831a8a50f081cc78e5029b51345e7dbed7d5c61.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Word_and_Excel_Level_1.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Word_and_Excel_Level_1.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:20.543Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "699d3a08e14dde2dba110274e9a068762a9bbd85ba59a7932554fa97d5a80ac1",
+      "byteCount": 27267,
+      "file": "raw/699d3a08e14dde2dba110274e9a068762a9bbd85ba59a7932554fa97d5a80ac1.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Dance_and_Music/Bollywood_Dance.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Dance_and_Music/Bollywood_Dance.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:21.137Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "30e302a05e54d3743861215325b840c37859d3e697b84cb7b2a8c65244212bd9",
+      "byteCount": 26581,
+      "file": "raw/30e302a05e54d3743861215325b840c37859d3e697b84cb7b2a8c65244212bd9.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Dance_and_Music/Chinese_Waist_Drum_Dance.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Dance_and_Music/Chinese_Waist_Drum_Dance.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:21.721Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "b6b8a47cd1b37768de16e47e094057e3f7a95b1a3dc4d919f6aa3629aaa2544a",
+      "byteCount": 26171,
+      "file": "raw/b6b8a47cd1b37768de16e47e094057e3f7a95b1a3dc4d919f6aa3629aaa2544a.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Dance_and_Music/Dance--Jazz.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Dance_and_Music/Dance--Jazz.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:22.310Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "cb7d4ac6455d2902ef62d859703ada0caeed78e1c5eec8150577e7788b267e71",
+      "byteCount": 24000,
+      "file": "raw/cb7d4ac6455d2902ef62d859703ada0caeed78e1c5eec8150577e7788b267e71.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Dance_and_Music/Dance--Line_Dancing_Country_We.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Dance_and_Music/Dance--Line_Dancing_Country_We.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:22.922Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "99319a016acef8aa558f783729d4579fd0ca25c42d20f81fab281c1445fef22f",
+      "byteCount": 33579,
+      "file": "raw/99319a016acef8aa558f783729d4579fd0ca25c42d20f81fab281c1445fef22f.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Dance_and_Music/Modern_Dance12345.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Dance_and_Music/Modern_Dance12345.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:23.510Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "47faf2647f065ed311d4dcc5bc921a6cfb1e8bd853fafd38592270e0da41a848",
+      "byteCount": 26725,
+      "file": "raw/47faf2647f065ed311d4dcc5bc921a6cfb1e8bd853fafd38592270e0da41a848.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Better_Retirement_Avoiding.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Better_Retirement_Avoiding.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:24.102Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "fc234985cfda3914c5a0bd594f9c35b4cff5daa1b9cd12a0249da1684d4fac3c",
+      "byteCount": 24470,
+      "file": "raw/fc234985cfda3914c5a0bd594f9c35b4cff5daa1b9cd12a0249da1684d4fac3c.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Master_Your_Money.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Master_Your_Money.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:24.728Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "10bc9ebb91c7edf015d504289755c53ad5961d3b7b396bb649e8da462a02f087",
+      "byteCount": 28628,
+      "file": "raw/10bc9ebb91c7edf015d504289755c53ad5961d3b7b396bb649e8da462a02f087.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/First_Time_Homebuyers.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/First_Time_Homebuyers.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:25.314Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "3aa50d3cddfe6d6ad491f41c8903744c25a74350574b8c5dc3065729b351281b",
+      "byteCount": 25438,
+      "file": "raw/3aa50d3cddfe6d6ad491f41c8903744c25a74350574b8c5dc3065729b351281b.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Making_Your_Nest_Egg_Last.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Making_Your_Nest_Egg_Last.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:25.929Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "908dcdadcf97e1b58bd095714282b7dfcd98a2d931dad268efdcd2e122b9f466",
+      "byteCount": 40349,
+      "file": "raw/908dcdadcf97e1b58bd095714282b7dfcd98a2d931dad268efdcd2e122b9f466.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Re-Energized_Retirement_Planni.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Re-Energized_Retirement_Planni.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:26.520Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "809087f4f9e1f103b82d9986dd8ad98052aaebce1d6492a59c1fd1f0bf5cb505",
+      "byteCount": 26530,
+      "file": "raw/809087f4f9e1f103b82d9986dd8ad98052aaebce1d6492a59c1fd1f0bf5cb505.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Retirement_Planning1.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Retirement_Planning1.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:27.139Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "1b5afb17f47d765c9ef614ae927f69325df3303657a01ec1c944cfdd0e0fc39c",
+      "byteCount": 41999,
+      "file": "raw/1b5afb17f47d765c9ef614ae927f69325df3303657a01ec1c944cfdd0e0fc39c.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Social_Security-Need_to_Know.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Social_Security-Need_to_Know.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:27.777Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "98876517f47ee2713ec03011a0ec925294129a5b40c8daa0a72762a5d40ef30a",
+      "byteCount": 51526,
+      "file": "raw/98876517f47ee2713ec03011a0ec925294129a5b40c8daa0a72762a5d40ef30a.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Straegies_for_Income_Investing.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Straegies_for_Income_Investing.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:28.360Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "d3b6c22941e59189605559d3c7233ab7632da426f2a75507fafa51aaad2ef561",
+      "byteCount": 21248,
+      "file": "raw/d3b6c22941e59189605559d3c7233ab7632da426f2a75507fafa51aaad2ef561.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Understanding_Federal_Benefits.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Understanding_Federal_Benefits.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:28.945Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "14149de6b992481e16a447dd2aec0c9474b3773c097590dd4203cb05e43398be",
+      "byteCount": 21534,
+      "file": "raw/14149de6b992481e16a447dd2aec0c9474b3773c097590dd4203cb05e43398be.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Understanding_Investments.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Understanding_Investments.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:29.533Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "635568be24522a09b4b404b7d0220ee739d062ddc940aee783fb86c5dcc195c7",
+      "byteCount": 27320,
+      "file": "raw/635568be24522a09b4b404b7d0220ee739d062ddc940aee783fb86c5dcc195c7.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Want_to_Retire_Early.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Want_to_Retire_Early.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:30.129Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "f7a733465bed998b209123eb53c7a6f403290e4f5d652fd5e83a5443f02b9a8e",
+      "byteCount": 30111,
+      "file": "raw/f7a733465bed998b209123eb53c7a6f403290e4f5d652fd5e83a5443f02b9a8e.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Baby_Boomer_Retirement.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Baby_Boomer_Retirement.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:30.748Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "b60a607a0892af54702c7995d13683fce5bc17a3715194b647512b3b72dd0077",
+      "byteCount": 36840,
+      "file": "raw/b60a607a0892af54702c7995d13683fce5bc17a3715194b647512b3b72dd0077.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Aerobics--Mixed-Impact.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Aerobics--Mixed-Impact.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:31.345Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "2218c43331c2e9a0944291a85eca3ec8a78ced64e589c7302773a28146e5bcae",
+      "byteCount": 27145,
+      "file": "raw/2218c43331c2e9a0944291a85eca3ec8a78ced64e589c7302773a28146e5bcae.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Aqua_Ritis.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Aqua_Ritis.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:32.000Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "7edc81ca6b23b0cb52d349c69f13550e171f749769aefd6ea779d868d6ed04d5",
+      "byteCount": 46559,
+      "file": "raw/7edc81ca6b23b0cb52d349c69f13550e171f749769aefd6ea779d868d6ed04d5.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Beginner_Triple_Play.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Beginner_Triple_Play.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:32.650Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "a9950789347335615242cd616270ac59d8910df3f53af22c8083b92875a565e3",
+      "byteCount": 49833,
+      "file": "raw/a9950789347335615242cd616270ac59d8910df3f53af22c8083b92875a565e3.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Aerobic_Dance12.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Aerobic_Dance12.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:33.243Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "1a81b130daa5f8088cd0329abadd4cdc7c40fb9a560ea460221e53a30605dad1",
+      "byteCount": 28771,
+      "file": "raw/1a81b130daa5f8088cd0329abadd4cdc7c40fb9a560ea460221e53a30605dad1.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Cardio_Strength_Intervals.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Cardio_Strength_Intervals.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:33.830Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "0446c86ecde63ab3a807f27c70f9ce5e11e39192b3b2b57d76b75a9d0e3c82fb",
+      "byteCount": 27201,
+      "file": "raw/0446c86ecde63ab3a807f27c70f9ce5e11e39192b3b2b57d76b75a9d0e3c82fb.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Chr_Aerobic_Low_Impact.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Chr_Aerobic_Low_Impact.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:34.415Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "04a4b9c228191ae1ce9c37a3b2d48da87a24215ead66e6da26ec5ec95e0ec5b6",
+      "byteCount": 22470,
+      "file": "raw/04a4b9c228191ae1ce9c37a3b2d48da87a24215ead66e6da26ec5ec95e0ec5b6.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Learn_to_Curl1.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Learn_to_Curl1.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:35.002Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "8e84c2f91b401fda99dfae02059c88a40f74c28a24008598ec43fc445f10e823",
+      "byteCount": 27140,
+      "file": "raw/8e84c2f91b401fda99dfae02059c88a40f74c28a24008598ec43fc445f10e823.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Lets_Get_Cardio.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Lets_Get_Cardio.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:35.595Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "f95981099fd941a5cd95397be5800137e75f6bb9969c03e11dce2e3cb0342dee",
+      "byteCount": 27205,
+      "file": "raw/f95981099fd941a5cd95397be5800137e75f6bb9969c03e11dce2e3cb0342dee.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Pilates.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Pilates.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:36.225Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "34c8e19dd3e7453172a7d021c929ea07c2c852741d7d71bc6981a8627604d080",
+      "byteCount": 61540,
+      "file": "raw/34c8e19dd3e7453172a7d021c929ea07c2c852741d7d71bc6981a8627604d080.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Strength_and_Stretch.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Strength_and_Stretch.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:36.837Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "a27ba94d6099ad78e45a6c03889825a2c2bb2164dcac41b38f828502d81fa168",
+      "byteCount": 26036,
+      "file": "raw/a27ba94d6099ad78e45a6c03889825a2c2bb2164dcac41b38f828502d81fa168.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Tai_Chi_Chuan_Beginning.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Tai_Chi_Chuan_Beginning.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:37.441Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "3ac45b3f0384537e731cd907086cb839e7c82c30813af124484993a61c85043d",
+      "byteCount": 41484,
+      "file": "raw/3ac45b3f0384537e731cd907086cb839e7c82c30813af124484993a61c85043d.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Total_Body_Strength_Beginner.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Total_Body_Strength_Beginner.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:38.027Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "bac2293462bf3ce9c463531f131f5b674646b0d784cf87af4861a3e02b76cb65",
+      "byteCount": 24875,
+      "file": "raw/bac2293462bf3ce9c463531f131f5b674646b0d784cf87af4861a3e02b76cb65.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Water_Fitness_and_Fun.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Water_Fitness_and_Fun.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:38.661Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "b04396173ba866a4831a21ef8f01be93707946ac825bd7ad498dd95b6b0875bf",
+      "byteCount": 52202,
+      "file": "raw/b04396173ba866a4831a21ef8f01be93707946ac825bd7ad498dd95b6b0875bf.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Yoga_Beginning.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Yoga_Beginning.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:39.385Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "9fcff6496c889a3ee1e5bc3b5dbe6005454cd4f41df0e4000774539ea5684b0f",
+      "byteCount": 109064,
+      "file": "raw/9fcff6496c889a3ee1e5bc3b5dbe6005454cd4f41df0e4000774539ea5684b0f.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Yoga_1_Continued.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Yoga_1_Continued.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:39.999Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "a9fb63570897696debb056518efad6055c78b6add52de1a5250297765bc264f8",
+      "byteCount": 34824,
+      "file": "raw/a9fb63570897696debb056518efad6055c78b6add52de1a5250297765bc264f8.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Yoga--Vinyasa_Flow.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Yoga--Vinyasa_Flow.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:40.595Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "3e533f9801b2be05de47765781eb6d762c4581952924741dead0deb47d5e84df",
+      "byteCount": 34546,
+      "file": "raw/3e533f9801b2be05de47765781eb6d762c4581952924741dead0deb47d5e84df.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Food_and_Spirits/Cake_Decorating12.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Food_and_Spirits/Cake_Decorating12.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:41.221Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "c9dd6e46c5258f698a34674d9f581053fc251a1bee3d0fba4f49d8b5251df565",
+      "byteCount": 32696,
+      "file": "raw/c9dd6e46c5258f698a34674d9f581053fc251a1bee3d0fba4f49d8b5251df565.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Food_and_Spirits/Fermentation_Kraut_and_Pickles.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Food_and_Spirits/Fermentation_Kraut_and_Pickles.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:41.812Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "77a47024b04dea87c14269b15a9e23191b57aae68561738deaa3212296bed2d8",
+      "byteCount": 25863,
+      "file": "raw/77a47024b04dea87c14269b15a9e23191b57aae68561738deaa3212296bed2d8.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Food_and_Spirits/Kombucha_and_Wild_Soda.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Food_and_Spirits/Kombucha_and_Wild_Soda.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:42.386Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "487220e27a52ecf7a40a6e27c2d730c7f3fd40a627ce57b5962b9e5a65cdefae",
+      "byteCount": 25390,
+      "file": "raw/487220e27a52ecf7a40a6e27c2d730c7f3fd40a627ce57b5962b9e5a65cdefae.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Food_and_Spirits/Making_Miso_Exploring_Umami.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Food_and_Spirits/Making_Miso_Exploring_Umami.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:42.985Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "e84d9d60877c074cd1690a7315b1f068b69fa0ba707f89dc66e6301cc571e270",
+      "byteCount": 25804,
+      "file": "raw/e84d9d60877c074cd1690a7315b1f068b69fa0ba707f89dc66e6301cc571e270.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Amateur_Astronomy.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Amateur_Astronomy.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:43.595Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "ce42ce17e3944d3ff7b7122fdc02bf91a9da965fb8e5ec8af7e8c56d4866ee62",
+      "byteCount": 27777,
+      "file": "raw/ce42ce17e3944d3ff7b7122fdc02bf91a9da965fb8e5ec8af7e8c56d4866ee62.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Battles_of_Western_Pa.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Battles_of_Western_Pa.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:44.274Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "a8f6733a4d8c05788cb3db1968b1f5a19fff609905a68c71773d95d8c3d4d95e",
+      "byteCount": 25129,
+      "file": "raw/a8f6733a4d8c05788cb3db1968b1f5a19fff609905a68c71773d95d8c3d4d95e.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Beg_Cursive_Writing.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Beg_Cursive_Writing.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:44.876Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "dd67dc0916d32efe4b2fff0edd3109b55409605e6d8eeff35a6bf6d315b3732b",
+      "byteCount": 20575,
+      "file": "raw/dd67dc0916d32efe4b2fff0edd3109b55409605e6d8eeff35a6bf6d315b3732b.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Ethnic_Holidays.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Ethnic_Holidays.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:45.461Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "39e945caeee67b82c9bc8319c82b29e92f669992f82cdb9387f7785f22f9fc24",
+      "byteCount": 20040,
+      "file": "raw/39e945caeee67b82c9bc8319c82b29e92f669992f82cdb9387f7785f22f9fc24.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/History_of_Christianity.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/History_of_Christianity.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:46.051Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "c62a78c2210232f5e457f8731f8ec553ec72654474669ff8b0a45ff37adb562b",
+      "byteCount": 25623,
+      "file": "raw/c62a78c2210232f5e457f8731f8ec553ec72654474669ff8b0a45ff37adb562b.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Islan_His_Trad_and_Con.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Islan_His_Trad_and_Con.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:46.646Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "114aa8f463a3433eaffc400e040cb89a43111fe01b868d7c0ff7f748725e1ff1",
+      "byteCount": 25516,
+      "file": "raw/114aa8f463a3433eaffc400e040cb89a43111fe01b868d7c0ff7f748725e1ff1.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Life_and_Career_of_Sir_Winston.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Life_and_Career_of_Sir_Winston.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:47.238Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "92504cc04aede6c4b3b3ce89f8e10f38188ccb7b196719d17dfac7b4e26e7073",
+      "byteCount": 21466,
+      "file": "raw/92504cc04aede6c4b3b3ce89f8e10f38188ccb7b196719d17dfac7b4e26e7073.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Modern_Etiguette.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Modern_Etiguette.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:47.824Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "6fff77e1a73ece8274c418c18ef25474362d1b5fcaa16591f364cd597d96132e",
+      "byteCount": 20209,
+      "file": "raw/6fff77e1a73ece8274c418c18ef25474362d1b5fcaa16591f364cd597d96132e.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Myth_Folklore_and_Sacred_Motifs.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Myth_Folklore_and_Sacred_Motifs.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:48.414Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "4b653bd825afb93d4cc66acae1820a381ca59558c94ec5333527b63403829fdd",
+      "byteCount": 22420,
+      "file": "raw/4b653bd825afb93d4cc66acae1820a381ca59558c94ec5333527b63403829fdd.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Party_Planning1.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Party_Planning1.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:48.999Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "c05230980ac81fbaaaeb5002e4ce6943083e832d030ce1f3f8659f233b2ba4e3",
+      "byteCount": 19997,
+      "file": "raw/c05230980ac81fbaaaeb5002e4ce6943083e832d030ce1f3f8659f233b2ba4e3.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Planning_a_Wedding.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Planning_a_Wedding.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:49.591Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "cebd51dc990c4b7bfb83a349298b08ad90d77eac4e695c6db553ce08e9b3ec5f",
+      "byteCount": 20588,
+      "file": "raw/cebd51dc990c4b7bfb83a349298b08ad90d77eac4e695c6db553ce08e9b3ec5f.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Researching_Your_Historic_Home.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Researching_Your_Historic_Home.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:50.178Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "48cfd639cb48f08ae65267afc4792f8dca7598feac9c67cae7e363942fd775bc",
+      "byteCount": 22172,
+      "file": "raw/48cfd639cb48f08ae65267afc4792f8dca7598feac9c67cae7e363942fd775bc.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/The_Day_of_the_Dreadnought.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/The_Day_of_the_Dreadnought.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:50.766Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "39b8375d1c1f5a3780c39f0f1561f4caa93b4acadb1e3eb480fa58875ae76d40",
+      "byteCount": 21492,
+      "file": "raw/39b8375d1c1f5a3780c39f0f1561f4caa93b4acadb1e3eb480fa58875ae76d40.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/The_First_World_War.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/The_First_World_War.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:51.365Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "71614e30c3a4c88d767a6faa673010a03d8b10dce949b53679878ab4f7a1c09d",
+      "byteCount": 25755,
+      "file": "raw/71614e30c3a4c88d767a6faa673010a03d8b10dce949b53679878ab4f7a1c09d.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Eco_Minded_Lifestyle.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Eco_Minded_Lifestyle.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:51.949Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "d72ccca48ee53e3f08487b5059074ee143d566c8adbb56bcbcbabfea901ac770",
+      "byteCount": 20312,
+      "file": "raw/d72ccca48ee53e3f08487b5059074ee143d566c8adbb56bcbcbabfea901ac770.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Fd_WatrAyurv_eda_Way.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Fd_WatrAyurv_eda_Way.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:52.562Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "2a5550f1c6d96427cb26694cd3a595b15aca9a3063de6d39747843d0b676bf9b",
+      "byteCount": 25547,
+      "file": "raw/2a5550f1c6d96427cb26694cd3a595b15aca9a3063de6d39747843d0b676bf9b.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Hospice_Volunteer_Workshop.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Hospice_Volunteer_Workshop.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:53.205Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "c8336bb4b5c5eb77fb595743b9de909b39226f6343ff926c66c088ea00122a33",
+      "byteCount": 30209,
+      "file": "raw/c8336bb4b5c5eb77fb595743b9de909b39226f6343ff926c66c088ea00122a33.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Medicare_What_You_Need_to_Kn.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Medicare_What_You_Need_to_Kn.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:53.802Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "8a0b62bd72f0f14c16e953b94e8e03714958dee4eeb6e0f8b1123bee039028f9",
+      "byteCount": 45105,
+      "file": "raw/8a0b62bd72f0f14c16e953b94e8e03714958dee4eeb6e0f8b1123bee039028f9.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Reducing_Pain_With_Energy.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Reducing_Pain_With_Energy.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:54.383Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "ba06a8011b5c20de71cceddff981b4fa1b36e9665b9cbbadf6e3b7ce799f02a4",
+      "byteCount": 20563,
+      "file": "raw/ba06a8011b5c20de71cceddff981b4fa1b36e9665b9cbbadf6e3b7ce799f02a4.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Relieving_Stress_and_Anxiety_W.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Relieving_Stress_and_Anxiety_W.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:54.968Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "386042ae47278c46b9798d7be9f05db4f6f4d166dcb15beb6fe4f6ff90fcfa22",
+      "byteCount": 25747,
+      "file": "raw/386042ae47278c46b9798d7be9f05db4f6f4d166dcb15beb6fe4f6ff90fcfa22.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Strengthen_Our_Immune_System.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Strengthen_Our_Immune_System.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:55.550Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "10a3cee85e0b9cc7d925f4a9c2dbf31a1ba2debcdfb2abf1e0be437f805b9401",
+      "byteCount": 20197,
+      "file": "raw/10a3cee85e0b9cc7d925f4a9c2dbf31a1ba2debcdfb2abf1e0be437f805b9401.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Take_a_Chill_Pill_With_Nature.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Take_a_Chill_Pill_With_Nature.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:56.133Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "2c16c2daa90c1b1df1575ff6a6e4cc3b9c29f45094f1d0d94d86101361c21e96",
+      "byteCount": 20195,
+      "file": "raw/2c16c2daa90c1b1df1575ff6a6e4cc3b9c29f45094f1d0d94d86101361c21e96.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/The_Benefits_of_Chinese_Tea.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/The_Benefits_of_Chinese_Tea.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:56.718Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "11c5e7741067cc3bbaeff4ddad3026ce50f645373b660718629e5dde459797a5",
+      "byteCount": 25760,
+      "file": "raw/11c5e7741067cc3bbaeff4ddad3026ce50f645373b660718629e5dde459797a5.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Health_Careers/IPD_Doula.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Health_Careers/IPD_Doula.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:57.301Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "cea5aad4a2b1b50b7ff38e206439b02faf9abcd9fcb70f3597546ac6b64cbe33",
+      "byteCount": 24339,
+      "file": "raw/cea5aad4a2b1b50b7ff38e206439b02faf9abcd9fcb70f3597546ac6b64cbe33.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Health_Careers/Nursing_Assistant.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Health_Careers/Nursing_Assistant.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:57.908Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "2d58bb9315c3cc403677764a16ca040e68572e0f14a597342289e9b9b44d92ff",
+      "byteCount": 24790,
+      "file": "raw/2d58bb9315c3cc403677764a16ca040e68572e0f14a597342289e9b9b44d92ff.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/House_and_Garden/Fixing_Faucets_Diy_Basics.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/House_and_Garden/Fixing_Faucets_Diy_Basics.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:58.502Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "1310562e509a9be2db735a6a75613d5e672395709ecbcf0f51a415ab9490bcbe",
+      "byteCount": 25307,
+      "file": "raw/1310562e509a9be2db735a6a75613d5e672395709ecbcf0f51a415ab9490bcbe.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/House_and_Garden/Home_Improvement_Basics__Do_I.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/House_and_Garden/Home_Improvement_Basics__Do_I.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:59.094Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "3418101f30cfdb5e0de482485f1c256d64ee637215a9644ce6524169319a88b2",
+      "byteCount": 37496,
+      "file": "raw/3418101f30cfdb5e0de482485f1c256d64ee637215a9644ce6524169319a88b2.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/House_and_Garden/Pipe_Problems_Pressure_and.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/House_and_Garden/Pipe_Problems_Pressure_and.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:08:59.686Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "5cfc1d730edb1914d49254eb05a853599f13777236219a782836070c9a94744d",
+      "byteCount": 25598,
+      "file": "raw/5cfc1d730edb1914d49254eb05a853599f13777236219a782836070c9a94744d.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/House_and_Garden/Plumbing_Practicals.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/House_and_Garden/Plumbing_Practicals.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:00.272Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "2f9f70ed550b04f405308e08e770b8cf210491fc7661c37957c7400ab1a7eded",
+      "byteCount": 24922,
+      "file": "raw/2f9f70ed550b04f405308e08e770b8cf210491fc7661c37957c7400ab1a7eded.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Amer_Sign_Language_Level_1.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Amer_Sign_Language_Level_1.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:00.864Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "f7443b2c9ad2b6f4fc0145ff9eb883c4bca6bc16f06e29be194fa8ba22bcf221",
+      "byteCount": 35824,
+      "file": "raw/f7443b2c9ad2b6f4fc0145ff9eb883c4bca6bc16f06e29be194fa8ba22bcf221.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Amer_Sign_Language_Level_2.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Amer_Sign_Language_Level_2.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:01.447Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "07bab16e76776647fe59b5b5dad4f1e09ec1d61a15dd6d914fcbb71265bdc066",
+      "byteCount": 23193,
+      "file": "raw/07bab16e76776647fe59b5b5dad4f1e09ec1d61a15dd6d914fcbb71265bdc066.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Conversational_Greek_1.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Conversational_Greek_1.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:02.033Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "96107304864efd38e22d367dcbe76906ddfeb7332bea49ce68a9d0529c3e0bbd",
+      "byteCount": 26451,
+      "file": "raw/96107304864efd38e22d367dcbe76906ddfeb7332bea49ce68a9d0529c3e0bbd.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/English_As_a_Second_Language_12.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/English_As_a_Second_Language_12.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:02.641Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "658749a4bc77e7de255e56798848ac7c59af3c1b6e01c9540b6c0ac783c58aa0",
+      "byteCount": 33248,
+      "file": "raw/658749a4bc77e7de255e56798848ac7c59af3c1b6e01c9540b6c0ac783c58aa0.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/English_As_a_Second_Language_22.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/English_As_a_Second_Language_22.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:03.231Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "8ae50749f7112182c54c348bef528939f733d9310b97f71830ea7792058a2e32",
+      "byteCount": 41281,
+      "file": "raw/8ae50749f7112182c54c348bef528939f733d9310b97f71830ea7792058a2e32.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/English_As_a_Second_Language_31.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/English_As_a_Second_Language_31.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:03.817Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "3027c9745be3f7b8b6152a25a50197b6346d6df7d33db249f3ccbef918b1eefb",
+      "byteCount": 24988,
+      "file": "raw/3027c9745be3f7b8b6152a25a50197b6346d6df7d33db249f3ccbef918b1eefb.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/French_Level_21.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/French_Level_21.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:04.403Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "48429e6b36e0683456e873cb8074c40c4d4d359a7549c3e0d4c1d2d3cc7cac50",
+      "byteCount": 29305,
+      "file": "raw/48429e6b36e0683456e873cb8074c40c4d4d359a7549c3e0d4c1d2d3cc7cac50.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/French_Refresher.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/French_Refresher.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:04.991Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "abbf6df67fa52470d3b6dfc4e403e9a8740ba817de133ce641195b1c87a36518",
+      "byteCount": 29160,
+      "file": "raw/abbf6df67fa52470d3b6dfc4e403e9a8740ba817de133ce641195b1c87a36518.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/French_Level_1.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/French_Level_1.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:05.820Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "b2864bbe5b0e02b5e9cc6afb98ca85887c4cd080f6018f8d29e5b14799692158",
+      "byteCount": 32541,
+      "file": "raw/b2864bbe5b0e02b5e9cc6afb98ca85887c4cd080f6018f8d29e5b14799692158.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/German_Level_21.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/German_Level_21.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:06.411Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "c18ae51b92eca5767022bcaf818500c565262bb21b97af100240e429dda51d92",
+      "byteCount": 27315,
+      "file": "raw/c18ae51b92eca5767022bcaf818500c565262bb21b97af100240e429dda51d92.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/German_Refresher_Advanced.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/German_Refresher_Advanced.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:06.996Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "02bb43bbf35b33d9971549bc01317d89a60d2701538ca248a16ae0b8cb9adc89",
+      "byteCount": 28501,
+      "file": "raw/02bb43bbf35b33d9971549bc01317d89a60d2701538ca248a16ae0b8cb9adc89.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/German_Level_12.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/German_Level_12.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:07.580Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "a0dd91e3aca33e3355cd845662e405a5c276809d5e739d76187df9d1d2089c32",
+      "byteCount": 21180,
+      "file": "raw/a0dd91e3aca33e3355cd845662e405a5c276809d5e739d76187df9d1d2089c32.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/German_Level_1.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/German_Level_1.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:08.221Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "5ba8679158faeaa52716b82f16ba143f2338bb9aad6c6f04ce5afd82aae8fa7a",
+      "byteCount": 52359,
+      "file": "raw/5ba8679158faeaa52716b82f16ba143f2338bb9aad6c6f04ce5afd82aae8fa7a.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Greece_and_Greek_for_Tourists.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Greece_and_Greek_for_Tourists.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:08.804Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "0a4881949cc6b70ebf7a463719222ad32f800f124474ac1e7b755184df5354b2",
+      "byteCount": 23937,
+      "file": "raw/0a4881949cc6b70ebf7a463719222ad32f800f124474ac1e7b755184df5354b2.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Italian_Level_1.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Italian_Level_1.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:09.412Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "afe65bf6f46da53e6859933c682446fdfa3c3aaf8059dd1ed38b4bd42dc8f61b",
+      "byteCount": 35682,
+      "file": "raw/afe65bf6f46da53e6859933c682446fdfa3c3aaf8059dd1ed38b4bd42dc8f61b.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Italy_and_Italian_for_Tourists.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Italy_and_Italian_for_Tourists.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:09.998Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "374c38862a9cafd4ef433ce588125abd6878e0ec976f4de48d2ebd503a50131c",
+      "byteCount": 28664,
+      "file": "raw/374c38862a9cafd4ef433ce588125abd6878e0ec976f4de48d2ebd503a50131c.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Spanish_Level_1.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Spanish_Level_1.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:10.632Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "8299f8fcb11e8d8a03c275037f89aa33155acb662e659f04c5745e2fa1dcf6ce",
+      "byteCount": 50676,
+      "file": "raw/8299f8fcb11e8d8a03c275037f89aa33155acb662e659f04c5745e2fa1dcf6ce.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Spanish_Level_31.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Spanish_Level_31.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:11.228Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "fdac0655da4201289aa65415917de6d1af0ffe4be425590929877bdfa785b676",
+      "byteCount": 31995,
+      "file": "raw/fdac0655da4201289aa65415917de6d1af0ffe4be425590929877bdfa785b676.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Spanish_Level_2.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Spanish_Level_2.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:11.838Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "2da634c8a849985ca58f9636c1ea359f21bd6281129a3b3a861a59024985a6ff",
+      "byteCount": 34391,
+      "file": "raw/2da634c8a849985ca58f9636c1ea359f21bd6281129a3b3a861a59024985a6ff.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Mind_and_Spirituality/Be_Your_Own_Psychic_Level_2.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Mind_and_Spirituality/Be_Your_Own_Psychic_Level_2.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:12.423Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "d8246dc1576a493b0d2c600fec2f69d291ed680b6c89095da49262e2a0b6d17a",
+      "byteCount": 21113,
+      "file": "raw/d8246dc1576a493b0d2c600fec2f69d291ed680b6c89095da49262e2a0b6d17a.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Mind_and_Spirituality/Tarot_Prsnl_Growth.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Mind_and_Spirituality/Tarot_Prsnl_Growth.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:13.017Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "2818bbdb41cde386a1f5d183f9d67cddd0dcb6964a0f1c39cc167d2cf18c6ea7",
+      "byteCount": 24796,
+      "file": "raw/2818bbdb41cde386a1f5d183f9d67cddd0dcb6964a0f1c39cc167d2cf18c6ea7.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Mind_and_Spirituality/Tarot_Bootcamp.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Mind_and_Spirituality/Tarot_Bootcamp.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:13.624Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "687d26754905ddc09ab48eb0cf31a754c1802e14eff7e70d453cd8258bc13eb2",
+      "byteCount": 27115,
+      "file": "raw/687d26754905ddc09ab48eb0cf31a754c1802e14eff7e70d453cd8258bc13eb2.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Music/Bldg_Your_Home_Studio.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Music/Bldg_Your_Home_Studio.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:14.207Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "575322e7e482d7936d2a9e412825c3fdf73b5b7581af39f90aebe521ce0d8742",
+      "byteCount": 21792,
+      "file": "raw/575322e7e482d7936d2a9e412825c3fdf73b5b7581af39f90aebe521ce0d8742.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Music/Guitar_Beginning.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Music/Guitar_Beginning.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:14.827Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "bd7add3656c273d021e904a382b43405dbd7e34c1815e122fc5b4522a5d2107b",
+      "byteCount": 46561,
+      "file": "raw/bd7add3656c273d021e904a382b43405dbd7e34c1815e122fc5b4522a5d2107b.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Music/Guitar_Beginning_Level_2.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Music/Guitar_Beginning_Level_2.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:15.416Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "1e4413d54e4571537e3e01759aa49e8732c8fb5fa9251595485030992f81fae5",
+      "byteCount": 25387,
+      "file": "raw/1e4413d54e4571537e3e01759aa49e8732c8fb5fa9251595485030992f81fae5.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Music/Inst_Guitar_Hpelesly_People.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Music/Inst_Guitar_Hpelesly_People.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:16.002Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "f159cbf27c995550a8e1369b76eb95b69b7c88834fa3232eed32e32dacf7a267",
+      "byteCount": 25977,
+      "file": "raw/f159cbf27c995550a8e1369b76eb95b69b7c88834fa3232eed32e32dacf7a267.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Music/Inst_Piano_Hopelsly_Bsy_People.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Music/Inst_Piano_Hopelsly_Bsy_People.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:16.590Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "833e8c49efd8f82d3eca936b605793f6c3c3558b90d43ec2c6572301040ba473",
+      "byteCount": 28580,
+      "file": "raw/833e8c49efd8f82d3eca936b605793f6c3c3558b90d43ec2c6572301040ba473.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Music/Instant_Ukele.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Music/Instant_Ukele.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:17.150Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "58b98459150faad7e4ff1c7f72b6a9f54c45f91c77c1c83fd3a00761edfb4b3f",
+      "byteCount": 23293,
+      "file": "raw/58b98459150faad7e4ff1c7f72b6a9f54c45f91c77c1c83fd3a00761edfb4b3f.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Music/Piano_by_Ear.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Music/Piano_by_Ear.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:17.735Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "af0fbb9339fe37e75b5026e4feaf76127d0c0a9da470d9b7a0c78b8162ce7526",
+      "byteCount": 29855,
+      "file": "raw/af0fbb9339fe37e75b5026e4feaf76127d0c0a9da470d9b7a0c78b8162ce7526.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Public_Safety_Institute/EMT.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Public_Safety_Institute/EMT.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:18.365Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "484e9a550ab790fedd59b94f69511675e71862d189f508f321a388d4f4c32f2e",
+      "byteCount": 64604,
+      "file": "raw/484e9a550ab790fedd59b94f69511675e71862d189f508f321a388d4f4c32f2e.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Public_Safety_Institute/EMS_Instructor_Course.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Public_Safety_Institute/EMS_Instructor_Course.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:18.981Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "7d3cd9e0b3f3a1f38adbdd37ec6f7f45ccaeec21e3bd63d997e4a9242b0fa625",
+      "byteCount": 24515,
+      "file": "raw/7d3cd9e0b3f3a1f38adbdd37ec6f7f45ccaeec21e3bd63d997e4a9242b0fa625.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Public_Safety_Institute/EMT_Online_Hybrid_Course.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Public_Safety_Institute/EMT_Online_Hybrid_Course.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:19.594Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "1909aeb71900dcd6324c407c0aa026627864f841de71f34fa874884dbaa90ad5",
+      "byteCount": 33363,
+      "file": "raw/1909aeb71900dcd6324c407c0aa026627864f841de71f34fa874884dbaa90ad5.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Public_Safety_Institute/Paramedic.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Public_Safety_Institute/Paramedic.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:20.178Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "508c1a5805e58bc094541aa883b6c11f5a1429d03f2717ec4704af0fbcf3f413",
+      "byteCount": 28170,
+      "file": "raw/508c1a5805e58bc094541aa883b6c11f5a1429d03f2717ec4704af0fbcf3f413.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Beginner_Pickleball.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Beginner_Pickleball.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:20.791Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "4d3667f7581fdc8d87e5d0c65618c6a92f71f6cdf2f5ebe7efcf2bb5d84229b5",
+      "byteCount": 42318,
+      "file": "raw/4d3667f7581fdc8d87e5d0c65618c6a92f71f6cdf2f5ebe7efcf2bb5d84229b5.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Caddis_Flies_Bottom_to_Top.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Caddis_Flies_Bottom_to_Top.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:21.376Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "102e16588c82a83ce37008e27f3b691a34cf15da22ef4a6fc8704fc222c19ff2",
+      "byteCount": 27241,
+      "file": "raw/102e16588c82a83ce37008e27f3b691a34cf15da22ef4a6fc8704fc222c19ff2.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Go_Hiking_West_Hills_Hikes.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Go_Hiking_West_Hills_Hikes.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:21.969Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "45ddcd1de7143311ec22fb4bc9dd74672e68773ab932893b64476995701d17ba",
+      "byteCount": 28879,
+      "file": "raw/45ddcd1de7143311ec22fb4bc9dd74672e68773ab932893b64476995701d17ba.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Golf_Beginning.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Golf_Beginning.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:22.686Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "9a76cb5735a27f7838d44b88c2a92d5d4b08136c303fa4ad8f34b30b28e96531",
+      "byteCount": 87919,
+      "file": "raw/9a76cb5735a27f7838d44b88c2a92d5d4b08136c303fa4ad8f34b30b28e96531.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Golf_Intermediate.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Golf_Intermediate.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:23.306Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "9fa1ca8271ff9bfe2a40daa7a04f3c0be9a3275affbc182beb5207c9c6d044c6",
+      "byteCount": 46597,
+      "file": "raw/9fa1ca8271ff9bfe2a40daa7a04f3c0be9a3275affbc182beb5207c9c6d044c6.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Intermediate_Fly_Fishing.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Intermediate_Fly_Fishing.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:23.921Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "eb095a973d16865d26e8cfa04283dae0557764315c96e3ba0bd1efd7da125cf6",
+      "byteCount": 32560,
+      "file": "raw/eb095a973d16865d26e8cfa04283dae0557764315c96e3ba0bd1efd7da125cf6.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Introduction_to_Fly_Tying.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Introduction_to_Fly_Tying.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:24.508Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "7aa167b12ac64ef97ea4eec83b7842fcc3cb5a8345a8482249e08fc1efd03de8",
+      "byteCount": 28089,
+      "file": "raw/7aa167b12ac64ef97ea4eec83b7842fcc3cb5a8345a8482249e08fc1efd03de8.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Learn_to_Fly_Fish.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Learn_to_Fly_Fish.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:25.136Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "74f27d69d9767319831046e9836402d9466fc98b6fa13d09b036e47c7d221851",
+      "byteCount": 35143,
+      "file": "raw/74f27d69d9767319831046e9836402d9466fc98b6fa13d09b036e47c7d221851.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Mayflies_Bottom_to_Top.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Mayflies_Bottom_to_Top.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:25.735Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "8ad779fa26cfaa12b13f63c8bd12c947d818ca55b4db45ce29289024fdf6bf52",
+      "byteCount": 26815,
+      "file": "raw/8ad779fa26cfaa12b13f63c8bd12c947d818ca55b4db45ce29289024fdf6bf52.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Pittsburgh_Flies.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Pittsburgh_Flies.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:26.341Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "8deba25a6de33c8c71ee204749eb8893d4c7e0cd8d16c0201656966afa06e500",
+      "byteCount": 26227,
+      "file": "raw/8deba25a6de33c8c71ee204749eb8893d4c7e0cd8d16c0201656966afa06e500.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Stoneflies_Bottom_to_Top.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Stoneflies_Bottom_to_Top.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:26.955Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "6aff3d1f56335f3600a8c22af07da7aac0866e4c2292bcf05f66ad84e61d1e0c",
+      "byteCount": 28103,
+      "file": "raw/6aff3d1f56335f3600a8c22af07da7aac0866e4c2292bcf05f66ad84e61d1e0c.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Pickleball_Game_Intermediate.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Pickleball_Game_Intermediate.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:27.549Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "92205600978811d799c0dca657749b05acd8e7996f11b659c2884c21ebd5ebe3",
+      "byteCount": 38413,
+      "file": "raw/92205600978811d799c0dca657749b05acd8e7996f11b659c2884c21ebd5ebe3.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Tying_Flies-Smallmouth_Bass.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Tying_Flies-Smallmouth_Bass.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:28.140Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "5c323b951c94e7630bbd83601a1260dfb237bafb2d0506e43633d0579c3206fb",
+      "byteCount": 25024,
+      "file": "raw/5c323b951c94e7630bbd83601a1260dfb237bafb2d0506e43633d0579c3206fb.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Tying_Flies_With_Deer_Hair.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Tying_Flies_With_Deer_Hair.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:28.712Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "a34fce4a32dae232a7471e56624b564163298e19fd093027aad77723d7248b05",
+      "byteCount": 26767,
+      "file": "raw/a34fce4a32dae232a7471e56624b564163298e19fd093027aad77723d7248b05.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Tying_Streamer_Flies.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Tying_Streamer_Flies.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:29.309Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "d0d70672637e2ba147c2243c18c5b2a43606438b3c1e3b787c17e8390670dc9e",
+      "byteCount": 26764,
+      "file": "raw/d0d70672637e2ba147c2243c18c5b2a43606438b3c1e3b787c17e8390670dc9e.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Technical_Skills_Training/Cdl_Class_B_-_Passenger_Driver.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Technical_Skills_Training/Cdl_Class_B_-_Passenger_Driver.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:29.921Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "f0588a8bd5d21e654424b7969de4393c170b0db14502e436a3bcf1c93e07f94c",
+      "byteCount": 38645,
+      "file": "raw/f0588a8bd5d21e654424b7969de4393c170b0db14502e436a3bcf1c93e07f94c.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Technical_Skills_Training/CDL_Exam_-_Client_Truck.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Technical_Skills_Training/CDL_Exam_-_Client_Truck.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:30.551Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "fde5153a500385e85652a29c6758ea80e80a51fccb83653d622c2137e9837021",
+      "byteCount": 40230,
+      "file": "raw/fde5153a500385e85652a29c6758ea80e80a51fccb83653d622c2137e9837021.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Technical_Skills_Training/CDL_Class_A1.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Technical_Skills_Training/CDL_Class_A1.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:31.177Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "30000a93cc4f766dbb1b3bb0290f988bc8b937901aa5ad8788c786783d25397a",
+      "byteCount": 43760,
+      "file": "raw/30000a93cc4f766dbb1b3bb0290f988bc8b937901aa5ad8788c786783d25397a.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Technical_Skills_Training/Transform_Creative_Ideas.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Technical_Skills_Training/Transform_Creative_Ideas.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:31.765Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "70357a018868dd6e5070e5ada348856a341648604e2ff76e72422633220f5d3a",
+      "byteCount": 20997,
+      "file": "raw/70357a018868dd6e5070e5ada348856a341648604e2ff76e72422633220f5d3a.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Writing/Ghosts_and_Haunted_Places.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Writing/Ghosts_and_Haunted_Places.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:32.355Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "af59fa088feb8185fdb759ce6446c4fe211bd3a2965349beafbf43923e2e0d82",
+      "byteCount": 20502,
+      "file": "raw/af59fa088feb8185fdb759ce6446c4fe211bd3a2965349beafbf43923e2e0d82.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Writing/Creative_Writing12345.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Writing/Creative_Writing12345.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:32.942Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "2d14019b51b0c143e10c424d97be693b8bf5fd494c4d369e0ea079fc4eac1ae0",
+      "byteCount": 30552,
+      "file": "raw/2d14019b51b0c143e10c424d97be693b8bf5fd494c4d369e0ea079fc4eac1ae0.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Writing/Cre_Wr_Mstr_Macabre.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Writing/Cre_Wr_Mstr_Macabre.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:33.540Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "35c25280c3717a0b1aa3fe2f6b5d0af2257b10e3d43ea936ece179e3a7d66d2b",
+      "byteCount": 26262,
+      "file": "raw/35c25280c3717a0b1aa3fe2f6b5d0af2257b10e3d43ea936ece179e3a7d66d2b.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Writing/Writing_Short_Short_Stories.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Writing/Writing_Short_Short_Stories.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:34.129Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "97b44fe69fb0cb1a2125d71dee45d700d119297cfe432d5c5bbd8c25d61efbf2",
+      "byteCount": 27458,
+      "file": "raw/97b44fe69fb0cb1a2125d71dee45d700d119297cfe432d5c5bbd8c25d61efbf2.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Writing/Writing_the_Science_Fiction_Fa.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Writing/Writing_the_Science_Fiction_Fa.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:34.716Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "cfb19b2f4dca7b48052367e9c9048449984bdaa188085d8293126129d191f073",
+      "byteCount": 23518,
+      "file": "raw/cfb19b2f4dca7b48052367e9c9048449984bdaa188085d8293126129d191f073.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Writing/Songwrit_for_Life.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Writing/Songwrit_for_Life.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:35.310Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "4c71efa94b3b0b34b427644e8e36a6b15f3fafab593d6eb5939813e8746cf1ea",
+      "byteCount": 25598,
+      "file": "raw/4c71efa94b3b0b34b427644e8e36a6b15f3fafab593d6eb5939813e8746cf1ea.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Writing/Jrnaling_2nd_Half_of_Life.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Writing/Jrnaling_2nd_Half_of_Life.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:35.898Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "ded05bc88192875e4a302a7d92faffb4065a3dc3106b23d9bdaca0fd10bc3609",
+      "byteCount": 26318,
+      "file": "raw/ded05bc88192875e4a302a7d92faffb4065a3dc3106b23d9bdaca0fd10bc3609.bin.gz"
+    },
+    {
+      "requestedUrl": "https://shopcommunityed.ccac.edu/Courses/Writing/Your_Novel_From_Start_to_Finis.aspx",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Writing/Your_Novel_From_Start_to_Finis.aspx",
+      "role": "detail",
+      "status": 200,
+      "mediaType": "text/html; charset=utf-8",
+      "fetchedAt": "2026-12-17T01:09:36.485Z",
+      "headers": {
+        "location": null,
+        "retryAfter": null
+      },
+      "parserVersion": "ccac-html-v1",
+      "sha256": "cddd95ab425c3ed312932ece68ce4b5eb7a4d1bbef5e37cb9958aff5318df3e2",
+      "byteCount": 22991,
+      "file": "raw/cddd95ab425c3ed312932ece68ce4b5eb7a4d1bbef5e37cb9958aff5318df3e2.bin.gz"
+    }
+  ],
+  "requests": [
+    {
+      "url": "https://shopcommunityed.ccac.edu/",
+      "role": "entry",
+      "sha256": "fe5e1786e1acbd6340a29e72217d2c7e37691077edb8ca129b78350cd918b794",
+      "finalUrl": "https://shopcommunityed.ccac.edu/"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Academic_Skills.aspx",
+      "role": "category",
+      "sha256": "e97ece7394c2dcf1f6597f491cdbd9221433fa98f4111d30604e1265c215b616",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Academic_Skills.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music.aspx",
+      "role": "category",
+      "sha256": "3b7fb873d1e137c9e57b0421d8770e1aa744a1a942e31ccb5e13558cefd7fdc4",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Business___Career.aspx",
+      "role": "category",
+      "sha256": "2c67eb449900b664c3b4a7f18748f523dcd721face0f9dad59f67cbb677f6576",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Business___Career.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Computers.aspx",
+      "role": "category",
+      "sha256": "8490e48c199230dd6c62f5b0c8bec81313cbd988fbe89a11bd90b5c3889bb4ba",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Computers.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Dance_and_Music.aspx",
+      "role": "category",
+      "sha256": "08398dbf0f26e74394f1d15049fae1d28a16bedc1d9035113d41b6371f4d1d4a",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Dance_and_Music.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets.aspx",
+      "role": "category",
+      "sha256": "cc95e51e15fd10fcb781be9bca0d07f337ec7d6c9d5b07b3b35e5a0d2fcf2716",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea.aspx",
+      "role": "category",
+      "sha256": "a52c3f2c7d9c22611fb89b2706fffb6cb4898b1fe7a5770b62591b8546566071",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Food_and_Spirits.aspx",
+      "role": "category",
+      "sha256": "98a57a53065ade7b801c5efe8d6db8f6dfd0793b09f407cc4e3dcc693bfdc3f2",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Food_and_Spirits.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/General_Interest.aspx",
+      "role": "category",
+      "sha256": "d74c69b5243a8a18124f08cf8eb1ad2958eb9b48c8124628d33b9f5e0edb7f7b",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness.aspx",
+      "role": "category",
+      "sha256": "52436cddb940ef19975230505a092cc1951411c632db0a141a03f35dc96ca9cb",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Health_Careers.aspx",
+      "role": "category",
+      "sha256": "3bc6eaf303dafe84891b64e03700c8cf476914fc0ccb98825b2e796cc6d80870",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Health_Careers.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/House_and_Garden.aspx",
+      "role": "category",
+      "sha256": "454ddcc6f4799f4cd72ad2f9b5420a7c9a3b5c70c4f6f7d8a6b1f754cab06d9e",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/House_and_Garden.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Languages.aspx",
+      "role": "category",
+      "sha256": "33b3332782adb469efbdc6e45c91ea3fd646bd33b2dfe3f5fdc432ce42e71bfe",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Mind_and_Spirituality.aspx",
+      "role": "category",
+      "sha256": "95547d0ad28d89d0f8bc616fa4b570aff86a587ca3402034003c01877b2f5b9f",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Mind_and_Spirituality.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Music.aspx",
+      "role": "category",
+      "sha256": "e9b7b15321d6a4a5205f83b5b91bdf2549bfb0b28c2373dd04e3edc055629e5b",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Music.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Public_Safety_Institute.aspx",
+      "role": "category",
+      "sha256": "1554fd3441d80f3ebf9f2f4b51c5510bdeb21fb9611cacc1b21febd09660141b",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Public_Safety_Institute.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations.aspx",
+      "role": "category",
+      "sha256": "70d188423f41c9e30aef00c0dd48b705469fb697dfbe8bcec2ea5e50b19a3d62",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Technical_Skills_Training.aspx",
+      "role": "category",
+      "sha256": "bea5ce734e87e0a3a5559b8d4202490e23c1276c81da3b7b2cfa40eb758de36a",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Technical_Skills_Training.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Writing.aspx",
+      "role": "category",
+      "sha256": "bd3fde353cfd85cdc334ad1669d05a732684db1b9e3cb13d61323f3b2a75d5ac",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Writing.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Academic_Skills/Auto_Emission_Test_-_ATE_106.aspx",
+      "role": "detail",
+      "sha256": "ff20e3271291521a2e172787c9ae9420c6a88c7f237bb538918ebe0d0b24a678",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Academic_Skills/Auto_Emission_Test_-_ATE_106.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Academic_Skills/State_Inspection_Test.aspx",
+      "role": "detail",
+      "sha256": "2c58442e15077a6126879dd6520eeeda03c6943310e029d0cb0769596290eff9",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Academic_Skills/State_Inspection_Test.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Acting_and_Directing_Workshop.aspx",
+      "role": "detail",
+      "sha256": "2e202216bf9f884a672931bf0510cc3f06c54ab3b7ed7bc1ff3be5157bdd783a",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Acting_and_Directing_Workshop.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Adv_Stand-Up_Comedy_Workshop.aspx",
+      "role": "detail",
+      "sha256": "29579a8931b2124d0c3c52ee540388378e29eceb0ff05946a51a9cf02d88cee8",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Adv_Stand-Up_Comedy_Workshop.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Art_Emot_Learn_Expression.aspx",
+      "role": "detail",
+      "sha256": "28e8c7a5a38a196921307fd364f76a91b310adcadb06576af5b71b8118cc760c",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Art_Emot_Learn_Expression.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Basic_Jewelry_Design.aspx",
+      "role": "detail",
+      "sha256": "af0b2c1b5357f6aabe26fcc1e99d5a1e390fe3babb49c4192163dd65c789d47d",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Basic_Jewelry_Design.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Beginning_Crocheting.aspx",
+      "role": "detail",
+      "sha256": "eefcc724f12dbdfcda372235f487787c6acc8d1fbf8f09de1239bae60fbef121",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Beginning_Crocheting.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Card_Make_Stamping.aspx",
+      "role": "detail",
+      "sha256": "e3ca89037f67eb0d4648c61f4df6616cd23a15f33eeedde31dbc77e2bb966b0f",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Card_Make_Stamping.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Basic_Color_Theory.aspx",
+      "role": "detail",
+      "sha256": "7cd59a0a6745d4fc966de999939ef0870c059a77cbe466c9123ef4fffb83334a",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Basic_Color_Theory.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Color_Theory_Advanced.aspx",
+      "role": "detail",
+      "sha256": "7bf48773362aeb057a177e5effd2bde6eb0526c4804b55aee89b36ce45effe47",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Color_Theory_Advanced.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Drawing_Basics.aspx",
+      "role": "detail",
+      "sha256": "0b05b82054d85349f7e9b5cea9b862a4e41a975aa5a57d160d791fb9a1ca1124",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Drawing_Basics.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Editing_Photos_With_Lightroom.aspx",
+      "role": "detail",
+      "sha256": "293d3140d3b8fab36f8342df95f8b84c3f350eab183e64c32e17dafaaa54240b",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Editing_Photos_With_Lightroom.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Floristry_Training_Certificate.aspx",
+      "role": "detail",
+      "sha256": "67a23733be74a847d4a5eed30f21caa4c151d28454f16399a0809072f36c43b1",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Floristry_Training_Certificate.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Foundations_for_Realistic_Draw.aspx",
+      "role": "detail",
+      "sha256": "7745cf5b7b9f8dabc370f34457ba70a1e15203711d75a25952f3e64123f595d0",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Foundations_for_Realistic_Draw.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Ink_and_Watercolors.aspx",
+      "role": "detail",
+      "sha256": "b017bfd565f50e6a35453a3ab35e8b5e769a3f19032c0071c1a4e502184dd544",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Ink_and_Watercolors.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Introduction_to_Abstract_Art.aspx",
+      "role": "detail",
+      "sha256": "eb74d25ae4dcc9cbd00d3d81f931c03bd2a07271b203d9dd914f5453965c3766",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Introduction_to_Abstract_Art.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Stand-Up_Comedy2.aspx",
+      "role": "detail",
+      "sha256": "0ff852ca7b78aeab73d167ebbf17de65be0bd8d6a1a21added06e7acd4dbd343",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Stand-Up_Comedy2.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Knitting_1_-_Beginner_-_Learn.aspx",
+      "role": "detail",
+      "sha256": "1c212b0fe72133799ef7731f99a0c112776478ead03b3c33239fa9641dbb2eb4",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Knitting_1_-_Beginner_-_Learn.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Knitting_2_-_Advanced_Beginner.aspx",
+      "role": "detail",
+      "sha256": "9a64869869d431da106f97bbf96d6a1ce91309a41ea7df1a4b26737546014298",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Knitting_2_-_Advanced_Beginner.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Knitting_3_-_Advanced_Beginner.aspx",
+      "role": "detail",
+      "sha256": "bde8ede1f7e8addc3fb98ddd96159982a036057de47a83828a38f67c4177a4e5",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Knitting_3_-_Advanced_Beginner.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Painting_in_Oil_and_Acrylics.aspx",
+      "role": "detail",
+      "sha256": "c5433103476519beb34f79b82ac1c86653a891f795ebd1ce7507c73038d65637",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Painting_in_Oil_and_Acrylics.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Painting_Watercolor_2.aspx",
+      "role": "detail",
+      "sha256": "b96304dd144a8018cebab56a6e4bb9afd070bf0cef30ac0c5db1f42df6649e67",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music/Painting_Watercolor_2.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Business___Career/Financial_Literacy_for_Modern.aspx",
+      "role": "detail",
+      "sha256": "cde3143efa1f8182efe69cdbd40ce2d9156eb10b54b7d76e660a24234370a44c",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Business___Career/Financial_Literacy_for_Modern.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Business___Career/Gen_Ai_Ess_Creat_Prod_Future.aspx",
+      "role": "detail",
+      "sha256": "8c3b0ab265e0c52df727dbac3cc52249dbe351350591c17169f5e383720e1383",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Business___Career/Gen_Ai_Ess_Creat_Prod_Future.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Business___Career/How_to_Start_Investing_in_Real.aspx",
+      "role": "detail",
+      "sha256": "93d9b275d7f34a7d8945818385f80f1f0a32daa04d8a34411105f5645dd9c458",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Business___Career/How_to_Start_Investing_in_Real.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Business___Career/Introduction_to_Residential_Re.aspx",
+      "role": "detail",
+      "sha256": "546fd00ade8354410f23398735de0e787ce58e85d51caf4916d1f39a9805b49d",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Business___Career/Introduction_to_Residential_Re.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Business___Career/Podcast_Cont_Creat_Lab_Build.aspx",
+      "role": "detail",
+      "sha256": "87c1e1b2bf5bbb079c04476631cdc5e14ae2e375279ff665530a4f89ffd9c939",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Business___Career/Podcast_Cont_Creat_Lab_Build.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Business___Career/Property_Management_and_Landlord1.aspx",
+      "role": "detail",
+      "sha256": "99c8e60b63db4fa0588b279fd211fed1e607eeaf03132a3f00da17f766a13f5f",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Business___Career/Property_Management_and_Landlord1.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Computers/Computer_Basics2.aspx",
+      "role": "detail",
+      "sha256": "5b26c19d6c735c8a8198b77aab649fadb093bc12fbbcd4fa5b0dad24f2790e3c",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Computer_Basics2.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Computers/Computer_Employability_Skills.aspx",
+      "role": "detail",
+      "sha256": "db3eb8ffff1d6518f424d895fd610552ffaf28e3abfe3584ce548d53b2229688",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Computer_Employability_Skills.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Computers/Excel_Macros1.aspx",
+      "role": "detail",
+      "sha256": "31d1ce99021cf9f6d0536d36a705bbf9a264525edfd99e59f2c40ac42b86152a",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Excel_Macros1.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Computers/Excel_Workshop_12.aspx",
+      "role": "detail",
+      "sha256": "ff445771ec1978e1cd93bfb034d7de91f8ddaad59b951fa36a6446083e9b3978",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Excel_Workshop_12.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Computers/Excel_Workshop_24.aspx",
+      "role": "detail",
+      "sha256": "4a8598f811363569678f4db265cc6ecd568666fb68a8153e67112f15ff70aad7",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Excel_Workshop_24.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Computers/Google_Basics.aspx",
+      "role": "detail",
+      "sha256": "97a6660332e3d216b0003e79de5e66808bafc233f15980478d26512669ec3aa1",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Google_Basics.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Computers/Google_Workspace.aspx",
+      "role": "detail",
+      "sha256": "cca1322cc81ddc12f2c5efb352234866336dfd3686440e2c0ce8a528112da4e1",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Google_Workspace.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Computers/Microsoft_Basic.aspx",
+      "role": "detail",
+      "sha256": "34cfad351877521064d63925c831a8a50f081cc78e5029b51345e7dbed7d5c61",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Microsoft_Basic.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Computers/Word_and_Excel_Level_1.aspx",
+      "role": "detail",
+      "sha256": "699d3a08e14dde2dba110274e9a068762a9bbd85ba59a7932554fa97d5a80ac1",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Computers/Word_and_Excel_Level_1.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Dance_and_Music/Bollywood_Dance.aspx",
+      "role": "detail",
+      "sha256": "30e302a05e54d3743861215325b840c37859d3e697b84cb7b2a8c65244212bd9",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Dance_and_Music/Bollywood_Dance.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Dance_and_Music/Chinese_Waist_Drum_Dance.aspx",
+      "role": "detail",
+      "sha256": "b6b8a47cd1b37768de16e47e094057e3f7a95b1a3dc4d919f6aa3629aaa2544a",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Dance_and_Music/Chinese_Waist_Drum_Dance.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Dance_and_Music/Dance--Jazz.aspx",
+      "role": "detail",
+      "sha256": "cb7d4ac6455d2902ef62d859703ada0caeed78e1c5eec8150577e7788b267e71",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Dance_and_Music/Dance--Jazz.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Dance_and_Music/Dance--Line_Dancing_Country_We.aspx",
+      "role": "detail",
+      "sha256": "99319a016acef8aa558f783729d4579fd0ca25c42d20f81fab281c1445fef22f",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Dance_and_Music/Dance--Line_Dancing_Country_We.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Dance_and_Music/Modern_Dance12345.aspx",
+      "role": "detail",
+      "sha256": "47faf2647f065ed311d4dcc5bc921a6cfb1e8bd853fafd38592270e0da41a848",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Dance_and_Music/Modern_Dance12345.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Better_Retirement_Avoiding.aspx",
+      "role": "detail",
+      "sha256": "fc234985cfda3914c5a0bd594f9c35b4cff5daa1b9cd12a0249da1684d4fac3c",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Better_Retirement_Avoiding.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Master_Your_Money.aspx",
+      "role": "detail",
+      "sha256": "10bc9ebb91c7edf015d504289755c53ad5961d3b7b396bb649e8da462a02f087",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Master_Your_Money.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/First_Time_Homebuyers.aspx",
+      "role": "detail",
+      "sha256": "3aa50d3cddfe6d6ad491f41c8903744c25a74350574b8c5dc3065729b351281b",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/First_Time_Homebuyers.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Making_Your_Nest_Egg_Last.aspx",
+      "role": "detail",
+      "sha256": "908dcdadcf97e1b58bd095714282b7dfcd98a2d931dad268efdcd2e122b9f466",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Making_Your_Nest_Egg_Last.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Re-Energized_Retirement_Planni.aspx",
+      "role": "detail",
+      "sha256": "809087f4f9e1f103b82d9986dd8ad98052aaebce1d6492a59c1fd1f0bf5cb505",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Re-Energized_Retirement_Planni.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Retirement_Planning1.aspx",
+      "role": "detail",
+      "sha256": "1b5afb17f47d765c9ef614ae927f69325df3303657a01ec1c944cfdd0e0fc39c",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Retirement_Planning1.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Social_Security-Need_to_Know.aspx",
+      "role": "detail",
+      "sha256": "98876517f47ee2713ec03011a0ec925294129a5b40c8daa0a72762a5d40ef30a",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Social_Security-Need_to_Know.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Straegies_for_Income_Investing.aspx",
+      "role": "detail",
+      "sha256": "d3b6c22941e59189605559d3c7233ab7632da426f2a75507fafa51aaad2ef561",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Straegies_for_Income_Investing.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Understanding_Federal_Benefits.aspx",
+      "role": "detail",
+      "sha256": "14149de6b992481e16a447dd2aec0c9474b3773c097590dd4203cb05e43398be",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Understanding_Federal_Benefits.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Understanding_Investments.aspx",
+      "role": "detail",
+      "sha256": "635568be24522a09b4b404b7d0220ee739d062ddc940aee783fb86c5dcc195c7",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Understanding_Investments.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Want_to_Retire_Early.aspx",
+      "role": "detail",
+      "sha256": "f7a733465bed998b209123eb53c7a6f403290e4f5d652fd5e83a5443f02b9a8e",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Want_to_Retire_Early.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Baby_Boomer_Retirement.aspx",
+      "role": "detail",
+      "sha256": "b60a607a0892af54702c7995d13683fce5bc17a3715194b647512b3b72dd0077",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets/Baby_Boomer_Retirement.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Aerobics--Mixed-Impact.aspx",
+      "role": "detail",
+      "sha256": "2218c43331c2e9a0944291a85eca3ec8a78ced64e589c7302773a28146e5bcae",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Aerobics--Mixed-Impact.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Aqua_Ritis.aspx",
+      "role": "detail",
+      "sha256": "7edc81ca6b23b0cb52d349c69f13550e171f749769aefd6ea779d868d6ed04d5",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Aqua_Ritis.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Beginner_Triple_Play.aspx",
+      "role": "detail",
+      "sha256": "a9950789347335615242cd616270ac59d8910df3f53af22c8083b92875a565e3",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Beginner_Triple_Play.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Aerobic_Dance12.aspx",
+      "role": "detail",
+      "sha256": "1a81b130daa5f8088cd0329abadd4cdc7c40fb9a560ea460221e53a30605dad1",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Aerobic_Dance12.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Cardio_Strength_Intervals.aspx",
+      "role": "detail",
+      "sha256": "0446c86ecde63ab3a807f27c70f9ce5e11e39192b3b2b57d76b75a9d0e3c82fb",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Cardio_Strength_Intervals.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Chr_Aerobic_Low_Impact.aspx",
+      "role": "detail",
+      "sha256": "04a4b9c228191ae1ce9c37a3b2d48da87a24215ead66e6da26ec5ec95e0ec5b6",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Chr_Aerobic_Low_Impact.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Learn_to_Curl1.aspx",
+      "role": "detail",
+      "sha256": "8e84c2f91b401fda99dfae02059c88a40f74c28a24008598ec43fc445f10e823",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Learn_to_Curl1.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Lets_Get_Cardio.aspx",
+      "role": "detail",
+      "sha256": "f95981099fd941a5cd95397be5800137e75f6bb9969c03e11dce2e3cb0342dee",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Lets_Get_Cardio.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Pilates.aspx",
+      "role": "detail",
+      "sha256": "34c8e19dd3e7453172a7d021c929ea07c2c852741d7d71bc6981a8627604d080",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Pilates.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Strength_and_Stretch.aspx",
+      "role": "detail",
+      "sha256": "a27ba94d6099ad78e45a6c03889825a2c2bb2164dcac41b38f828502d81fa168",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Strength_and_Stretch.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Tai_Chi_Chuan_Beginning.aspx",
+      "role": "detail",
+      "sha256": "3ac45b3f0384537e731cd907086cb839e7c82c30813af124484993a61c85043d",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Tai_Chi_Chuan_Beginning.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Total_Body_Strength_Beginner.aspx",
+      "role": "detail",
+      "sha256": "bac2293462bf3ce9c463531f131f5b674646b0d784cf87af4861a3e02b76cb65",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Total_Body_Strength_Beginner.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Water_Fitness_and_Fun.aspx",
+      "role": "detail",
+      "sha256": "b04396173ba866a4831a21ef8f01be93707946ac825bd7ad498dd95b6b0875bf",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Water_Fitness_and_Fun.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Yoga_Beginning.aspx",
+      "role": "detail",
+      "sha256": "9fcff6496c889a3ee1e5bc3b5dbe6005454cd4f41df0e4000774539ea5684b0f",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Yoga_Beginning.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Yoga_1_Continued.aspx",
+      "role": "detail",
+      "sha256": "a9fb63570897696debb056518efad6055c78b6add52de1a5250297765bc264f8",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Yoga_1_Continued.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Yoga--Vinyasa_Flow.aspx",
+      "role": "detail",
+      "sha256": "3e533f9801b2be05de47765781eb6d762c4581952924741dead0deb47d5e84df",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea/Yoga--Vinyasa_Flow.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Food_and_Spirits/Cake_Decorating12.aspx",
+      "role": "detail",
+      "sha256": "c9dd6e46c5258f698a34674d9f581053fc251a1bee3d0fba4f49d8b5251df565",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Food_and_Spirits/Cake_Decorating12.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Food_and_Spirits/Fermentation_Kraut_and_Pickles.aspx",
+      "role": "detail",
+      "sha256": "77a47024b04dea87c14269b15a9e23191b57aae68561738deaa3212296bed2d8",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Food_and_Spirits/Fermentation_Kraut_and_Pickles.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Food_and_Spirits/Kombucha_and_Wild_Soda.aspx",
+      "role": "detail",
+      "sha256": "487220e27a52ecf7a40a6e27c2d730c7f3fd40a627ce57b5962b9e5a65cdefae",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Food_and_Spirits/Kombucha_and_Wild_Soda.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Food_and_Spirits/Making_Miso_Exploring_Umami.aspx",
+      "role": "detail",
+      "sha256": "e84d9d60877c074cd1690a7315b1f068b69fa0ba707f89dc66e6301cc571e270",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Food_and_Spirits/Making_Miso_Exploring_Umami.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Amateur_Astronomy.aspx",
+      "role": "detail",
+      "sha256": "ce42ce17e3944d3ff7b7122fdc02bf91a9da965fb8e5ec8af7e8c56d4866ee62",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Amateur_Astronomy.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Battles_of_Western_Pa.aspx",
+      "role": "detail",
+      "sha256": "a8f6733a4d8c05788cb3db1968b1f5a19fff609905a68c71773d95d8c3d4d95e",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Battles_of_Western_Pa.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Beg_Cursive_Writing.aspx",
+      "role": "detail",
+      "sha256": "dd67dc0916d32efe4b2fff0edd3109b55409605e6d8eeff35a6bf6d315b3732b",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Beg_Cursive_Writing.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Ethnic_Holidays.aspx",
+      "role": "detail",
+      "sha256": "39e945caeee67b82c9bc8319c82b29e92f669992f82cdb9387f7785f22f9fc24",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Ethnic_Holidays.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/General_Interest/History_of_Christianity.aspx",
+      "role": "detail",
+      "sha256": "c62a78c2210232f5e457f8731f8ec553ec72654474669ff8b0a45ff37adb562b",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/History_of_Christianity.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Islan_His_Trad_and_Con.aspx",
+      "role": "detail",
+      "sha256": "114aa8f463a3433eaffc400e040cb89a43111fe01b868d7c0ff7f748725e1ff1",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Islan_His_Trad_and_Con.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Life_and_Career_of_Sir_Winston.aspx",
+      "role": "detail",
+      "sha256": "92504cc04aede6c4b3b3ce89f8e10f38188ccb7b196719d17dfac7b4e26e7073",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Life_and_Career_of_Sir_Winston.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Modern_Etiguette.aspx",
+      "role": "detail",
+      "sha256": "6fff77e1a73ece8274c418c18ef25474362d1b5fcaa16591f364cd597d96132e",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Modern_Etiguette.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Myth_Folklore_and_Sacred_Motifs.aspx",
+      "role": "detail",
+      "sha256": "4b653bd825afb93d4cc66acae1820a381ca59558c94ec5333527b63403829fdd",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Myth_Folklore_and_Sacred_Motifs.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Party_Planning1.aspx",
+      "role": "detail",
+      "sha256": "c05230980ac81fbaaaeb5002e4ce6943083e832d030ce1f3f8659f233b2ba4e3",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Party_Planning1.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Planning_a_Wedding.aspx",
+      "role": "detail",
+      "sha256": "cebd51dc990c4b7bfb83a349298b08ad90d77eac4e695c6db553ce08e9b3ec5f",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Planning_a_Wedding.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Researching_Your_Historic_Home.aspx",
+      "role": "detail",
+      "sha256": "48cfd639cb48f08ae65267afc4792f8dca7598feac9c67cae7e363942fd775bc",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/Researching_Your_Historic_Home.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/General_Interest/The_Day_of_the_Dreadnought.aspx",
+      "role": "detail",
+      "sha256": "39b8375d1c1f5a3780c39f0f1561f4caa93b4acadb1e3eb480fa58875ae76d40",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/The_Day_of_the_Dreadnought.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/General_Interest/The_First_World_War.aspx",
+      "role": "detail",
+      "sha256": "71614e30c3a4c88d767a6faa673010a03d8b10dce949b53679878ab4f7a1c09d",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/General_Interest/The_First_World_War.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Eco_Minded_Lifestyle.aspx",
+      "role": "detail",
+      "sha256": "d72ccca48ee53e3f08487b5059074ee143d566c8adbb56bcbcbabfea901ac770",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Eco_Minded_Lifestyle.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Fd_WatrAyurv_eda_Way.aspx",
+      "role": "detail",
+      "sha256": "2a5550f1c6d96427cb26694cd3a595b15aca9a3063de6d39747843d0b676bf9b",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Fd_WatrAyurv_eda_Way.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Hospice_Volunteer_Workshop.aspx",
+      "role": "detail",
+      "sha256": "c8336bb4b5c5eb77fb595743b9de909b39226f6343ff926c66c088ea00122a33",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Hospice_Volunteer_Workshop.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Medicare_What_You_Need_to_Kn.aspx",
+      "role": "detail",
+      "sha256": "8a0b62bd72f0f14c16e953b94e8e03714958dee4eeb6e0f8b1123bee039028f9",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Medicare_What_You_Need_to_Kn.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Reducing_Pain_With_Energy.aspx",
+      "role": "detail",
+      "sha256": "ba06a8011b5c20de71cceddff981b4fa1b36e9665b9cbbadf6e3b7ce799f02a4",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Reducing_Pain_With_Energy.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Relieving_Stress_and_Anxiety_W.aspx",
+      "role": "detail",
+      "sha256": "386042ae47278c46b9798d7be9f05db4f6f4d166dcb15beb6fe4f6ff90fcfa22",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Relieving_Stress_and_Anxiety_W.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Strengthen_Our_Immune_System.aspx",
+      "role": "detail",
+      "sha256": "10a3cee85e0b9cc7d925f4a9c2dbf31a1ba2debcdfb2abf1e0be437f805b9401",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Strengthen_Our_Immune_System.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Take_a_Chill_Pill_With_Nature.aspx",
+      "role": "detail",
+      "sha256": "2c16c2daa90c1b1df1575ff6a6e4cc3b9c29f45094f1d0d94d86101361c21e96",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/Take_a_Chill_Pill_With_Nature.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/The_Benefits_of_Chinese_Tea.aspx",
+      "role": "detail",
+      "sha256": "11c5e7741067cc3bbaeff4ddad3026ce50f645373b660718629e5dde459797a5",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness/The_Benefits_of_Chinese_Tea.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Health_Careers/IPD_Doula.aspx",
+      "role": "detail",
+      "sha256": "cea5aad4a2b1b50b7ff38e206439b02faf9abcd9fcb70f3597546ac6b64cbe33",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Health_Careers/IPD_Doula.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Health_Careers/Nursing_Assistant.aspx",
+      "role": "detail",
+      "sha256": "2d58bb9315c3cc403677764a16ca040e68572e0f14a597342289e9b9b44d92ff",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Health_Careers/Nursing_Assistant.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/House_and_Garden/Fixing_Faucets_Diy_Basics.aspx",
+      "role": "detail",
+      "sha256": "1310562e509a9be2db735a6a75613d5e672395709ecbcf0f51a415ab9490bcbe",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/House_and_Garden/Fixing_Faucets_Diy_Basics.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/House_and_Garden/Home_Improvement_Basics__Do_I.aspx",
+      "role": "detail",
+      "sha256": "3418101f30cfdb5e0de482485f1c256d64ee637215a9644ce6524169319a88b2",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/House_and_Garden/Home_Improvement_Basics__Do_I.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/House_and_Garden/Pipe_Problems_Pressure_and.aspx",
+      "role": "detail",
+      "sha256": "5cfc1d730edb1914d49254eb05a853599f13777236219a782836070c9a94744d",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/House_and_Garden/Pipe_Problems_Pressure_and.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/House_and_Garden/Plumbing_Practicals.aspx",
+      "role": "detail",
+      "sha256": "2f9f70ed550b04f405308e08e770b8cf210491fc7661c37957c7400ab1a7eded",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/House_and_Garden/Plumbing_Practicals.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Languages/Amer_Sign_Language_Level_1.aspx",
+      "role": "detail",
+      "sha256": "f7443b2c9ad2b6f4fc0145ff9eb883c4bca6bc16f06e29be194fa8ba22bcf221",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Amer_Sign_Language_Level_1.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Languages/Amer_Sign_Language_Level_2.aspx",
+      "role": "detail",
+      "sha256": "07bab16e76776647fe59b5b5dad4f1e09ec1d61a15dd6d914fcbb71265bdc066",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Amer_Sign_Language_Level_2.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Languages/Conversational_Greek_1.aspx",
+      "role": "detail",
+      "sha256": "96107304864efd38e22d367dcbe76906ddfeb7332bea49ce68a9d0529c3e0bbd",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Conversational_Greek_1.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Languages/English_As_a_Second_Language_12.aspx",
+      "role": "detail",
+      "sha256": "658749a4bc77e7de255e56798848ac7c59af3c1b6e01c9540b6c0ac783c58aa0",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/English_As_a_Second_Language_12.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Languages/English_As_a_Second_Language_22.aspx",
+      "role": "detail",
+      "sha256": "8ae50749f7112182c54c348bef528939f733d9310b97f71830ea7792058a2e32",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/English_As_a_Second_Language_22.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Languages/English_As_a_Second_Language_31.aspx",
+      "role": "detail",
+      "sha256": "3027c9745be3f7b8b6152a25a50197b6346d6df7d33db249f3ccbef918b1eefb",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/English_As_a_Second_Language_31.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Languages/French_Level_21.aspx",
+      "role": "detail",
+      "sha256": "48429e6b36e0683456e873cb8074c40c4d4d359a7549c3e0d4c1d2d3cc7cac50",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/French_Level_21.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Languages/French_Refresher.aspx",
+      "role": "detail",
+      "sha256": "abbf6df67fa52470d3b6dfc4e403e9a8740ba817de133ce641195b1c87a36518",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/French_Refresher.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Languages/French_Level_1.aspx",
+      "role": "detail",
+      "sha256": "b2864bbe5b0e02b5e9cc6afb98ca85887c4cd080f6018f8d29e5b14799692158",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/French_Level_1.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Languages/German_Level_21.aspx",
+      "role": "detail",
+      "sha256": "c18ae51b92eca5767022bcaf818500c565262bb21b97af100240e429dda51d92",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/German_Level_21.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Languages/German_Refresher_Advanced.aspx",
+      "role": "detail",
+      "sha256": "02bb43bbf35b33d9971549bc01317d89a60d2701538ca248a16ae0b8cb9adc89",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/German_Refresher_Advanced.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Languages/German_Level_12.aspx",
+      "role": "detail",
+      "sha256": "a0dd91e3aca33e3355cd845662e405a5c276809d5e739d76187df9d1d2089c32",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/German_Level_12.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Languages/German_Level_1.aspx",
+      "role": "detail",
+      "sha256": "5ba8679158faeaa52716b82f16ba143f2338bb9aad6c6f04ce5afd82aae8fa7a",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/German_Level_1.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Languages/Greece_and_Greek_for_Tourists.aspx",
+      "role": "detail",
+      "sha256": "0a4881949cc6b70ebf7a463719222ad32f800f124474ac1e7b755184df5354b2",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Greece_and_Greek_for_Tourists.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Languages/Italian_Level_1.aspx",
+      "role": "detail",
+      "sha256": "afe65bf6f46da53e6859933c682446fdfa3c3aaf8059dd1ed38b4bd42dc8f61b",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Italian_Level_1.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Languages/Italy_and_Italian_for_Tourists.aspx",
+      "role": "detail",
+      "sha256": "374c38862a9cafd4ef433ce588125abd6878e0ec976f4de48d2ebd503a50131c",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Italy_and_Italian_for_Tourists.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Languages/Spanish_Level_1.aspx",
+      "role": "detail",
+      "sha256": "8299f8fcb11e8d8a03c275037f89aa33155acb662e659f04c5745e2fa1dcf6ce",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Spanish_Level_1.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Languages/Spanish_Level_31.aspx",
+      "role": "detail",
+      "sha256": "fdac0655da4201289aa65415917de6d1af0ffe4be425590929877bdfa785b676",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Spanish_Level_31.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Languages/Spanish_Level_2.aspx",
+      "role": "detail",
+      "sha256": "2da634c8a849985ca58f9636c1ea359f21bd6281129a3b3a861a59024985a6ff",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Languages/Spanish_Level_2.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Mind_and_Spirituality/Be_Your_Own_Psychic_Level_2.aspx",
+      "role": "detail",
+      "sha256": "d8246dc1576a493b0d2c600fec2f69d291ed680b6c89095da49262e2a0b6d17a",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Mind_and_Spirituality/Be_Your_Own_Psychic_Level_2.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Mind_and_Spirituality/Tarot_Prsnl_Growth.aspx",
+      "role": "detail",
+      "sha256": "2818bbdb41cde386a1f5d183f9d67cddd0dcb6964a0f1c39cc167d2cf18c6ea7",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Mind_and_Spirituality/Tarot_Prsnl_Growth.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Mind_and_Spirituality/Tarot_Bootcamp.aspx",
+      "role": "detail",
+      "sha256": "687d26754905ddc09ab48eb0cf31a754c1802e14eff7e70d453cd8258bc13eb2",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Mind_and_Spirituality/Tarot_Bootcamp.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Music/Bldg_Your_Home_Studio.aspx",
+      "role": "detail",
+      "sha256": "575322e7e482d7936d2a9e412825c3fdf73b5b7581af39f90aebe521ce0d8742",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Music/Bldg_Your_Home_Studio.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Music/Guitar_Beginning.aspx",
+      "role": "detail",
+      "sha256": "bd7add3656c273d021e904a382b43405dbd7e34c1815e122fc5b4522a5d2107b",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Music/Guitar_Beginning.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Music/Guitar_Beginning_Level_2.aspx",
+      "role": "detail",
+      "sha256": "1e4413d54e4571537e3e01759aa49e8732c8fb5fa9251595485030992f81fae5",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Music/Guitar_Beginning_Level_2.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Music/Inst_Guitar_Hpelesly_People.aspx",
+      "role": "detail",
+      "sha256": "f159cbf27c995550a8e1369b76eb95b69b7c88834fa3232eed32e32dacf7a267",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Music/Inst_Guitar_Hpelesly_People.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Music/Inst_Piano_Hopelsly_Bsy_People.aspx",
+      "role": "detail",
+      "sha256": "833e8c49efd8f82d3eca936b605793f6c3c3558b90d43ec2c6572301040ba473",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Music/Inst_Piano_Hopelsly_Bsy_People.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Music/Instant_Ukele.aspx",
+      "role": "detail",
+      "sha256": "58b98459150faad7e4ff1c7f72b6a9f54c45f91c77c1c83fd3a00761edfb4b3f",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Music/Instant_Ukele.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Music/Piano_by_Ear.aspx",
+      "role": "detail",
+      "sha256": "af0fbb9339fe37e75b5026e4feaf76127d0c0a9da470d9b7a0c78b8162ce7526",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Music/Piano_by_Ear.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Public_Safety_Institute/EMT.aspx",
+      "role": "detail",
+      "sha256": "484e9a550ab790fedd59b94f69511675e71862d189f508f321a388d4f4c32f2e",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Public_Safety_Institute/EMT.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Public_Safety_Institute/EMS_Instructor_Course.aspx",
+      "role": "detail",
+      "sha256": "7d3cd9e0b3f3a1f38adbdd37ec6f7f45ccaeec21e3bd63d997e4a9242b0fa625",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Public_Safety_Institute/EMS_Instructor_Course.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Public_Safety_Institute/EMT_Online_Hybrid_Course.aspx",
+      "role": "detail",
+      "sha256": "1909aeb71900dcd6324c407c0aa026627864f841de71f34fa874884dbaa90ad5",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Public_Safety_Institute/EMT_Online_Hybrid_Course.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Public_Safety_Institute/Paramedic.aspx",
+      "role": "detail",
+      "sha256": "508c1a5805e58bc094541aa883b6c11f5a1429d03f2717ec4704af0fbcf3f413",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Public_Safety_Institute/Paramedic.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Beginner_Pickleball.aspx",
+      "role": "detail",
+      "sha256": "4d3667f7581fdc8d87e5d0c65618c6a92f71f6cdf2f5ebe7efcf2bb5d84229b5",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Beginner_Pickleball.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Caddis_Flies_Bottom_to_Top.aspx",
+      "role": "detail",
+      "sha256": "102e16588c82a83ce37008e27f3b691a34cf15da22ef4a6fc8704fc222c19ff2",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Caddis_Flies_Bottom_to_Top.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Go_Hiking_West_Hills_Hikes.aspx",
+      "role": "detail",
+      "sha256": "45ddcd1de7143311ec22fb4bc9dd74672e68773ab932893b64476995701d17ba",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Go_Hiking_West_Hills_Hikes.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Golf_Beginning.aspx",
+      "role": "detail",
+      "sha256": "9a76cb5735a27f7838d44b88c2a92d5d4b08136c303fa4ad8f34b30b28e96531",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Golf_Beginning.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Golf_Intermediate.aspx",
+      "role": "detail",
+      "sha256": "9fa1ca8271ff9bfe2a40daa7a04f3c0be9a3275affbc182beb5207c9c6d044c6",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Golf_Intermediate.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Intermediate_Fly_Fishing.aspx",
+      "role": "detail",
+      "sha256": "eb095a973d16865d26e8cfa04283dae0557764315c96e3ba0bd1efd7da125cf6",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Intermediate_Fly_Fishing.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Introduction_to_Fly_Tying.aspx",
+      "role": "detail",
+      "sha256": "7aa167b12ac64ef97ea4eec83b7842fcc3cb5a8345a8482249e08fc1efd03de8",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Introduction_to_Fly_Tying.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Learn_to_Fly_Fish.aspx",
+      "role": "detail",
+      "sha256": "74f27d69d9767319831046e9836402d9466fc98b6fa13d09b036e47c7d221851",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Learn_to_Fly_Fish.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Mayflies_Bottom_to_Top.aspx",
+      "role": "detail",
+      "sha256": "8ad779fa26cfaa12b13f63c8bd12c947d818ca55b4db45ce29289024fdf6bf52",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Mayflies_Bottom_to_Top.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Pittsburgh_Flies.aspx",
+      "role": "detail",
+      "sha256": "8deba25a6de33c8c71ee204749eb8893d4c7e0cd8d16c0201656966afa06e500",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Pittsburgh_Flies.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Stoneflies_Bottom_to_Top.aspx",
+      "role": "detail",
+      "sha256": "6aff3d1f56335f3600a8c22af07da7aac0866e4c2292bcf05f66ad84e61d1e0c",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Stoneflies_Bottom_to_Top.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Pickleball_Game_Intermediate.aspx",
+      "role": "detail",
+      "sha256": "92205600978811d799c0dca657749b05acd8e7996f11b659c2884c21ebd5ebe3",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Pickleball_Game_Intermediate.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Tying_Flies-Smallmouth_Bass.aspx",
+      "role": "detail",
+      "sha256": "5c323b951c94e7630bbd83601a1260dfb237bafb2d0506e43633d0579c3206fb",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Tying_Flies-Smallmouth_Bass.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Tying_Flies_With_Deer_Hair.aspx",
+      "role": "detail",
+      "sha256": "a34fce4a32dae232a7471e56624b564163298e19fd093027aad77723d7248b05",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Tying_Flies_With_Deer_Hair.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Tying_Streamer_Flies.aspx",
+      "role": "detail",
+      "sha256": "d0d70672637e2ba147c2243c18c5b2a43606438b3c1e3b787c17e8390670dc9e",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations/Tying_Streamer_Flies.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Technical_Skills_Training/Cdl_Class_B_-_Passenger_Driver.aspx",
+      "role": "detail",
+      "sha256": "f0588a8bd5d21e654424b7969de4393c170b0db14502e436a3bcf1c93e07f94c",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Technical_Skills_Training/Cdl_Class_B_-_Passenger_Driver.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Technical_Skills_Training/CDL_Exam_-_Client_Truck.aspx",
+      "role": "detail",
+      "sha256": "fde5153a500385e85652a29c6758ea80e80a51fccb83653d622c2137e9837021",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Technical_Skills_Training/CDL_Exam_-_Client_Truck.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Technical_Skills_Training/CDL_Class_A1.aspx",
+      "role": "detail",
+      "sha256": "30000a93cc4f766dbb1b3bb0290f988bc8b937901aa5ad8788c786783d25397a",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Technical_Skills_Training/CDL_Class_A1.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Technical_Skills_Training/Transform_Creative_Ideas.aspx",
+      "role": "detail",
+      "sha256": "70357a018868dd6e5070e5ada348856a341648604e2ff76e72422633220f5d3a",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Technical_Skills_Training/Transform_Creative_Ideas.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Writing/Ghosts_and_Haunted_Places.aspx",
+      "role": "detail",
+      "sha256": "af59fa088feb8185fdb759ce6446c4fe211bd3a2965349beafbf43923e2e0d82",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Writing/Ghosts_and_Haunted_Places.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Writing/Creative_Writing12345.aspx",
+      "role": "detail",
+      "sha256": "2d14019b51b0c143e10c424d97be693b8bf5fd494c4d369e0ea079fc4eac1ae0",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Writing/Creative_Writing12345.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Writing/Cre_Wr_Mstr_Macabre.aspx",
+      "role": "detail",
+      "sha256": "35c25280c3717a0b1aa3fe2f6b5d0af2257b10e3d43ea936ece179e3a7d66d2b",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Writing/Cre_Wr_Mstr_Macabre.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Writing/Writing_Short_Short_Stories.aspx",
+      "role": "detail",
+      "sha256": "97b44fe69fb0cb1a2125d71dee45d700d119297cfe432d5c5bbd8c25d61efbf2",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Writing/Writing_Short_Short_Stories.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Writing/Writing_the_Science_Fiction_Fa.aspx",
+      "role": "detail",
+      "sha256": "cfb19b2f4dca7b48052367e9c9048449984bdaa188085d8293126129d191f073",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Writing/Writing_the_Science_Fiction_Fa.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Writing/Songwrit_for_Life.aspx",
+      "role": "detail",
+      "sha256": "4c71efa94b3b0b34b427644e8e36a6b15f3fafab593d6eb5939813e8746cf1ea",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Writing/Songwrit_for_Life.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Writing/Jrnaling_2nd_Half_of_Life.aspx",
+      "role": "detail",
+      "sha256": "ded05bc88192875e4a302a7d92faffb4065a3dc3106b23d9bdaca0fd10bc3609",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Writing/Jrnaling_2nd_Half_of_Life.aspx"
+    },
+    {
+      "url": "https://shopcommunityed.ccac.edu/Courses/Writing/Your_Novel_From_Start_to_Finis.aspx",
+      "role": "detail",
+      "sha256": "cddd95ab425c3ed312932ece68ce4b5eb7a4d1bbef5e37cb9958aff5318df3e2",
+      "finalUrl": "https://shopcommunityed.ccac.edu/Courses/Writing/Your_Novel_From_Start_to_Finis.aspx"
+    }
+  ],
+  "errors": [],
+  "status": "acquired_review_required",
+  "completedAt": "2026-12-17T01:09:36.540Z",
+  "summary": {
+    "categoriesRequested": 19,
+    "categoriesSucceeded": 19,
+    "categoriesEmpty": 0,
+    "categoriesFailed": 0,
+    "courseLinkMemberships": 163,
+    "uniqueDetailUrls": 163,
+    "detailPagesFetched": 163,
+    "detailPagesFailed": 0,
+    "duplicateMemberships": 0,
+    "sourceCourseRows": 163,
+    "canonicalCourses": 163,
+    "parsedSections": 249,
+    "uniqueOfferings": 249,
+    "schedulesRequiringReview": 18,
+    "pricesNotDisclosed": 0,
+    "inventoryNotDisclosed": 249,
+    "documents": 0,
+    "mappingGaps": {
+      "invalidCourses": 0,
+      "conflictingCourses": 0,
+      "offeringReview": 249,
+      "findings": 0
+    }
+  },
+  "artifacts": {
+    "normalized.json": "bafa4b1609ea1074600fbd7b16978bd0410d65e63045701bfad2ff6d3833a204",
+    "catalog-facts.json": "f5103f5d1be79352b0fea2dd0bfce3f94104c4ae96233c62f746cea12473409a"
+  },
+  "derivedMappingRevision": {
+    "reason": "Align source offering courseId with canonical reviewed release course identities; raw HTTP snapshots are unchanged.",
+    "previousArtifactHashes": {
+      "normalized.json": "fabe0787ac98fad661d512d9e92399c77c725b10e76cbddd69ad473708eaec3c",
+      "catalog-facts.json": "137cc9a831bc09b92af2f4bb874cb8e318e5d32579473f53c0680442e99c917a"
+    }
+  }
+}

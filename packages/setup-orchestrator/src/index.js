@@ -66,4 +66,5 @@ export { institutionSetupAdapter, INSTITUTION_SETUP_ENV, INSTITUTION_SETUP_GUIDE
 export { REGISTRATION_CALENDAR_CHANGE, REGISTRATION_CALENDAR_ENV, REGISTRATION_CALENDAR_PROMPTS, REGISTRATION_CALENDAR_SHAPE, registrationCalendarSetupAdapter } from './registration-calendar-adapter.js'
 
 export * from './access-policy-adapter.js'
+export { CCAC_CATALOG_SOURCE, createCatalogExtractionProfile } from './catalog-extraction-setup.js'
 export { CAMPUS_TIME_ZONE_ENV, CAMPUS_TIME_ZONE_GUIDE, CAMPUS_TIME_ZONE_PROMPTS, campusTimeZoneSetupAdapter } from './campus-time-zone-adapter.js'

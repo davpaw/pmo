@@ -70,6 +70,7 @@ export const mapCatalogSourceRow = (sourceRow = {}, { source = {}, rowNumber = 1
     subject,
     description,
     courseExtensions: {
+      ...(sourceRow.acquisition ? { 'highered.acquisition': clone(sourceRow.acquisition) } : {}),
       'highered.source': {
         sourceId: source.id,
         sourceName: source.name,
@@ -100,6 +101,12 @@ const mergeIdenticalRows = (rows) => {
   catalogExtension.requiredFor = unique(rows.flatMap((row) => row.courseExtensions['highered.catalog'].requiredFor))
   catalogExtension.tags = unique(rows.flatMap((row) => row.courseExtensions['highered.catalog'].tags))
   merged.courseExtensions['highered.source'].mergedSourceRows = rows.map((row) => row.sourceRecordId)
+  const acquisitions = rows.map((row) => row.courseExtensions['highered.acquisition']).filter(Boolean)
+  if (acquisitions.length) merged.courseExtensions['highered.acquisition'] = {
+    ...clone(acquisitions[0]),
+    categories: unique(acquisitions.flatMap((item) => item.categories || [])),
+    observations: clone(acquisitions),
+  }
   return merged
 }
 

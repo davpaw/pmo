@@ -1,6 +1,6 @@
 # Website and download catalog extraction, with CCAC as the first test
 
-Status: proposed implementation requirements, awaiting plan PR review and merge.
+Status: approved in merged PR #1327; implementation step 4.5.11.
 Requested on: 2026-12-16. Source: the owner's request to reuse earlier synthetic-data work, acquire website or downloadable course catalogs, and map them into HigherEd.
 
 ## Existing work to extend
@@ -54,7 +54,7 @@ Base: https://shopcommunityed.ccac.edu/ . These are explicit seeds; do not infer
 
 Initial inspection on 2026-12-16 found server-rendered category links and course-detail tables with section, location, dates, days, times, faculty and price. The home page advertises Spring 2027 and explicitly says courses disappear when full or started. Therefore a run is a snapshot of visible offerings, not a complete historical institutional catalog. An official downloadable catalog may improve coverage; report its term and reconcile differences instead of silently merging different periods.
 
-A direct read-only discovery pass on 2026-12-16 loaded all 19 category pages: 193 course-link memberships and 163 distinct detail URLs (URL uniqueness is not yet a verified count of distinct curriculum courses). One detail page was inspected; a complete detail extraction and canonical mapping run remain implementation work.
+A direct read-only discovery pass on 2026-12-16 loaded all 19 category pages: 163 course-link memberships and 163 distinct detail URLs (URL uniqueness alone does not verify distinct curriculum courses). The original planning prose said 193 memberships; summing its category table corrects that arithmetic to 163. Full extraction evidence is recorded in the step's run report.
 
 | Category | Detail links observed |
 | --- | ---: |

@@ -8,6 +8,8 @@
   "exports": { ".": "./src/index.js" },
   "scripts": {
     "test": "node --test src/*.test.js",
-    "build:catalog": "node scripts/build-pitt-slice.mjs"
+    "build:catalog": "node scripts/build-pitt-slice.mjs",
+    "build:ccac": "node scripts/build-ccac-fixture.mjs",
+    "generate:continuing-education": "node scripts/generate-continuing-education.mjs"
   }
 }

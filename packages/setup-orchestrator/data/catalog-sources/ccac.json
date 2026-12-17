@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "id": "ccac-community-education",
+  "institution": "Community College of Allegheny County",
+  "name": "CCAC Community Education visible offerings",
+  "transport": "website",
+  "format": "ccac-html",
+  "parserVersion": "ccac-html-v1",
+  "entryUrl": "https://shopcommunityed.ccac.edu/",
+  "categories": [
+    {
+      "name": "Academic Skills",
+      "url": "https://shopcommunityed.ccac.edu/Courses/Academic_Skills.aspx"
+    },
+    {
+      "name": "Arts, Crafts & Music",
+      "url": "https://shopcommunityed.ccac.edu/Courses/Arts_Crafts_and_Music.aspx"
+    },
+    {
+      "name": "Business / Career",
+      "url": "https://shopcommunityed.ccac.edu/Courses/Business___Career.aspx"
+    },
+    {
+      "name": "Computers",
+      "url": "https://shopcommunityed.ccac.edu/Courses/Computers.aspx"
+    },
+    {
+      "name": "Dance & Music",
+      "url": "https://shopcommunityed.ccac.edu/Courses/Dance_and_Music.aspx"
+    },
+    {
+      "name": "Financial Management & Budgets",
+      "url": "https://shopcommunityed.ccac.edu/Courses/Financial_Management_and_Budgets.aspx"
+    },
+    {
+      "name": "Fitness, Health, Sports Rec",
+      "url": "https://shopcommunityed.ccac.edu/Courses/Fitness_Health_Sports_Recrea.aspx"
+    },
+    {
+      "name": "Food",
+      "url": "https://shopcommunityed.ccac.edu/Courses/Food_and_Spirits.aspx"
+    },
+    {
+      "name": "General Interest",
+      "url": "https://shopcommunityed.ccac.edu/Courses/General_Interest.aspx"
+    },
+    {
+      "name": "Health & Wellness",
+      "url": "https://shopcommunityed.ccac.edu/Courses/Health_and_Wellness.aspx"
+    },
+    {
+      "name": "Health Careers",
+      "url": "https://shopcommunityed.ccac.edu/Courses/Health_Careers.aspx"
+    },
+    {
+      "name": "House and Garden",
+      "url": "https://shopcommunityed.ccac.edu/Courses/House_and_Garden.aspx"
+    },
+    {
+      "name": "Languages",
+      "url": "https://shopcommunityed.ccac.edu/Courses/Languages.aspx"
+    },
+    {
+      "name": "Mind and Spirituality",
+      "url": "https://shopcommunityed.ccac.edu/Courses/Mind_and_Spirituality.aspx"
+    },
+    {
+      "name": "Music",
+      "url": "https://shopcommunityed.ccac.edu/Courses/Music.aspx"
+    },
+    {
+      "name": "Public Safety Institute",
+      "url": "https://shopcommunityed.ccac.edu/Courses/Public_Safety_Institute.aspx"
+    },
+    {
+      "name": "Sports and Recreations",
+      "url": "https://shopcommunityed.ccac.edu/Courses/Sports_and_Recreations.aspx"
+    },
+    {
+      "name": "Technical Skills Training",
+      "url": "https://shopcommunityed.ccac.edu/Courses/Technical_Skills_Training.aspx"
+    },
+    {
+      "name": "Writing",
+      "url": "https://shopcommunityed.ccac.edu/Courses/Writing.aspx"
+    }
+  ],
+  "allowedHosts": [
+    "shopcommunityed.ccac.edu"
+  ],
+  "allowedPaths": [
+    "/",
+    "/Courses/"
+  ],
+  "timeZone": "America/New_York",
+  "currency": "USD",
+  "refresh": "manual",
+  "creditsAssumption": {
+    "value": 0,
+    "basis": "Continuing-education source profile: zero academic credit; contact hours and CEUs are separate and unknown unless disclosed."
+  },
+  "limits": {
+    "delayMs": 500,
+    "timeoutMs": 20000,
+    "retries": 2,
+    "maxPages": 1000,
+    "maxBytes": 3000000,
+    "maxRedirects": 4,
+    "maxRetryAfterMs": 60000
+  },
+  "coverageNotice": "Visible registration offerings only. CCAC removes courses when full or begun; this is not a complete historical catalog.",
+  "publicationPolicy": "stage_review_publish"
+}
