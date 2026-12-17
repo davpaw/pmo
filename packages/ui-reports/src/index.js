@@ -1,3 +1,4 @@
+import { wizardActionType } from '@highered/shared-ui'
 import { reportPlatform } from './api.js'
 import { definePart, defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
@@ -5,7 +6,7 @@ import { designReportOffline } from '@highered/reports'
 import { AGENT_STEP_HOURS, AUTHOR, OUTBOX_LIMIT, REPORT_ERRORS, catalogFor, libraryFor, metricProposalFromForm, metricRequest, registryFor, reportProposal, reportsFor } from './data.js'
 import { renderDesigner, renderLibrary, renderMetrics } from './views.js'
 import { metricLocaleOf } from './metric-copy.js'
-import { METRIC_START, METRIC_WIZARD_ID, METRIC_WIZARD_ACTIONS, nextMetricWizard, submitMetricWizard } from './metric-wizard.js'
+import { METRIC_START, METRIC_NAMESPACE, METRIC_WIZARD_ID, METRIC_WIZARD_ACTIONS, nextMetricWizard, submitMetricWizard } from './metric-wizard.js'
 
 export * from './data.js'
 export { renderDesigner, renderLibrary, renderMetrics } from './views.js'
@@ -25,7 +26,7 @@ const keyOf = (id, version) => `${id}:${version}`
 const FOCUS_AFTER = ['next', 'back', 'skip', 'edit']
 const metricWizardClick = (store, el, ui) => {
   const state = store.getState(), root = el.closest?.('[data-metric-wizard]')
-  const type = String(el.dataset.action).slice('metric-wz-'.length)
+  const type = wizardActionType(el.dataset.action, METRIC_NAMESPACE)
   const input = root?.querySelector?.('[data-wizard-input]')
   const text = input ? { id: input.dataset.wizardInput, value: input.value } : undefined
   if (type === 'submit') {
@@ -164,7 +165,7 @@ export const reportsPart = definePart({
     },
     click: {
       'metric-wizard-start': (store, el, ui) => { ui?.focusAfter?.(`#${METRIC_WIZARD_ID}-title`); return store.metricWizard({ type: 'start' }) },
-      ...Object.fromEntries(METRIC_WIZARD_ACTIONS.map((action) => [`metric-${action}`, metricWizardClick])),
+      ...Object.fromEntries(METRIC_WIZARD_ACTIONS.map((action) => [action, metricWizardClick])),
       'report-send': (store) => store.sendReport(),
       'report-subscribe': (store, el) => store.subscribeToReport(el.dataset.id),
       'report-agents-run': (store, el) => store.runAgents({ hours: Number(el.dataset.hours) }),

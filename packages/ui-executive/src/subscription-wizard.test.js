@@ -28,12 +28,12 @@ const press = async (store, action, { value, typed, id } = {}) => {
 const stepOf = (store) => store.getState().viewState.subscriptionWizard?.step
 const walk = async (store, { reportId, operation, channel, rationale }) => {
   await press(store, 'subscription-wizard-start')
-  await press(store, 'wz-next', { typed: reportId })
-  if (operation) await press(store, 'wz-pick', { value: operation })
-  await press(store, 'wz-next')
-  if (channel) await press(store, 'wz-pick', { value: channel })
-  await press(store, 'wz-next')
-  await press(store, 'wz-next', { typed: rationale })
+  await press(store, 'subscription-wz-next', { typed: reportId })
+  if (operation) await press(store, 'subscription-wz-pick', { value: operation })
+  await press(store, 'subscription-wz-next')
+  if (channel) await press(store, 'subscription-wz-pick', { value: channel })
+  await press(store, 'subscription-wz-next')
+  await press(store, 'subscription-wz-next', { typed: rationale })
 }
 const values = { reportId: 'published-report', operation: 'unsubscribe', channel: 'email', rationale: 'Stop the weekly email.' }
 const formOf = (fields) => ({ dataset: {}, elements: { namedItem: (name) => ({ value: fields[name] || '' }) } })
@@ -99,7 +99,7 @@ test('Submit from the wizard sends exactly the request the old form sent, once, 
   await walk(next.store, values)
   assert.equal(stepOf(next.store), 'review'); assert.equal(next.writes().length, 0)
   assert.match(page(next.store), /Stop the weekly email\./)
-  const sent = await press(next.store, 'wz-submit')
+  const sent = await press(next.store, 'subscription-wz-submit')
   assert.equal(next.writes().length, 1)
   assert.deepEqual(next.writes()[0], old.writes()[0])
   assert.deepEqual(next.writes()[0].body, { rationale: 'Stop the weekly email.', payload: { reportId: 'published-report', action: 'unsubscribe', channel: 'email' } })
@@ -112,7 +112,7 @@ test('Submit from the wizard sends exactly the request the old form sent, once, 
 test('the defaults are the old form defaults and a refused or failed submit sends nothing new and keeps the draft', async () => {
   const { store, writes } = rig({ 'POST /v1/reports/report-subscription': [403, { error: { code: 'FORBIDDEN' } }] }); await open(store)
   await walk(store, { reportId: 'r1', rationale: 'Because it helps.' })
-  await press(store, 'wz-submit')
+  await press(store, 'subscription-wz-submit')
   assert.deepEqual(writes()[0].body.payload, { reportId: 'r1', action: 'subscribe', channel: 'inbox' })
   assert.equal(stepOf(store), 'review'); assert.ok(store.getState().viewState.subscriptionWizard)
   assert.match(page(store), /FORBIDDEN/)
@@ -120,8 +120,8 @@ test('the defaults are the old form defaults and a refused or failed submit send
 
 test('Save and finish later keeps the answers in memory and sends nothing; Continue returns to the same place', async () => {
   const { store, writes } = rig(); await open(store)
-  await press(store, 'subscription-wizard-start'); await press(store, 'wz-next', { typed: 'keep-me' })
-  await press(store, 'wz-later')
+  await press(store, 'subscription-wizard-start'); await press(store, 'subscription-wz-next', { typed: 'keep-me' })
+  await press(store, 'subscription-wz-later')
   assert.equal(store.getState().viewState.subscriptionWizard.open, false)
   assert.match(page(store), /Your answers are kept in this session only/); assert.match(page(store), /Continue the request/)
   await press(store, 'subscription-wizard-start')
@@ -142,11 +142,11 @@ test('es-US shows the wizard in Spanish with message keys for every English key'
   await press(store, 'subscription-wizard-start')
   assert.match(page(store), /¿De qué informe publicado se trata\?/); assert.match(page(store), /Paso 1 de 5/)
   assert.doesNotMatch(page(store), /Which published report/)
-  await press(store, 'wz-next', { typed: '' })
+  await press(store, 'subscription-wz-next', { typed: '' })
   assert.match(page(store), /Responda esta pregunta para continuar/)
-  await press(store, 'wz-next', { typed: '-mal' })
+  await press(store, 'subscription-wz-next', { typed: '-mal' })
   assert.match(page(store), /Escriba una referencia válida/)
-  await press(store, 'wz-help'); assert.match(page(store), /no elige un informe por usted/)
+  await press(store, 'subscription-wz-help'); assert.match(page(store), /no elige un informe por usted/)
 })
 
 test('execution of an approved request keeps its own confirmation form', async () => {

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createHost, renderAppHtml, verifyLedger } from '@highered/ui-kernel'
+import { createHost, definePart, renderAppHtml, verifyLedger } from '@highered/ui-kernel'
+import { createWizard, toHtml, wizardActions, wizardView } from '@highered/shared-ui'
 import { SEATS } from '@highered/ui-lifecycle'
 import { createPeopleService } from '@highered/people'
 import { peopleData } from '@highered/ui-services'
@@ -193,4 +194,20 @@ test('when the advisor approves the move to Computer Science, the student gets a
   store.navigate('schedule')
   assert.equal(store.chooseOption('CS-A').ok, true)
   assert.equal(store.chooseOption('A').code, 'UNKNOWN_OPTION')
+})
+
+test('every wizard module uses its own namespace for the shared wizard buttons, so all of them share one host (step 8.2.58)', () => {
+  const clicks = suite().meta.bindings.click
+  for (const owner of ['housing', 'profile', 'source', 'recruiting', 'metric']) for (const name of ['pick', 'next', 'back', 'edit', 'help', 'help-close']) assert.equal(typeof clicks[`${owner}-wz-${name}`], 'function', `${owner}-wz-${name}`)
+  assert.equal(clicks['wz-pick'], undefined, 'no module still claims the bare wz-pick')
+  assert.equal(clicks['wz-next'], undefined)
+})
+
+test('two wizard modules with different namespaces share one host; the same namespace, or none twice, is refused (step 8.2.58)', () => {
+  const part = (id, namespace) => definePart({ id, bindings: { click: Object.fromEntries(wizardActions(namespace).map((action) => [action, () => ({ ok: true })])) } })
+  assert.doesNotThrow(() => createHost({ modules: [...suiteModules, part('wizard-a', 'alpha'), part('wizard-b', 'beta')], clock }))
+  assert.throws(() => createHost({ modules: [...suiteModules, part('wizard-a', 'alpha'), part('wizard-b', 'alpha')], clock }), /declared by two parts/)
+  assert.throws(() => createHost({ modules: [...suiteModules, part('wizard-a', ''), part('wizard-b', '')], clock }), /declared by two parts/)
+  const wizard = createWizard([{ id: 'q', kind: 'check', options: [{ value: 'y', label: 'Y' }] }], { namespace: 'alpha' })
+  assert.match(toHtml(wizardView({ wizard })), /data-action="alpha-wz-next"/)
 })

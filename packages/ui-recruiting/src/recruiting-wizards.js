@@ -1,10 +1,9 @@
-import { html } from '@highered/shared-ui'
+import { WIZARD_MESSAGES, createWizard, html, wizardAction, wizardActionType, wizardActions, wizardView } from '@highered/shared-ui'
 import { CAMPAIGN_CHANNELS, CHANNELS, POOLS } from '@highered/recruiting'
 import { MEDIA, ORG_LABEL, SECTIONS } from './campaign-fixtures.js'
 import { LIST_FILTERS, lookupCatalog } from './catalog.js'
 import { audienceOf } from './data.js'
 import { campaignLocale, campaignText as T, codeText } from './campaign-copy.js'
-import { REVIEW, formWizardView, startWizard, stepWizard, submitWizard, wizardIdOf } from './form-wizard.js'
 
 /**
  * The three recruiting forms as wizards (step 8.2.29): the package compose form, the target settings form and the campaign create
@@ -20,6 +19,116 @@ export const parseKey = (key) => {
   const [form, ...rest] = String(key ?? '').split(':')
   return ['package', 'campaign', 'target'].includes(form) ? { form, kindId: rest.join(':') } : null
 }
+
+
+/**
+ * The wizard engine is the shared one (shared-ui wizard.js, 8.2.24 with the text and multi kinds of 8.2.27); this file keeps only what is
+ * the recruiting forms' own: their questions, and a plain-data snapshot `{ step, answers, error, help }` in the host state that is turned into a
+ * shared wizard for each event and each render. A step is `{ id, kind: 'text' | 'textarea' | 'choice' | 'multi', required, label, question,
+ * note?, emptyNote?, emptyShown?, hint?, help?, maxlength?, rows?, options? }`. Typed text is kept as typed and cut at its limit, a multi answer is
+ * a list in option order, and the shared wizard's buttons are namespaced `recruiting-wz-*` so they cannot clash with another module's wizard.
+ */
+export const REVIEW = 'review'
+export const WIZARD_NAMESPACE = 'recruiting'
+export const WIZARD_ACTIONS = Object.freeze(wizardActions(WIZARD_NAMESPACE).filter((action) => !action.endsWith('-submit')))
+export const WIZARD_SUBMIT = wizardAction(WIZARD_NAMESPACE, 'submit')
+export const WIZARD_PREVIEW = wizardAction(WIZARD_NAMESPACE, 'preview')
+/** Chosen values are joined with a character no option holds (a major's name has commas), and read back as lists. */
+const SEPARATOR = '\u001f'
+const isTyped = (step) => step.kind === 'text' || step.kind === 'textarea'
+const sharedStep = (step) => ({
+  id: step.id, kind: isTyped(step) ? 'text' : step.kind, required: step.required, label: step.label, question: step.question,
+  ...(step.note ? { note: step.note } : {}), ...(step.hint ? { hint: step.hint } : {}), ...(step.help ? { help: step.help } : {}),
+  ...(step.emptyShown !== undefined ? { emptyShown: step.emptyShown } : {}),
+  ...(isTyped(step)
+    ? { verbatim: true, form: true, ...(step.kind === 'textarea' ? { multiline: true, rows: step.rows ?? 5 } : {}), ...(step.maxlength ? { maxLength: Number(step.maxlength) } : {}) }
+    : { options: step.options ?? [], emptyNote: step.emptyNote ?? '', scroll: (step.options?.length ?? 0) > 12, ...(step.kind === 'multi' ? { separator: SEPARATOR, conjunction: true } : {}) }),
+})
+const asList = (value) => [].concat(value ?? []).map(String)
+
+/** The shared wizard for these steps with the snapshot's answers and place restored. */
+const wizardOf = (steps, snapshot) => {
+  const wizard = createWizard(steps.map(sharedStep), { namespace: WIZARD_NAMESPACE })
+  for (const step of steps) {
+    const value = snapshot.answers?.[step.id]
+    if (value !== undefined) wizard.answer(step.id, step.kind === 'multi' ? asList(value) : value)
+  }
+  const found = steps.findIndex((step) => step.id === snapshot.step)
+  wizard.goTo(snapshot.step === REVIEW ? steps.length : found < 0 ? 0 : found)
+  return wizard
+}
+/** The answers as the snapshot keeps them: lists for multi steps, and any answer of a step that is not shown now (a channel left out) is kept. */
+const answersOf = (steps, wizard, before = {}) => {
+  const out = {}
+  const shown = new Set(steps.map((step) => step.id))
+  for (const [id, value] of Object.entries(before)) if (!shown.has(id)) out[id] = value
+  const now = wizard.answers
+  for (const step of steps) {
+    if (step.kind === 'multi') { const chosen = wizard.values(step.id); if (chosen.length) out[step.id] = chosen } else if (now[step.id] !== undefined) out[step.id] = now[step.id]
+  }
+  return out
+}
+const snapshotFrom = (steps, wizard, before, error = null, help = false) => ({ step: wizard.isReview() ? REVIEW : wizard.current().id, answers: answersOf(steps, wizard, before), error, help })
+/** Typed text is read from the page only when a button is pressed, so typing never re-renders and never loses the caret. */
+const applyField = (steps, wizard, field) => {
+  const step = field && steps.find((candidate) => candidate.id === field.id)
+  if (step && isTyped(step)) wizard.answer(step.id, field.value)
+}
+
+/** The starting state: the first step, with the answers the caller seeds. */
+export const startWizard = (steps, answers = {}) => ({ step: steps[0].id, answers, error: null, help: false })
+
+/**
+ * The next state for a button event `{ type: 'pick' | 'next' | 'back' | 'skip' | 'edit' | 'help' | 'help-close', value?, id?, field? }`.
+ * `field` is the typed text on the page. Next cannot pass a required question; Skip works only on an optional one.
+ */
+export const stepWizard = (steps, snapshot, event) => {
+  const wizard = wizardOf(steps, snapshot)
+  applyField(steps, wizard, event.field)
+  const step = wizard.current()
+  let error = null
+  let help = snapshot.help === true
+  if (event.type === 'pick' && step && (step.kind === 'choice' || step.kind === 'multi')) {
+    const value = String(event.value)
+    if (step.kind === 'multi') wizard.toggle(step.id, value)
+    else wizard.answer(step.id, wizard.answers[step.id] === value || !step.options.some((option) => String(option.value) === value) ? '' : value)
+  } else if (event.type === 'next') {
+    if (step) { const moved = wizard.next(); if (moved.ok) help = false; else error = moved.error }
+  } else if (event.type === 'back') { wizard.back(); help = false }
+  else if (event.type === 'skip') {
+    const skipped = wizard.skip()
+    if (skipped.ok) help = false; else error = skipped.error
+  } else if (event.type === 'edit') { wizard.goTo(event.id); help = false }
+  else if (event.type === 'help') help = true
+  else if (event.type === 'help-close') help = false
+  return snapshotFrom(steps, wizard, snapshot.answers, error, help)
+}
+
+/** Submit works only from Review with nothing required missing; otherwise it stays on Review with the error. */
+export const submitWizard = (steps, snapshot, field) => {
+  const wizard = wizardOf(steps, snapshot)
+  applyField(steps, wizard, field)
+  wizard.goTo(steps.length)
+  const result = wizard.submit()
+  const answers = answersOf(steps, wizard, snapshot.answers)
+  if (!result.ok) return { ok: false, snapshot: { step: REVIEW, answers, error: 'missing', help: false } }
+  const kept = {}
+  for (const step of steps) if (answers[step.id] !== undefined) kept[step.id] = answers[step.id]
+  return { ok: true, answers: kept, snapshot: { step: REVIEW, answers, error: null, help: false } }
+}
+
+/** The page's button event: the action, the option or step it names, and the typed text on the page. */
+export const wizardEventOf = (el) => {
+  const root = el.closest?.('[data-form-wizard]')
+  const input = root?.querySelector?.('[data-wizard-input]')
+  return {
+    key: root?.dataset?.formWizard ?? '',
+    event: { type: wizardActionType(el.dataset.action, WIZARD_NAMESPACE), value: el.dataset.value, id: el.dataset.id, ...(input ? { field: { id: input.dataset.wizardInput, value: input.value } } : {}) },
+  }
+}
+/** Focus returns to the question after a step changes, so a screen reader hears it. */
+export const focusAfterStep = (ui, id, event) => { if (['next', 'back', 'skip', 'edit'].includes(event.type)) ui?.focusAfter?.(`#${id}-title`) }
+export const wizardIdOf = (key) => `wz-${String(key).replace(/[^a-z0-9]+/gi, '-')}`
 
 const asArray = (value) => (Array.isArray(value) ? value : value ? [value] : [])
 const localeOf = (state) => (String(campaignLocale(state)).toLowerCase().startsWith('es') ? 'es-US' : 'en-US')
@@ -146,6 +255,12 @@ export const targetFields = (kind, answers) => {
   return fields
 }
 
+/** The shared wizard view over a snapshot, with the recruiting forms' layout (hint under the field, note above the answers). */
+export const formWizardView = ({ steps, snapshot, formKey, locale = 'en-US', messages = {}, heading = '', help = '', reviewNote = '', previewLabel = '' }) => wizardView({
+  wizard: wizardOf(steps, snapshot), locale, messages: { ...(WIZARD_MESSAGES[locale] ?? WIZARD_MESSAGES['en-US']), ...messages }, heading, error: snapshot.error, help, reviewNote, previewLabel,
+  headingLevel: 3, plainHeading: true, hintBelow: true, reviewNoteFirst: true, id: wizardIdOf(formKey), formKey,
+})
+
 /** The wizard for a form, ready to place on its screen. `extra` carries what only that screen knows (the submit label, the Check button). */
 export const renderFormWizard = (state, key, { heading, submit, reviewNote = '', previewLabel = '' }) => {
   const found = current(state, key)
@@ -153,8 +268,9 @@ export const renderFormWizard = (state, key, { heading, submit, reviewNote = '',
   const { steps, snapshot } = found
   const step = snapshot.step === REVIEW ? null : steps.find((candidate) => candidate.id === snapshot.step)
   const help = snapshot.help && step ? helpOf(state, step.help) : ''
+  const locale = localeOf(state)
   const messages = { later: T(state, 'wz.later'), skip: T(state, 'wz.skip'), ...(submit ? { submit } : {}) }
-  return formWizardView({ steps, snapshot, formKey: key, locale: localeOf(state), messages, heading, help, reviewNote, previewLabel, headingLevel: 3 })
+  return formWizardView({ steps, snapshot, formKey: key, locale, messages, heading, help, reviewNote, previewLabel })
 }
 
 /** Review's note: says what Submit does and what it does not do. */
@@ -163,4 +279,3 @@ export const audienceLine = (state, kind, channel) => {
   const audience = audienceOf(kind, channel)
   return { audience, text: T(state, 'wz.campaign.audience', { count: audience.size, channel: codeText(state, 'channel', channel), reason: audience.approval.reason }) }
 }
-export { wizardIdOf }

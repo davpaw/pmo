@@ -1,4 +1,4 @@
-import { WIZARD_MESSAGES, createWizard, html, wizardView } from '@highered/shared-ui'
+import { WIZARD_MESSAGES, createWizard, html, wizardActionType, wizardActions, wizardView } from '@highered/shared-ui'
 import { acceptanceText, acceptanceView } from './acceptance-copy.js'
 import { GUESTS, SLEEP } from './acceptance-model.js'
 import { residencesOf } from './housing-model.js'
@@ -17,7 +17,9 @@ import { plainOf } from './schedule-copy.js'
  * rebuilt from it on every render, so it survives a re-render and is easy to test.
  */
 export const WIZARD_ID = 'housing-wizard'
-export const WIZARD_ACTIONS = Object.freeze(['wz-pick', 'wz-next', 'wz-back', 'wz-skip', 'wz-edit', 'wz-help', 'wz-help-close'])
+/** The wizard's buttons are namespaced housing-wz-* (step 8.2.58), so they cannot clash with the profile wizard's. */
+export const HOUSING_NAMESPACE = 'housing'
+export const WIZARD_ACTIONS = Object.freeze(wizardActions(HOUSING_NAMESPACE).filter((action) => !/-(later|submit)$/.test(action)))
 const REVIEW = 'review'
 const localeOf = (state) => (String(state.preferences?.language ?? state.preferences?.locale ?? 'en').toLowerCase().startsWith('es') ? 'es-US' : 'en-US')
 
@@ -71,7 +73,7 @@ export const housingSteps = (state, answers = {}) => {
 const build = (state, ui) => {
   const kept = ui.wizard ?? {}
   const seed = kept.answers ?? answersFromValues(ui.housing ?? ui.draft?.housing)
-  const wizard = createWizard(housingSteps(state, seed))
+  const wizard = createWizard(housingSteps(state, seed), { namespace: HOUSING_NAMESPACE })
   for (const [id, value] of Object.entries(seed)) wizard.answer(id, value)
   const hasErrors = Object.keys(ui.errors ?? {}).length > 0
   const at = kept.step ?? (hasErrors ? REVIEW : null)
@@ -93,7 +95,7 @@ export const nextWizard = (state, ui, event) => {
     const current = wizard.answers[step.id]
     wizard.answer(step.id, step.kind === 'check' && current === String(event.value) ? '' : event.value)
     const answers = wizard.answers
-    wizard = createWizard(housingSteps(state, answers))
+    wizard = createWizard(housingSteps(state, answers), { namespace: HOUSING_NAMESPACE })
     for (const [id, value] of Object.entries(answers)) wizard.answer(id, value)
     wizard.goTo(step.id)
   } else if (event.type === 'next') { const result = wizard.next(); error = result.ok ? null : result.error; if (result.ok) help = false }
@@ -115,7 +117,7 @@ export const submitWizard = (state, ui) => {
 
 /** Whether the button's wizard belongs to an open task, so its top button is Skip for now rather than a way out of editing. */
 export const canSkip = (el) => el.closest('[data-housing-wizard]')?.dataset.canSkip === 'true'
-export const wizardEvent = (el) => ({ type: el.dataset.action.slice('wz-'.length), value: el.dataset.value, id: el.dataset.id })
+export const wizardEvent = (el) => ({ type: wizardActionType(el.dataset.action, HOUSING_NAMESPACE), value: el.dataset.value, id: el.dataset.id })
 /** Focus returns to the question after a step changes, so a screen reader hears it. */
 export const focusTitle = (ui, event) => { if (['next', 'back', 'skip', 'edit'].includes(event.type)) ui?.focusAfter?.(`#${WIZARD_ID}-title`) }
 

@@ -1,4 +1,4 @@
-import { createWizard } from '@highered/shared-ui'
+import { createWizard, wizardActions } from '@highered/shared-ui'
 import { plainOf } from './gate-copy.js'
 import { reviewMessage } from './source-review-copy.js'
 
@@ -15,7 +15,9 @@ import { reviewMessage } from './source-review-copy.js'
  * The wizard's state is plain data, `{ open, step, answers, error, help }`; the wizard object is rebuilt from it on every render.
  */
 export const SOURCE_WIZARD_ID = 'source-wizard'
-export const SOURCE_WIZARD_ACTIONS = Object.freeze(['source-wz-pick', 'source-wz-next', 'source-wz-back', 'source-wz-edit', 'source-wz-help', 'source-wz-help-close', 'source-wz-later', 'source-wz-submit'])
+/** The wizard's buttons are namespaced source-wz-* (step 8.2.58), so they cannot clash with another module's wizard. */
+export const SOURCE_NAMESPACE = 'source'
+export const SOURCE_WIZARD_ACTIONS = Object.freeze(wizardActions(SOURCE_NAMESPACE).filter((action) => action !== 'source-wz-skip'))
 export const REVIEW = 'review'
 /** The reason is at least this long, as the unchanged action requires. */
 export const MIN_REASON = 3
@@ -39,7 +41,7 @@ export const sourceSteps = (locale, info) => {
 export const sourceStart = (info) => (info.defaultReason ? { reason: info.defaultReason } : {})
 
 export const buildSourceWizard = (locale, info, stored) => {
-  const wizard = createWizard(sourceSteps(locale, info))
+  const wizard = createWizard(sourceSteps(locale, info), { namespace: SOURCE_NAMESPACE })
   for (const [id, value] of Object.entries(stored?.answers ?? sourceStart(info))) wizard.answer(id, value)
   if (stored?.step === REVIEW) wizard.goTo(wizard.total - 1)
   else if (stored?.step) wizard.goTo(stored.step)

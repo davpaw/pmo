@@ -30,7 +30,7 @@ const probe = async config => {
     const stepId = () => root.querySelector('[data-wizard-step]')?.dataset.wizardStep
     const act = (action, value) => root.querySelector(`[data-action="${action}"]${value ? `[data-value="${value}"]` : ''}`).click()
     const input = () => root.querySelector('[data-wizard-input]')
-    const pressed = () => [...root.querySelectorAll('[data-action=wz-pick][aria-pressed=true]')].map(el => el.dataset.value)
+    const pressed = () => [...root.querySelectorAll('[data-action=profile-wz-pick][aria-pressed=true]')].map(el => el.dataset.value)
     const version = () => store.getState().resources['my-profile']?.data?.version
     const puts = () => calls.filter(call => call.path === '/v1/platform/profile' && call.method === 'PUT').length
     const record = () => store.getState().resources['my-profile'].data
@@ -39,8 +39,8 @@ const probe = async config => {
       for (let guard = 0; guard < 20; guard++) {
         const id = stepId()
         if (id === 'review') return
-        if (input()) { if (id in spec) input().value = spec[id] } else for (const value of [].concat(spec[id] ?? [])) { if (root.querySelector(`[data-action=wz-pick][data-value="${value}"]`).getAttribute('aria-pressed') !== 'true') { act('wz-pick', value); await tick() } }
-        act('wz-next'); await tick()
+        if (input()) { if (id in spec) input().value = spec[id] } else for (const value of [].concat(spec[id] ?? [])) { if (root.querySelector(`[data-action=profile-wz-pick][data-value="${value}"]`).getAttribute('aria-pressed') !== 'true') { act('profile-wz-pick', value); await tick() } }
+        act('profile-wz-next'); await tick()
         if (stepId() === id) return
       }
     }
@@ -50,16 +50,16 @@ const probe = async config => {
     check(!root.querySelector('form[data-form=student-profile], dialog') && !input() && root.querySelector('[data-profile-summary]'), 'The profile opens as a summary, not a form')
     await start()
     check(stepId() === 'chosen' && input().autocomplete === 'off' && input().getAttribute('aria-labelledby') === 'profile-wizard-title' && !root.querySelector('textarea'), 'The first step is a labelled text question with autocomplete off')
-    act('wz-next'); await tick(); act('wz-next'); await tick()
+    act('profile-wz-next'); await tick(); act('profile-wz-next'); await tick()
     check(stepId() === 'pronounChoice' && pressed().join() === 'not-asked', 'Pronoun choice does not start from the saved record')
-    act('wz-pick', 'name-only'); await tick(); act('wz-next'); await tick()
-    for (const id of ['chosenVis', 'pronounVis', 'pronunciationVis']) { check(stepId() === id && pressed().join() === 'only-me', 'Visibility did not start private'); act('wz-next'); await tick() }
+    act('profile-wz-pick', 'name-only'); await tick(); act('profile-wz-next'); await tick()
+    for (const id of ['chosenVis', 'pronounVis', 'pronunciationVis']) { check(stepId() === id && pressed().join() === 'only-me', 'Visibility did not start private'); act('profile-wz-next'); await tick() }
     check(stepId() === 'proxy' && pressed().length === 0, 'Proxy sharing has a default answer')
-    act('wz-next'); await tick(); check(stepId() === 'proxy' && root.querySelector('.ds-wizard__error').textContent, 'Next passed the proxy-sharing question')
-    check(!root.querySelector('[data-action=wz-skip]'), 'The proxy-sharing question can be skipped')
-    act('wz-later'); await tick(); check(!input() && root.querySelector('[data-profile-draft-kept]') && puts() === 0, 'Save and finish later did not leave the wizard without saving')
+    act('profile-wz-next'); await tick(); check(stepId() === 'proxy' && root.querySelector('.ds-wizard__error').textContent, 'Next passed the proxy-sharing question')
+    check(!root.querySelector('[data-action=profile-wz-skip]'), 'The proxy-sharing question can be skipped')
+    act('profile-wz-later'); await tick(); check(!input() && root.querySelector('[data-profile-draft-kept]') && puts() === 0, 'Save and finish later did not leave the wizard without saving')
     await start(); check(stepId() === 'proxy', 'Continue did not return to the same step')
-    for (let guard = 0; guard < 8 && stepId() !== 'chosen'; guard++) { act('wz-back'); await tick() }
+    for (let guard = 0; guard < 8 && stepId() !== 'chosen'; guard++) { act('profile-wz-back'); await tick() }
     check(stepId() === 'chosen', 'Back did not return to the first step')
     await walk(spec)
     check(stepId() === 'review' && puts() === 0, 'Review was not reached, or something was saved before Submit')
@@ -69,42 +69,42 @@ const probe = async config => {
     check(cell('name', 'transcript') === 'Synthetic student-full', 'Legal record preview changed')
     check(cell('name', 'proxy-portal') === '秘密 Profile Choice', 'Proxy preview is wrong')
     check(cell('pronunciation', 'proxy-portal') === 'Zoh ee', 'Proxy pronunciation warning is incomplete')
-    check(root.querySelector('[data-action=wz-submit]').textContent === 'Confirm sharing and save', 'Widening does not ask for confirmation wording')
+    check(root.querySelector('[data-action=profile-wz-submit]').textContent === 'Confirm sharing and save', 'Widening does not ask for confirmation wording')
     window.profileStage = 'keyboard-review'
     await new Promise(resolve => { window.continueProfileProbe = resolve })
     check(puts() === 0, 'Keyboard review saved a change')
-    act('wz-submit'); await until(() => !store.getState().busy && version() === 1)
+    act('profile-wz-submit'); await until(() => !store.getState().busy && version() === 1)
     check(root.querySelector('[data-profile-notice=saved]') && root.querySelector('[data-profile-summary]') && !input(), 'The saved summary did not replace the wizard')
     await store.refresh()
     check(root.querySelector('[data-profile-summary]').textContent.includes('秘密 Profile Choice') && root.querySelector('[data-profile-summary]').textContent.includes('ze/zir'), 'Next profile load lost saved choices')
     await start()
     check(input().value === '秘密 Profile Choice', 'The wizard did not start from the saved name')
     for (const [kind, next] of [['name-only', 2], ['declined', 3], ['listed', 4]]) {
-      while (stepId() !== 'chosen' && root.querySelector('[data-action=wz-back]') && !root.querySelector('[data-action=wz-back]').disabled) { act('wz-back'); await tick() }
+      while (stepId() !== 'chosen' && root.querySelector('[data-action=profile-wz-back]') && !root.querySelector('[data-action=profile-wz-back]').disabled) { act('profile-wz-back'); await tick() }
       await walk({ pronounChoice: kind, pronounSets: ['she-her', 'they-them'], proxy: 'yes' })
       check(stepId() === 'review', `Review was not reached for ${kind}`)
-      act('wz-submit'); await until(() => !store.getState().busy && version() === next)
+      act('profile-wz-submit'); await until(() => !store.getState().busy && version() === next)
       const pronouns = record().profile.pronouns
       check(kind === 'declined' ? pronouns.state === 'declined' : pronouns.value.kind === kind, 'Pronoun choice was conflated')
       check(kind !== 'listed' || pronouns.value.sets.join() === 'she-her,they-them', 'Pronoun sets were not saved')
       await start()
     }
-    while (!root.querySelector('[data-action=wz-back]').disabled) { act('wz-back'); await tick() }
+    while (!root.querySelector('[data-action=profile-wz-back]').disabled) { act('profile-wz-back'); await tick() }
     await walk({ pronounChoice: 'free-text', pronounText: '<script>', proxy: 'yes' })
     check(stepId() === 'review' && root.querySelector('#profile-error').textContent && !root.querySelector('[data-preview-name]'), 'Invalid pronouns did not show a message instead of a preview')
-    act('wz-submit'); await tick(); check(puts() === 4 && version() === 4, 'Invalid pronouns made a request')
-    root.querySelector('[data-action=wz-edit][data-id=pronounChoice]').click(); await tick()
-    act('wz-pick', 'declined'); await tick()
+    act('profile-wz-submit'); await tick(); check(puts() === 4 && version() === 4, 'Invalid pronouns made a request')
+    root.querySelector('[data-action=profile-wz-edit][data-id=pronounChoice]').click(); await tick()
+    act('profile-wz-pick', 'declined'); await tick()
     await walk({ chosenVis: 'only-me', pronounVis: 'only-me', pronunciationVis: 'only-me', proxy: 'no' })
     check(stepId() === 'review' && !root.querySelector('#profile-sharing-warning').textContent.includes('beyond you'), 'Narrowing was called wider sharing')
-    check(root.querySelector('[data-action=wz-submit]').textContent === 'Save changes', 'Narrowing asks for the confirmation wording')
-    act('wz-submit'); await until(() => !store.getState().busy && version() === 5)
+    check(root.querySelector('[data-action=profile-wz-submit]').textContent === 'Save changes', 'Narrowing asks for the confirmation wording')
+    act('profile-wz-submit'); await until(() => !store.getState().busy && version() === 5)
     await start(); check(input(), 'The wizard did not reopen')
     store.setConnection(false); await tick()
-    check(!input() && !root.querySelector('[data-action=profile-wizard-start], [data-action=wz-next]'), 'Offline profile has an editable wizard')
+    check(!input() && !root.querySelector('[data-action=profile-wizard-start], [data-action=profile-wz-next]'), 'Offline profile has an editable wizard')
     check((await store.change('/v1/platform/profile', {}, 'PUT')).code === 'OFFLINE' && puts() === 5, 'Offline save reached the server')
     store.setConnection(true); await store.refresh()
-    await start(); input().value = 'Draft Private Name'; act('wz-next'); await tick()
+    await start(); input().value = 'Draft Private Name'; act('profile-wz-next'); await tick()
     hold = true; const oldLoad = store.load(); await until(() => held)
     identity = 'student-limited'; await store.refresh(); release(); await oldLoad
     check(!root.textContent.includes('Draft Private Name') && !root.querySelector('[data-wizard-input]') , 'Identity change or delayed response restored a private draft')
@@ -160,7 +160,7 @@ test('real browser profile wizard: keyboard confirmation, authenticated persiste
   writeFileSync(join(tmpdir(), 'profile-827-review.png'), Buffer.from((await call('Page.captureScreenshot', { format: 'png' })).data, 'base64'))
   const key = async name => { const code = { Tab: 9, Enter: 13 }[name]; await call('Input.dispatchKeyEvent', { type: 'keyDown', key: name, code: name, windowsVirtualKeyCode: code }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: name, code: name, windowsVirtualKeyCode: code }) }
   let reached = false
-  for (let index = 0; index < 40 && !reached; index++) { await key('Tab'); reached = await evaluate(`document.activeElement.dataset.action === 'wz-submit'`) }
+  for (let index = 0; index < 40 && !reached; index++) { await key('Tab'); reached = await evaluate(`document.activeElement.dataset.action === 'profile-wz-submit'`) }
   assert.equal(reached, true, 'The confirm button is reachable by keyboard from the heading')
   assert.equal((await college.call('student-full', '/v1/platform/profile')).body.version, 0, 'Reaching the button by keyboard caused no write')
   await evaluate('window.continueProfileProbe(); true')

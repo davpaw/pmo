@@ -1,4 +1,4 @@
-import { WIZARD_MESSAGES, createFormatters, html, raw, toHtml, wizardView } from '@highered/shared-ui'
+import { WIZARD_MESSAGES, createFormatters, html, wizardView } from '@highered/shared-ui'
 import { pausedNote } from '@highered/ui-kernel'
 import { catalogData, conflictDecision, isConflictOpen } from './data.js'
 import { conflictRow } from './releases-view.js'
@@ -74,8 +74,6 @@ export const wizardInfoFor = (state, key) => {
   return null
 }
 
-/** The wizard markup with its buttons namespaced, so they cannot clash with another module's wizard (the Housing and profile wizards use wz-*). */
-const namespaced = (view) => raw(toHtml(view).replaceAll('data-action="wz-', 'data-action="source-wz-'))
 
 /** The decision as a wizard (step 8.2.33): a start card, then one question at a time, Review and Submit. */
 const decisionWizard = (state, key, info) => {
@@ -95,7 +93,7 @@ const decisionWizard = (state, key, info) => {
   const reviewNote = wizard.isReview() ? html`<p role="status">${t(`wz.review.${kind}`)}</p>` : ''
   const help = stored.help && step ? html`<p>${t(`wz.${step.id}.h.${kind}`)}</p>` : ''
   const messages = { ...WIZARD_MESSAGES[locale], submit: t(info.bulk ? 'bulk.submit' : 'decide.submit', { count: info.count }) }
-  return shell(namespaced(wizardView({ wizard, locale, messages, heading, error: stored.error, help, id, headingLevel: 3, reviewNote })))
+  return shell(wizardView({ wizard, locale, messages, heading, error: stored.error, help, id, headingLevel: 3, reviewNote }))
 }
 
 export const renderSourceReview = (state) => {

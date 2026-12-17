@@ -1,7 +1,7 @@
-import { WIZARD_MESSAGES, html, wizardView } from '@highered/shared-ui'
+import { WIZARD_MESSAGES, html, wizardActionType, wizardView } from '@highered/shared-ui'
 import { proposalLocale, proposalMessages, proposalText as t } from './proposal-copy.js'
 import {
-  PROPOSAL_WIZARD_ACTIONS, PROPOSAL_WIZARD_ID, buildProposalWizard, fixedFieldOf, helpKeyOf, keptProposalWizard, nextProposalWizard, submitProposalWizard,
+  PROPOSAL_NAMESPACE, PROPOSAL_WIZARD_ACTIONS, PROPOSAL_WIZARD_ID, buildProposalWizard, fixedFieldOf, helpKeyOf, keptProposalWizard, nextProposalWizard, submitProposalWizard,
 } from './proposal-wizard.js'
 
 const slug = (value) => String(value).replace(/[^A-Za-z0-9_-]/g, '-')
@@ -54,7 +54,7 @@ export const proposalClick = ({ actions, send }) => async (store, el, ui) => {
   const operation = root?.dataset?.operation, key = root?.dataset?.key
   if (!root || !actions.includes(operation)) return { ok: false, code: 'NOT_AVAILABLE' }
   const state = store.getState()
-  const type = el.dataset.action === 'lifecycle-wizard-start' ? 'start' : String(el.dataset.action).slice('wz-'.length)
+  const type = el.dataset.action === 'lifecycle-wizard-start' ? 'start' : wizardActionType(el.dataset.action, PROPOSAL_NAMESPACE)
   const stored = storedOf(state), input = root.querySelector('[data-wizard-input]')
   const text = input ? { id: input.dataset.wizardInput, value: input.value } : undefined
   if (type === 'submit') {

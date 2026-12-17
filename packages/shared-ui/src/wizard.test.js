@@ -231,3 +231,53 @@ test('each page names its step so a caller and a test can tell where the wizard 
   w.goTo(2)
   assert.match(render(w), /data-wizard-step="review"/)
 })
+
+test('a namespace prefixes every click action the view emits; without one the old wz-* names stay (step 8.2.58)', () => {
+  const steps = [{ id: 'a', kind: 'choice', required: false, label: 'A', question: 'A?', help: 'h', options: [{ value: 'x', label: 'X' }] }]
+  const plain = createWizard(steps)
+  assert.equal(plain.namespace, '')
+  const old = render(plain, { help: 'Because.', heading: 'H' })
+  for (const name of ['wz-pick', 'wz-next', 'wz-back', 'wz-skip', 'wz-later', 'wz-help', 'wz-help-close']) assert.match(old, new RegExp(`data-action="${name}"`))
+  const named = createWizard(steps, { namespace: 'alpha' })
+  const page = render(named, { help: 'Because.', heading: 'H' })
+  for (const name of ['pick', 'next', 'back', 'skip', 'later', 'help', 'help-close']) assert.match(page, new RegExp(`data-action="alpha-wz-${name}"`))
+  assert.doesNotMatch(page, /data-action="wz-/)
+  named.answer('a', 'x'); named.goTo(1)
+  const review = render(named, { previewLabel: 'Check' })
+  for (const name of ['edit', 'back', 'preview', 'submit']) assert.match(review, new RegExp(`data-action="alpha-wz-${name}"`))
+  assert.match(render(plain, { namespace: 'beta' }), /data-action="beta-wz-next"/, 'the view can take the namespace itself')
+  assert.deepEqual([...shared.wizardActions('alpha')], ['pick', 'next', 'back', 'skip', 'later', 'help', 'help-close', 'edit', 'submit'].map((name) => `alpha-wz-${name}`))
+  assert.deepEqual([...shared.wizardActions()].slice(0, 2), ['wz-pick', 'wz-next'])
+  assert.equal(shared.wizardActionType('alpha-wz-help-close', 'alpha'), 'help-close')
+  assert.equal(shared.wizardActionType('beta-wz-next', 'alpha'), '')
+  assert.equal(shared.wizardActionType('wz-next'), 'next')
+  assert.throws(() => createWizard(steps, { namespace: 'Bad Name' }), TypeError)
+})
+
+test('form settings: a separator for values with commas, verbatim multiline text, empty option lists, scroll and layout switches (step 8.2.58)', () => {
+  const options = [{ value: 'Accounting, BSBA', label: 'Accounting, BSBA' }, { value: 'Art', label: 'Art' }, { value: 'Music', label: 'Music' }]
+  assert.throws(() => createWizard([{ id: 'm', kind: 'multi', options }]), /separator/)
+  const w = createWizard([
+    { id: 'm', kind: 'multi', separator: '\u001f', conjunction: true, scroll: true, options, label: 'Majors', question: 'Which?', hint: 'Pick any.' },
+    { id: 't', kind: 'text', verbatim: true, multiline: true, form: true, maxLength: 5, rows: 3, label: 'Note', question: 'Note?' },
+    { id: 'c', kind: 'choice', required: true, label: 'Cohort', question: 'Cohort?', options: [], emptyNote: 'No cohort yet.' },
+  ], { namespace: 'form' })
+  assert.equal(w.toggle('m', 'Music'), true); assert.equal(w.toggle('m', 'Accounting, BSBA'), true)
+  assert.deepEqual(w.values('m'), ['Accounting, BSBA', 'Music'], 'option order, commas kept')
+  assert.equal(w.answer('t', '  abcdefgh '), true); assert.equal(w.answers.t, '  abc', 'verbatim keeps the spaces and cuts at the limit')
+  assert.equal(w.answer('t', '   '), true); assert.equal(w.answers.t, '   ', 'blank text is still an answer')
+  const first = render(w, { hintBelow: true, formKey: 'k1' })
+  assert.match(first, /data-form-wizard="k1"/); assert.match(first, /tabindex="0" style="max-block-size:min\(24rem,60vh\)/); assert.match(first, /aria-pressed="true"[^>]*>Music/)
+  assert.ok(first.indexOf('data-wizard-options') < first.indexOf('Pick any.'), 'the hint can sit under the field')
+  assert.ok(render(w).indexOf('Pick any.') < render(w).indexOf('data-wizard-options'), 'and sits above it by default')
+  w.goTo(1)
+  const typed = render(w)
+  assert.match(typed, /<div class="field field--grow"><textarea id="wz-input" name="t" data-wizard-input="t" dir="auto" rows="3" maxlength="5" aria-labelledby="wz-title" aria-label="Note\?"/)
+  w.goTo(2)
+  assert.match(render(w), /No cohort yet\./); assert.doesNotMatch(render(w), /data-wizard-options/)
+  w.goTo(3)
+  const review = render(w, { reviewNote: html`<p>Note</p>`, reviewNoteFirst: true })
+  assert.match(review, /Accounting, BSBA and Music/, 'conjunction lists')
+  assert.ok(review.indexOf('data-wizard-review-note') < review.indexOf('data-wizard-review>'), 'the note can come first')
+  assert.match(review, /white-space:pre-wrap/)
+})

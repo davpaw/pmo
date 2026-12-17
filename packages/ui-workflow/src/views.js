@@ -1,8 +1,8 @@
-import { WIZARD_MESSAGES, html, raw, toHtml, wizardView } from '@highered/shared-ui'
+import { WIZARD_MESSAGES, html, raw, wizardView } from '@highered/shared-ui'
 import { chip, pausedNote } from '@highered/ui-kernel'
 import { FLOW_NODE_KINDS } from '@highered/flow-designer'
 import { changeText, formatWhen, kindLabel, problemText, say } from './messages.js'
-import { STEP_WIZARD_ID, STEP_WIZARD_PREFIX, STEP_WIZARD_START, buildStepWizard, helpKeyOf } from './step-wizard.js'
+import { STEP_WIZARD_ID, STEP_WIZARD_START, buildStepWizard, helpKeyOf } from './step-wizard.js'
 import { stepLocaleOf, stepReviewNote, stepText } from './step-copy.js'
 import { checksOf, kindOf, labelsOf, orderedSteps, reviewProposalOf, reviewStatus, stagesOf } from './model.js'
 
@@ -67,8 +67,6 @@ const graphLayout = (draft, positions = {}) => {
   return { width: Math.ceil(maxRight), height: Math.ceil(maxBottom), nodeWidth, nodeHeight, nodes, edges }
 }
 
-/** The wizard markup with its buttons renamed, so they cannot clash with another module's wizard in the same host. */
-const namespaced = (view) => raw(toHtml(view).replaceAll('data-action="wz-', `data-action="${STEP_WIZARD_PREFIX}`))
 
 /** Adding a step is a wizard (step 8.2.34): a start card, then one question at a time ending in the same added step. Editing an existing step stays inline in the inspector. */
 const stepWizardPanel = (state) => {
@@ -84,7 +82,7 @@ const stepWizardPanel = (state) => {
   const reviewNote = wizard.isReview() ? html`<p role="note">${stepReviewNote(locale, after)}</p>` : ''
   const help = stored.help && step ? html`<p>${text(helpKeyOf(step.id))}</p>` : ''
   const messages = { ...WIZARD_MESSAGES[locale], submit: text('submit') }
-  return html`<div class="stack" data-step-wizard style="overflow-wrap:anywhere">${namespaced(wizardView({ wizard, locale, messages, heading: text('heading'), error: stored.error, help, id: STEP_WIZARD_ID, headingLevel: 3, reviewNote }))}</div>`
+  return html`<div class="stack" data-step-wizard style="overflow-wrap:anywhere">${wizardView({ wizard, locale, messages, heading: text('heading'), error: stored.error, help, id: STEP_WIZARD_ID, headingLevel: 3, reviewNote })}</div>`
 }
 
 const renderOutline = (state) => {

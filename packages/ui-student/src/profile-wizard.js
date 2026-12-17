@@ -1,4 +1,4 @@
-import { createWizard } from '@highered/shared-ui'
+import { createWizard, wizardActions } from '@highered/shared-ui'
 import { DEFAULT_VISIBILITY, LIMITS, PERSON_VOCABULARIES, VISIBILITY_LEVELS } from '../../../src/contracts/person-profile.js'
 import { profileMessage as t } from './profile-copy.js'
 
@@ -15,7 +15,9 @@ import { profileMessage as t } from './profile-copy.js'
  * from it on every render, so it survives a re-render and is easy to test.
  */
 export const PROFILE_WIZARD_ID = 'profile-wizard'
-export const PROFILE_WIZARD_ACTIONS = Object.freeze(['wz-pick', 'wz-next', 'wz-back', 'wz-skip', 'wz-edit', 'wz-help', 'wz-help-close', 'wz-later', 'wz-submit', 'profile-wizard-start'])
+/** The wizard's buttons are namespaced profile-wz-* (step 8.2.58), so they cannot clash with the Housing wizard's. */
+export const PROFILE_NAMESPACE = 'profile'
+export const PROFILE_WIZARD_ACTIONS = Object.freeze([...wizardActions(PROFILE_NAMESPACE), 'profile-wizard-start'])
 export const REVIEW = 'review'
 const CHOICES = Object.freeze([['not-asked', 'notAsked'], ['listed', 'listed'], ['free-text', 'free'], ['name-only', 'nameOnly'], ['declined', 'declined'], ['unknown', 'unknown']])
 const VISIBILITY_KEYS = Object.freeze([['chosenName', 'chosenVis', 'chosenVisibility'], ['pronouns', 'pronounVis', 'pronounVisibility'], ['pronunciationVisibility', 'pronunciationVis', 'pronunciationVisibility']])
@@ -61,7 +63,7 @@ export const profileSteps = (state, answers = {}) => {
 }
 export const helpKeyOf = (stepId) => ({ chosen: 'Chosen', pronunciation: 'Pronunciation', pronounChoice: 'Choice', pronounSets: 'Sets', pronounText: 'Own', proxy: 'Proxy' })[stepId] ?? 'Visibility'
 
-const filled = (state, answers) => { const wizard = createWizard(profileSteps(state, answers)); for (const [id, value] of Object.entries(answers)) wizard.answer(id, value); return wizard }
+const filled = (state, answers) => { const wizard = createWizard(profileSteps(state, answers), { namespace: PROFILE_NAMESPACE }); for (const [id, value] of Object.entries(answers)) wizard.answer(id, value); return wizard }
 /** The wizard for the state kept so far, placed on its step. Answers that no longer fit a step are dropped. */
 export const buildProfileWizard = (state, record, stored) => {
   const kept = stored ?? {}

@@ -33,8 +33,8 @@ const probe = async config => {
         const id = stepId()
         if (id === 'review') return
         fits(`${label} ${id}`)
-        if (input()) { if (id in spec) input().value = spec[id] } else for (const value of [].concat(spec[id] ?? [])) { if (root.querySelector(`[data-action=wz-pick][data-value="${value}"]`).getAttribute('aria-pressed') !== 'true') { act('wz-pick', value); await tick() } }
-        act('wz-next'); await tick()
+        if (input()) { if (id in spec) input().value = spec[id] } else for (const value of [].concat(spec[id] ?? [])) { if (root.querySelector(`[data-action=profile-wz-pick][data-value="${value}"]`).getAttribute('aria-pressed') !== 'true') { act('profile-wz-pick', value); await tick() } }
+        act('profile-wz-next'); await tick()
         if (stepId() === id) return
       }
     }
@@ -58,7 +58,7 @@ const probe = async config => {
     const shown = Object.fromEntries(audiencePreview({ ...saved, names: { ...saved.names, chosen: { state: 'provided', value: 'Ada Lovelace' } }, visibility: { ...saved.visibility, chosenName: 'instructors-of-my-courses' } }).map(row => [row.context, row.displayName]))
     const reviewed = Object.fromEntries([...review.querySelectorAll('[data-preview-name]')].map(cell => [cell.dataset.previewName, cell.textContent]))
     check(JSON.stringify(shown) === JSON.stringify(reviewed), 'The review differs from the rules: ' + JSON.stringify([shown, reviewed]))
-    act('wz-submit')
+    act('profile-wz-submit')
     await until(() => !store.getState().busy && version() === 1, 'The save did not finish')
     check(root.querySelector('[data-profile-notice=saved]'), 'The saved notice is missing')
     const serverRecord = (await (await authorized(config.url + '/v1/platform/profile')).json())
@@ -72,7 +72,7 @@ const probe = async config => {
     check(other.status === 200, 'The other writer failed: ' + other.status)
     await walk({ chosen: 'Older Draft', proxy: 'no' }, 'stale')
     check(stepId() === 'review', 'The stale draft did not reach Review')
-    act('wz-submit')
+    act('profile-wz-submit')
     await until(() => root.querySelector('[data-profile-notice=stale]'), 'The stale notice is missing')
     await until(() => !store.getState().busy && root.querySelector('[data-profile-summary]')?.textContent.includes('Newer Name'), 'The newer values are not shown')
     check(!root.textContent.includes('Older Draft'), 'The stale draft is still shown')
@@ -87,11 +87,11 @@ const probe = async config => {
       for (const name of names) {
         fits(`${language}/${dir} summary`)
         if (!input()) await start()
-        while (!root.querySelector('[data-action=wz-back]').disabled) { act('wz-back'); await tick() }
+        while (!root.querySelector('[data-action=profile-wz-back]').disabled) { act('profile-wz-back'); await tick() }
         await walk({ chosen: name, pronunciation: name.slice(0, 40), pronounChoice: 'listed', pronounSets: ['she-her', 'they-them'], chosenVis: 'everyone', pronounVis: 'everyone', pronunciationVis: 'everyone', proxy: 'yes' }, `${language}/${dir}/${name.slice(0, 6)}`)
         check(stepId() === 'review', `${language}/${dir}: Review was not reached`)
         fits(`${language}/${dir}/${name.slice(0, 6)} review`)
-        act('wz-later'); await tick()
+        act('profile-wz-later'); await tick()
         fits(`${language}/${dir}/${name.slice(0, 6)} summary`)
       }
       check(!root.querySelector('[data-profile-saved-preview]').open, 'The saved preview opened by itself')

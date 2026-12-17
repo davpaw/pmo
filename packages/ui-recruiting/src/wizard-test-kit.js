@@ -9,7 +9,7 @@ export const wizardDriver = (store, key) => {
   const press = (action, data = {}) => {
     const field = typed
     typed = null
-    const root = { dataset: { formWizard: key }, querySelector: () => (field ? { dataset: { wzField: field.id }, value: field.value } : null) }
+    const root = { dataset: { formWizard: key }, querySelector: () => (field ? { dataset: { wizardInput: field.id }, value: field.value } : null) }
     return store.meta.bindings.click[action](store, { dataset: { action, ...data }, closest: () => root }, { focusAfter() {}, focusMain() {} })
   }
   const route = key.startsWith('target:') ? 'targets' : 'campaigns'
@@ -22,10 +22,10 @@ export const wizardDriver = (store, key) => {
   return {
     press, html,
     type: (id, value) => { typed = { id, value } },
-    pick: (value) => press('rwz-pick', { value }),
-    next: () => press('rwz-next'), back: () => press('rwz-back'), skip: () => press('rwz-skip'), later: () => press('rwz-later'),
-    edit: (id) => press('rwz-edit', { id }), help: () => press('rwz-help'), helpClose: () => press('rwz-help-close'),
-    submit: () => press('rwz-submit'), preview: () => press('rwz-preview'),
+    pick: (value) => press('recruiting-wz-pick', { value }),
+    next: () => press('recruiting-wz-next'), back: () => press('recruiting-wz-back'), skip: () => press('recruiting-wz-skip'), later: () => press('recruiting-wz-later'),
+    edit: (id) => press('recruiting-wz-edit', { id }), help: () => press('recruiting-wz-help'), helpClose: () => press('recruiting-wz-help-close'),
+    submit: () => press('recruiting-wz-submit'), preview: () => press('recruiting-wz-preview'),
     step: () => /data-wizard-step="([^"]+)"/.exec(html())?.[1],
     /** Next until Review (stops at the first step that will not pass). */
     toReview() { for (let n = 0; n < 40 && this.step() !== 'review'; n++) { const before = this.step(); this.next(); if (this.step() === before) break } return this.step() },

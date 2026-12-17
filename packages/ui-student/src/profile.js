@@ -1,13 +1,13 @@
 import { renderServerSchedule } from './schedule-view.js'
 import { renderConnectedOffer, renderHousingRequest } from './connected-offer.js'
 import { ACTION_PATHS, connectedBindings } from './connected-actions.js'
-import { WIZARD_MESSAGES, html, wizardView } from '@highered/shared-ui'
+import { WIZARD_MESSAGES, html, wizardActionType, wizardView } from '@highered/shared-ui'
 import { apiRequests } from '@highered/ui-requests'
 import { DEFAULT_VISIBILITY, LIMITS, NAME_USE_RULES, PERSON_VOCABULARIES, VISIBILITY_LEVELS, mayView, validatePersonProfile } from '../../../src/contracts/person-profile.js'
 import { resolveDisplayName } from '../../../src/contracts/person-display-name.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { profileMessage as t } from './profile-copy.js'
-import { PROFILE_WIZARD_ACTIONS, PROFILE_WIZARD_ID, buildProfileWizard, helpKeyOf, keptWizard, nextProfileWizard, submitProfileWizard, valuesFromAnswers } from './profile-wizard.js'
+import { PROFILE_NAMESPACE, PROFILE_WIZARD_ACTIONS, PROFILE_WIZARD_ID, buildProfileWizard, helpKeyOf, keptWizard, nextProfileWizard, submitProfileWizard, valuesFromAnswers } from './profile-wizard.js'
 
 export const profileResource = Object.freeze({ id: 'my-profile', label: 'My profile', path: '/v1/platform/profile' })
 export const profileAccessResource = Object.freeze({ id: 'profile-access', label: 'Who accessed my record', path: '/v1/platform/access-log' })
@@ -110,7 +110,7 @@ const FOCUS_AFTER = ['start', 'next', 'back', 'skip', 'edit']
 const profileWizardClick = (store, el, ui) => {
   const state = store.getState(), record = profileRecord(state), root = el.closest('[data-profile-wizard]')
   if (!root || !record?.profile || !editable(state) || String(record.version) !== root.dataset.version) return { ok: false }
-  const type = el.dataset.action === 'profile-wizard-start' ? 'start' : el.dataset.action.slice('wz-'.length)
+  const type = el.dataset.action === 'profile-wizard-start' ? 'start' : wizardActionType(el.dataset.action, PROFILE_NAMESPACE)
   const stored = keptWizard(record, storedWizard(state)), input = root.querySelector('[data-wizard-input]')
   const text = input ? { id: input.dataset.wizardInput, value: input.value } : undefined
   if (type === 'submit') {
@@ -127,9 +127,7 @@ const profileWizardClick = (store, el, ui) => {
   if (FOCUS_AFTER.includes(type)) ui?.focusAfter?.(`#${PROFILE_WIZARD_ID}-title`)
   return setWizard(store, nextProfileWizard(state, record, stored, { type, value: el.dataset.value, id: el.dataset.id, text }))
 }
-/** The wz-* buttons of the shared wizard belong to the Housing wizard unless they are inside the profile screen. */
-export const withProfileWizard = clicks => ({ ...clicks, ...Object.fromEntries(PROFILE_WIZARD_ACTIONS.filter(action => action.startsWith('wz-')).map(action => [action, (store, el, ui) => (el.closest('[data-profile-wizard]')?.dataset?.profileWizard === '' ? profileWizardClick(store, el, ui) : clicks[action]?.(store, el, ui))])) })
-export const profileBindings = { click: { 'profile-wizard-start': profileWizardClick } }
+export const profileBindings = { click: Object.fromEntries(PROFILE_WIZARD_ACTIONS.map((action) => [action, profileWizardClick])) }
 // The registration schedule read: the student's week as designed views (schedule-view.js), not the record fallback.
 const SCHEDULE_UNIT = 'highered.registration.schedule'
 const OFFER_UNIT = 'highered.enrollment.offer'
@@ -140,5 +138,5 @@ export const studentProfileDomain = Object.freeze({
   viewState: true,
   allows: (path, method) => (path === profileResource.path && method === 'PUT') || (method === 'POST' && ACTION_POSTS.has(path)) || apiRequests.allows(path, method),
   render: (id, data, state) => id === profileResource.id ? renderProfile(data, state) : id === profileAccessResource.id ? renderProfileAccess(data, state) : id === SCHEDULE_UNIT ? renderServerSchedule(data?.data ?? data, state) : id === OFFER_UNIT ? renderConnectedOffer(data?.data ?? data, state) : id === HOUSING_UNIT ? renderHousingRequest(data?.data ?? data, state) : apiRequests.render(id, data, state),
-  bindings: { click: withProfileWizard({ ...apiRequests.bindings.click, ...profileBindings.click, ...connectedBindings.click }), submit: { ...apiRequests.bindings.submit, ...connectedBindings.submit } },
+  bindings: { click: { ...apiRequests.bindings.click, ...profileBindings.click, ...connectedBindings.click }, submit: { ...apiRequests.bindings.submit, ...connectedBindings.submit } },
 })

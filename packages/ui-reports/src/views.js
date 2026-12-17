@@ -1,4 +1,4 @@
-import { WIZARD_MESSAGES, html, raw, statusPill, toHtml, wizardView, button } from '@highered/shared-ui'
+import { WIZARD_MESSAGES, html, statusPill, wizardView, button } from '@highered/shared-ui'
 import { pausedNote } from '@highered/ui-kernel'
 import { METRIC_SOURCES, describeDefinition, describeSchedule, formatCell, nextOccurrence } from '@highered/reports'
 import { metricLocaleOf, metricStepText, metricText } from './metric-copy.js'
@@ -97,8 +97,6 @@ export const renderLibrary = (state) => {
   </section>`
 }
 
-/** The wizard markup with its buttons namespaced, so they cannot clash with another module's wizard (the Housing and profile wizards use wz-*). */
-const namespaced = (view) => raw(toHtml(view).replaceAll('data-action="wz-', 'data-action="metric-wz-'))
 
 /** Propose a metric as a wizard (step 8.2.30): the same questions, one at a time, ending in the same proposal to the data steward. */
 const metricProposal = (state) => {
@@ -114,7 +112,7 @@ const metricProposal = (state) => {
   const reviewNote = wizard.isReview() ? html`<p role="status">${metricText(locale, 'review')}</p>` : ''
   const help = stored.help && step ? html`<p>${metricStepText(locale, helpKeyOf(step.id)).h}</p>` : ''
   const messages = { ...WIZARD_MESSAGES[locale], submit: metricText(locale, 'send') }
-  return html`<div class="stack" data-metric-wizard style="overflow-wrap:anywhere;--space-5:var(--space-2)">${namespaced(wizardView({ wizard, locale, messages, heading, error: stored.error, help, id: METRIC_WIZARD_ID, headingLevel: 3, reviewNote }))}</div>`
+  return html`<div class="stack" data-metric-wizard style="overflow-wrap:anywhere;--space-5:var(--space-2)">${wizardView({ wizard, locale, messages, heading, error: stored.error, help, id: METRIC_WIZARD_ID, headingLevel: 3, reviewNote })}</div>`
 }
 
 const sourceLine = (table) => {

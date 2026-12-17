@@ -11,8 +11,7 @@ import { renderPackageReview } from './package-view.js'
 import { renderApprovalLimits } from './limits-view.js'
 import { funnelIntent, stuckIntent, widenIntent } from './pipeline-assistant.js'
 import { campaignText } from './campaign-copy.js'
-import { WIZARD_ACTIONS, focusAfterStep, wizardEventOf, wizardIdOf } from './form-wizard.js'
-import { campaignInput, nextFormWizard, packageInput, parseKey, submitFormWizard, targetFields } from './recruiting-wizards.js'
+import { WIZARD_ACTIONS, WIZARD_PREVIEW, WIZARD_SUBMIT, campaignInput, focusAfterStep, nextFormWizard, packageInput, parseKey, submitFormWizard, targetFields, wizardEventOf, wizardIdOf } from './recruiting-wizards.js'
 import { patchFromFields, renderCampaigns, renderCohorts, renderPipeline, renderTargets } from './views.js'
 import { recruitingApi, recruitingCohortRead, recruitingResources } from './api.js'
 
@@ -499,8 +498,8 @@ export const recruitingPart = definePart({
   bindings: {
     click: {
       ...Object.fromEntries(WIZARD_ACTIONS.map((action) => [action, (store, el, ui) => { const { key, event } = wizardEventOf(el); focusAfterStep(ui, wizardIdOf(key), event); return store.formWizard(key, event) }])),
-      'rwz-submit': (store, el, ui) => runWizard(store, el, ui, false),
-      'rwz-preview': (store, el, ui) => runWizard(store, el, ui, true),
+      [WIZARD_SUBMIT]: (store, el, ui) => runWizard(store, el, ui, false),
+      [WIZARD_PREVIEW]: (store, el, ui) => runWizard(store, el, ui, true),
       'select-target': (store, el) => store.selectTarget(el.dataset.id),
       'start-campaign': (store, el) => store.startCampaign(el.dataset.id, el.dataset.channel),
       'send-campaign': (store, el) => store.sendCampaign(el.dataset.id),
@@ -524,7 +523,7 @@ export const recruitingPart = definePart({
         const decision = event?.submitter?.value ?? data.get('decision')
         return store.decidePackage(form.dataset.id, { orgId: form.dataset.org, decision, rationale: data.get('rationale') })
       },
-      // The approver's limit form. The recruiter's settings are a wizard now (step 8.2.29), run by rwz-submit and rwz-preview.
+      // The approver's limit form. The recruiter's settings are a wizard now (step 8.2.29), run by the wizard's submit and preview buttons.
       'target-configure': (store, form, event) => {
         if (form.dataset.scope !== 'limit') return { ok: false, code: 'NOT_FOUND' }
         const { autoSendBelow } = Object.fromEntries(new FormData(form))

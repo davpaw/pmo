@@ -1,10 +1,11 @@
+import { wizardActionType } from '@highered/shared-ui'
 import { definePart, defineModule, personOf, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
 import { DEFAULT_PUBLICATION_RULES, applyPublicationRulesChange } from '@highered/catalog'
 import { CATALOG_ERRORS, catalogData, conflictDecision, gateExceptionProposal, gateOf, openConflicts, publicationProposal, rangeProblems, releaseStatus } from './data.js'
 import { renderPublicationRules, renderReleases } from './views.js'
 import { renderSourceReview, wizardInfoFor } from './source-review-view.js'
-import { SOURCE_WIZARD_ACTIONS, SOURCE_WIZARD_ID, nextSourceWizard, sourceStart, submitSourceWizard } from './source-wizard.js'
+import { SOURCE_NAMESPACE, SOURCE_WIZARD_ACTIONS, SOURCE_WIZARD_ID, nextSourceWizard, sourceStart, submitSourceWizard } from './source-wizard.js'
 import { sourceLocaleOf } from './source-review-copy.js'
 import { catalogManagerPlatform, registrarCatalogPlatform } from './api.js'
 
@@ -180,7 +181,7 @@ const FOCUS_AFTER = ['next', 'back', 'edit']
 function sourceWizardClicks() {
   const handle = (store, el, ui) => {
     const root = el.closest?.('[data-source-wizard]'), key = root?.dataset?.sourceWizard ?? el.dataset.key
-    const type = String(el.dataset.action).slice('source-wz-'.length)
+    const type = wizardActionType(el.dataset.action, SOURCE_NAMESPACE)
     const input = root?.querySelector?.('[data-wizard-input]')
     const text = input ? { id: input.dataset.wizardInput, value: input.value } : undefined
     const id = `#${SOURCE_WIZARD_ID}-${String(key).replace(/[^A-Za-z0-9_-]+/g, '-')}-title`

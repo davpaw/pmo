@@ -1,4 +1,4 @@
-import { createWizard } from '@highered/shared-ui'
+import { createWizard, wizardActions } from '@highered/shared-ui'
 import { LIFECYCLE_API_ACTIONS } from './api-actions.js'
 import { fieldCopy, proposalText as t } from './proposal-copy.js'
 
@@ -12,7 +12,9 @@ import { fieldCopy, proposalText as t } from './proposal-copy.js'
  * `{ key, open, step, answers, error, errorKey, help, refusal, actorId }`. Help me choose explains a question and never answers it (G-037).
  */
 export const PROPOSAL_WIZARD_ID = 'lifecycle-wizard'
-export const PROPOSAL_WIZARD_ACTIONS = Object.freeze(['wz-pick', 'wz-next', 'wz-back', 'wz-skip', 'wz-edit', 'wz-help', 'wz-help-close', 'wz-later', 'wz-submit', 'lifecycle-wizard-start'])
+/** The wizard's buttons are namespaced lifecycle-wz-* (step 8.2.58), so they cannot clash with another module's wizard. */
+export const PROPOSAL_NAMESPACE = 'lifecycle'
+export const PROPOSAL_WIZARD_ACTIONS = Object.freeze([...wizardActions(PROPOSAL_NAMESPACE), 'lifecycle-wizard-start'])
 export const REVIEW = 'review'
 /** The record's own reference is fixed by the form for these actions: a hidden value, never a question. */
 const FIXED_FIELD = Object.freeze({ decideApplication: 'applicationId', clearHold: 'holdId' })
@@ -59,7 +61,7 @@ const minimum = (id) => ({ rationale: 'errReason', accessReason: 'errAccess' })[
 /** The old form's `minlength` checks, run on Next so a too-short reason cannot be passed. */
 const formatOf = (id, value) => (minimum(id) && value !== undefined && value !== '' && String(value).trim().length < LIMITS.minimum ? minimum(id) : null)
 
-const filled = (state, actionId, answers) => { const wizard = createWizard(proposalSteps(state, actionId)); for (const [id, value] of Object.entries(answers)) wizard.answer(id, value); return wizard }
+const filled = (state, actionId, answers) => { const wizard = createWizard(proposalSteps(state, actionId), { namespace: PROPOSAL_NAMESPACE }); for (const [id, value] of Object.entries(answers)) wizard.answer(id, value); return wizard }
 /** The wizard for the state kept so far, placed on its step. */
 export const buildProposalWizard = (state, actionId, stored, initial = {}) => {
   const wizard = filled(state, actionId, stored?.answers ?? initial)

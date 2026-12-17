@@ -7,8 +7,7 @@ import { audienceOf } from './data.js'
 import { LIST_FILTERS, lookupCatalog } from './catalog.js'
 import { WIZARD_MESSAGES_RECRUITING } from './wizard-copy.js'
 import { CAMPAIGN_MESSAGES } from './campaign-copy.js'
-import { campaignInput, packageInput, targetFields } from './recruiting-wizards.js'
-import { cleanAnswer, formWizardView, startWizard, stepWizard, submitWizard } from './form-wizard.js'
+import { campaignInput, formWizardView, packageInput, startWizard, stepWizard, submitWizard, targetFields } from './recruiting-wizards.js'
 import { wizardDriver } from './wizard-test-kit.js'
 
 // Step 8.2.29: the package compose, target settings and campaign create forms as wizards. Each test runs the same choices through the
@@ -50,7 +49,7 @@ test('the package wizard asks the old form\'s questions one at a time and ends i
   assert.equal(wizard.step(), 'media-sms')
   wizard.skip()
   assert.equal(wizard.step(), 'review')
-  assert.match(wizard.html(), /Freeze package/); assert.equal((wizard.html().match(/data-action="rwz-edit"/g) ?? []).length, 5)
+  assert.match(wizard.html(), /Freeze package/); assert.equal((wizard.html().match(/data-action="recruiting-wz-edit"/g) ?? []).length, 5)
   assert.equal(wizardStore.getState().packages.length, 0, 'nothing is created before Submit')
 
   const old = oldPackage(formData([['cohort', cohort.id], ['channel', 'email'], ['channel', 'sms'], ['section', 'welcome'], ['section', 'deadlines'], ['section', 'unsubscribe-notice'], ['media-email', 'campus-photo']]))
@@ -221,7 +220,7 @@ test('Cancel discards the answers, Back and Edit move without losing them, and n
   wizard.pick(cohort.id); wizard.next(); wizard.pick('email'); wizard.back()
   assert.equal(wizard.step(), 'cohort'); assert.match(wizard.html(), /aria-pressed="true"/)
   wizard.next(); assert.match(wizard.html(), /data-value="email" aria-pressed="true"/)
-  assert.match(wizard.html(), /data-action="rwz-later">Cancel</)
+  assert.match(wizard.html(), /data-action="recruiting-wz-later">Cancel</)
   wizard.later()
   assert.equal(store.getState().wizards.package, undefined); assert.equal(wizard.step(), 'cohort'); assert.doesNotMatch(wizard.html(), /aria-pressed="true"/)
   assert.equal(store.getState().packages.length, 0); assert.equal(store.getState().deliveries.length, 0)
@@ -278,8 +277,10 @@ test('the state machine alone: answers are cleaned to the options, Skip needs an
     { id: 'b', kind: 'choice', required: true, options: [{ value: '1', label: 'One' }] },
     { id: 'c', kind: 'text', required: false, maxlength: 3, label: 'C' },
   ]
-  assert.deepEqual(cleanAnswer(steps[0], ['z', 'x', 'nope']), ['x', 'z'], 'options keep the page order, unknown values drop')
-  assert.equal(cleanAnswer(steps[1], 'nope'), ''); assert.equal(cleanAnswer(steps[2], 'abcdef'), 'abc')
+  const picked = stepWizard(steps, stepWizard(steps, stepWizard(steps, startWizard(steps), { type: 'pick', value: 'z' }), { type: 'pick', value: 'x' }), { type: 'pick', value: 'nope' })
+  assert.deepEqual(picked.answers.a, ['x', 'z'], 'options keep the page order, unknown values drop')
+  assert.equal(stepWizard(steps, { ...startWizard(steps), step: 'b' }, { type: 'pick', value: 'nope' }).answers.b, undefined)
+  assert.equal(stepWizard(steps, { ...startWizard(steps), step: 'c' }, { type: 'next', field: { id: 'c', value: 'abcdef' } }).answers.c, 'abc')
   let wizard = startWizard(steps)
   wizard = stepWizard(steps, wizard, { type: 'pick', value: 'y' }); wizard = stepWizard(steps, wizard, { type: 'pick', value: 'x' }); wizard = stepWizard(steps, wizard, { type: 'pick', value: 'y' })
   assert.deepEqual(wizard.answers.a, ['x'], 'a second press removes it')

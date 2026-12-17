@@ -63,14 +63,14 @@ const probe = async () => {
     check(dorms().querySelectorAll('[data-residence]').length === 2, 'The residences come from the read')
     const wizard = () => dorms().querySelector('[data-housing-wizard]')
     const act = async (selector) => { const el = wizard().querySelector(selector); check(el, `missing ${selector}`); el.click(); await frame() }
-    const pickOption = async (value) => { await act(`[data-action=wz-pick][data-value="${value}"]`); await act('[data-action=wz-next]') }
-    await act('[data-action=wz-next]')
+    const pickOption = async (value) => { await act(`[data-action=housing-wz-pick][data-value="${value}"]`); await act('[data-action=housing-wz-next]') }
+    await act('[data-action=housing-wz-next]')
     check(wizard().dataset.housingStep === 'sleep' && wizard().querySelector('.ds-wizard__error[role=alert]').textContent.trim(), 'An empty first question did not name what is missing')
     fits('errors')
-    await pickOption('early'); await pickOption('rarely'); await pickOption('4'); await pickOption('no'); await act('[data-action=wz-next]')
-    await pickOption('oak-hall'); await act('[data-action=wz-skip]'); await act('[data-action=wz-skip]')
+    await pickOption('early'); await pickOption('rarely'); await pickOption('4'); await pickOption('no'); await act('[data-action=housing-wz-next]')
+    await pickOption('oak-hall'); await act('[data-action=housing-wz-skip]'); await act('[data-action=housing-wz-skip]')
     check(wizard().dataset.housingStep === 'review', 'The wizard did not reach Review')
-    await act('[data-action=wz-submit]')
+    await act('[data-action=housing-wz-submit]')
     await until(() => document.querySelector('[data-connected-notice="sent"]'))
     store.navigate('home'); await until(() => document.querySelector('[data-connected-offer=accepted]'))
     card().querySelector('#id-photo-ref').value = 'https://example.com/me.jpg'

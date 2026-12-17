@@ -123,10 +123,10 @@ test('connected admissions: the decision wizard sends the old form request throu
     const root = { dataset: { operation: 'decideApplication', key: 'decideApplication:server-app' }, querySelector: () => input, querySelectorAll: () => hidden }
     return store.meta.bindings.click[action](store, { dataset: { action, value }, closest: () => root }, {})
   }
-  await press('lifecycle-wizard-start'); await press('wz-pick', { value: 'admit' }); await press('wz-next')
-  await press('wz-next', { typed: 'server-person' }); await press('wz-next', { typed: 'Review assigned application' }); await press('wz-next', { typed: 'Meets published criteria' })
+  await press('lifecycle-wizard-start'); await press('lifecycle-wz-pick', { value: 'admit' }); await press('lifecycle-wz-next')
+  await press('lifecycle-wz-next', { typed: 'server-person' }); await press('lifecycle-wz-next', { typed: 'Review assigned application' }); await press('lifecycle-wz-next', { typed: 'Meets published criteria' })
   assert.equal(calls.filter(call => call.method === 'POST').length, 0)
-  const sent = await press('wz-submit')
+  const sent = await press('lifecycle-wz-submit')
   assert.equal(sent.status, 201)
   const posts = calls.filter(call => call.method === 'POST')
   assert.equal(posts.length, 1)

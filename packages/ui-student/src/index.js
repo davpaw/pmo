@@ -37,7 +37,7 @@ import { supportBookingBindings } from './support-booking-actions.js'
 import { SUPPORT_BOOKING_READS, appointmentsResource, bookingAllows, bookingUiOf, slotsPathFor, slotsResource } from './support-booking-model.js'
 import { emptySupportUi } from './support-model.js'
 import { preferencesBindings, renderPreferences } from './preferences-view.js'
-import { applyProfileChanges, profileBindings, profileResource, profileAccessResource, renderProfile, studentProfileDomain, withProfileWizard } from './profile.js'
+import { applyProfileChanges, profileBindings, profileResource, profileAccessResource, renderProfile, studentProfileDomain } from './profile.js'
 import { profileMessage } from './profile-copy.js'
 import { validatePersonProfile } from '../../../src/contracts/person-profile.js'
 
@@ -377,7 +377,7 @@ export const studentModule = defineModule({
   }),
   bindings: {
     change: preferencesBindings.change,
-    click: withProfileWizard({
+    click: {
       ...profileBindings.click,
       ...preferencesBindings.click, ...supportBindings.click, ...degreeBindings.click, ...registrationBindings.click, ...privacyBindings.click,
       'home-toggle': (store, el) => store.toggleHomeCard(el.dataset.card),
@@ -388,8 +388,8 @@ export const studentModule = defineModule({
       'journey-go': (store, el) => store.journeyGo(el.dataset.stop),
       'housing-skip': (store) => store.skipHousing(),
       ...Object.fromEntries(WIZARD_ACTIONS.map((action) => [action, (store, el, ui) => { const event = wizardEvent(el); focusTitle(ui, event); return store.housingWizard(event) }])),
-      'wz-later': (store, el) => (canSkip(el) ? store.skipHousing() : store.cancelHousingEdit()),
-      'wz-submit': (store, el, ui) => { ui?.focusMain?.(); const submitted = store.submitHousingWizard(); return submitted.ok ? store.saveHousing(submitted.values) : submitted },
+      'housing-wz-later': (store, el) => (canSkip(el) ? store.skipHousing() : store.cancelHousingEdit()),
+      'housing-wz-submit': (store, el, ui) => { ui?.focusMain?.(); const submitted = store.submitHousingWizard(); return submitted.ok ? store.saveHousing(submitted.values) : submitted },
       'housing-edit': (store) => store.editHousing(),
       'sms-off': (store) => store.setSmsOptIn({ on: false }),
       'id-request': (store) => store.requestId(),
@@ -400,7 +400,7 @@ export const studentModule = defineModule({
       'schedule-calendar': (store) => store.addScheduleToCalendar(),
       withdraw: (store, el) => store.withdrawRequest(el.dataset.id),
       'toggle-consent': (store, el) => store.toggleConsent(el.dataset.scope),
-    }),
+    },
     submit: {
       ...preferencesBindings.submit, ...supportBindings.submit, ...degreeBindings.submit, ...privacyBindings.submit,
       'sms-settings': (store, form) => { const { smsOn, smsNumber } = smsOf(form); return store.setSmsOptIn({ on: smsOn, number: smsNumber }) },

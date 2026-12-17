@@ -1,4 +1,4 @@
-import { createWizard } from '@highered/shared-ui'
+import { createWizard, wizardActions } from '@highered/shared-ui'
 import { STEP_KIND_OPTIONS, stepKindLabel, stepText } from './step-copy.js'
 
 /**
@@ -11,9 +11,10 @@ import { STEP_KIND_OPTIONS, stepKindLabel, stepText } from './step-copy.js'
  * question and never answers it (G-037). Words are in step-copy.js (G-036); this file holds no text.
  */
 export const STEP_WIZARD_ID = 'step-wizard'
-/** The shared wizard's buttons are renamed with this prefix in the view, so they cannot clash with another module's wizard in the same host. */
-export const STEP_WIZARD_PREFIX = 'wf-step-wz-'
-export const STEP_WIZARD_ACTIONS = Object.freeze(['pick', 'next', 'back', 'skip', 'edit', 'help', 'help-close', 'later', 'submit'].map((name) => `${STEP_WIZARD_PREFIX}${name}`))
+/** The shared wizard's buttons carry this namespace (wf-step-wz-*, step 8.2.58), so they cannot clash with another module's wizard in the same host. */
+export const STEP_WIZARD_NAMESPACE = 'wf-step'
+export const STEP_WIZARD_PREFIX = `${STEP_WIZARD_NAMESPACE}-wz-`
+export const STEP_WIZARD_ACTIONS = wizardActions(STEP_WIZARD_NAMESPACE)
 export const STEP_WIZARD_START = 'workflow-step-wizard-start'
 export const REVIEW = 'review'
 /** The old form's kind list began on Task. */
@@ -28,7 +29,7 @@ export const stepSteps = (locale) => [
 ]
 export const helpKeyOf = (stepId) => HELP_KEYS[stepId]
 
-const filled = (locale, answers) => { const wizard = createWizard(stepSteps(locale)); for (const [id, value] of Object.entries(answers)) wizard.answer(id, value); return wizard }
+const filled = (locale, answers) => { const wizard = createWizard(stepSteps(locale), { namespace: STEP_WIZARD_NAMESPACE }); for (const [id, value] of Object.entries(answers)) wizard.answer(id, value); return wizard }
 /** The wizard for the state kept so far, placed on its step. The kind starts where the old form's list started. */
 export const buildStepWizard = (locale, stored) => {
   const wizard = filled(locale, stored?.answers ?? STEP_DEFAULTS)

@@ -1,4 +1,4 @@
-import { createWizard } from '@highered/shared-ui'
+import { createWizard, wizardActions } from '@highered/shared-ui'
 import { DIMENSIONS } from '@highered/reports'
 import { METRIC_OPS, METRIC_TABLES, metricProposalFromForm } from './data.js'
 import { metricDimensionLabel, metricMeasureLabel, metricOpLabel, metricStepText } from './metric-copy.js'
@@ -16,7 +16,9 @@ import { metricDimensionLabel, metricMeasureLabel, metricOpLabel, metricStepText
  * The wizard's state is plain data, `{ step, answers, error, help }`; the wizard object is rebuilt from it on every render.
  */
 export const METRIC_WIZARD_ID = 'metric-wizard'
-export const METRIC_WIZARD_ACTIONS = Object.freeze(['wz-pick', 'wz-next', 'wz-back', 'wz-skip', 'wz-edit', 'wz-help', 'wz-help-close', 'wz-later', 'wz-submit'])
+/** The wizard's buttons are namespaced metric-wz-* (step 8.2.58), so they cannot clash with another module's wizard. */
+export const METRIC_NAMESPACE = 'metric'
+export const METRIC_WIZARD_ACTIONS = wizardActions(METRIC_NAMESPACE)
 export const REVIEW = 'review'
 export const METRIC_DEFAULTS = Object.freeze({ measure: 'count', table: METRIC_TABLES[0], 'where-op': METRIC_OPS[0], 'numerator-op': METRIC_OPS[0] })
 /** What a new wizard starts with: the old form's selects began on these. The tests' defaults are added when a field is named. */
@@ -56,13 +58,13 @@ const filled = (locale, answers) => {
   let kept = { ...answers }
   for (let i = 0; i < 4; i++) {
     for (const prefix of ['where', 'numerator']) if (kept[`${prefix}-field`] && !kept[`${prefix}-op`]) kept[`${prefix}-op`] = METRIC_DEFAULTS[`${prefix}-op`]
-    const wizard = createWizard(metricSteps(locale, kept))
+    const wizard = createWizard(metricSteps(locale, kept), { namespace: METRIC_NAMESPACE })
     for (const [id, value] of Object.entries(kept)) wizard.answer(id, value)
     const next = wizard.answers
     if (Object.keys(next).length === Object.keys(kept).length) return wizard
     kept = next
   }
-  return createWizard(metricSteps(locale, kept))
+  return createWizard(metricSteps(locale, kept), { namespace: METRIC_NAMESPACE })
 }
 /** A fresh wizard has the old form's defaults for the measure, table and tests. */
 export const buildMetricWizard = (locale, stored) => {

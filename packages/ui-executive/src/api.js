@@ -1,10 +1,10 @@
-import { WIZARD_MESSAGES, button, decisionCard, html, wizardView } from '@highered/shared-ui'
+import { WIZARD_MESSAGES, button, decisionCard, html, wizardActionType, wizardView } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 import { renderForecast } from './forecast-view.js'
 import { isScenarioResource, renderSaved, renderScenario, scenarioAllows, scenarioBindings, scenarioReadPath, scenarioResources } from './connected-forecast.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { subscriptionLocale, subscriptionText } from './subscription-copy.js'
-import { SUBSCRIPTION_WIZARD_ACTIONS, SUBSCRIPTION_WIZARD_ID, buildSubscriptionWizard, helpKeyOf, invalidValues, keptSubscriptionWizard, nextSubscriptionWizard, submitSubscriptionWizard, valuesFromAnswers } from './subscription-wizard.js'
+import { SUBSCRIPTION_NAMESPACE, SUBSCRIPTION_WIZARD_ACTIONS, SUBSCRIPTION_WIZARD_ID, buildSubscriptionWizard, helpKeyOf, invalidValues, keptSubscriptionWizard, nextSubscriptionWizard, submitSubscriptionWizard, valuesFromAnswers } from './subscription-wizard.js'
 
 // Inventory: reports.dashboard supplies authorized enrollment aggregates; the
 // executive has no enrollment-scenario grant. Forecast tuning/interventions,
@@ -65,7 +65,7 @@ const FOCUS_AFTER = ['start', 'next', 'back', 'skip', 'edit']
 const wizardClick = async (store, el, ui) => {
  const state = store.getState(), root = el.closest('[data-subscription-wizard]')
  if (!root || !ready(state, executiveResources.requests.id)) return { ok: false, code: 'NOT_READY' }
- const type = el.dataset.action === 'subscription-wizard-start' ? 'start' : el.dataset.action.slice('wz-'.length)
+ const type = el.dataset.action === 'subscription-wizard-start' ? 'start' : wizardActionType(el.dataset.action, SUBSCRIPTION_NAMESPACE)
  const stored = storedWizard(state), input = root.querySelector('[data-wizard-input]')
  const text = input ? { id: input.dataset.wizardInput, value: input.value } : undefined
  if (type === 'submit') {

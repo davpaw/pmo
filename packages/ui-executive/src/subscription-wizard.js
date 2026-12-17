@@ -1,4 +1,4 @@
-import { createWizard } from '@highered/shared-ui'
+import { createWizard, wizardActions } from '@highered/shared-ui'
 import { subscriptionText as t } from './subscription-copy.js'
 
 /**
@@ -10,7 +10,9 @@ import { subscriptionText as t } from './subscription-copy.js'
  * Help me choose explains a question and never answers it (G-037).
  */
 export const SUBSCRIPTION_WIZARD_ID = 'subscription-wizard'
-export const SUBSCRIPTION_WIZARD_ACTIONS = Object.freeze(['wz-pick', 'wz-next', 'wz-back', 'wz-skip', 'wz-edit', 'wz-help', 'wz-help-close', 'wz-later', 'wz-submit', 'subscription-wizard-start'])
+/** The wizard's buttons are namespaced subscription-wz-* (step 8.2.58), so they cannot clash with another module's wizard. */
+export const SUBSCRIPTION_NAMESPACE = 'subscription'
+export const SUBSCRIPTION_WIZARD_ACTIONS = Object.freeze([...wizardActions(SUBSCRIPTION_NAMESPACE), 'subscription-wizard-start'])
 export const REVIEW = 'review'
 export const REPORT_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/
 export const OPERATIONS = Object.freeze(['subscribe', 'unsubscribe'])
@@ -39,7 +41,7 @@ export const subscriptionSteps = (state) => {
 }
 export const helpKeyOf = (stepId) => HELP_KEYS[stepId]
 
-const filled = (state, answers) => { const wizard = createWizard(subscriptionSteps(state)); for (const [id, value] of Object.entries(answers)) wizard.answer(id, value); return wizard }
+const filled = (state, answers) => { const wizard = createWizard(subscriptionSteps(state), { namespace: SUBSCRIPTION_NAMESPACE }); for (const [id, value] of Object.entries(answers)) wizard.answer(id, value); return wizard }
 /** The wizard for the state kept so far, placed on its step. The change and the channel start where the old form's lists started. */
 export const buildSubscriptionWizard = (state, stored) => {
   const wizard = filled(state, stored?.answers ?? DEFAULT_ANSWERS)
