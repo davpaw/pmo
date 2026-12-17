@@ -4,9 +4,12 @@ import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsP
 import { designReportOffline } from '@highered/reports'
 import { AGENT_STEP_HOURS, AUTHOR, OUTBOX_LIMIT, REPORT_ERRORS, catalogFor, libraryFor, metricProposalFromForm, metricRequest, registryFor, reportProposal, reportsFor } from './data.js'
 import { renderDesigner, renderLibrary, renderMetrics } from './views.js'
+import { metricLocaleOf } from './metric-copy.js'
+import { METRIC_START, METRIC_WIZARD_ID, METRIC_WIZARD_ACTIONS, nextMetricWizard, submitMetricWizard } from './metric-wizard.js'
 
 export * from './data.js'
 export { renderDesigner, renderLibrary, renderMetrics } from './views.js'
+export { METRIC_WIZARD_ID, METRIC_DEFAULTS, METRIC_START, buildMetricWizard, metricSteps, nextMetricWizard, proposalFromAnswers, submitMetricWizard } from './metric-wizard.js'
 
 const HOUR = 3600000
 const keyOf = (id, version) => `${id}:${version}`
@@ -19,13 +22,31 @@ const keyOf = (id, version) => `${id}:${version}`
  * delivery. The part holds plain data (a library snapshot and a map from
  * versions to requests), so a reset or a restore loses nothing it should keep.
  */
+const FOCUS_AFTER = ['next', 'back', 'skip', 'edit']
+const metricWizardClick = (store, el, ui) => {
+  const state = store.getState(), root = el.closest?.('[data-metric-wizard]')
+  const type = String(el.dataset.action).slice('metric-wz-'.length)
+  const input = root?.querySelector?.('[data-wizard-input]')
+  const text = input ? { id: input.dataset.wizardInput, value: input.value } : undefined
+  if (type === 'submit') {
+    const submitted = submitMetricWizard(metricLocaleOf(state), state.metricWizard)
+    if (!submitted.ok) return store.metricWizard({ type: 'invalid' })
+    ui?.focusMain?.()
+    const sent = store.proposeMetric(submitted.proposal)
+    if (sent.ok) store.metricWizard({ type: 'clear' })
+    return sent
+  }
+  if (FOCUS_AFTER.includes(type)) ui?.focusAfter?.(`#${METRIC_WIZARD_ID}-title`)
+  return store.metricWizard({ type, value: el.dataset.value, id: el.dataset.id, text })
+}
+
 export const reportsPart = definePart({
   id: 'reports',
   requires: [requestsPart],
   errors: REPORT_ERRORS,
 
-  state: () => ({ library: null, design: null, reportProposals: {}, metricRegistry: null, metricProposals: {}, reportErrors: [], agentNow: null, agentLog: [], outbox: [] }),
-  onRoleChange: () => ({ reportErrors: [] }),
+  state: () => ({ library: null, design: null, reportProposals: {}, metricRegistry: null, metricProposals: {}, metricWizard: null, reportErrors: [], agentNow: null, agentLog: [], outbox: [] }),
+  onRoleChange: () => ({ reportErrors: [], metricWizard: null }),
 
   actions: (ctx) => ({
     designReport({ question } = {}) {
@@ -86,6 +107,22 @@ export const reportsPart = definePart({
       return { ok: true, metricProposalId: made.proposal.id, proposalId: request.id }
     },
 
+    /** A wizard button on the metric proposal: it changes only the wizard's own state in memory; nothing is proposed until Submit on Review. */
+    metricWizard(event = {}) {
+      if (!ctx.can('reports.propose-metric')) return ctx.denied()
+      if (ctx.degraded()) return ctx.paused()
+      const state = ctx.get(), locale = metricLocaleOf(state)
+      if (event.type === 'clear') { ctx.set({ metricWizard: null }); return { ok: true } }
+      if (event.type === 'start') {
+        const kept = state.metricWizard?.answers ? state.metricWizard : { step: 'id', answers: { ...METRIC_START } }
+        ctx.set({ metricWizard: { ...kept, open: true, error: null, help: false } })
+        return { ok: true }
+      }
+      if (event.type === 'invalid') { const done = submitMetricWizard(locale, state.metricWizard); ctx.set({ metricWizard: done.ok ? state.metricWizard : done.wizard }); return { ok: false } }
+      ctx.set({ metricWizard: nextMetricWizard(locale, state.metricWizard, event) })
+      return { ok: true }
+    },
+
     subscribeToReport(id) {
       if (!ctx.can('reports.subscribe')) return ctx.denied()
       if (ctx.degraded()) return ctx.paused()
@@ -124,12 +161,10 @@ export const reportsPart = definePart({
   bindings: {
     submit: {
       'report-design': (store, formElement) => store.designReport({ question: String(new FormData(formElement).get('question') ?? '') }),
-      'metric-propose': (store, formElement) => {
-        const data = new FormData(formElement)
-        return store.proposeMetric(metricProposalFromForm((name) => data.get(name), (name) => data.getAll(name)))
-      },
     },
     click: {
+      'metric-wizard-start': (store, el, ui) => { ui?.focusAfter?.(`#${METRIC_WIZARD_ID}-title`); return store.metricWizard({ type: 'start' }) },
+      ...Object.fromEntries(METRIC_WIZARD_ACTIONS.map((action) => [`metric-${action}`, metricWizardClick])),
       'report-send': (store) => store.sendReport(),
       'report-subscribe': (store, el) => store.subscribeToReport(el.dataset.id),
       'report-agents-run': (store, el) => store.runAgents({ hours: Number(el.dataset.hours) }),

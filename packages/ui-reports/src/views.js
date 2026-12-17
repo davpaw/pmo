@@ -1,28 +1,12 @@
-import { html, lookupInput, statusPill } from '@highered/shared-ui'
+import { WIZARD_MESSAGES, html, raw, statusPill, toHtml, wizardView } from '@highered/shared-ui'
 import { pausedNote } from '@highered/ui-kernel'
-import { DIMENSIONS, METRIC_SOURCES, describeDefinition, describeSchedule, formatCell, nextOccurrence } from '@highered/reports'
-import { METRIC_CHIP, METRIC_OPS, METRIC_TABLES, STATE_CHIP, catalogFor, libraryFor, registryFor, reportsFor } from './data.js'
+import { METRIC_SOURCES, describeDefinition, describeSchedule, formatCell, nextOccurrence } from '@highered/reports'
+import { metricLocaleOf, metricStepText, metricText } from './metric-copy.js'
+import { METRIC_WIZARD_ID, buildMetricWizard, helpKeyOf } from './metric-wizard.js'
+import { METRIC_CHIP, METRIC_TABLES, STATE_CHIP, catalogFor, libraryFor, registryFor, reportsFor } from './data.js'
 
 const errorsOf = (list) => list.length > 0 && html`<div class="notice notice--warn" role="alert"><ul class="plain">${list.map((item) => html`<li>${item}</li>`)}</ul></div>`
 const BASIS_TEXT = Object.freeze({ observed: 'observed', modeled: 'modeled', mixed: 'part modeled' })
-const uniqueSorted = (items) => [...new Set(items.map((item) => String(item ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b))
-const METRIC_ID_SUGGESTIONS = Object.freeze([
-  'housing.occupancy_rate',
-  'housing.accessible_rooms',
-  'incidents.open_count',
-  'enrollment.headcount',
-])
-const metricLookupCatalog = () => {
-  const fieldOptions = uniqueSorted(METRIC_TABLES.flatMap((table) => METRIC_SOURCES[table]?.fields || []))
-  const numericOptions = uniqueSorted(METRIC_TABLES.flatMap((table) => METRIC_SOURCES[table]?.numeric || []))
-  const dimensionOptions = uniqueSorted(Object.keys(DIMENSIONS))
-  return {
-    fieldOptions,
-    numericOptions,
-    synonyms: [...dimensionOptions, ...fieldOptions].slice(0, 40),
-  }
-}
-
 /** A report result as a table. A hidden cell says so; it is never shown as a small number. */
 const resultTable = (result) => {
   if (!result.ok) return html`<p class="notice notice--warn">${result.errors.join(' ')}</p>`
@@ -113,16 +97,24 @@ export const renderLibrary = (state) => {
   </section>`
 }
 
-const field = (id, label, control, hint = '') => html`<div class="field"><label for="${id}">${label}</label>${control}${hint ? html`<span class="small muted">${hint}</span>` : ''}</div>`
-const clauseFields = (prefix, legend) => {
-  const catalog = metricLookupCatalog()
-  return html`<fieldset><legend>${legend}</legend>
-  <div class="fields">
-    ${field(`metric-${prefix}-field`, 'Field', lookupInput({ id: `metric-${prefix}-field`, name: `${prefix}-field`, maxlength: 40, autocomplete: 'on', options: catalog.fieldOptions, aiPrompt: 'Suggest a valid metric source field name for this report filter.' }), 'Leave blank for no condition.')}
-    ${field(`metric-${prefix}-op`, 'Test', html`<select id="metric-${prefix}-op" name="${prefix}-op">${METRIC_OPS.map((op) => html`<option value="${op}">${op}</option>`)}</select>`)}
-    ${field(`metric-${prefix}-value`, 'Value', lookupInput({ id: `metric-${prefix}-value`, name: `${prefix}-value`, maxlength: 80, autocomplete: 'on', options: catalog.synonyms, aiPrompt: 'Suggest filter values for the selected metric field.' }), 'Separate several values with commas for in and not_in.')}
-  </div>
-  </fieldset>`
+/** The wizard markup with its buttons namespaced, so they cannot clash with another module's wizard (the Housing and profile wizards use wz-*). */
+const namespaced = (view) => raw(toHtml(view).replaceAll('data-action="wz-', 'data-action="metric-wz-'))
+
+/** Propose a metric as a wizard (step 8.2.30): the same questions, one at a time, ending in the same proposal to the data steward. */
+const metricProposal = (state) => {
+  const locale = metricLocaleOf(state), stored = state.metricWizard
+  const heading = metricText(locale, 'title')
+  if (!stored?.open) {
+    return html`<div class="card" data-metric-wizard-start><h3>${heading}</h3>
+      <p class="small muted">${metricText(locale, 'intro')}</p>
+      ${stored?.answers ? html`<p class="small muted" data-metric-draft-kept>${metricText(locale, 'kept')}</p>` : ''}
+      <button type="button" class="btn btn--primary" data-action="metric-wizard-start">${metricText(locale, stored?.answers ? 'resume' : 'start')}</button></div>`
+  }
+  const wizard = buildMetricWizard(locale, stored), step = wizard.current()
+  const reviewNote = wizard.isReview() ? html`<p role="status">${metricText(locale, 'review')}</p>` : ''
+  const help = stored.help && step ? html`<p>${metricStepText(locale, helpKeyOf(step.id)).h}</p>` : ''
+  const messages = { ...WIZARD_MESSAGES[locale], submit: metricText(locale, 'send') }
+  return html`<div class="stack" data-metric-wizard style="overflow-wrap:anywhere;--space-5:var(--space-2)">${namespaced(wizardView({ wizard, locale, messages, heading, error: stored.error, help, id: METRIC_WIZARD_ID, headingLevel: 3, reviewNote }))}</div>`
 }
 
 const sourceLine = (table) => {
@@ -136,32 +128,11 @@ export const renderMetrics = (state) => {
   const records = registry.list()
   const analyst = state.role === 'institutional-research'
   const added = registry.catalog().metrics.filter((item) => item.governed?.proposalId)
-  const catalog = metricLookupCatalog()
   return html`<section aria-labelledby="metrics-h">
     <h2 id="metrics-h">Metrics</h2>
     ${pausedNote(state)}
     ${errorsOf(state.reportErrors)}
-    ${analyst ? html`<form class="card" data-form="metric-propose">
-      <h3>Propose a metric</h3>
-      <p class="small muted">A metric reads one table and counts, adds up or rates it. It cannot reach a name, an id or a contact field. A data steward decides it; you cannot approve your own.</p>
-      <div class="fields">
-        ${field('metric-id', 'Metric id', lookupInput({ id: 'metric-id', name: 'id', required: true, maxlength: 80, placeholder: 'housing.accessible_rooms', options: METRIC_ID_SUGGESTIONS, aiPrompt: 'Suggest a governed metric id using domain.name format.' }), 'domain.name, in lower case.')}
-        ${field('metric-label', 'Label', lookupInput({ id: 'metric-label', name: 'label', required: true, maxlength: 80, options: ['Accessible rooms', 'Occupancy rate', 'Enrollment headcount', 'Open incidents'], aiPrompt: 'Suggest a concise metric label for the proposed id.' }))}
-        ${field('metric-measure', 'How to total', html`<select id="metric-measure" name="measure"><option value="count">Count rows</option><option value="sum">Add up a number field</option><option value="ratio">Rate of rows meeting a condition</option></select>`)}
-        ${field('metric-table', 'Table', html`<select id="metric-table" name="table">${METRIC_TABLES.map((table) => html`<option value="${table}">${table}</option>`)}</select>`)}
-        ${field('metric-valueField', 'Number field to add up', lookupInput({ id: 'metric-valueField', name: 'valueField', maxlength: 40, options: catalog.numericOptions, aiPrompt: 'Suggest a numeric source field that can be summed.' }), 'Only for adding up.')}
-      </div>
-      ${clauseFields('where', 'Only rows where')}
-      ${clauseFields('numerator', 'Counts toward the rate when (rates only)')}
-      <fieldset><legend>Split by (at most two)</legend>
-        <div class="row">${Object.entries(DIMENSIONS).map(([id, item]) => html`<label class="small"><input type="checkbox" name="dimensions" value="${id}" /> ${item.label}</label>`)}</div>
-      </fieldset>
-      <div class="fields">
-        ${field('metric-synonyms', 'Other words for it', lookupInput({ id: 'metric-synonyms', name: 'synonyms', maxlength: 200, options: catalog.synonyms, aiPrompt: 'Suggest comma-separated synonyms users might use for this metric.' }), 'Separate with commas.')}
-        ${field('metric-rationale', 'Why it is needed', html`<textarea id="metric-rationale" name="rationale" rows="3" maxlength="500" required></textarea>`)}
-      </div>
-      <button type="submit" class="btn btn--primary">Send to the data steward</button>
-    </form>
+    ${analyst ? html`${metricProposal(state)}
     <div class="card"><h3>What a metric can read</h3><ul class="plain">${METRIC_TABLES.map(sourceLine)}</ul></div>` : html`<p class="notice" role="status">Only an analyst proposes a metric. You decide it in the inbox, with a reason, and you cannot decide one you proposed.</p>`}
     ${records.length === 0 ? html`<div class="card"><p class="small muted">No metric has been proposed yet.</p></div>` : records.map((record) => {
     const [text, tone] = METRIC_CHIP[record.state]
