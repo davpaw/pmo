@@ -31,7 +31,7 @@ test('configured Executive reads only server aggregates, preserves suppression a
 })
 test('subscriptions create one governed request and never claim delivery before server execution', async () => {
  const { store, writes } = rig({ 'POST /v1/reports/report-subscription': [202, { proposal: { id: 'subscription-request', status: 'awaiting_approval' } }] }); await store.ready; await openSubscriptions(store)
- assert.match(page(store), /Published report reference|data-form="executive-subscription"/)
+ assert.match(page(store), /data-action="subscription-wizard-start"/); assert.doesNotMatch(page(store), /data-form="executive-subscription"|name="reportId"/)
  const binding = store.meta.bindings.submit['executive-subscription']
  const first = await binding(store, form(values)), again = await binding(store, form(values))
  assert.equal(first, again); assert.equal(writes().length, 1)

@@ -1,8 +1,10 @@
-import { button, decisionCard, html } from '@highered/shared-ui'
+import { WIZARD_MESSAGES, button, decisionCard, html, wizardView } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 import { renderForecast } from './forecast-view.js'
 import { isScenarioResource, renderSaved, renderScenario, scenarioAllows, scenarioBindings, scenarioReadPath, scenarioResources } from './connected-forecast.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
+import { subscriptionLocale, subscriptionText } from './subscription-copy.js'
+import { SUBSCRIPTION_WIZARD_ACTIONS, SUBSCRIPTION_WIZARD_ID, buildSubscriptionWizard, helpKeyOf, invalidValues, keptSubscriptionWizard, nextSubscriptionWizard, submitSubscriptionWizard, valuesFromAnswers } from './subscription-wizard.js'
 
 // Inventory: reports.dashboard supplies authorized enrollment aggregates; the
 // executive has no enrollment-scenario grant. Forecast tuning/interventions,
@@ -24,6 +26,20 @@ const ready = (state, id) => state.actor?.roles?.includes('executive') && state.
 const relevant = proposal => (proposal.workUnitIds || proposal.steps?.map(step => step.workUnitId) || []).includes(subscription.id)
 const requests = state => (bodyOf(state.resources[executiveResources.requests.id])?.proposals || []).filter(relevant)
 const field = (form, name) => String(form.elements.namedItem(name)?.value || '').trim()
+const storedWizard = state => keptSubscriptionWizard(state, state.viewState?.subscriptionWizard)
+const wizardPage = (state, stored) => {
+ const locale = subscriptionLocale(state), wizard = buildSubscriptionWizard(state, stored), step = wizard.current()
+ const text = key => subscriptionText(state, key)
+ const messages = { ...WIZARD_MESSAGES[locale], ...(stored.errorKey ? { errRequired: text(stored.errorKey) } : {}) }
+ const help = stored.help && step ? html`<p>${text(helpKeyOf(step.id))}</p>` : ''
+ const reviewNote = wizard.isReview() ? html`<p role="note">${text('reviewNote')}</p>${invalidValues(valuesFromAnswers(wizard.answers)) ? html`<p role="alert">${text('invalidReview')}</p>` : ''}` : ''
+ return wizardView({ wizard, locale, messages, heading: text('heading'), error: stored.error, help, id: SUBSCRIPTION_WIZARD_ID, headingLevel: 3, reviewNote })
+}
+// Before and after the wizard, a short card says what it is for and starts or continues it; the answers kept so far are not shown until it is open.
+const subscriptionPanel = state => {
+ const stored = storedWizard(state), text = key => subscriptionText(state, key)
+ return html`<section data-subscription-wizard style="--space-5:var(--space-1);--space-3:var(--space-1)" aria-labelledby="subscription-intro-title"><h3 id="subscription-intro-title">${text('title')}</h3>${stored?.open ? html`<div data-subscription-wizard-open>${wizardPage(state, stored)}</div>` : html`<p>${text('intro')}</p>${stored ? html`<p class="muted" data-subscription-draft-kept>${text('kept')}</p>` : ''}<div class="row"><button type="button" class="btn btn--primary" data-action="subscription-wizard-start">${text(stored ? 'continue' : 'start')}</button></div>`}</section>`
+}
 const held = new WeakMap(), outcomes = new WeakMap()
 const once = (store, path, body) => {
  const actor = store.getState().actor
@@ -35,6 +51,33 @@ const once = (store, path, body) => {
   return response
  }))
  return calls.get(key)
+}
+// The governed request, exactly as the old form sent it: the same readiness and input checks, the same payload, and one call per distinct request.
+const requestSubscription = (store, values) => {
+ const state = store.getState()
+ if (!ready(state, executiveResources.requests.id) || !Array.isArray(bodyOf(state.resources[executiveResources.requests.id])?.proposals)) return { ok: false, code: 'NOT_READY' }
+ const { reportId, operation: action, channel, rationale } = values
+ if (!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/.test(reportId) || !['subscribe', 'unsubscribe'].includes(action) || !['inbox', 'email'].includes(channel) || rationale.length < 3) return { ok: false, code: 'INVALID_INPUT' }
+ return once(store, subscription.api.path, { rationale, payload: { reportId, action, channel } })
+}
+const FOCUS_AFTER = ['start', 'next', 'back', 'skip', 'edit']
+// A wizard button: it changes only the wizard's own view state. Nothing is sent until Submit on Review, and then through requestSubscription.
+const wizardClick = async (store, el, ui) => {
+ const state = store.getState(), root = el.closest('[data-subscription-wizard]')
+ if (!root || !ready(state, executiveResources.requests.id)) return { ok: false, code: 'NOT_READY' }
+ const type = el.dataset.action === 'subscription-wizard-start' ? 'start' : el.dataset.action.slice('wz-'.length)
+ const stored = storedWizard(state), input = root.querySelector('[data-wizard-input]')
+ const text = input ? { id: input.dataset.wizardInput, value: input.value } : undefined
+ if (type === 'submit') {
+  const submitted = submitSubscriptionWizard(state, stored)
+  if (!submitted.ok) { store.setViewState({ subscriptionWizard: submitted.wizard }); return { ok: false, code: 'INVALID_INPUT' } }
+  ui?.focusMain?.()
+  const response = await requestSubscription(store, submitted.values)
+  if (response?.status >= 200 && response.status < 300) store.setViewState({ subscriptionWizard: null })
+  return response
+ }
+ if (FOCUS_AFTER.includes(type)) ui?.focusAfter?.(`#${SUBSCRIPTION_WIZARD_ID}-title`)
+ return store.setViewState({ subscriptionWizard: nextSubscriptionWizard(state, stored, { type, value: el.dataset.value, id: el.dataset.id, text }) })
 }
 export const executiveApi = Object.freeze({
  viewState: true,
@@ -48,22 +91,16 @@ export const executiveApi = Object.freeze({
   if (id !== executiveResources.requests.id) return undefined
   const items = (body.proposals || []).filter(relevant)
   return html`<p>${t.limits}</p><p>${t.explanation}</p>
-   ${ready(state, id) && Array.isArray(body.proposals) ? html`<form class="card" data-form="executive-subscription"><h3>${t.subscription}</h3><label>${t.report}<input name="reportId" required maxlength="100" /></label><label>${t.action}<select name="operation"><option value="subscribe">${t.subscribe}</option><option value="unsubscribe">${t.unsubscribe}</option></select></label><label>${t.channel}<select name="channel"><option value="inbox">${t.inbox}</option><option value="email">${t.email}</option></select></label><label>${t.reason}<textarea name="rationale" required minlength="3" maxlength="2000"></textarea></label><button class="btn">${t.submit}</button></form>` : ''}
+   ${ready(state, id) && Array.isArray(body.proposals) ? subscriptionPanel(state) : ''}
    ${items.length ? items.map(item => decisionCard({
      id: item.id, title: `${t.request}: ${item.id}`, headingLevel: 3, withForm: false,
      body: html`<p>${t.status}: ${item.status}</p>${renderApiRecord({ delivery: item.delivery, execution: item.execution, effects: item.effects }, 0, state.preferences)}${ready(state, id) && item.status === 'approved' && item.revision ? html`<form data-form="executive-execute" data-id="${item.id}" data-revision="${item.revision}"><p>${t.execution}</p>${button({ label: t.execute, type: 'submit' })}</form>` : ''}`,
    })) : html`<p>${t.empty}</p>`}
    ${result ? html`<section role="status"><h3>${t.result}</h3>${renderApiRecord(result.body?.proposal ? { id: result.body.proposal.id, status: result.body.proposal.status } : { code: result.body?.error?.code || result.code || 'NOT_CONFIRMED' }, 0, state.preferences)}</section>` : ''}`
  },
- bindings: { change: scenarioBindings.change, click: scenarioBindings.click, submit: {
+ bindings: { change: scenarioBindings.change, click: { ...scenarioBindings.click, ...Object.fromEntries(SUBSCRIPTION_WIZARD_ACTIONS.map(action => [action, wizardClick])) }, submit: {
   ...scenarioBindings.submit,
-  'executive-subscription': (store, form) => {
-   const state = store.getState()
-   if (!ready(state, executiveResources.requests.id) || !Array.isArray(bodyOf(state.resources[executiveResources.requests.id])?.proposals)) return { ok: false, code: 'NOT_READY' }
-   const reportId = field(form, 'reportId'), action = field(form, 'operation'), channel = field(form, 'channel'), rationale = field(form, 'rationale')
-   if (!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/.test(reportId) || !['subscribe', 'unsubscribe'].includes(action) || !['inbox', 'email'].includes(channel) || rationale.length < 3) return { ok: false, code: 'INVALID_INPUT' }
-   return once(store, subscription.api.path, { rationale, payload: { reportId, action, channel } })
-  },
+  'executive-subscription': (store, form) => requestSubscription(store, { reportId: field(form, 'reportId'), operation: field(form, 'operation'), channel: field(form, 'channel'), rationale: field(form, 'rationale') }),
   'executive-execute': (store, form) => {
    const state = store.getState(), item = requests(state).find(item => item.id === form.dataset.id)
    if (!ready(state, executiveResources.requests.id) || !item || item.status !== 'approved' || !item.revision || item.revision !== form.dataset.revision) return { ok: false, code: 'PROPOSAL_CHANGED' }
