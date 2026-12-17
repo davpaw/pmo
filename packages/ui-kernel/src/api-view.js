@@ -79,6 +79,12 @@ export const renderApiRecord = (value, depth = 0, preferences = {}, key = '') =>
   const nested = entries.filter(([, item]) => item !== null && typeof item === 'object')
   return html`${simple.length ? html`<dl class="api-facts">${simple.map(([name, item]) => html`<div class="api-fact"><dt>${humanize(name)}</dt><dd>${scalarCell(item, name, preferences)}</dd></div>`)}</dl>` : ''}${nested.map(([name, item]) => html`<section class="api-nested"><h3>${humanize(name)}</h3>${renderApiRecord(item, depth + 1, preferences, name)}</section>`)}`
 }
+/** One page h1 per connected route (step 8.2.10): the route's label, unless the module draws its own h1 in the route's content. */
+const pageHeading = (state, meta, ready, content) => {
+  const route = ready ? (meta.routes[state.role] || []).find((item) => item.id === state.route) : null
+  if (!route || /<h1[\s>]/i.test(toHtml(content))) return content
+  return html`<h1 id="page-title" class="page-title">${routeLabelText(route.label, state)}</h1>${content}`
+}
 const resourceView = (resource, result, state, config) => {
   if (result?.status === 'no-result' && !result.stale && config.domain?.renderEmpty) return html`<section class="card"><h2>${resource.label}</h2>${renderReadNotice({ label: resource.label }, result, resource.id, state.preferences)}${config.domain.renderEmpty(resource.id, result.data, state)}</section>`
   if (!result && state.connection?.online === false) return html`<section class="card"><h2>${resource.label}</h2><p>${mobileMessage('offline', state.locale)}</p></section>`
@@ -227,7 +233,7 @@ export const renderApiApp = (state, meta, tools = '', options = {}) => {
       ${drawer ? html`<aside class="drawer" aria-labelledby="drawer-title"><div class="row row--between"><h2 id="drawer-title">${drawer.title}</h2>${button({ label: t(state, 'close'), kind: 'quiet', data: { action: 'close-drawer' }, attributes: { id: 'drawer-close', 'aria-label': t(state, 'close') } })}</div>${drawer.body}</aside>` : ''}</div>${renderUatBadge(state)}` : html`
     <div class="layout ${compact ? 'layout--compact' : ''}">${compact ? '' : navigation}
     <main id="main" tabindex="-1">
-      ${!ready ? html`${renderReadNotice({ label: toHtml(t(state, 'yourAccount')) }, state.identity, '', state.preferences)}${state.connection?.online === false ? '' : html`<a class="btn" href="${meta.loginUrl}">${t(state, 'signIn')}</a>`}` : html`
+      ${!ready ? html`${renderReadNotice({ label: toHtml(t(state, 'yourAccount')) }, state.identity, '', state.preferences)}${state.connection?.online === false ? '' : html`<a class="btn" href="${meta.loginUrl}">${t(state, 'signIn')}</a>`}` : pageHeading(state, meta, ready, html`
         ${config.readOnly ? html`<p>${t(state, 'readOnly')}</p>` : html`${compact ? '' : html`<form class="intent" data-form="ask"><label for="intent-input">${t(state, 'askCollege')}</label><input id="intent-input" name="utterance" maxlength="280" />${button({ label: t(state, 'ask'), type: 'submit' })}</form>`}
         ${renderAskOutcome(state)}
         `}
@@ -235,7 +241,7 @@ export const renderApiApp = (state, meta, tools = '', options = {}) => {
         ${(config.routes?.[state.route] || []).filter((resource) => !resource.quiet).map((resource) => resourceView(resource, state.resources[resource.id], state, config))}
         ${config.sections?.[state.route]?.render ? config.sections[state.route].render(state, meta) : ''}
         ${!(config.routes?.[state.route]?.length) ? (ownScreen(config, state.route) ? meta.views?.[state.role]?.[state.route]?.(state, meta) : html`<p role="status">${t(state, 'notConnected')}</p>`) : ''}
-      `}
+      `)}
       ${state.flash ? html`<p role="status">${state.flash.text}</p>` : ''}
       <footer class="proto-foot"><p>${t(state, 'connectedFooter')}</p></footer>
     </main></div>${renderUatBadge(state)}`}`

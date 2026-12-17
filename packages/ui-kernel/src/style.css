@@ -180,7 +180,7 @@ summary { cursor: pointer; min-height: 32px; }
 .policy-history-table .col-sources { width: 10ch; }
 
 /* Server records (renderApiRecord): a record is a facts grid, a list of records a table, a nested record a section. Tokens only. */
-.api-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-3) var(--space-5); margin: 0 0 var(--space-4); }
+.api-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: var(--space-3) var(--space-5); margin: 0 0 var(--space-4); }
 .api-fact { margin: 0; min-width: 0; }
 .api-fact dt { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
 .api-fact dd { margin: var(--space-1) 0 0; font-size: 1.05rem; overflow-wrap: anywhere; }
