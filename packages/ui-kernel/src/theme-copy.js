@@ -40,6 +40,7 @@ Object.assign(SHELL_MESSAGES['en-US'], {
   'prefs.refused': 'This theme was not saved because it is hard to read: {failures}. Your last saved theme is still in use.',
   'prefs.saved': 'Theme saved on this device.',
   'prefs.resetDone': 'Theme reset to the default.',
+  'prefs.luckyDone': 'A new random theme is applied and saved. It passes every contrast check. Undo returns to the previous theme.',
   'prefs.notSaved': 'This theme could not be saved, so your last saved theme is still in use.',
 })
 Object.assign(SHELL_MESSAGES['es-US'], {
@@ -80,5 +81,6 @@ Object.assign(SHELL_MESSAGES['es-US'], {
   'prefs.refused': 'Este tema no se guardó porque es difícil de leer: {failures}. Se sigue usando el último tema guardado.',
   'prefs.saved': 'Tema guardado en este dispositivo.',
   'prefs.resetDone': 'Tema restablecido al valor predeterminado.',
+  'prefs.luckyDone': 'Se aplicó y guardó un tema aleatorio nuevo. Cumple todas las comprobaciones de contraste. Deshacer vuelve al tema anterior.',
   'prefs.notSaved': 'No se pudo guardar este tema, así que se sigue usando el último tema guardado.',
 })

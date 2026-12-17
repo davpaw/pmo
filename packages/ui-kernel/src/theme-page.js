@@ -5,7 +5,7 @@ import './theme-copy.js'
 /**
  * The Preferences page (8.2.18): theme presets, the token editor with live preview, Get lucky, undo and reset, and the contrast check.
  * Approved in the 8.2.15 prototype (2026-12-16). The page is a main-area view the rail's Themes item opens; it is not a rail panel.
- * There is no seed field: Get lucky only draws a theme.
+ * There is no seed field (owner edit): Get lucky only draws a theme; the editor takes a seed only so tests can reproduce one. The new theme is announced politely.
  */
 
 export const PREFERENCES_PAGE_ID = 'theme-page'
@@ -28,7 +28,7 @@ const renderNotice = (state, notice) => {
     const failures = notice.failures.map(row => toHtml(t(state, 'prefs.fail', { check: toHtml(t(state, `prefs.check.${row.label}`)), ratio: toHtml(formats.number(row.ratio, { minimumFractionDigits: 1, maximumFractionDigits: 1 })), min: toHtml(formats.number(row.min)) })))
     return html`<p class="theme-notice theme-notice--refused" role="alert">${failures.length ? t(state, 'prefs.refused', { failures: toHtml(formats.list(failures, { style: 'long', type: 'conjunction' })) }) : t(state, 'prefs.notSaved')}</p>`
   }
-  return html`<p class="theme-notice" role="status">${t(state, notice.kind === 'reset' ? 'prefs.resetDone' : 'prefs.saved')}</p>`
+  return html`<p class="theme-notice" role="status" aria-live="polite">${t(state, ({ reset: 'prefs.resetDone', lucky: 'prefs.luckyDone' })[notice.kind] || 'prefs.saved')}</p>`
 }
 
 /** The contrast box body: one row per rule. Used on first render and rewritten live while a token is dragged. */

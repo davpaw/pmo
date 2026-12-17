@@ -146,6 +146,7 @@ test('the Preferences page: presets, token editor, contrast refusal, persistence
   assert.equal((await saved()).look.scale, 1.1)
   await click('[data-action="theme-lucky"]'); await frame()
   assert.equal(await evaluate("document.querySelector('#theme-contrast').className.includes('ok')"), true, 'Get lucky always passes')
+  assert.match(await evaluate("document.querySelector('#theme-notice [role=status][aria-live=polite]')?.textContent || ''"), /random theme is applied and saved/, 'the new theme is announced politely')
   await click('[data-action="theme-reset"]'); await frame()
   assert.equal((await saved()).custom, false); assert.equal((await saved()).look, false)
   assert.deepEqual(await inline(EDIT), EDIT.map(() => ''), 'reset puts the page back as it was')

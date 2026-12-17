@@ -107,7 +107,8 @@ export const createThemeEditor = ({ read, save }) => {
     /** Re-reads what is saved (another tab, a demo reset), unless an edit is in progress. */
     sync() { if (editing) return; const { theme, preset } = themeFromPreferences(read()); const now = store.get(); if (JSON.stringify([theme, preset]) !== JSON.stringify([now.theme, now.preset])) fresh() },
     choosePreset(id) { editing = false; store.choosePreset(id); return settle() },
-    lucky() { editing = false; store.lucky(); return settle() },
+    /** A random theme that passes every contrast rule. A seed makes it reproducible (tests); the page passes none. */
+    lucky(seed) { editing = false; store.lucky(seed); const ok = settle(); if (ok) notice = { kind: 'lucky' }; return ok },
     undo() { editing = false; if (!store.undo()) return false; return settle() },
     reset() { editing = false; const ok = save({ custom: false, look: false }); fresh(); notice = ok ? { kind: 'reset' } : { kind: 'refused', failures: [] }; return ok },
     /** A live edit: the first change of a session marks an undo point; nothing is saved until commit(). */

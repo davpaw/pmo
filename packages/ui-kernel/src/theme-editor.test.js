@@ -149,6 +149,23 @@ test('the brand red is derived and kept above 4.5 to 1 on the bar and page: it s
   assert.ok(contrast(deriveTokens(dark).brandRed, '#2a0a0a') >= 4.5)
 })
 
+test('Get lucky with a seed is reproducible, announces politely, and every seed passes contrast', () => {
+  const a = session(); const b = session()
+  a.editor.lucky(1234); b.editor.lucky(1234)
+  assert.deepEqual(a.editor.view().theme, b.editor.view().theme, 'the same seed gives the same theme')
+  assert.equal(a.editor.view().notice.kind, 'lucky')
+  assert.deepEqual(a.editor.view().theme, getLucky(1234).theme)
+  for (let seed = 1; seed <= 1000; seed += 1) { assert.equal(a.editor.lucky(seed), true, `seed ${seed} saves`); assert.equal(a.editor.view().check.ok, true) }
+  const before = a.editor.view().theme
+  a.editor.lucky(99999); assert.notDeepEqual(a.editor.view().theme, before)
+  a.editor.undo(); assert.deepEqual(a.editor.view().theme, before, 'undo returns to the previous theme')
+  for (const [language, text] of [['en-US', /random theme is applied and saved/], ['es-US', /tema aleatorio nuevo/]]) {
+    a.editor.lucky(5)
+    const page = toHtml(renderPreferencesPage({ preferences: { language, locale: language } }, a.editor.view()))
+    assert.match(page, /role="status" aria-live="polite"/); assert.match(page, text)
+  }
+})
+
 test('the page has presets, the four colours, radius, density, type scale, Get lucky, Undo and Reset, and no seed field', () => {
   const { editor } = session()
   const state = { preferences: { language: 'en-US', locale: 'en-US' } }
