@@ -35,7 +35,7 @@ test('the decision is a wizard: a start card, then choice, reason, confirmation,
   const before = page(store).slice(page(store).indexOf('data-source-review'))
   assert.doesNotMatch(before, /data-form="source-decision"|type="checkbox"|<textarea|type="radio"/)
   assert.match(before, /data-action="source-wizard-start" data-key="one:CONF-1">Decide this conflict</)
-  assert.match(before, /Three short questions/)
+  assert.doesNotMatch(before, /Three short questions/, 'the intro moved to the page explanation (8.2.41)')
   start(store)
   assert.equal(stepOf(store), 'choice')
   const first = wizardHtml(store)
@@ -94,7 +94,7 @@ for (const [label, choice, reason] of [['approve the registrar value', REGISTRAR
     assert.deepEqual(records(store), records(oldStore), 'the decision record and the audit entries are the old form’s')
     assert.equal(verifyLedger(store.getState().ledger).ok, true)
     assert.deepEqual(store.getState().sourceWizards, {}, 'a decided conflict clears its draft')
-    assert.match(page(store), /1 conflict has a decision\./)
+    assert.match(page(store), /1 decided\./)
   })
 }
 
@@ -127,7 +127,7 @@ test('the bulk decision equals the old bulk form’s, one record per conflict', 
   const oldSent = oldBinding(oldStore, formData(['CONF-1', 'CONF-2', 'CONF-3'], REGISTRAR, 'Registrar import matches the program', true))
   assert.deepEqual(sent, oldSent); assert.deepEqual(sent, { ok: true, decided: 3 })
   assert.deepEqual(records(store), records(oldStore))
-  assert.match(page(store), /No conflicts are waiting for a decision\./)
+  assert.match(page(store), /None waiting\./)
 })
 
 test('the arguments for the unchanged action are the old controls’ values', () => {

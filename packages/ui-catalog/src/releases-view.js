@@ -1,6 +1,6 @@
 import { createFormatters, html, statusPill } from '@highered/shared-ui'
 import { pausedNote, personOf } from '@highered/ui-kernel'
-import { catalogData, gateOf, openConflicts, releaseStatus } from './data.js'
+import { catalogData, openConflicts, releaseStatus } from './data.js'
 import { draftAgainstGate } from './gate-view.js'
 import { RELEASES_MESSAGES, releasesMessage } from './releases-copy.js'
 import { plainOf } from './gate-copy.js'
@@ -39,13 +39,11 @@ export const renderReleases = (state) => {
   const rows = openConflicts(state).map(conflictRow)
   const rules = state.publicationRules
   const drafts = releases.filter((release) => releaseStatus(state, release) === 'draft').map((release) => draftAgainstGate(state, release))
-  const groups = groupConflicts(rows)
-  const published = releases.find((release) => release.status === 'published')
   const when = (iso) => plainOf(format.date(iso))
   const history = releases.map((release) => {
     const request = state.requests.find((item) => item.releaseId === release.id)
     const proposal = request && state.proposals.find((item) => item.id === request.proposalId)
-    if (!proposal) return html`<li data-history="${release.id}">${m('history.none', { id: release.id })}</li>`
+    if (!proposal) return ''
     const asked = html`<li data-history="${release.id}">${m('history.asked', { id: release.id, date: when(proposal.requestedAt), person: personOf('catalog-manager') })}</li>`
     if (!proposal.decision) return html`${asked}<li data-history="${release.id}">${m('history.pending', { id: release.id })}</li>`
     return html`${asked}<li data-history="${release.id}">${m('history.decided', { id: release.id, decision: plainOf(m(`history.${proposal.decision.decision}`)), date: when(proposal.decision.at), person: proposal.decision.by })}</li>`
@@ -57,11 +55,9 @@ export const renderReleases = (state) => {
       <ul class="plain" aria-label="${plainOf(m('list.label'))}">
         ${releases.map((release) => {
           const status = releaseStatus(state, release)
-          const gate = gateOf(state, release.id)
           return html`<li class="row row--between" data-release="${release.id}">
             <span><strong>${release.id}</strong><br /><span class="small muted">${m('release.detail', { source: release.source, count: release.courseCount })}</span></span>
             ${statusPill({ label: m(`status.${status}`), tone: TONE[status] })}
-            ${status === 'draft' && !gate.allowed && html`<span class="small muted">${m(blockerKey(gate.blockers[0]))}</span>`}
             ${status === 'awaiting-registrar' && html`<span class="small muted">${m('send.waiting')}</span>`}
           </li>`
         })}
@@ -76,7 +72,6 @@ export const renderReleases = (state) => {
         <p class="small muted">${item.published ? m('gate.drop', { lost: n(item.lost), total: n(item.total), pct: pct(item.dropPct), allowed: pct(rules.maxCourseDropPct) }) : m('gate.noPublished')}</p>
         ${!mine ? html`<p class="small muted">${m('send.viewOnly')}</p>`
           : fixed ? html`<form data-form="request-publication" data-id="${item.release.id}">
-            <p class="small muted">${m('send.help')}</p>
             <label><input type="checkbox" name="confirm" value="yes" required /> ${m('send.confirm')}</label>
             <button type="submit" class="btn btn--primary" data-action="request-publication" data-id="${item.release.id}">${m('send.action')}</button>
           </form>`
@@ -84,18 +79,6 @@ export const renderReleases = (state) => {
             <button type="button" class="btn btn--primary" disabled aria-describedby="send-reason-${item.release.id}" data-action="request-publication-unavailable">${m('send.unavailable')}</button>`}
       </section>`
     })}
-    <div class="card" data-diff>
-      <h3>${m('diff.heading')}</h3>
-      ${drafts.length === 0 || !published ? html`<p class="small muted">${m('diff.none')}</p>` : drafts.map((item) => {
-        const delta = item.release.courseCount - published.courseCount
-        return html`<div data-diff-for="${item.release.id}">
-          <p>${m('diff.counts', { draft: item.release.id, published: published.id, count: item.release.courseCount, before: published.courseCount })}
-          ${m(delta === 0 ? 'diff.same' : delta > 0 ? 'diff.more' : 'diff.fewer', { count: Math.abs(delta) })}</p>
-          <p>${m('diff.conflicted', { count: rows.length })}</p>
-        </div>`
-      })}
-      <p class="small muted">${m('diff.limit')}</p>
-    </div>
     <div class="card" data-conflicts>
       <h3>${m('conflicts.heading')}</h3>
       ${rows.length === 0 ? html`<p class="small muted">${m('conflicts.none')}</p>` : html`<p data-conflict-count>${m('conflicts.count', { count: rows.length })}</p>
@@ -105,23 +88,13 @@ export const renderReleases = (state) => {
           return html`<li data-conflict="${item.id}">
             <strong>${item.code}</strong>${item.title && html` · ${item.title}`}<br />
             <span>${m('conflict.values', { field: named('field', item.field), values })}</span><br />
-            <span class="small muted">${m('conflict.winner')}</span><br />
             <button type="button" class="btn" data-action="review-conflict" data-id="${item.id}" aria-label="${plainOf(m('conflict.openFor', { course }))}">${m('conflict.open')}</button>
           </li>`
         })}</ul>`}
     </div>
-    ${rows.length > 0 && html`<div class="card" data-assistant-draft aria-labelledby="assist-h">
-      <h3 id="assist-h">${m('assist.heading')}</h3>
-      <p class="small muted">${m('assist.draft')}</p>
-      <p>${m('assist.why', { found: rows.length, allowed: n(rules.maxOpenConflicts) })}</p>
-      <ul class="plain">${groups.map((group) => html`<li>${group.gaps.length === 0 || group.low === group.high
-        ? m('assist.same', { field: named('field', group.field), count: group.count, subjects: group.subjects.join(', '), difference: n(group.gaps.length ? group.low : 0) })
-        : m('assist.range', { field: named('field', group.field), count: group.count, subjects: group.subjects.join(', '), low: n(group.low), high: n(group.high) })}</li>`)}</ul>
-      <p>${m('assist.next')}</p>
-    </div>`}
     <div class="card" data-history>
       <h3>${m('history.heading')}</h3>
-      <ul class="plain">${history}</ul>
+      ${history.some(Boolean) ? html`<ul class="plain">${history}</ul>` : html`<p class="small muted">${m('history.none')}</p>`}
     </div>
   </section>`
 }

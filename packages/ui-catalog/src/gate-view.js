@@ -1,4 +1,4 @@
-import { createFormatters, html, statusPill } from '@highered/shared-ui'
+import { createFormatters, html, raw, statusPill } from '@highered/shared-ui'
 import { pausedNote } from '@highered/ui-kernel'
 import { PUBLICATION_CEILINGS } from '@highered/catalog'
 import { catalogData, gateOf, releaseStatus } from './data.js'
@@ -31,6 +31,10 @@ export const renderPublicationRules = (state) => {
   const change = lastChange(state)
   const drafts = catalogData().releases().filter((release) => releaseStatus(state, release) === 'draft').map((release) => draftAgainstGate(state, release))
   const failing = drafts.find((item) => !item.conflictsOk || !item.dropOk)
+  const exceptionReasons = failing ? [
+    ...(failing.conflictsOk ? [] : [plainOf(m('exception.reason.conflicts', { found: failing.gate.openConflicts, allowed: n(rules.maxOpenConflicts) }))]),
+    ...(failing.dropOk ? [] : [plainOf(m('exception.reason.drop', { lost: n(failing.lost), total: n(failing.total), pct: pct(failing.dropPct), allowed: pct(rules.maxCourseDropPct) }))]),
+  ].join('; ') : ''
   const asked = failing && (state.gateExceptions ?? []).find((item) => item.releaseId === failing.release.id)
   const lastLine = change ? m('lastSet.changed', { date: plainOf(format.date(change.at)), actor: change.actor }) : m('lastSet.default')
   const result = (ok) => statusPill({ label: m(ok ? 'status.pass' : 'status.fail'), tone: ok ? 'ok' : 'warn' })
@@ -57,8 +61,6 @@ export const renderPublicationRules = (state) => {
       <h2>${m('current.heading')}</h2>
       <p>${m('current.rule', { conflicts: n(rules.maxOpenConflicts), drop: pct(rules.maxCourseDropPct) })}</p>
       <p class="small muted">${lastLine}</p>
-      <p class="small" data-define-conflict>${m('define.conflict')}</p>
-      <p class="small muted">${m('define.over')}</p>
     </div>
     ${registrar ? html`<form class="card" data-form="publication-rules" novalidate>
         <h2>${m('registrar.heading')}</h2>
@@ -66,9 +68,7 @@ export const renderPublicationRules = (state) => {
           ${field('rule-conflicts', 'maxOpenConflicts', 'registrar.conflicts', 'registrar.range.conflicts', ceilings.conflicts)}
           ${field('rule-drop', 'maxCourseDropPct', 'registrar.drop', 'registrar.range.drop', ceilings.drop)}
         </div>
-        <p class="small muted">${m('registrar.ceiling', { conflicts: n(ceilings.conflicts), drop: pct(ceilings.drop) })}</p>
-        <p class="small muted" id="rule-ceiling-note">${m('registrar.applies')}</p>
-        <label><input type="checkbox" name="confirm" value="yes" required aria-invalid="${check?.confirmMissing ? 'true' : 'false'}" aria-describedby="${check?.confirmMissing ? 'rule-confirm-error' : 'rule-ceiling-note'}" /> ${m('registrar.confirm')}</label>
+        <label><input type="checkbox" name="confirm" value="yes" required aria-invalid="${check?.confirmMissing ? 'true' : 'false'}" ${check?.confirmMissing ? raw('aria-describedby="rule-confirm-error"') : ''} /> ${m('registrar.confirm')}</label>
         ${check?.confirmMissing && html`<p class="notice notice--warn" id="rule-confirm-error" role="alert" data-error="confirm">${m('error.confirm')}</p>`}
         <p><button type="submit" class="btn" name="intent" value="check">${m('registrar.check')}</button>
         <button type="submit" class="btn btn--primary" name="intent" value="save">${m('registrar.save')}</button></p>
@@ -92,11 +92,7 @@ export const renderPublicationRules = (state) => {
             </form>`}
           </div>`}`}
       </div>`
-      : html`<div class="card">
-        <h2>${m('manager.heading')}</h2>
-        <p class="small muted">${m('manager.readonly')}</p>
-      </div>
-      <div class="card" aria-labelledby="gate-status-h">
+      : html`<div class="card" aria-labelledby="gate-status-h">
         <h3 id="gate-status-h">${m('status.heading')}</h3>
         ${drafts.length === 0 ? html`<p class="small muted">${m('status.none')}</p>` : html`<ul class="plain">${drafts.map((item) => html`<li data-draft="${item.release.id}"><strong>${m('status.draft', { id: item.release.id })}</strong>
           <ul class="plain">
@@ -111,9 +107,8 @@ export const renderPublicationRules = (state) => {
         ? html`<div class="card"><p role="status">${m('exception.sent', { id: failing.release.id })}</p></div>`
         : html`<form class="card" data-form="gate-exception" data-id="${failing.release.id}">
           <h3>${m('exception.heading')}</h3>
-          <p class="small muted">${m('exception.help')}</p>
           <label for="gate-exception-note">${m('exception.label')}</label>
-          <textarea id="gate-exception-note" name="note" required rows="4" maxlength="500">${plainOf(m('exception.draft', { id: failing.release.id, found: n(failing.gate.openConflicts), allowed: n(rules.maxOpenConflicts), lost: n(failing.lost), total: n(failing.total), pct: pct(failing.dropPct), allowedPct: pct(rules.maxCourseDropPct) }))}</textarea>
+          <textarea id="gate-exception-note" name="note" required rows="4" maxlength="500">${plainOf(m('exception.draft', { id: failing.release.id, reasons: exceptionReasons }))}</textarea>
           <label><input type="checkbox" name="confirm" value="yes" required /> ${m('exception.confirm')}</label>
           <button type="submit" class="btn btn--primary">${m('exception.send')}</button>
         </form>`) : ''}`}

@@ -36,7 +36,7 @@ test('every screen renders for every role', () => {
 test('a draft with open conflicts cannot go to the registrar under the default gate, and the screen says why', () => {
   const store = standalone()
   assert.equal(store.requestPublication(DRAFT).code, 'PUBLICATION_BLOCKED')
-  assert.match(page(store), /more open source conflicts than the registrar allows/)
+  assert.match(page(store), /Too many open source conflicts\./)
   assert.doesNotMatch(page(store), /data-action="request-publication"/)
   assert.match(page(store), /NPHS1520/)
 })

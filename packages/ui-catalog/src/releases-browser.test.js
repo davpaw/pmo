@@ -26,8 +26,8 @@ const probe = async () => {
     let run = 0
     for (const [language, dir, title, gate, count, link] of [
       ['en-US', 'ltr', 'Releases', 'Gate not met: 3 open source conflicts, 0 allowed.', '3 open source conflicts in all', 'Compare in Source review'],
-      ['es-US', 'ltr', 'Versiones', 'Puerta no cumplida: 3 conflictos de fuentes abiertos, 0 permitidos.', '3 conflictos de fuentes abiertos en total', 'Comparar en Revisión de fuentes'],
-      ['es-US', 'rtl', 'Versiones', 'Puerta no cumplida: 3 conflictos de fuentes abiertos, 0 permitidos.', '3 conflictos de fuentes abiertos en total', 'Comparar en Revisión de fuentes'],
+      ['es-US', 'ltr', 'Versiones', 'Puerta no cumplida: 3 conflictos de fuentes abiertos, 0 permitidos.', '3 conflictos de fuentes abiertos en total', 'Comparar fuentes'],
+      ['es-US', 'rtl', 'Versiones', 'Puerta no cumplida: 3 conflictos de fuentes abiertos, 0 permitidos.', '3 conflictos de fuentes abiertos en total', 'Comparar fuentes'],
       ['en-US', 'rtl', 'Releases', 'Gate not met: 3 open source conflicts, 0 allowed.', '3 open source conflicts in all', 'Compare in Source review'],
     ]) {
       const label = `${language}/${dir}/2`
@@ -45,7 +45,7 @@ const probe = async () => {
       check([...document.querySelectorAll('[data-action=review-conflict]')].every(button => button.textContent.trim() === link), `${label}: a conflict has no link`)
       const send = document.querySelector('[data-gate] button[disabled]')
       check(send && document.getElementById(send.getAttribute('aria-describedby'))?.textContent.trim(), `${label}: the send action is not disabled with its reason`)
-      check(document.querySelector('[data-assistant-draft]') && document.querySelector('[data-diff]') && document.querySelector('[data-history]'), `${label}: the assistant draft, comparison or history is missing`)
+      check(document.querySelector('[data-history]') && !document.querySelector('[data-assistant-draft], [data-diff]'), `${label}: the history is missing or the long cards came back (8.2.41)`)
       fits(label); named(label)
       for (const card of document.querySelectorAll('#app .card')) { const box = card.getBoundingClientRect(); check(box.left >= -1 && box.right <= innerWidth + 1, `${label}: a card leaves the viewport`) }
       // The link opens Source review on that conflict.

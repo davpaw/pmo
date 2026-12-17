@@ -15,16 +15,16 @@ test('each rule shows the draft result and its numbers, with a link to the fix',
   assert.match(out, new RegExp(`Draft ${DRAFT}`))
   assert.match(out, /Open source conflicts: \d+ found, 0 allowed/)
   assert.match(out, /Fails/)
-  assert.match(out, /data-action="navigate" data-route="source-review">Fix this in Source review/)
-  assert.match(out, /Published courses removed: \d+ of [\d,]+ \([\d.]+%\), 1% allowed/)
+  assert.match(out, /data-action="navigate" data-route="source-review">Fix in Source review/)
+  assert.match(out, /Courses removed: \d+ of [\d,]+ \([\d.]+%\), 1% allowed/)
 })
 
 test('the wording uses one verb and one name for conflicts', () => {
   const out = page(open())
-  assert.match(out, /When a draft may go to the registrar/)
-  assert.match(out, /removes no more than 1% of the published courses/)
+  assert.match(out, /Your drafts/)
+  assert.match(out, /Allowed: 0 open conflicts, 1% courses removed\./)
   assert.doesNotMatch(out, /come to the registrar|lose up to/)
-  assert.match(out, /Still the starting setting/)
+  assert.match(out, /Starting setting, unchanged/)
 })
 
 test('the registrar’s change shows when and by whom, and the manager still has no form', () => {
@@ -61,7 +61,7 @@ test('an exception request needs a failing draft, a confirmation and text, and t
 test('the screen reads in Spanish with locale numbers and every message present', () => {
   const out = page(open({ language: 'es-US', locale: 'es-ES' }))
   assert.match(out, /Puerta de publicación/)
-  assert.match(out, /Cuándo un borrador puede pasar al registrador/)
+  assert.match(out, /Sus borradores/)
   assert.doesNotMatch(out, /status\.|manager\.|exception\./)
   assert.deepEqual(Object.keys(GATE_MESSAGES['es-US']).sort(), Object.keys(GATE_MESSAGES['en-US']).sort())
 })

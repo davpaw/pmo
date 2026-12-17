@@ -85,7 +85,6 @@ const decisionWizard = (state, key, info) => {
   const shell = (body) => html`<div class="stack" data-source-wizard="${key}" style="overflow-wrap:anywhere;--space-5:var(--space-2)">${body}</div>`
   if (!stored?.open) {
     return shell(html`<div data-source-wizard-start><h3>${heading}</h3>
-      <p class="small muted">${t(`wz.intro.${kind}`)}</p>
       ${stored?.answers ? html`<p class="small muted" data-source-draft-kept>${t('wz.kept')}</p>` : ''}
       <button type="button" class="btn btn--primary" data-action="source-wizard-start" data-key="${key}">${t(stored?.answers ? 'wz.resume' : `wz.start.${kind}`)}</button></div>`)
   }
@@ -110,22 +109,18 @@ export const renderSourceReview = (state) => {
     const field = named('field', row.field)
     const course = courseOf(row)
     const difference = n(proposal.gap ?? 0)
-    const reasonSendBack = plainOf(m('assist.reasonSendBack', { field, course, difference }))
     return html`<section class="card" data-compare="${row.id}" aria-labelledby="compare-h">
-      <h2 id="compare-h">${m('compare.heading', { course })}</h2>
+      <h2 id="compare-h">${m('compare.heading', { course: row.code })}</h2>
       <div class="table-wrap"><table>
-        <caption class="small muted">${m('compare.caption', { course })}</caption>
+        <caption class="small muted">${m('compare.caption', { course: row.code })}</caption>
         <thead><tr><th scope="col">${m('compare.field')}</th>${row.values.map((value) => html`<th scope="col" data-source="${value.source}">${named('source', value.source)}</th>`)}</tr></thead>
         <tbody><tr><th scope="row">${field}</th>${row.values.map((value) => html`<td>${n(value.value)}</td>`)}</tr></tbody>
       </table></div>
-      <ul class="plain">${row.values.map((value) => html`<li class="small muted">${m('compare.uses', { source: named('source', value.source), value: n(value.value), field, course })}</li>`)}</ul>
       <div data-assistant-proposal>
         <h3>${m('assist.heading')}</h3>
-        <p class="small muted">${m('assist.draft')}</p>
         <p>${m('assist.proposal', { source: named('source', proposal.proposed.source), value: n(proposal.proposed.value) })}</p>
         ${proposal.gap !== null && html`<p class="small">${m('assist.evidence', { difference })}</p>`}
         ${proposal.typo && html`<p class="notice notice--warn" role="status">${m('assist.typo', { value: n(proposal.typo.value) })}</p>`}
-        <p class="small muted">${m('assist.sendBack', { reason: reasonSendBack })}</p>
       </div>
       ${mine ? html`<div data-decision-wizard>${decisionWizard(state, wizardKeyOf.one(row.id), wizardInfoFor(state, wizardKeyOf.one(row.id)))}</div>` : html`<p class="small muted">${m('viewOnly')}</p>`}
     </section>`
@@ -134,12 +129,10 @@ export const renderSourceReview = (state) => {
   return html`<section aria-labelledby="review-h" data-source-review>
     <h1 id="review-h">${m('title')}</h1>
     ${pausedNote(state)}
-    <p>${m('intro')}</p>
     <p><button type="button" class="btn" data-action="navigate" data-route="releases">${m(openCount === 0 ? 'back.clear' : 'back.blocked', { count: openCount })}</button></p>
     <div class="card" data-queue>
       <h2>${m('queue.heading')}</h2>
       <p data-queue-count>${m('queue.count', { count: waiting.length })}${decisions.length > 0 && html` ${m('queue.decided', { count: decisions.length })}`}</p>
-      <p class="small muted">${m('queue.dates')}</p>
       <ul class="plain">${waiting.map((row) => html`<li data-conflict="${row.id}">
         <strong>${row.code}</strong>${row.title && html` · ${row.title}`}<br />
         <span>${m('queue.values', { field: named('field', row.field), registrar: `${named('source', REGISTRAR)} ${valueOf(row, REGISTRAR)}`, department: `${named('source', DEPARTMENT)} ${valueOf(row, DEPARTMENT)}` })}</span><br />
@@ -150,7 +143,6 @@ export const renderSourceReview = (state) => {
     ${selected ? compare(selected) : html`<p class="small muted">${m('compare.none')}</p>`}
     ${mine && groups.map((group) => html`<section class="card" data-bulk="${group.field}|${group.gap}" aria-labelledby="bulk-h-${group.field}">
       <h2 id="bulk-h-${group.field}">${m('bulk.heading')}</h2>
-      <p class="small muted">${m('bulk.help', { count: group.rows.length, field: named('field', group.field), difference: n(group.gap), courses: group.rows.map((row) => row.code).join(', ') })}</p>
       ${decisionWizard(state, wizardKeyOf.bulk(group), wizardInfoFor(state, wizardKeyOf.bulk(group)))}
     </section>`)}
     <div class="card" data-decided>

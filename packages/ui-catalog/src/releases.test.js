@@ -19,7 +19,7 @@ test('every open conflict shows its course title, both values and a link to its 
   assert.equal((out.match(/data-conflict="CONF-/g) ?? []).length, 3)
   assert.match(out, /<strong>NPHS1520<\/strong> · State and Local Framework for Emergency Preparedness/)
   assert.match(out, /Credits: Registrar import says 3; Department submission says 4/)
-  assert.match(out, /Neither source is marked as the one that wins/)
+  assert.doesNotMatch(out, /Neither source is marked as the one that wins/, 'the sentence moved to the page explanation (8.2.41)')
   assert.equal((out.match(/data-action="review-conflict"/g) ?? []).length, 3)
   assert.match(out, /aria-label="Compare NPHS1520 State and Local Framework for Emergency Preparedness in Source review"/)
 })
@@ -38,7 +38,7 @@ test('the gate result is one line, and the send action is unavailable with the r
   const out = page(open())
   assert.match(out, /Gate not met: 3 open source conflicts, 0 allowed\./)
   assert.match(out, /<button[^>]*disabled[^>]*aria-describedby="send-reason-v2026\.10\.18-draft"/)
-  assert.match(out, /This cannot be sent yet\. There are more open source conflicts than the registrar allows\./)
+  assert.match(out, /Too many open source conflicts\./)
   assert.doesNotMatch(out, /data-form="request-publication"/)
 })
 
@@ -53,31 +53,36 @@ test('sending needs the person to confirm, and nothing is sent without it', () =
   assert.match(page(store), /Waiting for a decision/)
 })
 
-test('the draft is compared with the published release by count, and says what the records cannot list', () => {
-  const out = page(open())
-  assert.match(out, /The draft v2026\.10\.18-draft has 2,448 courses; the published release v2026\.08\.30 has 2,448 courses\./)
-  assert.match(out, /The course count is the same\./)
-  assert.match(out, /3 courses have an open source conflict\./)
-  assert.match(out, /cannot be listed by name yet/)
+const answerOf = (store, text) => { store.ask(text); const { title, lines, action } = store.getState().answer; return { title, text: lines.join('\n'), action } }
+
+test('the draft is compared with the published release by count when asked, and says what the records cannot list', () => {
+  assert.doesNotMatch(page(open()), /data-diff/, 'the comparison card left the screen (8.2.41)')
+  const answer = answerOf(open(), 'What changed?')
+  assert.match(answer.text, /The draft v2026\.10\.18-draft has 2,448 courses; the published release v2026\.08\.30 has 2,448 courses\./)
+  assert.match(answer.text, /The course count is the same\./)
+  assert.match(answer.text, /3 courses have an open source conflict\./)
+  assert.match(answer.text, /cannot be listed by name yet/)
+  assert.equal(answer.action.route, 'releases')
 })
 
-test('the assistant summary groups conflicts by cause and is only a draft', () => {
-  const out = page(open())
-  assert.match(out, /data-assistant-draft/)
-  assert.match(out, /No value is approved and nothing is sent until you confirm it\./)
-  assert.match(out, /Credits: 3 conflicts in NPHS, BUSHRM, SLOVAK\. The department submission and the registrar import differ by 1\./)
-  assert.deepEqual(groupConflicts([{ field: 'credits', subject: 'A', values: [{ value: 3 }, { value: 4 }] }, { field: 'credits', subject: 'B', values: [{ value: 3 }, { value: 6 }] }]).map((g) => [g.count, g.low, g.high]), [[2, 1, 3]])
+test('the assistant summary groups conflicts by cause, is only a draft, and is returned when asked', () => {
   const store = open()
+  assert.doesNotMatch(page(store), /data-assistant-draft/, 'the draft card left the screen (8.2.41)')
+  const answer = answerOf(store, 'Can I publish?')
+  assert.match(answer.text, /No value is approved and nothing is sent until you confirm it\./)
+  assert.match(answer.text, /Credits: 3 conflicts in NPHS, BUSHRM, SLOVAK\. The department submission and the registrar import differ by 1\./)
+  assert.deepEqual(groupConflicts([{ field: 'credits', subject: 'A', values: [{ value: 3 }, { value: 4 }] }, { field: 'credits', subject: 'B', values: [{ value: 3 }, { value: 6 }] }]).map((g) => [g.count, g.low, g.high]), [[2, 1, 3]])
   assert.equal(store.getState().publicationRules.maxOpenConflicts, 0, 'reading the summary changes nothing')
+  assert.equal(store.getState().requests.length, 0, 'asking sends nothing')
 })
 
 test('the history says who asked and who decided, and what is not held', () => {
   const store = open()
-  assert.match(page(store), /No publication record is held for v2026\.08\.30\./)
+  assert.match(page(store), /No requests yet\./)
   store.setRole('registrar'); store.setPublicationRules({ maxOpenConflicts: 3, maxCourseDropPct: 1 }); store.setRole('catalog-manager')
   const { proposalId } = store.requestPublication(DRAFT)
-  assert.match(page(store), /v2026\.10\.18-draft: publication requested Oct 18, 2026 by /)
-  assert.match(page(store), /still waiting for the registrar/)
+  assert.match(page(store), /v2026\.10\.18-draft: asked Oct 18, 2026 by /)
+  assert.match(page(store), /waiting for the registrar/)
   store.setRole('registrar'); store.decide(proposalId, 'approve', 'Credit differences accepted'); store.setRole('catalog-manager')
   assert.match(page(store), /v2026\.10\.18-draft: approved Oct 18, 2026 by /)
 })
@@ -86,7 +91,7 @@ test('the screen reads in Spanish with locale numbers, and the messages match ke
   const out = page(open({ language: 'es-US', locale: 'es-US' }))
   assert.match(out, /Versiones/)
   assert.match(out, /3 conflictos de fuentes abiertos en total/)
-  assert.match(out, /Créditos: Importación del registrador indica 3; Envío del departamento indica 4/)
+  assert.match(out, /Créditos: Importación del registrador 3; Envío del departamento 4/)
   assert.match(out, /Puerta no cumplida: 3 conflictos de fuentes abiertos, 0 permitidos\./)
   assert.match(out, /2\.?448|2,448/)
   assert.doesNotMatch(out, /\{|\[object|undefined|field\.|conflict\.|assist\./)

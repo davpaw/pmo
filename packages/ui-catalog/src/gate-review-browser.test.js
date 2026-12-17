@@ -32,10 +32,10 @@ const probe = async () => {
       await new Promise(resolve => setTimeout(resolve, 50))
     }
     for (const [language, dir, title, define, ceiling, proposal, held, whole] of [
-      ['en-US', 'ltr', 'Publication gate', 'A source conflict is a course fact', '9 is more than the platform allows. The most is 5 open source conflicts.', 'Assistant proposal (draft)', '1 draft is held back at the present limits', 'Enter a whole number of zero or more.'],
-      ['es-US', 'ltr', 'Puerta de publicación', 'Un conflicto de fuentes es un dato', '9 es más de lo que permite la plataforma. Lo máximo es 5 conflictos de fuentes abiertos.', 'Propuesta del asistente (borrador)', '1 borrador está retenido con los límites actuales', 'Escriba un número entero de cero o más.'],
-      ['es-US', 'rtl', 'Puerta de publicación', 'Un conflicto de fuentes es un dato', '9 es más de lo que permite la plataforma. Lo máximo es 5 conflictos de fuentes abiertos.', 'Propuesta del asistente (borrador)', '1 borrador está retenido con los límites actuales', 'Escriba un número entero de cero o más.'],
-      ['en-US', 'rtl', 'Publication gate', 'A source conflict is a course fact', '9 is more than the platform allows. The most is 5 open source conflicts.', 'Assistant proposal (draft)', '1 draft is held back at the present limits', 'Enter a whole number of zero or more.'],
+      ['en-US', 'ltr', 'Publication gate', 'Allowed: 0 open conflicts', '9 is more than the platform allows. The most is 5 open source conflicts.', 'Assistant draft', '1 draft held', 'Enter a whole number of zero or more.'],
+      ['es-US', 'ltr', 'Puerta de publicación', 'Permitido: 0 conflictos abiertos', '9 es más de lo que permite la plataforma. Lo máximo es 5 conflictos de fuentes abiertos.', 'Borrador del asistente', '1 borrador retenido', 'Escriba un número entero de cero o más.'],
+      ['es-US', 'rtl', 'Puerta de publicación', 'Permitido: 0 conflictos abiertos', '9 es más de lo que permite la plataforma. Lo máximo es 5 conflictos de fuentes abiertos.', 'Borrador del asistente', '1 borrador retenido', 'Escriba un número entero de cero o más.'],
+      ['en-US', 'rtl', 'Publication gate', 'Allowed: 0 open conflicts', '9 is more than the platform allows. The most is 5 open source conflicts.', 'Assistant draft', '1 draft held', 'Enter a whole number of zero or more.'],
     ]) {
       const label = `${language}/${dir}/2`
       document.documentElement.dir = dir
@@ -45,7 +45,7 @@ const probe = async () => {
       await until(() => document.querySelector('[data-form=publication-rules]') && document.querySelector('#gate-h')?.textContent === title, `${label}: the screen did not draw`)
       check(document.querySelectorAll('#app h1').length === 1, `${label}: not one h1 (${document.querySelectorAll('#app h1').length})`)
       const text = () => document.querySelector('#main').innerText.replace(/\s+/g, ' ')
-      check(text().includes(define), `${label}: a source conflict is not defined`)
+      check(text().includes(define), `${label}: the current limits are missing`)
       check(text().includes(held), `${label}: the held-back count is missing`)
       check(text().toLowerCase().includes(proposal.toLowerCase()), `${label}: the assistant proposal is not labelled a draft`)
       check(document.querySelector('[data-gate-history]') && document.querySelector('[data-gate-current]'), `${label}: current limits or history missing`)
@@ -76,7 +76,7 @@ const probe = async () => {
     await until(() => document.querySelector('[data-form=publication-rules]'), 'the form did not draw')
     await submit(['3', '2'], 'save', true)
     await until(() => store.getState().publicationRules.maxOpenConflicts === 3 && document.querySelector('[data-gate-history] li'), 'the confirmed save did not apply')
-    check(/set 3 open source conflicts and 2% of the published courses/.test(document.querySelector('[data-gate-history]').textContent), 'the history does not show the change')
+    check(/set 3 conflicts, 2% drop/.test(document.querySelector('[data-gate-history]').textContent), 'the history does not show the change')
     fits('saved'); named('saved')
     result({ ok: true })
   } catch (error) { result({ error: error.stack }) }

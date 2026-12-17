@@ -1,12 +1,14 @@
 import { wizardActionType } from '@highered/shared-ui'
 import { definePart, defineModule, personOf, roleOf, routeAssistant } from '@highered/ui-kernel'
-import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
+import { decisionInboxRoute, requestsPart } from '@highered/ui-requests'
 import { DEFAULT_PUBLICATION_RULES, applyPublicationRulesChange } from '@highered/catalog'
 import { CATALOG_ERRORS, catalogData, conflictDecision, gateExceptionProposal, gateOf, openConflicts, publicationProposal, rangeProblems, releaseStatus } from './data.js'
 import { renderPublicationRules, renderReleases } from './views.js'
 import { renderSourceReview, wizardInfoFor } from './source-review-view.js'
 import { SOURCE_NAMESPACE, SOURCE_WIZARD_ACTIONS, SOURCE_WIZARD_ID, nextSourceWizard, sourceStart, submitSourceWizard } from './source-wizard.js'
 import { sourceLocaleOf } from './source-review-copy.js'
+import { EXPLAIN, MANAGER_ASKS, MANAGER_INTENTS, REGISTRAR_ASKS, REGISTRAR_INTENTS } from './asks.js'
+import { renderInbox } from './inbox-view.js'
 import { catalogManagerPlatform, registrarCatalogPlatform } from './api.js'
 
 export * from './data.js'
@@ -208,12 +210,12 @@ const valuesOf = (rules, raw) => Object.fromEntries(['maxOpenConflicts', 'maxCou
 }))
 
 export const CATALOG_ROUTES = Object.freeze({
-  releases: Object.freeze({ id: 'releases', label: 'Releases', icon: '▤' }),
-  rules: Object.freeze({ id: 'publication-gate', label: 'Publication gate', icon: '⚙' }),
-  sourceReview: Object.freeze({ id: 'source-review', label: 'Source review', icon: '≠' }),
+  releases: Object.freeze({ id: 'releases', label: 'Releases', icon: '▤', explain: EXPLAIN.releases }),
+  rules: Object.freeze({ id: 'publication-gate', label: 'Publication gate', icon: '⚙', explain: EXPLAIN['publication-gate'] }),
+  sourceReview: Object.freeze({ id: 'source-review', label: 'Source review', icon: '≠', explain: EXPLAIN['source-review'] }),
 })
 
-const gateIntent = { id: 'publication-gate', match: /gate|rule|limit|conflict allowed|setting|who decides/, route: 'publication-gate' }
+const INBOX_ROUTE = Object.freeze({ ...decisionInboxRoute, explain: EXPLAIN.inbox })
 
 /** Catalog manager module: see the releases and their conflicts, and ask the registrar to publish a draft. */
 export const catalogManagerModule = defineModule({
@@ -228,12 +230,9 @@ export const catalogManagerModule = defineModule({
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “Can I publish the draft?”',
     hint: 'For example: show the releases, which conflicts are open, or what the gate allows.',
-    intents: [
-      { id: 'releases', match: /release|draft|publish|conflict|catalog|source/, route: 'releases' },
-      { id: 'source-review', match: /source review|mapping|compare|conflict value/, route: 'source-review' },
-      gateIntent,
-    ],
+    intents: [...MANAGER_INTENTS],
   }),
+  asks: MANAGER_ASKS,
   tour: [
     'See which release is published, and which source conflicts are still open in the draft.',
     'Ask the registrar to publish the draft. It goes only when the gate the registrar sets is met.',
@@ -248,14 +247,15 @@ export const registrarCatalogModule = defineModule({
   platform: registrarCatalogPlatform,
   requires: [catalogPart],
   role: roleOf('registrar', 'inbox'),
-  routes: [decisionInboxRoute, CATALOG_ROUTES.rules],
-  views: { inbox: renderDecisionInbox, 'publication-gate': renderPublicationRules },
+  routes: [INBOX_ROUTE, CATALOG_ROUTES.rules],
+  views: { inbox: renderInbox, 'publication-gate': renderPublicationRules },
   grants: ['rules.catalog'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “What needs my decision?”',
     hint: 'For example: what needs my decision, or set the publication gate.',
-    intents: [decisionQueueIntent, gateIntent],
+    intents: [...REGISTRAR_INTENTS],
   }),
+  asks: REGISTRAR_ASKS,
   tour: [
     'Decide a release with a reason. Nothing is published before you decide.',
     'Set how many open conflicts a draft may carry when it comes to you. The catalog manager cannot change this.',

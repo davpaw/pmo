@@ -25,10 +25,10 @@ const probe = async () => {
     const named = label => { for (const control of document.querySelectorAll('#app input:not([type=hidden]), #app textarea, #app select, #app button')) check(control.labels?.length || control.textContent.trim() || control.getAttribute('aria-label') || control.getAttribute('aria-labelledby'), `${label}: a control has no name`) }
     const inside = label => { for (const box of document.querySelectorAll('#app .card, #app .table-wrap')) { const r = box.getBoundingClientRect(); check(r.left >= -1 && r.right <= innerWidth + 1, `${label}: a block leaves the viewport`) } }
     for (const [language, dir, title, count, registrar, proposal, link] of [
-      ['en-US', 'ltr', 'Source review', '3 conflicts are waiting for a decision.', 'Registrar value', 'Assistant proposal (draft)', 'Back to Releases: 3 open source conflicts block the draft.'],
-      ['es-US', 'ltr', 'Revisión de fuentes', '3 conflictos están pendientes de decisión.', 'Valor del registrador', 'Propuesta del asistente (borrador)', 'Volver a Versiones: 3 conflictos de fuentes abiertos bloquean el borrador.'],
-      ['es-US', 'rtl', 'Revisión de fuentes', '3 conflictos están pendientes de decisión.', 'Valor del registrador', 'Propuesta del asistente (borrador)', 'Volver a Versiones: 3 conflictos de fuentes abiertos bloquean el borrador.'],
-      ['en-US', 'rtl', 'Source review', '3 conflicts are waiting for a decision.', 'Registrar value', 'Assistant proposal (draft)', 'Back to Releases: 3 open source conflicts block the draft.'],
+      ['en-US', 'ltr', 'Source review', '3 waiting.', 'Registrar value', 'Assistant proposal (draft)', 'Back to Releases (3)'],
+      ['es-US', 'ltr', 'Revisión de fuentes', '3 en espera.', 'Valor del registrador', 'Propuesta del asistente (borrador)', 'Volver a Versiones (3)'],
+      ['es-US', 'rtl', 'Revisión de fuentes', '3 en espera.', 'Valor del registrador', 'Propuesta del asistente (borrador)', 'Volver a Versiones (3)'],
+      ['en-US', 'rtl', 'Source review', '3 waiting.', 'Registrar value', 'Assistant proposal (draft)', 'Back to Releases (3)'],
     ]) {
       const label = `${language}/${dir}/2`
       document.documentElement.dir = dir
