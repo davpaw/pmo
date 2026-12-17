@@ -29,7 +29,7 @@ const probe = async () => {
     const service = aidData()
     const real = service.multiYearOverview()
     const several = { ...service, tables: service.tables, disbursementOverview: () => service.disbursementOverview(), multiYearOverview: () => ({ ...real, years: [{ aidYear: '2024-25', awards: 301, totalCents: 120000000 }, { aidYear: '2025-26', awards: 340, totalCents: 150000000 }, ...real.years] }) }
-    for (const [language, dir, title, modeled, firstYear, rateLabel] of [['en-US', 'ltr', 'Aid by year', 'Modeled', 'First year listed', 'Share of renewable aid that renews, in percent'], ['es-US', 'ltr', 'Ayuda por año', 'Modelado', 'Primer año de la lista', 'Parte de la ayuda renovable que se renueva, en porcentaje'], ['es-US', 'rtl', 'Ayuda por año', 'Modelado', 'Primer año de la lista', 'Parte de la ayuda renovable que se renueva, en porcentaje'], ['en-US', 'rtl', 'Aid by year', 'Modeled', 'First year listed', 'Share of renewable aid that renews, in percent']]) {
+    for (const [language, dir, title, modeled, firstYear, rateLabel] of [['en-US', 'ltr', 'Aid by year', 'Modeled', 'First year listed', 'Renewing share, %'], ['es-US', 'ltr', 'Ayuda por año', 'Modelado', 'Primer año de la lista', 'Parte que renueva, %'], ['es-US', 'rtl', 'Ayuda por año', 'Modelado', 'Primer año de la lista', 'Parte que renueva, %'], ['en-US', 'rtl', 'Aid by year', 'Modeled', 'First year listed', 'Renewing share, %']]) {
       const label = `${language}/${dir}/2`
       document.documentElement.dir = dir
       store.setPreferences({ language, locale: language, dir, textSize: 2 })
@@ -38,7 +38,7 @@ const probe = async () => {
       check(document.querySelectorAll('#app h1').length === 1, `${label}: not one h1 (${document.querySelectorAll('#app h1').length})`)
       check(document.querySelector('[data-modeled]').textContent.includes(modeled), `${label}: the modeled label is missing`)
       check(document.querySelector('label[for=renewal-rate]').textContent === rateLabel, `${label}: the rate label is missing`)
-      check(document.querySelectorAll('[data-year]').length >= 1 && document.querySelector('[data-years-recon]'), `${label}: years or reconciliation missing`)
+      check(document.querySelectorAll('[data-year]').length >= 1, `${label}: years missing`)
       fits(label); named(label)
       const input = document.querySelector('#renewal-rate')
       const target = document.querySelector('[data-form=renewal-rate] button[type=submit]').getBoundingClientRect()

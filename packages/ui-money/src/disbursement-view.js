@@ -44,7 +44,6 @@ const reminderForm = (state, t) => {
   const text = draft ? (draft.text ?? draftText(state, draft.audience, draft.count)) : ''
   return html`<section class="card" aria-labelledby="disb-reminder-h" data-disbursement-reminder>
     <h2 id="disb-reminder-h">${m('reminder.title')}</h2>
-    <p>${m('reminder.intro')}</p>
     ${error ? html`<div class="notice notice--warn" role="alert" data-reminder-error="${error}"><p>${m(error === 'unconfirmed' ? 'reminder.unconfirmed' : 'reminder.nothing')}</p></div>` : ''}
     <form data-form="disbursement-reminder">
       <div class="field"><label for="disb-audience">${m('reminder.audience')}</label>
@@ -69,25 +68,18 @@ export const renderDisbursement = (state) => {
   const count = (value) => value
   const stages = groups(result.byState, STAGES)
   const dates = groups(result.byDateBasis, DATES)
-  const stageSum = stages.reduce((total, key) => total + result.byState[key], 0)
-  const dateSum = dates.reduce((total, key) => total + result.byDateBasis[key], 0)
   return html`<section class="stack" aria-labelledby="disb-h" data-disbursement>
     <h1 id="disb-h">${m('title')}</h1>
     ${pausedNote(state)}
     <p data-disbursement-asof>${m('asOf', { date: day(result.asOf) })}</p>
-    <p class="muted">${m('source.demo')}</p>
     <p data-disbursement-total><strong>${m('total', { count: result.awards })}</strong></p>
     <div class="card" data-disbursement-stages>
       <h2>${m('stage.title')}</h2>
-      <p class="small muted">${m('stage.intro')}</p>
-      <ul class="plain">${stages.map((key) => html`<li data-stage="${key}"><span class="row row--between"><span>${KNOWN_STAGE.has(key) ? m(`stage.${key}`) : key}</span><strong>${number(count(result.byState[key]))}</strong></span>${KNOWN_STAGE.has(key) ? html`<span class="small muted">${m(`why.${key}`)}</span>` : ''}</li>`)}</ul>
-      <p class="small" data-stage-total>${m('sum.stages', { count: number(stageSum) })}</p>
+      <ul class="plain">${stages.map((key) => html`<li data-stage="${key}"><span class="row row--between"><span>${KNOWN_STAGE.has(key) ? m(`stage.${key}`) : key}</span><strong>${number(count(result.byState[key]))}</strong></span></li>`)}</ul>
     </div>
     <div class="card" data-disbursement-dates>
       <h2>${m('date.title')}</h2>
-      <p class="small muted">${m('date.intro')}</p>
       <ul class="plain">${dates.map((key) => html`<li class="row row--between" data-date-basis="${key}"><span>${DATES.includes(key) ? m(`date.${key}`) : key}</span><strong>${number(result.byDateBasis[key])}</strong></li>`)}</ul>
-      <p class="small" data-date-total>${m('sum.dates', { count: number(dateSum) })}</p>
     </div>
     <div class="card" data-disbursement-timing>
       <h2>${m('measure.title')}</h2>
@@ -95,9 +87,7 @@ export const renderDisbursement = (state) => {
         <div><dt>${m('measure.late')}</dt><dd data-measure="late">${number(result.late)}</dd></div>
         <div><dt>${m('measure.next')}</dt><dd data-measure="next">${result.nextExpectedOn ? day(result.nextExpectedOn) : m('measure.nextNone')}</dd></div>
       </dl>
-      <p class="small muted" data-late-definition>${m('measure.lateDefinition')}</p>
     </div>
     ${reminderForm(state, t)}
-    <div class="card" data-disbursement-gaps><h2>${m('gaps.title')}</h2><p>${m('gaps.text')}</p></div>
   </section>`
 }

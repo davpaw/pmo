@@ -25,7 +25,7 @@ const probe = async () => {
     const named = label => { for (const control of document.querySelectorAll('#app input:not([type=hidden]), #app textarea, #app select, #app button')) check(control.labels?.length || control.textContent.trim() || control.getAttribute('aria-label'), `${label}: a control has no name`) }
     store.setRole('aid-reviewer')
     check(store.proposeEligibility({ minGpa: 2.25, minPace: 67 }).ok, 'the proposal was not sent')
-    for (const [language, dir, title, since, caution] of [['en-US', 'ltr', 'Eligibility', 'Proposal waiting for the director', 'Illustrative thresholds'], ['es-US', 'ltr', 'Elegibilidad', 'Propuesta que espera al director', 'Umbrales ilustrativos'], ['es-US', 'rtl', 'Elegibilidad', 'Propuesta que espera al director', 'Umbrales ilustrativos'], ['en-US', 'rtl', 'Eligibility', 'Proposal waiting for the director', 'Illustrative thresholds']]) {
+    for (const [language, dir, title, since, caution] of [['en-US', 'ltr', 'Eligibility', 'Proposal waiting for the director', 'Illustrative'], ['es-US', 'ltr', 'Elegibilidad', 'Propuesta que espera al director', 'Ilustrativo'], ['es-US', 'rtl', 'Elegibilidad', 'Propuesta que espera al director', 'Ilustrativo'], ['en-US', 'rtl', 'Eligibility', 'Proposal waiting for the director', 'Illustrative']]) {
       for (const role of ['aid-reviewer', 'aid-director']) {
         const label = `${role}/${language}/${dir}/2`
         document.documentElement.dir = dir
@@ -38,7 +38,6 @@ const probe = async () => {
         check(document.querySelector('[data-eligibility-caution]')?.textContent.includes(caution), `${label}: the caution is not visible`)
         check(document.querySelectorAll('[data-review-status]').length === 4, `${label}: the four statuses are not all shown`)
         check(document.querySelector('[data-eligibility-pending]')?.textContent.includes(since), `${label}: the pending proposal is not beside the rule in force`)
-        check(document.querySelector('[data-reviews-private]'), `${label}: the reason-to-open statement is missing`)
         if (role === 'aid-reviewer') check(document.querySelector('[data-eligibility-preview]') && document.querySelector('form[data-form=eligibility-rule]'), `${label}: the form or the modeled effect is missing`)
         else check(document.querySelector('[data-action=navigate][data-route=inbox]'), `${label}: no link to the inbox item`)
         fits(label); named(label)

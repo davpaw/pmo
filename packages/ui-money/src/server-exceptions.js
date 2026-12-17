@@ -1,7 +1,6 @@
 import { button, html, statusPill } from '@highered/shared-ui'
 import { exceptionMessages } from './exception-copy.js'
 import { plainOf } from './plain.js'
-import { queueKinds } from './exception-view.js'
 
 /**
  * The reviewer's Exceptions screen when connected: each case shows the facts the platform sends for it, with the student
@@ -56,12 +55,10 @@ export const renderServerExceptions = (state, { items, card, now = Date.now() })
   const waitingCount = cases.filter((item) => item.status === 'awaiting_approval').length
   return html`<section class="stack" aria-labelledby="exc-h" data-aid-exceptions="server">
     <h1 id="exc-h">${m('title')}</h1>
-    <p>${m('intro')}</p>
-    <p data-flag-note>${m('flags')}</p>
-    <p class="muted">${m('source.server')}</p>
+    <p data-flag-note>${m('lead')}</p>
     <h2>${m('queue.title')}</h2>
     <p data-exception-count aria-live="polite">${m('queue.count', { count: waitingCount })}</p>
-    ${waiting.length ? waiting.map((item) => html`<div data-exception-case="${item.id}">${facts(state, item, tools)}${suggestion(state, item, tools)}<p class="muted">${m('decide.note')}</p>${card(item)}</div>`) : html`<div data-exceptions-empty><p>${m('queue.empty')}</p>${queueKinds(m)}</div>`}
+    ${waiting.length ? waiting.map((item) => html`<div data-exception-case="${item.id}">${facts(state, item, tools)}${suggestion(state, item, tools)}<p class="muted">${m('decide.note')}</p>${card(item)}</div>`) : html`<div data-exceptions-empty><p>${m('queue.empty')}</p></div>`}
     <h2>${m('decided.title')}</h2>
     ${decided.length ? html`<ul class="plain" data-decided-list>${decided.map((item) => html`<li><strong>${item.id}</strong> ${statusPill({ label: item.status, tone: item.status === 'rejected' ? 'danger' : 'neutral' })} ${facts(state, item, tools)}</li>`)}</ul>` : html`<p>${m('decided.none')}</p>`}
   </section>`

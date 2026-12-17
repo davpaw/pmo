@@ -25,10 +25,10 @@ test('each check shows its count, amount and meaning in separate elements, with 
   for (const kind of RECONCILIATION_KINDS) {
     const row = rowOf(out, kind)
     assert.ok(row, kind)
-    for (const part of ['data-check-label', 'data-check-count', 'data-check-amount', 'data-check-meaning', 'data-check-next']) assert.ok(row.includes(part), `${kind}: ${part}`)
+    for (const part of ['data-check-label', 'data-check-count', 'data-check-amount', 'data-check-next']) assert.ok(row.includes(part), `${kind}: ${part}`)
   }
   assert.ok(!/accounts?\d|\d accounts, \$/.test(visible(out)), 'count and amount are not run together')
-  assert.match(visible(out), /Aid disbursed but not on the account/)
+  assert.match(visible(out), /Aid not on account/)
   assert.match(out, /data-reconciliation/)
 })
 
@@ -53,8 +53,9 @@ test('a check with accounts leads to the reason-gated check, with a next step; a
   const row = rowOf(out, 'aid-disbursed-not-posted')
   assert.match(row, /data-route="plan-check"/)
   assert.match(row, /data-count-link="aid-disbursed-not-posted"/)
-  assert.match(visible(row), /Ask financial aid to confirm the disbursement/)
-  assert.match(visible(out), /You give a reason first\. This screen never names an account\./)
+  // 8.2.39: the meaning and next-step sentences moved to the assistant answer and the page explanation.
+  assert.match(visible(row), /Open accounts/)
+  assert.doesNotMatch(row, /data-check-meaning/)
   assert.doesNotMatch(rowOf(out, 'plan-payments-differ'), /data-route/)
   assert.match(row, /data-check-count[^>]*>\s*3\s*</)
   assert.match(row, /data-check-amount[^>]*>\s*\$1,234\.56\s*</)
@@ -77,7 +78,7 @@ test('counts, currency and dates follow the locale', () => {
 test('the as-of time is shown, checking again reads without changing a record, and the change since the last check is shown', () => {
   const store = host()
   assert.match(visible(page(store)), /As of Oct 18, 2026, 2:00 PM/)
-  assert.match(visible(page(store)), /There is no earlier check to compare with/)
+  assert.match(visible(page(store)), /Last checked/)
   assert.ok(!/data-check-change/.test(page(store)))
   const ledger = store.getState().ledger.length
   assert.equal(store.refreshReconciliation(figures({ 'aid-disbursed-not-posted': [2, 1000] })).ok, true)
@@ -91,7 +92,7 @@ test('the as-of time is shown, checking again reads without changing a record, a
   assert.match(out, /3 more accounts/)
   assert.match(out, /1 more account\b/)
   assert.match(out, /No change/)
-  assert.match(out, /Compared with the check at Dec 15, 2026, 12:00 PM/)
+  assert.match(out, /Compared with Dec 15, 2026, 12:00 PM/)
   assert.match(out, /Checked again at Dec 15, 2026, 12:00 PM/)
   assert.match(visible(draw(store, figures({ 'aid-disbursed-not-posted': [1, 4000] }))), /1 fewer account\b/)
   const other = createHost({ modules: [aidReviewerModule, aidDirectorModule, accountsModule], clock })
@@ -102,7 +103,7 @@ test('the first check again is compared with the figures shown before it', () =>
   const store = host()
   store.refreshReconciliation(figures({ 'credit-balance': [1, 100] }))
   assert.equal(store.getState().reconciliationRun.previous.at, null)
-  assert.match(visible(draw(store, figures({ 'credit-balance': [1, 100] }))), /Compared with the figures shown before you checked again/)
+  assert.match(visible(draw(store, figures({ 'credit-balance': [1, 100] }))), /Compared with the earlier figures/)
 })
 
 test('the assistant explains each mismatch, drafts a note for the right office, and changes nothing', () => {

@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { EXPLAIN } from './page-asks.js'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { createHost, renderAppHtml, verifyLedger } from '@highered/ui-kernel'
@@ -15,7 +16,7 @@ test('the money modules run alone and open on the reviewer’s eligibility scree
   const store = standalone()
   assert.equal(store.getState().role, 'aid-reviewer')
   assert.equal(store.getState().route, 'eligibility')
-  assert.match(page(store), /GPA at least 2\.00 and completion rate of attempted credits at least 67%/)
+  assert.match(page(store), /GPA at least 2\.00, pace at least 67%/)
   assert.deepEqual(store.getState().impactGate, { maxNewlyAtRiskPct: 5 })
   assert.deepEqual(store.getState().planTerms, { maxInstallments: 4, minBalanceCents: 50000 })
 })
@@ -58,7 +59,7 @@ test('a change within the gate goes to the director, who decides it; the reviewe
   as(store, 'aid-director')
   assert.equal(store.decide(sent.proposalId, 'approve', 'Effect understood').ok, true)
   as(store, 'aid-reviewer')
-  assert.match(page(store), /GPA at least 2\.25 and completion rate of attempted credits at least 67%/)
+  assert.match(page(store), /GPA at least 2\.25, pace at least 67%/)
   assert.match(page(store), /In force/)
   assert.equal(store.proposeEligibility({ minGpa: 2.25, minPace: 67 }).code, 'ELIGIBILITY_UNCHANGED')
   assert.equal(verifyLedger(store.getState().ledger).ok, true)
@@ -115,7 +116,7 @@ test('student accounts sets plan terms within the limits, and only they can', ()
 test('the accounts screen shows counts, never names or ids', () => {
   const store = as(standalone(), 'student-accounts')
   store.navigate('accounts')
-  assert.match(page(store), /Accounts with a balance/)
+  assert.match(page(store), /With a balance/)
   assert.doesNotMatch(page(store), /S1\d{6}/)
 })
 
@@ -178,9 +179,11 @@ test('the reviewer sees disbursement dates and aid across years, and the aid ter
   const store = standalone()
   store.navigate('aid-disbursement')
   assert.match(page(store), /Where awards stand/)
-  assert.match(page(store), /How reliable each date is/)
+  assert.match(page(store), /How firm each date is/)
   store.navigate('aid-multi-year')
-  assert.match(page(store), /Modeled, not promised/)
+  assert.match(page(store), /data-modeled/)
+  // 8.2.39: the caution line moved to the page explanation.
+  assert.match(EXPLAIN.multiYear.messages['en-US'], /modeled, not promised/)
   store.navigate('aid-terms')
   assert.match(page(store), /Maximum timeframe[\s\S]*Not set/)
   const terms = page(store).split('id="terms-aid-h"')[1].split('</section>')[0]

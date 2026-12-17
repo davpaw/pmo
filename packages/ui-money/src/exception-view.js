@@ -22,15 +22,14 @@ const exampleCase = (state, { m, number }) => {
   const standing = 58
   return html`<section class="card" aria-labelledby="exc-example-h" data-exception-example>
     <h3 id="exc-example-h">${m('example.title')} ${statusPill({ label: m('example.type'), tone: 'neutral' })}</h3>
-    <p class="muted">${m('example.note')}</p>
-    <dl class="api-facts"><div><dt>${m('facts.type')}</dt><dd>${m('example.type')}</dd></div><div><dt>${m('facts.student')}</dt><dd>${m('example.student')}</dd></div></dl>
-    <div class="stack">
-      <section class="card" aria-label="${m('compare.rule')}"><h4>${m('compare.rule')}</h4><p>${m('example.rule', { pace: number(DEFAULT_ELIGIBILITY_RULE.minPace) })}</p></section>
-      <section class="card" aria-label="${m('compare.standing')}"><h4>${m('compare.standing')}</h4><p>${m('example.standing', { value: number(standing) })}</p></section>
-      <section class="card" aria-label="${m('compare.evidence')}"><h4>${m('compare.evidence')}</h4><p>${m('example.evidence')}</p></section>
-      <section class="card" aria-label="${m('compare.prior')}"><h4>${m('compare.prior')}</h4><p>${m('example.prior')}</p></section>
-    </div>
-    <div class="notice" data-suggestion><strong>${m('suggestion.label')}</strong><p>${m('example.suggest')}</p></div>
+    <dl class="api-facts">
+      <div><dt>${m('facts.student')}</dt><dd>${m('example.student')}</dd></div>
+      <div><dt>${m('compare.rule')}</dt><dd>${m('example.rule', { pace: number(DEFAULT_ELIGIBILITY_RULE.minPace) })}</dd></div>
+      <div><dt>${m('compare.standing')}</dt><dd>${m('example.standing', { value: number(standing) })}</dd></div>
+      <div><dt>${m('compare.evidence')}</dt><dd>${m('example.evidence')}</dd></div>
+      <div><dt>${m('compare.prior')}</dt><dd>${m('example.prior')}</dd></div>
+    </dl>
+    <div class="notice" data-suggestion><strong>${m('suggestion.label')}</strong> <span>${m('example.suggest')}</span></div>
   </section>`
 }
 
@@ -40,13 +39,11 @@ export const renderAidExceptions = (state = {}) => {
   const { m } = t
   return html`<section class="stack" aria-labelledby="exc-h" data-aid-exceptions>
     <h1 id="exc-h">${m('title')}</h1>
-    <p>${m('intro')}</p>
-    <p data-flag-note>${m('flags')}</p>
-    <p class="muted">${m('source.demo')}</p>
+    <p data-flag-note>${m('lead')}</p>
     <div class="card" data-exception-queue>
       <h2>${m('queue.title')}</h2>
       <p data-exception-count aria-live="polite">${m('queue.count', { count: 0 })}</p>
-      <div data-exceptions-empty><p>${m('queue.empty')}</p>${queueKinds(m)}<p class="muted">${m('queue.where')}</p></div>
+      <div data-exceptions-empty><p>${m('queue.empty')}</p></div>
     </div>
     ${exampleCase(state, t)}
     <h2>${m('decided.title')}</h2>

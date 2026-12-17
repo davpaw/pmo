@@ -32,25 +32,6 @@ export const studentsNearLimit = (limit, service = eligibilityData()) => {
 
 const two = { minimumFractionDigits: 2, maximumFractionDigits: 2 }
 
-/** The effective rule in plain words, with examples taken from the values passed in. */
-export const plainRuleCard = (state, terms) => {
-  const { t, number, locale } = termsText(state)
-  const { timeframe, requirements, renewalTerms } = terms
-  const rule = terms.rule ?? AID_TERMS.rule
-  const award = Object.entries(renewalTerms)[0]
-  return html`<div class="card" data-terms-plain>
-    <h2>${t('plain.title')}</h2>
-    <p data-plain="rule">${t('plain.rule', { gpa: number(rule.minGpa, two), pace: number(rule.minPace) })}</p>
-    <p data-plain="timeframe">${timeframe ? t('plain.timeframe.set', { credits: number(timeframe.maxAttemptedCredits), within: number(timeframe.maxAttemptedCredits), over: number(timeframe.maxAttemptedCredits + 1) }) : t('plain.timeframe.unset')}</p>
-    ${requirements.length > 0 && html`<p data-plain="requirements">${t('plain.requirements', { count: requirements.length, names: new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(requirements.map((item) => item.label || item.id)) })}</p>`}
-    <p data-plain="renewal">${award
-      ? t('plain.renewal.example', { award: award[0], gpa: number(award[1].minGpa ?? rule.minGpa, two), pace: number(award[1].minPace ?? rule.minPace) })
-      : t('plain.renewal.none')}</p>
-    <p class="small muted">${t('plain.measured')} ${button({ label: t('plain.link'), data: { action: 'navigate', route: 'eligibility' } })}</p>
-    <p class="small muted">${t('plain.source')}</p>
-  </div>`
-}
-
 /** How many students are close to the maximum timeframe, shown only when one is set; a small count is a floor. */
 export const nearLimitCard = (state, terms, service) => {
   const { t, number } = termsText(state)
@@ -78,7 +59,6 @@ export const whoCard = (state) => {
   </div>
   ${reviewer && html`<div class="card" data-terms-request>
     <h2>${t('request.title')}</h2>
-    <p class="small muted">${t('request.intro')}</p>
     ${state.termsRequestError && html`<div class="notice notice--warn" role="alert" data-request-error>${t('request.error', { max: TERMS_REQUEST_REASON_MAX })}</div>`}
     <form data-form="terms-request">
       <div class="fields">
@@ -108,12 +88,14 @@ export const whoCard = (state) => {
 /** The assistant's plain-words explanation of the terms in force. It explains; the request is drafted and sent on the screen after confirmation. */
 export const termsAnswer = (ctx, terms) => {
   const state = ctx.get?.()
-  const { t: message, number } = termsText(state)
+  const { t: message, number, locale } = termsText(state)
   const t = (id, values) => toHtml(message(id, values))
   const { timeframe, renewalTerms } = terms
   const rule = terms.rule ?? AID_TERMS.rule
   const lines = [t('plain.rule', { gpa: number(rule.minGpa, two), pace: number(rule.minPace) })]
   lines.push(timeframe ? t('plain.timeframe.set', { credits: number(timeframe.maxAttemptedCredits), within: number(timeframe.maxAttemptedCredits), over: number(timeframe.maxAttemptedCredits + 1) }) : t('plain.timeframe.unset'))
+  const { requirements = [] } = terms
+  if (requirements.length > 0) lines.push(t('plain.requirements', { count: requirements.length, names: new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(requirements.map((item) => item.label || item.id)) }))
   const award = Object.entries(renewalTerms)[0]
   lines.push(award ? t('plain.renewal.example', { award: award[0], gpa: number(award[1].minGpa ?? rule.minGpa, two), pace: number(award[1].minPace ?? rule.minPace) }) : t('plain.renewal.none'))
   if (state?.role === 'aid-reviewer') lines.push(t('who.reviewer'))

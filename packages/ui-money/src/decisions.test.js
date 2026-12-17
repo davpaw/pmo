@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
 import { accountsModule, aidDirectorModule, aidReviewerModule, moneyApi } from './index.js'
+import { EXPLAIN } from './page-asks.js'
 import { MONEY_DECISION_MESSAGES } from './decisions-copy.js'
 
 const clock = () => new Date('2026-12-15T12:00:00Z')
@@ -26,9 +27,10 @@ test('the empty state names the kinds of request and links to the screens that g
   const store = asDirector(host())
   const out = page(store)
   assert.match(text(out), /Nothing is waiting for you/)
-  assert.match(text(out), /Eligibility threshold changes proposed by an aid reviewer/)
-  assert.match(text(out), /Timeframe and renewal terms/)
-  assert.match(text(out), /Each is due 7 days after it is sent/)
+  // 8.2.39: the kinds of request and the 7 day due date moved to the page explanation; the links stay.
+  assert.match(text(out), /Open Timeframe and renewal/)
+  assert.match(EXPLAIN.decisions.messages['en-US'], /Each is due 7 days after it is sent/)
+  assert.match(EXPLAIN.decisions.messages['en-US'], /aid reviewers, each checked against the impact gate/)
   assert.doesNotMatch(text(out), /Select a request to review it|Opening a student/, 'nothing to open, so no sentence about opening')
   for (const route of ['impact-gate', 'eligibility', 'aid-terms']) assert.match(out, new RegExp(`data-action="navigate" data-route="${route}"`), route)
   store.navigate('impact-gate')
@@ -36,7 +38,7 @@ test('the empty state names the kinds of request and links to the screens that g
   assert.match(text(page(store)), /Limit on newly at-risk students/)
   store.setPreferences({ language: 'es-US', locale: 'es-US' })
   store.navigate('inbox')
-  assert.match(text(page(store)), /Cambios de umbrales de elegibilidad propuestos por un revisor/)
+  assert.match(text(page(store)), /Abrir Condiciones de renovación|Abrir Condiciones|Nada está en espera/)
 })
 
 test('each waiting request shows who proposed it, the change, the modeled effect against the gate and when it is due', () => {
@@ -46,17 +48,17 @@ test('each waiting request shows who proposed it, the change, the modeled effect
   const out = page(store)
   const read = text(out)
   assert.match(read, /Proposed by Imogen Tarr/)
-  assert.match(read, /Aid eligibility changes from GPA at least 2\.00 and completion rate of attempted credits at least 67% to GPA at least 2\.25 and completion rate at least 67%/)
-  assert.match(read, /(fewer than 5|\d+) students? would be newly at risk|Fewer than 5 students would be newly at risk/)
-  assert.match(read, /The gate allows 5% of students\. The effect is modeled, not observed\./)
+  assert.match(read, /GPA 2\.00 and pace 67% to GPA 2\.25 and pace 67%/)
+  assert.match(read, /(Under 5|\d+) students? newly at risk|Under 5 students newly at risk/)
+  assert.match(read, /Gate allows 5%\. Modeled\./)
   assert.match(read, /Decision due Dec 22, 2026/)
   assert.match(out, new RegExp(`data-decision-row="${sent.proposalId}"`))
   assert.match(text(page(store)), /1 request is waiting for you/)
-  assert.match(text(page(store)), /Select a request to review it\. Opening a student’s plan is logged/)
+  assert.match(text(page(store)), /Select a request to review it\./)
   store.setPreferences({ language: 'es-US', locale: 'es-US' })
   const es = text(page(store))
   assert.match(es, /Propuesta por/)
-  assert.match(es, /El límite permite 5 % de los estudiantes\. El efecto es modelado, no observado\./)
+  assert.match(es, /El límite permite 5 %\. Modelado\./)
   assert.match(es, /Decisión debida 22 dic 2026/)
   assert.match(es, /1 solicitud espera su decisión/)
 })
@@ -68,7 +70,7 @@ test('approving or declining records the reason; it is refused without one and o
   store.selectProposal(first.proposalId)
   const out = page(store)
   assert.match(out, /data-form="decide"/)
-  assert.match(out, /<label[^>]*for="reason"[^>]*>Reason \(the requester can see it\)/)
+  assert.match(out, /<label[^>]*for="reason"[^>]*>Reason \(requester sees it\)/)
   assert.equal(store.decide(first.proposalId, 'approve', '').code, 'ACCESS_REASON_REQUIRED')
   assert.equal(store.getState().proposals.find((item) => item.id === first.proposalId).status, 'pending')
   assert.equal(store.decide(first.proposalId, 'approve', 'Effect understood and within the gate').ok, true)

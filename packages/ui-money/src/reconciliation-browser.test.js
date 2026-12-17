@@ -27,7 +27,7 @@ const probe = async () => {
     const named = label => { for (const control of document.querySelectorAll('#app input:not([type=hidden]), #app textarea, #app select, #app button')) check(control.labels?.length || control.textContent.trim() || control.getAttribute('aria-label'), `${label}: a control has no name`) }
     const kinds = ['aid-disbursed-not-posted', 'aid-posted-without-award', 'aid-posted-above-award', 'plan-payments-differ', 'credit-balance']
     const populated = { asOf: '2026-12-10T09:30:00.000Z', accounts: 389, accountsWithExceptions: 4, awardsChecked: true, ledger: { chargesCents: 588890000, aidCents: 51370000, paymentsCents: 399869800, otherCreditsCents: 0, balanceCents: 137650200 }, byKind: Object.fromEntries(kinds.map((kind, index) => [kind, { accounts: index + 1, differenceCents: 123456 * (index + 1) }])) }
-    for (const [language, dir, title, again, ask] of [['en-US', 'ltr', 'Reconciliation', 'Check again', 'Open these accounts, with a reason'], ['es-US', 'ltr', 'Conciliación', 'Comprobar de nuevo', 'Abrir estas cuentas, con un motivo'], ['es-US', 'rtl', 'Conciliación', 'Comprobar de nuevo', 'Abrir estas cuentas, con un motivo'], ['en-US', 'rtl', 'Reconciliation', 'Check again', 'Open these accounts, with a reason']]) {
+    for (const [language, dir, title, again, ask] of [['en-US', 'ltr', 'Reconciliation', 'Check again', 'Open accounts'], ['es-US', 'ltr', 'Conciliación', 'Comprobar de nuevo', 'Abrir cuentas'], ['es-US', 'rtl', 'Conciliación', 'Comprobar de nuevo', 'Abrir cuentas'], ['en-US', 'rtl', 'Reconciliation', 'Check again', 'Open accounts']]) {
       const label = `${language}/${dir}/2`
       document.documentElement.dir = dir
       store.setPreferences({ language, locale: language, dir, textSize: 2 })
@@ -35,7 +35,7 @@ const probe = async () => {
       await until(() => document.querySelector('[data-reconciliation]') && document.querySelector('#recon-h')?.textContent === title, `${label}: the screen did not draw`)
       check(document.querySelectorAll('#app h1').length === 1, `${label}: not one h1 (${document.querySelectorAll('#app h1').length})`)
       check(document.querySelector('[data-recon-agree]'), `${label}: the all-agree state is missing`)
-      check(document.querySelectorAll('[data-check-count]').length === 5 && document.querySelectorAll('[data-check-amount]').length === 5 && document.querySelectorAll('[data-check-meaning]').length === 5, `${label}: a check lacks count, amount or meaning`)
+      check(document.querySelectorAll('[data-check-count]').length === 5 && document.querySelectorAll('[data-check-amount]').length === 5, `${label}: a check lacks count or amount`)
       check(document.querySelector('[data-recon-asof-value]')?.textContent.trim(), `${label}: no as-of time`)
       const refresh = [...document.querySelectorAll('[data-action=reconciliation-refresh]')][0]
       check(refresh && refresh.textContent.trim() === again, `${label}: the check-again button is missing`)

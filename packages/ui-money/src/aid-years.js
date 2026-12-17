@@ -74,20 +74,13 @@ export const renderAidYears = (state, service) => {
   return html`<section aria-labelledby="years-h" data-aid-years>
     <h1 id="years-h">${t('title')}</h1>
     ${pausedNote(state)}
-    <p>${t('intro')}</p>
-    <p class="small muted" data-years-source>${t('source')}</p>
     <div class="card" data-years-card="years">
       <h2>${t('years.title')}</h2>
       ${years.length === 0 ? html`<p>${t('types.none')}</p>` : html`<div class="table-wrap"><table><caption>${t('years.caption')}</caption><thead><tr><th scope="col">${t('years.year')}</th><th scope="col">${t('years.awards')}</th><th scope="col">${t('years.total')}</th><th scope="col">${t('years.change')}</th></tr></thead><tbody>${years.map((year, index) => html`<tr data-year="${year.aidYear}"><th scope="row">${year.aidYear}</th><td>${number(year.awards)}</td><td>${money(year.totalCents)}</td><td>${trend(year, index)}</td></tr>`)}</tbody></table></div>`}
-      <p class="small muted" data-years-count>${years.length === 1 ? t('years.one', { year: years[0].aidYear }) : t('years.many', { count: years.length })}</p>
     </div>
     <div class="card" data-years-card="types">
       <h2>${t('types.title')}</h2>
       ${model.types.length === 0 ? html`<p>${t('types.none')}</p>` : html`<div class="table-wrap"><table><caption>${t('types.caption')}</caption><thead><tr><th scope="col">${t('types.type')}</th>${years.map((year) => html`<th scope="col">${year.aidYear}</th>`)}</tr></thead><tbody>${model.types.map((row) => html`<tr data-type="${row.type}"><th scope="row">${row.type}</th>${years.map((year) => html`<td>${money(row.byYear[year.aidYear] || 0)}</td>`)}</tr>`)}</tbody></table></div>`}
-    </div>
-    <div class="card" data-years-card="reconciliation">
-      <h2>${t('recon.title')}</h2>
-      <p data-years-recon>${t('recon.body', { counted: number(model.counted), all: number(model.all), declined: model.declined })}</p>
     </div>
     <div class="card" data-years-card="borrowing">
       <h2>${t('loans.title')}</h2>
@@ -95,7 +88,6 @@ export const renderAidYears = (state, service) => {
         <div><dt>${t('loans.students')}</dt><dd>${number(model.students)}</dd></div>
         <div><dt>${t('loans.total')}</dt><dd>${money(model.loanToDateCents)}</dd></div>
       </dl>
-      <p class="small muted">${t('loans.help')}</p>
     </div>
     <form class="card" data-years-card="model" data-form="renewal-rate" aria-live="polite">
       <div class="row row--between"><h2>${t('model.title')}</h2><span data-modeled>${statusPill({ label: t('model.modeled'), tone: 'info' })}</span></div>
@@ -104,13 +96,10 @@ export const renderAidYears = (state, service) => {
         <div><dt>${model.nextYear ? t('model.allRenewsYear', { year: model.nextYear }) : t('model.allRenews')}</dt><dd>${money(model.ifRenewedCents)}</dd></div>
       </dl>
       <div class="field"><label for="renewal-rate">${t('model.label')}</label>
-        <input id="renewal-rate" name="rate" type="number" inputmode="numeric" min="0" max="100" step="1" value="${rate}" aria-describedby="renewal-rate-hint" /></div>
-      <p class="small muted" id="renewal-rate-hint">${t('model.hint')}</p>
+        <input id="renewal-rate" name="rate" type="number" inputmode="numeric" min="0" max="100" step="1" value="${rate}" /></div>
       ${state.aidRenewalError && html`<div class="notice notice--warn" role="alert" data-renewal-error>${t('model.error')}</div>`}
       ${button({ label: t('model.apply'), kind: 'primary', type: 'submit' })}
       <p data-model-result>${t('model.result', { rate: percent(rate), amount: money(modeledCents(model.ifRenewedCents, rate)) })}</p>
-      <p class="small muted" data-model-range>${t('model.range', { low: money(0), high: money(model.ifRenewedCents) })}</p>
-      <p class="small muted">${t('model.caution')}</p>
     </form>
   </section>`
 }

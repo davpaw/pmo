@@ -33,7 +33,6 @@ const probe = async () => {
       await until(() => document.querySelector('[data-disbursement]') && document.querySelector('#disb-h')?.textContent === title, `${label}: the screen did not draw`)
       check(document.querySelectorAll('#app h1').length === 1, `${label}: not one h1`)
       check(document.querySelectorAll('[data-stage]').length >= 3 && document.querySelectorAll('[data-date-basis]').length >= 3, `${label}: the stage or date lists are missing`)
-      check(lateWord.test(document.querySelector('[data-late-definition]').textContent), `${label}: Late is not defined in the user's language`)
       const sum = (selector) => [...document.querySelectorAll(selector + ' strong')].reduce((total, el) => total + Number(el.textContent.replace(/[^0-9]/g, '')), 0)
       check(sum('[data-disbursement-stages]') === sum('[data-disbursement-dates]') && sum('[data-disbursement-stages]') > 0, `${label}: the stages and dates do not add up to the same total`)
       fits(label); named(label)

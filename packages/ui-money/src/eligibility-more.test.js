@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
 import { accountsModule, aidDirectorModule, aidReviewerModule } from './index.js'
 import { ELIGIBILITY_MESSAGES } from './eligibility-copy.js'
+import { EXPLAIN } from './page-asks.js'
 import { ELIGIBILITY_REASON_MAX, limitStudents, parseEligibilitySentence, rosterFor } from './eligibility-more.js'
 
 const clock = () => new Date('2026-12-15T12:00:00Z')
@@ -29,17 +30,19 @@ test('the screen defines pace and at risk, and each group of counts has a headin
   const store = as(host(), 'aid-reviewer')
   const out = page(store)
   const seen = text(out)
-  assert.match(seen, /Words used on this screen/)
-  assert.match(seen, /Pace is the share of the credits a student has attempted that the student has completed/)
-  assert.match(seen, /At risk means a student does not meet the thresholds being checked/)
-  assert.match(seen, /Newly at risk means a student who meets today.s thresholds but would fall below the proposed ones/)
+  // 8.2.39: the definitions left the screen; the route explanation (About this page) carries them in both languages.
+  assert.doesNotMatch(seen, /Words used on this screen/)
+  const about = EXPLAIN.eligibility.messages
+  assert.match(about['en-US'], /Pace is the share of attempted credits completed/)
+  assert.match(about['en-US'], /At risk means a student.s GPA or pace is below the thresholds/)
+  assert.match(about['en-US'], /Newly at risk means meeting today.s thresholds but falling below the proposed ones/)
   assert.equal((out.match(/<h1/g) || []).length, 1)
-  assert.match(out, /<h2>Reviews open by status<\/h2>/)
+  assert.match(out, /<h2>Reviews open<\/h2>/)
   es(store)
   const spanish = text(page(store))
-  assert.match(spanish, /Palabras que se usan en esta pantalla/)
-  assert.match(spanish, /El ritmo es la parte de los créditos/)
-  assert.match(spanish, /En riesgo significa que un estudiante no cumple/)
+  assert.match(EXPLAIN.eligibility.messages['es-US'], /El ritmo es la parte de los créditos/)
+  assert.match(EXPLAIN.eligibility.messages['es-US'], /En riesgo significa que el promedio o el ritmo/)
+  assert.match(spanish, /Revisiones abiertas/)
 })
 
 test('a status count opens the students as masked references, and a floored count opens none', () => {
@@ -80,7 +83,7 @@ test('Send needs a preview of the values shown that is within the limit, then a 
   const store = as(host(), 'aid-reviewer')
   const sendButton = () => /<button[^>]*data-action="eligibility-send-ask"([^>]*)>/.exec(page(store))[1]
   assert.match(sendButton(), /disabled/)
-  assert.match(text(page(store)), /Send becomes available after you preview these values/)
+  assert.match(text(page(store)), /Preview first\. It must be within the limit/)
   assert.equal(store.askSendEligibility().code, 'ELIGIBILITY_NOT_PREVIEWED')
   assert.equal(store.getState().eligibilityStage, null)
   // A value over the director's limit stays unsendable.
@@ -91,7 +94,7 @@ test('Send needs a preview of the values shown that is within the limit, then a 
   store.previewEligibility({ minGpa: 2.25, minPace: 67 })
   const preview = text(page(store))
   assert.match(preview, /Within the limit/)
-  assert.match(preview, /Limit: 5% of the \d+ students considered, which is \d+ students\. This change would newly put .* at risk/)
+  assert.match(preview, /Limit 5% of \d+: \d+ students\. This change: .* newly at risk/)
   assert.ok(!/disabled/.test(sendButton()))
   // Editing a field clears the preview and locks Send again.
   store.draftEligibility({ minGpa: '2.3', minPace: '67' })
@@ -101,7 +104,7 @@ test('Send needs a preview of the values shown that is within the limit, then a 
   assert.equal(store.askSendEligibility().ok, true)
   const asking = page(store)
   assert.match(asking, /data-eligibility-confirm/)
-  assert.match(text(asking), /Send these thresholds to the aid director\? GPA at least 2\.30/)
+  assert.match(text(asking), /Send to the aid director\? GPA at least 2\.30/)
   assert.equal(store.getState().eligibilityChanges.length, 0, 'asking sends nothing')
   assert.equal(store.cancelSendEligibility().ok, true)
   assert.ok(!/data-eligibility-confirm/.test(page(store)))
@@ -128,12 +131,12 @@ test('a sentence fills the fields as a draft and sends, previews and decides not
   assert.equal(state.proposals.length, before)
   const out = page(store)
   assert.match(out, /name="minGpa"[^>]*value="2.25"/)
-  assert.match(text(out), /filled from your sentence as a draft/)
+  assert.match(text(out), /Fields filled as a draft/)
   assert.equal(store.fillEligibilityFromSentence('nothing useful here').ok, false)
-  assert.match(text(page(store)), /I could not find a GPA or a completion rate/)
+  assert.match(text(page(store)), /No GPA or pace found/)
   assert.equal(store.getState().eligibilityDraft.minGpa, '2.25', 'a sentence with no numbers keeps the draft')
   es(store)
-  assert.match(text(page(store)), /No encontré un promedio ni una tasa de finalización/)
+  assert.match(text(page(store)), /No hallé promedio ni ritmo/)
   assert.equal(as(host(), 'aid-director').fillEligibilityFromSentence('GPA 2.25').code, 'POLICY_DENIED')
 })
 
@@ -144,7 +147,7 @@ test('the assistant fills the inputs, runs the preview, drafts a reason and neve
   const state = store.getState()
   assert.equal(state.eligibilityDraft.minGpa, '2.25')
   assert.equal(state.eligibilityPreview.rule.minGpa, 2.25)
-  assert.match(state.eligibilityDraft.reason, /I propose GPA at least 2\.25 and completion rate of attempted credits at least 67%/)
+  assert.match(state.eligibilityDraft.reason, /I propose GPA at least 2\.25, pace at least 67%/)
   assert.ok(state.eligibilityDraft.reason.length <= ELIGIBILITY_REASON_MAX)
   const lines = state.answer.lines.join(' ')
   assert.match(lines, /newly at risk/)
@@ -168,7 +171,7 @@ test('the assistant fills the inputs, runs the preview, drafts a reason and neve
   assert.equal(store.getState().route, 'eligibility')
   es(store)
   store.ask('qué pasa si el promedio mínimo sube a 2,25')
-  assert.match(store.getState().answer.lines.join(' '), /Con Promedio mínimo de 2,25|Con promedio mínimo de 2,25|Con Promedio mínimo de 2\.25/i)
+  assert.match(store.getState().answer.lines.join(' '), /Con Promedio mínimo 2[,.]25/i)
   assert.match(store.getState().answer.lines.join(' '), /No se envía ni se decide nada/)
 })
 
@@ -181,7 +184,7 @@ test('the director gets no what-if filler and the assistant does not change the 
 
 test('the history shows when a change was sent, the reason given, its state and the director’s decision with reason', () => {
   const store = as(host(), 'aid-reviewer')
-  assert.match(text(page(store)), /No threshold change has been sent yet/)
+  assert.match(text(page(store)), /None sent yet/)
   store.previewEligibility({ minGpa: 2.25, minPace: 67 })
   store.draftEligibility({ reason: 'A steadier path to completion' })
   store.previewEligibility({ minGpa: 2.25, minPace: 67 })

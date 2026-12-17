@@ -118,13 +118,9 @@ export const renderMoneyDecisions = (state) => {
     <section class="queue" aria-labelledby="queue-title">
       <h1 id="queue-title">${m('title')}</h1>
       <p data-decisions-count aria-live="polite">${m('count', { count: pending.length })}</p>
-      <p class="muted">${m('source.demo')}</p>
       <p>${m('intro')}</p>
       ${pending.length ? html`<ul class="plain" aria-label="${m('list')}">${pending.map(row)}</ul>` : html`<div data-decisions-empty><p>${m('empty')}</p>
-        <ul>
-          <li>${m('kind.thresholds')} ${button({ label: m('link.gate'), data: { action: 'navigate', route: 'impact-gate' } })} ${button({ label: m('link.eligibility'), data: { action: 'navigate', route: 'eligibility' } })}</li>
-          <li>${m('kind.terms')} ${button({ label: m('link.terms'), data: { action: 'navigate', route: 'aid-terms' } })}</li>
-        </ul></div>`}
+        <div class="row">${button({ label: m('link.gate'), data: { action: 'navigate', route: 'impact-gate' } })} ${button({ label: m('link.eligibility'), data: { action: 'navigate', route: 'eligibility' } })} ${button({ label: m('link.terms'), data: { action: 'navigate', route: 'aid-terms' } })}</div></div>`}
       <h2 class="small">${m('decided.title')}</h2>
       ${decided.length ? html`<ul class="plain" data-decided-list>${decided.map((proposal) => html`<li>${button({ label: proposal.title, data: { action: 'select-proposal', id: proposal.id } })} ${statusPill(statusOf(state, proposal))} <span>${decidedLine(state, proposal)}</span> <time datetime="${proposal.decision.at}">${dateTime(new Date(proposal.decision.at))}</time></li>`)}</ul>` : html`<p>${m('decided.none')}</p>`}
     </section>

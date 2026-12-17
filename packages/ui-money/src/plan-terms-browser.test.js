@@ -26,7 +26,7 @@ const probe = async () => {
     const named = label => { for (const control of document.querySelectorAll('#app input:not([type=hidden]), #app textarea, #app select, #app button, #app meter')) check(control.labels?.length || control.textContent.trim() || control.getAttribute('aria-label'), `${label}: a control has no name`) }
     const saved = store.setPlanTerms({ maxInstallments: 6, minBalanceCents: 200000 }, 'Review')
     check(saved.changed, 'the terms could not be saved')
-    for (const [language, dir, title, effect, history, refused] of [['en-US', 'ltr', 'Plan terms', 'under the terms you typed', 'Change history', 'Nothing was saved'], ['es-US', 'ltr', 'Condiciones del plan de pagos', 'con las condiciones escritas', 'Historial de cambios', 'No se guardó nada'], ['es-US', 'rtl', 'Condiciones del plan de pagos', 'con las condiciones escritas', 'Historial de cambios', 'No se guardó nada'], ['en-US', 'rtl', 'Plan terms', 'under the terms you typed', 'Change history', 'Nothing was saved']]) {
+    for (const [language, dir, title, effect, history, refused] of [['en-US', 'ltr', 'Plan terms', 'Typed:', 'Change history', 'Nothing was saved'], ['es-US', 'ltr', 'Condiciones del plan de pagos', 'Escrito:', 'Historial de cambios', 'No se guardó nada'], ['es-US', 'rtl', 'Condiciones del plan de pagos', 'Escrito:', 'Historial de cambios', 'No se guardó nada'], ['en-US', 'rtl', 'Plan terms', 'Typed:', 'Change history', 'Nothing was saved']]) {
       const label = `${language}/${dir}/2`
       document.documentElement.dir = dir
       store.setPreferences({ language, locale: language, dir, textSize: 2 })
@@ -37,7 +37,7 @@ const probe = async () => {
       check(document.querySelector('[data-terms-effect=preview]')?.textContent.includes(effect), `${label}: the preview before saving is missing`)
       check(document.querySelector('[data-terms-history]')?.textContent.includes(history) && document.querySelectorAll('[data-terms-history] li').length === 1, `${label}: the history is missing`)
       check(document.querySelectorAll('[data-terms-chart] tbody tr').length === 7 && document.querySelectorAll('[data-band-marked]').length === 1 && document.querySelectorAll('[data-terms-chart] meter').length === 7, `${label}: the balance chart is incomplete`)
-      check(document.querySelector('[data-terms-approval]') && document.querySelector('[data-terms-assistant]'), `${label}: approval or assistant note is missing`)
+      check(document.querySelector('[data-terms-approval]'), `${label}: the approval note is missing`)
       check(document.querySelectorAll('#app form[data-form=plan-terms] input').length === 3, `${label}: the three fields are not there`)
       fits(label); named(label)
       let box = document.querySelector('[data-terms-chart] .table-wrap').getBoundingClientRect()

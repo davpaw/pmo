@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { EXPLAIN } from './page-asks.js'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
@@ -44,7 +45,7 @@ test('more than one aid year is shown with a change from the year before, and th
   assert.match(out, /data-year="2026-27"/)
   assert.match(out, /\+7\.1%/)
   assert.match(out, /First year listed/)
-  assert.match(out, /2 aid years are on record/)
+  assert.doesNotMatch(out, /aid years are on record/, '8.2.39: the count line left the screen')
   assert.match(out, /data-type="Grant"[\s\S]*\$4,000[\s\S]*\$5,000/)
   assert.ok(!/Only .* is on record/.test(out))
 })
@@ -52,7 +53,9 @@ test('more than one aid year is shown with a change from the year before, and th
 test('with one aid year the screen says there is no trend yet instead of promising more', () => {
   const service = fixture([award('1', 'A', '2026-27', 'Grant', 'accepted', 100000)])
   const out = toHtml(renderAidYears(EN, service))
-  assert.match(out, /Only 2026-27 is on record, so there is no trend yet/)
+  // 8.2.39: with one year the trend column says First year listed; the longer sentence left the screen.
+  assert.match(out, /First year listed/)
+  assert.doesNotMatch(out, /\+\d|-\d+(\.\d)?%/, 'no change is invented')
 })
 
 test('the totals match the other screens: the screen total is the Disbursement count less the declined awards', () => {
@@ -62,7 +65,9 @@ test('the totals match the other screens: the screen total is the Disbursement c
   assert.equal(model.counted + model.declined, model.all)
   assert.equal(model.declined, 1)
   assert.equal(model.years.reduce((total, year) => total + year.awards, 0), model.counted)
-  assert.match(toHtml(renderAidYears(EN, service)), /counts 4 awards\. The Disbursement page counts 5[^<]*1 declined award is left out here/)
+  // 8.2.39: the reconciliation sentence moved off the screen; the assistant answer (aidYearsAnswer) and the page explanation carry it.
+  assert.doesNotMatch(toHtml(renderAidYears(EN, service)), /Disbursement page counts/)
+  assert.match(EXPLAIN.multiYear.messages['en-US'], /less those a student declined, which the Disbursement page includes/)
   const demo = aidYearsModel()
   assert.equal(demo.counted + demo.declined, demo.all)
   assert.equal(demo.years.reduce((total, year) => total + year.awards, 0), demo.counted)
@@ -87,14 +92,13 @@ test('a modeled rate is labelled modeled, is bounded, and never changes an award
   const proposals = store.getState().proposals.length
   const ledger = JSON.stringify(store.getState().ledger ?? null)
   assert.match(page(store), /data-modeled/)
-  assert.match(page(store), /At 100% renewing, the modeled total is/)
+  assert.match(page(store), /At 100%: modeled total/)
   assert.equal(store.setRenewalRate(80).ok, true)
   assert.equal(store.getState().aidRenewalRate, 80)
   const out = page(store)
   assert.match(out, /value="80"/)
-  assert.match(out, /At 80% renewing/)
+  assert.match(out, /At 80%: modeled total/)
   const all = aidYearsModel().ifRenewedCents
-  assert.match(out, new RegExp(`from \\$0 if none renews to \\$${(all / 100).toLocaleString('en-US')} if all renews`))
   assert.equal(modeledCents(all, 80), Math.round(all * 0.8))
   for (const bad of [-1, 101, 80.5, Number.NaN]) {
     assert.equal(store.setRenewalRate(bad).code, 'RENEWAL_RATE_REJECTED', String(bad))
@@ -142,7 +146,7 @@ test('every message exists in English and Spanish and the screen has the same co
 test('the screen has one h1, no hard-coded colour, no fragment-built sentences and names the next aid year', () => {
   const out = toHtml(renderAidYears(EN, twoYears()))
   assert.equal(out.match(/<h1/g).length, 1)
-  assert.match(out, /Next year \(2027-28\) if all renews/)
+  assert.match(out, /All renew, 2027-28/)
   assert.equal(nextAidYearName('2026-27'), '2027-28')
   assert.equal(nextAidYearName('2099-00'), null === 0 ? '' : nextAidYearName('2099-00'))
   assert.equal(nextAidYearName('bad'), null)

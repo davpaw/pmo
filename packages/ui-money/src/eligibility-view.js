@@ -80,21 +80,10 @@ const renderPending = (state) => {
     <p>${t('pending.rule', { rule: rule(change.rule) })}</p>
     <p class="small muted">${t('pending.intro')}</p>
     ${impactRows(t, count, { considered: effect['students considered'], before: effect['at risk now'], after: effect['at risk under the change'], newlyAtRisk: effect['newly at risk'], newlyClear: effect['newly clear'] })}
-    <p class="small muted">${t('pending.basis', { count: number(SMALL_COUNT) })}</p>
     ${limit && html`<p class="small muted">${t('pending.limit', { pct: number(Number(limit[0])) })}</p>`}
     ${state.role === 'aid-director' && html`${button({ label: t('pending.open'), data: { action: 'navigate', route: 'inbox' } })}`}
   </div>`
 }
-
-/** The words this screen uses, said once and plainly. */
-const renderTerms = (t) => html`<div class="card" data-eligibility-terms>
-    <h2>${t('terms.title')}</h2>
-    <ul class="plain">
-      <li data-term="pace">${t('terms.pace')}</li>
-      <li data-term="at-risk">${t('terms.atRisk')}</li>
-      <li data-term="reviews">${t('terms.reviews')}</li>
-    </ul>
-  </div>`
 
 /** The students on the opened status: masked references only, and nothing at all when the count is a floor. */
 const renderRoster = (state, reviews) => {
@@ -116,8 +105,7 @@ const renderRoster = (state, reviews) => {
 
 const renderSentence = (state, t) => html`<form class="card" data-form="eligibility-sentence">
     <div class="field"><label for="elig-sentence">${t('sentence.label')}</label>
-      <input id="elig-sentence" name="sentence" type="text" maxlength="${ELIGIBILITY_SENTENCE_MAX}" value="${state.eligibilityDraft?.sentence ?? ''}" aria-describedby="elig-sentence-help" /></div>
-    <p id="elig-sentence-help" class="small muted">${t('sentence.help')}</p>
+      <input id="elig-sentence" name="sentence" type="text" maxlength="${ELIGIBILITY_SENTENCE_MAX}" value="${state.eligibilityDraft?.sentence ?? ''}" /></div>
     ${button({ label: t('sentence.fill'), type: 'submit' })}
     ${state.eligibilityNote && html`<p role="status" data-sentence-note="${state.eligibilityNote}">${t(state.eligibilityNote === 'filled' ? 'sentence.filled' : 'sentence.none')}</p>`}
   </form>`
@@ -141,7 +129,7 @@ const renderProposal = (state, rule, tools) => {
         <div class="field"><label for="elig-reason">${t('propose.reason')}</label>
           <textarea id="elig-reason" name="reason" rows="3" maxlength="${ELIGIBILITY_REASON_MAX}" data-change="eligibility-draft">${draft?.reason ?? ''}</textarea></div>
       </div>
-      <p class="small muted">${t('propose.gate', { pct: number(state.impactGate.maxNewlyAtRiskPct) })}</p>
+      <p class="small muted" data-gate-hint>${t('propose.gate', { pct: number(state.impactGate.maxNewlyAtRiskPct) })}</p>
       <div class="row">${button({ label: t('propose.preview'), type: 'submit', name: 'intent', value: 'preview' })}</div>
       ${renderPreview(state)}
       ${confirming
@@ -159,7 +147,6 @@ export const renderEligibility = (state) => {
   const tools = eligibilityText(state)
   const { t, number, rule: ruleLine, count } = tools
   const statuses = Object.entries(reviews.byStatus)
-  const masked = statuses.some(([, value]) => value > 0 && value < SMALL_COUNT)
   return html`<section aria-labelledby="elig-h" data-eligibility>
     <h1 id="elig-h">${t('title')}</h1>
     ${pausedNote(state)}
@@ -169,16 +156,12 @@ export const renderEligibility = (state) => {
       <p>${ruleLine(rule)}</p>
       <p class="small muted" data-eligibility-caution>${t('force.caution')}</p>
     </div>
-    ${renderTerms(t)}
     <div class="card" data-eligibility-reviews>
       <h2>${t('reviews.title')}</h2>
       <p data-reviews-total>${t('reviews.total', { count: reviews.total })}</p>
       <dl class="impact">
-        ${statuses.map(([status, value]) => html`<div data-review-status="${status}"><dt>${statusLabel(t, status)}</dt><dd>${count(value)}</dd>${REVIEW_STATUSES.includes(status) && html`<dd class="small muted">${t(`status.${status}.def`)}</dd><dd>${button({ label: t(state.eligibilityRoster === status ? 'roster.hide' : 'roster.show', { status: statusText(t, status) }), kind: 'quiet', data: { action: 'eligibility-roster', item: status }, attributes: { 'aria-expanded': String(state.eligibilityRoster === status) } })}</dd>`}</div>`)}
+        ${statuses.map(([status, value]) => html`<div data-review-status="${status}"><dt>${statusLabel(t, status)}</dt><dd>${count(value)}</dd>${REVIEW_STATUSES.includes(status) && html`<dd>${button({ label: t(state.eligibilityRoster === status ? 'roster.hide' : 'roster.show', { status: statusText(t, status) }), kind: 'quiet', data: { action: 'eligibility-roster', item: status }, attributes: { 'aria-expanded': String(state.eligibilityRoster === status) } })}</dd>`}</div>`)}
       </dl>
-      <p class="small muted">${masked ? t('reviews.floor', { count: number(SMALL_COUNT) }) : t('reviews.sum')}</p>
-      <p class="small muted" data-reviews-private>${t('reviews.private')}</p>
-      <p class="small muted">${t('reviews.trend')}</p>
     </div>
     ${renderRoster(state, reviews)}
     ${renderPending(state)}

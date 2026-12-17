@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
 import { toHtml } from '@highered/shared-ui'
 import { accountsModule, aidDirectorModule, aidReviewerModule, AID_TERMS, renderAidTerms } from './index.js'
-import { NEAR_LIMIT_PERCENT, TERMS_REQUEST_REASON_MAX, cleanTermsRequest, studentsNearLimit } from './aid-terms-more.js'
+import { NEAR_LIMIT_PERCENT, TERMS_REQUEST_REASON_MAX, cleanTermsRequest, studentsNearLimit, termsAnswer } from './aid-terms-more.js'
 import { eligibilityData } from './data.js'
 
 const clock = () => new Date('2026-10-18T14:00:00Z')
@@ -16,22 +16,23 @@ const rule = AID_TERMS.rule
 const unset = { rule, timeframe: null, requirements: [], renewalTerms: {} }
 const set = { rule, timeframe: { maxAttemptedCredits: 60 }, requirements: [{ id: 'major-credits', label: 'Major credits', source: { kind: 'counter', metric: 'earned', counterId: 'major' }, operator: 'gte', value: 30 }], renewalTerms: { Scholarship: { minGpa: 3, minPace: 80 } } }
 const draw = (s, terms) => toHtml(renderAidTerms(s, { terms }))
+// 8.2.39: the plain-words rule left the screen (budget); the assistant answer and the page explanation carry it.
+const plain = (s, terms) => termsAnswer({ get: () => s }, terms).lines.join(' ')
 
 test('when nothing is set the screen says the effect in plain words and what is still measured', () => {
-  const out = draw(state('en-US'), unset)
+  const out = plain(state('en-US'), unset)
   assert.match(out, /There is no limit on credits attempted, so nobody is stopped/)
   assert.match(out, /measured on a GPA of at least 2\.00 and a completion rate of at least 67 percent/)
   assert.match(out, /Every award renews under the same GPA and completion rate/)
-  assert.match(out, /data-action="navigate" data-route="eligibility"|data-route="eligibility"/)
-  assert.match(out, /There is no maximum timeframe set, so nobody is close to a limit/)
+  assert.match(draw(state('en-US'), unset), /No timeframe is set, so none are close/)
 })
 
 test('when set, the rules are written in plain words with examples from the values held', () => {
-  const out = draw(state('en-US'), set)
+  const out = plain(state('en-US'), set)
   assert.match(out, /Aid also stops after 60 credits attempted\. For example, a student who has attempted 60 credits is within the limit and one who has attempted 61 is over it/)
   assert.match(out, /1 further requirement is also measured: Major credits/)
   assert.match(out, /For example, Scholarship renews only while the student keeps a GPA of at least 3\.00 and completes at least 80 percent/)
-  const es = draw(state('es-US'), set)
+  const es = plain(state('es-US'), set)
   assert.match(es, /La ayuda también termina después de 60 créditos intentados/)
   assert.match(es, /Por ejemplo, Scholarship se renueva solo mientras/)
   assert.ok(!/Aid also stops|For example/.test(es))
@@ -44,15 +45,15 @@ test('students close to the limit are counted from the eligibility records and a
   const count = studentsNearLimit(limit)
   assert.equal(count, attempted.filter((value) => value >= limit * NEAR_LIMIT_PERCENT / 100).length)
   const out = draw(state('en-US'), { ...unset, timeframe: { maxAttemptedCredits: limit } })
-  assert.match(out, count < 5 ? /Fewer than 5 students have attempted at least 90 percent/ : /students have attempted at least 90 percent/)
+  assert.match(out, count < 5 ? /Fewer than 5 students at 90% or more of the limit/ : /students at 90% or more of the limit/)
   const none = draw(state('en-US'), { ...unset, timeframe: { maxAttemptedCredits: 1000 } })
-  assert.match(none, /No student has attempted at least 90 percent of the 1,000-credit limit/)
+  assert.match(none, /No student at 90% or more of the limit/)
 })
 
 test('the screen names who changes the terms, per role', () => {
-  assert.match(draw(state('en-US'), unset), /You cannot change these terms here/)
-  assert.match(draw(state('en-US', 'aid-director'), unset), /Reviewers can write to you to ask for a change/)
-  assert.match(draw(state('es-US'), unset), /Usted no puede cambiar estas condiciones aquí/)
+  assert.match(draw(state('en-US'), unset), /Only the aid director decides changes/)
+  assert.match(draw(state('en-US', 'aid-director'), unset), /Reviewers write to you to ask for changes/)
+  assert.match(draw(state('es-US'), unset), /Solo el director de ayuda decide los cambios/)
 })
 
 test('a drafted request is sent only after the person confirms it, and it changes no term', () => {
@@ -102,7 +103,7 @@ test('the assistant explains the terms in plain words and opens the screen; it d
   const answer = store.getState().answer
   assert.match(answer.title, /Timeframe and renewal terms/)
   assert.match(answer.lines.join(' '), /There is no limit on credits attempted/)
-  assert.match(answer.lines.join(' '), /You cannot change these terms here/)
+  assert.match(answer.lines.join(' '), /Only the aid director decides changes/)
   assert.equal(answer.action.route, 'aid-terms')
   assert.equal(store.getState().termsRequests.length, 0)
   assert.equal(store.getState().termsRequestDraft, null)

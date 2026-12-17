@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { EXPLAIN } from './page-asks.js'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
@@ -25,12 +26,12 @@ const draw = (state, terms, provenance) => toHtml(renderAidTerms(state, { terms,
 test('each term shows its value, or an explicit not-set state with the consequence and where it is changed', () => {
   const out = draw(EN, unset, {})
   assert.equal((out.match(/data-term-value="unset"/g) || []).length, 3)
-  assert.match(out, /No student is measured against a maximum timeframe/)
-  assert.match(out, /No further requirement is measured/)
-  assert.match(out, /Every award renews under the institution rule/)
-  assert.equal((out.match(/data-term-where/g) || []).length, 3)
-  assert.match(out, /institution policy data that is set up with the college/)
-  assert.match(out, /from 1 to 1,000 credits attempted/)
+  assert.match(out, /No maximum timeframe is measured/)
+  assert.match(out, /Only GPA and completion rate apply/)
+  assert.match(out, /Every award uses the institution rule/)
+  // 8.2.39: where the terms are set moved to the page explanation.
+  assert.equal((out.match(/data-term-where/g) || []).length, 0)
+  assert.match(EXPLAIN.aidTerms.messages['en-US'], /set in the institution policy data/)
   assert.ok(!/<form|<input|<textarea|<select/.test(out), 'read only')
   assert.ok((out.match(/<button/g) || []).length === (out.match(/data-action="navigate"/g) || []).length, 'the only buttons open another screen')
 })
@@ -53,11 +54,10 @@ test('values carry the source and effective date only when the server supplies t
 
 test('counters and credits attempted have plain help, and skipped-not-failed sits at the head of the requirements', () => {
   const out = draw(EN, unset, {})
-  assert.match(out, /Credits attempted are all the credits a student has registered for/)
-  assert.match(out, /A counter is a running total kept by the degree audit/)
-  const requirements = out.split('data-term="requirements"')[1]
-  assert.ok(requirements.indexOf('data-term-skipped') < requirements.indexOf('data-term-value'), 'stated before the list')
-  assert.match(requirements, /never counted as failed/)
+  // 8.2.39: the plain help left the screen; the page explanation returns it, in both languages.
+  assert.match(EXPLAIN.aidTerms.messages['en-US'], /Credits attempted include withdrawn, failed and repeated courses/)
+  assert.match(EXPLAIN.aidTerms.messages['en-US'], /skipped, never counted as failed/)
+  assert.match(EXPLAIN.aidTerms.messages['es-US'], /nunca cuenta como incumplido/)
 })
 
 test('the screen is whole translated messages: same keys, Spanish text, locale formats, escaped records', () => {
@@ -66,7 +66,6 @@ test('the screen is whole translated messages: same keys, Spanish text, locale f
   assert.match(es, /Plazo máximo y condiciones de renovación/)
   assert.match(es, /La ayuda termina después de 180 créditos intentados/)
   assert.match(es, /En vigor desde 24 ago 2026/)
-  assert.match(es, /nunca se cuenta como incumplido|Nunca se cuenta como incumplido/)
   assert.ok(!/Aid stops|Source:/.test(es))
   assert.match(draw(ES, unset, {}), /Sin definir/)
   const hostile = draw(EN, { ...set, renewalTerms: { '<img src=x onerror=alert(1)>': { minPace: 50 } } }, {})
@@ -79,8 +78,8 @@ test('the screen renders for the director in the host and states no student coun
   assert.equal(store.setRole('aid-director').ok, true)
   store.navigate('aid-terms')
   const html = renderAppHtml(store.getState(), store.meta)
-  assert.match(html, /Timeframe and renewal terms/)
-  assert.match(html, /The number of students each term affects is not supplied here/)
+  assert.match(html, /Timeframe and renewal/)
+  assert.doesNotMatch(html, /students each term affects/, '8.2.39: no student count is stated or promised')
   store.setPreferences({ language: 'es-US', locale: 'es-US' })
   assert.match(renderAppHtml(store.getState(), store.meta), /Plazo máximo/)
 })

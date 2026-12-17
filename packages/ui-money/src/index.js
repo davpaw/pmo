@@ -11,6 +11,7 @@ import { ACCOUNTS_ERRORS, AID_TERMS, ELIGIBILITY_ERRORS, latestGateResult, chang
 import { parsePlanSentence } from './plan-check-logic.js'
 import { MISMATCH_KINDS, RECONCILIATION_MESSAGES, REVIEW_KINDS } from './reconciliation-copy.js'
 import { plainOf } from './plain.js'
+import { ACCOUNTS_ASKS, DIRECTOR_ASKS, EXPLAIN, REVIEWER_ASKS } from './page-asks.js'
 import { reconciliationSnapshot } from './views.js'
 import { renderAccounts, renderAidTerms, renderDisbursement, renderEligibility, renderImpactGate, renderMultiYear, renderPlanCheck, renderPlanTerms, renderReconciliation } from './views.js'
 import { describeExceptions, renderAidExceptions } from './exception-view.js'
@@ -403,16 +404,16 @@ export const accountsPart = definePart({
 })
 
 export const MONEY_ROUTES = Object.freeze({
-  eligibility: Object.freeze({ id: 'eligibility', label: 'Eligibility', icon: '✓' }),
-  gate: Object.freeze({ id: 'impact-gate', label: 'Impact gate', icon: '⚙' }),
-  accounts: Object.freeze({ id: 'accounts', label: 'Accounts', icon: '$' }),
-  terms: Object.freeze({ id: 'plan-terms', label: 'Plan terms', icon: '⚙' }),
-  exceptions: Object.freeze({ id: 'aid-exceptions', label: 'Exceptions', icon: '!' }),
-  reconciliation: Object.freeze({ id: 'reconciliation', label: 'Reconciliation', icon: '≠' }),
-  planCheck: Object.freeze({ id: 'plan-check', label: 'Plan check', icon: '?' }),
-  disbursement: Object.freeze({ id: 'aid-disbursement', label: 'Disbursement', icon: '→' }),
-  multiYear: Object.freeze({ id: 'aid-multi-year', label: 'Aid by year', icon: '≡' }),
-  aidTerms: Object.freeze({ id: 'aid-terms', label: 'Timeframe and renewal', icon: '⌛' }),
+  eligibility: Object.freeze({ id: 'eligibility', label: 'Eligibility', icon: '✓', explain: EXPLAIN.eligibility }),
+  gate: Object.freeze({ id: 'impact-gate', label: 'Impact gate', icon: '⚙', explain: EXPLAIN.gate }),
+  accounts: Object.freeze({ id: 'accounts', label: 'Accounts', icon: '$', explain: EXPLAIN.accounts }),
+  terms: Object.freeze({ id: 'plan-terms', label: 'Plan terms', icon: '⚙', explain: EXPLAIN.planTerms }),
+  exceptions: Object.freeze({ id: 'aid-exceptions', label: 'Exceptions', icon: '!', explain: EXPLAIN.exceptions }),
+  reconciliation: Object.freeze({ id: 'reconciliation', label: 'Reconciliation', icon: '≠', explain: EXPLAIN.reconciliation }),
+  planCheck: Object.freeze({ id: 'plan-check', label: 'Plan check', icon: '?', explain: EXPLAIN.planCheck }),
+  disbursement: Object.freeze({ id: 'aid-disbursement', label: 'Disbursement', icon: '→', explain: EXPLAIN.disbursement }),
+  multiYear: Object.freeze({ id: 'aid-multi-year', label: 'Aid by year', icon: '≡', explain: EXPLAIN.multiYear }),
+  aidTerms: Object.freeze({ id: 'aid-terms', label: 'Timeframe and renewal', icon: '⌛', explain: EXPLAIN.aidTerms }),
 })
 
 /** The Aid by year intent answers as a modeled draft; it explains and proposes nothing that changes a record. */
@@ -446,6 +447,7 @@ export const aidReviewerModule = defineModule({
   routes: [MONEY_ROUTES.eligibility, MONEY_ROUTES.exceptions, MONEY_ROUTES.disbursement, MONEY_ROUTES.multiYear, MONEY_ROUTES.aidTerms, MONEY_ROUTES.gate],
   views: { eligibility: renderEligibility, 'aid-exceptions': renderAidExceptions, 'aid-disbursement': renderDisbursement, 'aid-multi-year': renderMultiYear, 'aid-terms': renderAidTerms, 'impact-gate': renderImpactGate },
   grants: ['eligibility.propose'],
+  asks: REVIEWER_ASKS,
   assistant: withEligibilityWhatIf(withAidYearsAnswers(routeAssistant({
     placeholder: 'Ask, e.g. “What happens if the GPA threshold changes?”',
     hint: 'For example: show eligibility, preview a threshold, or what the limit allows.',
@@ -458,6 +460,8 @@ export const aidReviewerModule = defineModule({
   ],
 })
 
+const DECISIONS_ROUTE = Object.freeze({ ...decisionInboxRoute, explain: EXPLAIN.decisions })
+
 /** Aid director: decides threshold changes and sets how many students a change may newly put at risk. */
 export const aidDirectorModule = defineModule({
   headerLayout: 'rail',
@@ -465,9 +469,10 @@ export const aidDirectorModule = defineModule({
   platform: moneyPlatform('aid-director'),
   requires: [eligibilityPart],
   role: roleOf('aid-director', 'inbox'),
-  routes: [decisionInboxRoute, MONEY_ROUTES.gate, MONEY_ROUTES.eligibility, MONEY_ROUTES.aidTerms],
+  routes: [DECISIONS_ROUTE, MONEY_ROUTES.gate, MONEY_ROUTES.eligibility, MONEY_ROUTES.aidTerms],
   views: { inbox: renderMoneyDecisions, 'impact-gate': renderImpactGate, eligibility: renderEligibility, 'aid-terms': renderAidTerms },
   grants: ['rules.eligibility'],
+  asks: DIRECTOR_ASKS,
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “What needs my decision?”',
     hint: 'For example: what needs my decision, or set the impact limit.',
@@ -562,6 +567,7 @@ export const accountsModule = defineModule({
   routes: [MONEY_ROUTES.accounts, MONEY_ROUTES.reconciliation, MONEY_ROUTES.planCheck, MONEY_ROUTES.terms],
   views: { accounts: renderAccounts, reconciliation: renderReconciliation, 'plan-check': renderPlanCheck, 'plan-terms': renderPlanTerms },
   grants: ['rules.plans'],
+  asks: ACCOUNTS_ASKS,
   assistant: { ...planTermsAssistant, ask: (ctx, utterance, about) => modelPlanTerms(ctx, utterance) || explainReconciliation(ctx, utterance) || planTermsAssistant.ask(ctx, utterance, about) },
   tour: [
     'See how many accounts owe and how many could be offered a plan. Counts only, no names.',

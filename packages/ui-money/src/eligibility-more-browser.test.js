@@ -25,10 +25,10 @@ const probe = async () => {
     const named = label => { for (const control of document.querySelectorAll('#app input:not([type=hidden]), #app textarea, #app select, #app button')) check(control.labels?.length || control.textContent.trim() || control.getAttribute('aria-label'), `${label}: a control has no name`) }
     const big = label => { for (const control of document.querySelectorAll('#app [data-eligibility] button, #app [data-eligibility] input, #app [data-eligibility] textarea')) { const box = control.getBoundingClientRect(); check(box.height >= 44 - 1 && box.width >= 44 - 1, `${label}: a control is under 44px (${control.tagName} ${box.width}x${box.height})`) } }
     const stages = [
-      ['en-US', 'ltr', 'Eligibility', 'Words used on this screen', 'Students with status Warning', 'Modeled effect', 'Send these thresholds to the aid director?'],
-      ['es-US', 'ltr', 'Elegibilidad', 'Palabras que se usan en esta pantalla', 'Estudiantes con estado Advertencia', 'Efecto modelado', '¿Enviar estos umbrales al director de ayuda financiera?'],
-      ['es-US', 'rtl', 'Elegibilidad', 'Palabras que se usan en esta pantalla', 'Estudiantes con estado Advertencia', 'Efecto modelado', '¿Enviar estos umbrales al director de ayuda financiera?'],
-      ['en-US', 'rtl', 'Eligibility', 'Words used on this screen', 'Students with status Warning', 'Modeled effect', 'Send these thresholds to the aid director?'],
+      ['en-US', 'ltr', 'Eligibility', 'Words used on this screen', 'Students with status Warning', 'Modeled effect', 'Send to the aid director?'],
+      ['es-US', 'ltr', 'Elegibilidad', 'Palabras que se usan en esta pantalla', 'Estudiantes con estado Advertencia', 'Efecto modelado', '¿Enviar al director de ayuda?'],
+      ['es-US', 'rtl', 'Elegibilidad', 'Palabras que se usan en esta pantalla', 'Estudiantes con estado Advertencia', 'Efecto modelado', '¿Enviar al director de ayuda?'],
+      ['en-US', 'rtl', 'Eligibility', 'Words used on this screen', 'Students with status Warning', 'Modeled effect', 'Send to the aid director?'],
     ]
     for (const textSize of [1, 2]) for (const [language, dir, title, termsTitle, rosterTitle, previewTitle, confirmText] of stages) {
       const label = `${language}/${dir}/${textSize}/${W}`
@@ -38,7 +38,6 @@ const probe = async () => {
       store.navigate('eligibility')
       await until(() => document.querySelector('[data-eligibility]') && document.querySelector('#elig-h')?.textContent === title, `${label}: the screen did not draw`)
       check(document.querySelectorAll('#app h1').length === 1, `${label}: not one h1`)
-      check(document.querySelector('[data-eligibility-terms] h2')?.textContent === termsTitle && document.querySelectorAll('[data-eligibility-terms] li').length === 3, `${label}: the definitions are missing`)
       check(document.querySelectorAll('[data-eligibility-reviews] h2').length === 1, `${label}: the status counts have no heading`)
       const send = () => document.querySelector('[data-action=eligibility-send-ask]')
       check(send().disabled, `${label}: Send is enabled before any preview`)
@@ -79,7 +78,7 @@ const probe = async () => {
     store.setRole('aid-director')
     store.navigate('eligibility')
     await until(() => document.querySelector('[data-eligibility]'), 'the director screen did not draw')
-    check(!document.querySelector('[data-form=eligibility-rule]') && document.querySelector('[data-eligibility-terms]'), 'the director sees the proposal form or lacks the definitions')
+    check(!document.querySelector('[data-form=eligibility-rule]'), 'the director sees the proposal form')
     fits('director'); named('director')
     result({ ok: true })
   } catch (error) { result({ error: error.stack }) }

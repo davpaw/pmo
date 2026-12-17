@@ -65,7 +65,6 @@ const probe = async () => {
       await until(() => document.querySelector('[data-gate-define]') && document.querySelector('#gate-h')?.textContent === title, `${label}: the reviewer view did not draw`)
       check(document.querySelectorAll('#app h1').length === 1, `${label}/reviewer: not one h1`)
       check(!document.querySelector('form[data-form=impact-gate]'), `${label}/reviewer: the reviewer has the limit form`)
-      check(document.querySelector('[data-gate-base]').textContent.match(/\d/), `${label}/reviewer: the base of the percentage has no number`)
       check(document.querySelector('[data-gate-fit=over]') && /\d/.test(document.querySelector('[data-gate-modeled]').textContent), `${label}/reviewer: the latest result is not shown against the limit`)
       const notes = store.getState().impactGateNotes.length, limit = store.getState().impactGate.maxNewlyAtRiskPct, entries = store.getState().ledger.length
       fits(label + '/reviewer'); named(label + '/reviewer')

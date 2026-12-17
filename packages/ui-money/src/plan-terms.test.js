@@ -15,28 +15,28 @@ const typed = (store, maxInstallments, minBalance, reason = '') => store.draftPl
 
 test('the modeled effect updates before saving and is one sentence with placeholders', () => {
   const store = host()
-  const { considered, text0 } = (() => { const out = visible(page(store)); return { considered: Number(/Of (\d+) accounts? without a plan/.exec(out)[1]), text0: out } })()
-  assert.match(text0, /under the terms in force, against \d+ under the starting terms/)
+  const { considered, text0 } = (() => { const out = visible(page(store)); return { considered: Number(/\d+ of (\d+) could get a plan, from/.exec(out)[1]), text0: out } })()
+  assert.match(text0, /could get a plan, from \d+\./)
   assert.ok(!/data-terms-delta/.test(page(store)), 'nothing is typed yet, so no preview')
   typed(store, '6', '2000')
   const direct = financeData().termsImpact(DEFAULT_PLAN_TERMS, { maxInstallments: 6, minBalanceCents: 200000 })
   assert.notEqual(direct.after, direct.before, 'the fixture shows a real change')
   const out = visible(page(store))
-  assert.match(out, new RegExp(`Of ${considered} accounts without a plan, ${direct.after} could be offered a plan under the terms you typed, against ${direct.before} under the terms in force\\.`))
+  assert.match(out, new RegExp(`Typed: ${direct.after} of ${considered} could get a plan, was ${direct.before}\\.`))
   assert.match(out, new RegExp(`${direct.before - direct.after} fewer accounts? could be offered a plan`))
   assert.match(page(store), /data-terms-effect="preview"/)
   assert.equal(store.getState().planTerms.maxInstallments, 4, 'typing saves nothing')
   assert.equal(store.getState().planTermsChanges.length, 0)
   typed(store, '4', '500')
-  assert.match(visible(page(store)), /does not change who could be offered a plan/)
+  assert.match(visible(page(store)), /No change in who could get a plan/)
   store.setPreferences({ language: 'es-US', locale: 'es-US' })
-  assert.match(visible(page(store)), /podrían recibir una oferta de plan con las condiciones escritas, frente a \d+ con las condiciones vigentes/)
+  assert.match(visible(page(store)), /Escrito: \d+ de \d+ podrían tener plan, antes \d+\./)
 })
 
 test('saving records who, when, and the old and new values, and shows them in the history', () => {
   const store = host()
-  assert.match(visible(page(store)), /The terms have not been changed since the starting terms/)
-  assert.match(visible(page(store)), /These are the starting terms\. Nobody has changed them yet\./)
+  assert.match(visible(page(store)), /No changes yet/)
+  assert.match(visible(page(store)), /Starting terms; unchanged\./)
   const ledger = store.getState().ledger.length
   assert.equal(store.setPlanTerms({ maxInstallments: 6, minBalanceCents: 20000 }, '  Smaller balances need help  ').changed, true)
   const [change] = store.getState().planTermsChanges
@@ -106,7 +106,7 @@ test('typed values that cannot be saved show the reason before saving', () => {
 
 test('it says that no other approver is needed, and only student accounts may draft or save', () => {
   const store = host()
-  assert.match(visible(page(store)), /No other approver is needed/)
+  assert.match(visible(page(store)), /Saved directly\. Recorded with who and when/)
   const director = createHost({ modules: [aidReviewerModule, aidDirectorModule, accountsModule], clock })
   assert.equal(director.draftPlanTerms({ maxInstallments: '6', minBalance: '1' }).code, 'POLICY_DENIED')
 })
@@ -144,7 +144,7 @@ test('the assistant models a what-if in words, fills the fields, and saves nothi
   assert.equal(store.getState().ledger.length, ledger, 'the assistant writes nothing')
   store.navigate('plan-terms')
   assert.match(page(store), /value="250"/)
-  assert.match(visible(page(store)), /under the terms you typed/)
+  assert.match(visible(page(store)), /Typed: \d+ of \d+ could get a plan/)
   store.ask('what if the plan had 12 installments')
   assert.match(store.getState().answer.lines[0], /These values cannot be saved: installments must be a whole number from 2 to 10/)
   assert.match(page(store), /data-terms-issue="installments"/)

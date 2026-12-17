@@ -27,7 +27,7 @@ const probe = async () => {
     const named = label => { for (const control of document.querySelectorAll('#app input:not([type=hidden]), #app textarea, #app select, #app button')) check(control.labels?.length || control.textContent.trim() || control.getAttribute('aria-label'), `${label}: a control has no name`) }
     const big = label => { for (const control of document.querySelectorAll('#app [data-terms-request] button, #app [data-terms-request] select, #app [data-terms-request] textarea')) { const box = control.getBoundingClientRect(); check(box.height >= 44, `${label}: a control is under 44px (${control.tagName} ${box.height})`) } }
     const terms = { rule: AID_TERMS.rule, timeframe: { maxAttemptedCredits: 180 }, requirements: [{ id: 'major-credits', label: 'Major credits', source: { kind: 'counter', metric: 'earned', counterId: 'major' }, operator: 'gte', value: 30 }], renewalTerms: { 'A very long award name for the state merit grant program': { minGpa: 3, minPace: 80 } } }
-    const stages = [['en-US', 'ltr', 'Ask the aid director for a change', 'Draft request to the aid director', 'Request sent to the aid director', 'Students close to the limit'], ['es-US', 'ltr', 'Pedir un cambio al director de ayuda financiera', 'Borrador de solicitud al director de ayuda financiera', 'Solicitud enviada al director de ayuda financiera', 'Estudiantes cerca del límite'], ['es-US', 'rtl', 'Pedir un cambio al director de ayuda financiera', 'Borrador de solicitud al director de ayuda financiera', 'Solicitud enviada al director de ayuda financiera', 'Estudiantes cerca del límite'], ['en-US', 'rtl', 'Ask the aid director for a change', 'Draft request to the aid director', 'Request sent to the aid director', 'Students close to the limit']]
+    const stages = [['en-US', 'ltr', 'Ask for a change', 'Draft request to the aid director', 'Request sent to the aid director', 'Students close to the limit'], ['es-US', 'ltr', 'Pedir un cambio', 'Borrador de solicitud al director de ayuda financiera', 'Solicitud enviada al director de ayuda financiera', 'Estudiantes cerca del límite'], ['es-US', 'rtl', 'Pedir un cambio', 'Borrador de solicitud al director de ayuda financiera', 'Solicitud enviada al director de ayuda financiera', 'Estudiantes cerca del límite'], ['en-US', 'rtl', 'Ask for a change', 'Draft request to the aid director', 'Request sent to the aid director', 'Students close to the limit']]
     for (const [language, dir, askTitle, draftTitle, sentText, nearTitle] of stages) {
       const label = `${language}/${dir}/2`
       document.documentElement.dir = dir
@@ -35,7 +35,7 @@ const probe = async () => {
       store.navigate('eligibility'); store.navigate('aid-terms')
       await until(() => document.querySelector('[data-aid-terms]') && document.querySelector('[data-terms-request] h2')?.textContent === askTitle, `${label}: the screen did not draw`)
       check(document.querySelectorAll('#app h1').length === 1, `${label}: not one h1`)
-      check(document.querySelector('[data-terms-plain]') && document.querySelector('[data-terms-who]') && document.querySelector('[data-terms-near] h2').textContent === nearTitle, `${label}: a plain-words, near-limit or who card is missing`)
+      check(document.querySelector('[data-terms-who]') && document.querySelector('[data-terms-near] h2').textContent === nearTitle, `${label}: a plain-words, near-limit or who card is missing`)
       fits(label); named(label); big(label)
       const form = document.querySelector('[data-form=terms-request]')
       form.querySelector('#terms-topic').value = 'renewal'
@@ -55,7 +55,7 @@ const probe = async () => {
       const holder = document.createElement('div'); holder.id = 'populated'
       holder.innerHTML = toHtml(renderAidTerms(store.getState(), { terms }))
       document.querySelector('#app').append(holder)
-      check(holder.querySelector('[data-plain=timeframe]').textContent.includes('180') && holder.querySelector('[data-plain=timeframe]').textContent.includes('181'), `${label}: the plain-words example is missing`)
+      check(holder.querySelector('[data-term=timeframe] [data-term-value]').textContent.includes('180'), `${label}: the timeframe value is missing`)
       fits(label + '/populated')
       for (const wrap of holder.querySelectorAll('.table-wrap')) { const box = wrap.getBoundingClientRect(); check(box.left >= -1 && box.right <= innerWidth + 1, `${label}: a table leaves the viewport`) }
       holder.remove()

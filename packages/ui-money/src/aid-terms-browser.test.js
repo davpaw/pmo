@@ -35,8 +35,7 @@ const probe = async () => {
       await until(() => document.querySelector('[data-aid-terms]') && document.querySelector('#terms-aid-h')?.textContent === title, `${label}: the screen did not draw`)
       check(document.querySelectorAll('#app h1').length === 1, `${label}: not one h1 (${document.querySelectorAll('#app h1').length})`)
       check(document.querySelectorAll('[data-term-value="unset"]').length === 3 && document.querySelector('[data-term-value="unset"]').textContent.includes(unsetWord), `${label}: the three terms are not shown as not set`)
-      check(document.querySelectorAll('[data-term-consequence]').length === 3 && document.querySelectorAll('[data-term-where]').length === 3, `${label}: consequence or where is missing`)
-      check(document.querySelector('[data-term=requirements] [data-term-skipped]'), `${label}: skipped-not-failed is missing`)
+      check(document.querySelectorAll('[data-term-consequence]').length === 3, `${label}: the consequence is missing`)
       fits(label); named(label)
       const holder = document.createElement('div'); holder.id = 'populated'
       holder.innerHTML = toHtml(renderAidTerms(store.getState(), { terms, provenance }))

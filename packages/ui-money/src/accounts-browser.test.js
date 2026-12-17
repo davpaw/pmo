@@ -24,7 +24,7 @@ const probe = async () => {
     const fits = label => check(document.documentElement.scrollWidth <= W + 1, `${label}: horizontal overflow at ${W}px (content ${document.documentElement.scrollWidth})`)
     const named = label => { for (const control of document.querySelectorAll('#app input:not([type=hidden]), #app textarea, #app select, #app button')) check(control.labels?.length || control.textContent.trim() || control.getAttribute('aria-label'), `${label}: a control has no name`) }
     store.setRole('student-accounts')
-    for (const [language, dir, title, owing, total, unsupplied] of [['en-US', 'ltr', 'Accounts', 'Accounts with a balance', 'Total owed', 'has not supplied'], ['es-US', 'ltr', 'Cuentas', 'Cuentas con saldo', 'Total adeudado', 'no ha enviado'], ['es-US', 'rtl', 'Cuentas', 'Cuentas con saldo', 'Total adeudado', 'no ha enviado'], ['en-US', 'rtl', 'Accounts', 'Accounts with a balance', 'Total owed', 'has not supplied']]) {
+    for (const [language, dir, title, owing, total, unsupplied] of [['en-US', 'ltr', 'Accounts', 'With a balance', 'Total owed', 'Not supplied'], ['es-US', 'ltr', 'Cuentas', 'Con saldo', 'Total adeudado', 'No enviado'], ['es-US', 'rtl', 'Cuentas', 'Con saldo', 'Total adeudado', 'No enviado'], ['en-US', 'rtl', 'Accounts', 'With a balance', 'Total owed', 'Not supplied']]) {
       const label = `${language}/${dir}/2`
       document.documentElement.dir = dir
       store.setPreferences({ language, locale: language, dir, textSize: 2 })
