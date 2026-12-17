@@ -1,5 +1,5 @@
 import { renderCommitteeReview } from './committee-review.js'
-import { html, raw, toHtml } from '@highered/shared-ui'
+import { button, html, raw, toHtml } from '@highered/shared-ui'
 import { OUTCOME, chip, renderTimeline } from '@highered/ui-kernel'
 import { FILE_ITEMS, PROGRAM, SEATS, TERM, reviewTrace, suggestDecision, stageChipFor, noticesFor } from '@highered/ui-lifecycle'
 import { GRADE_SCALE, admissionsMessage as m, listOf, numberOf } from './admissions-copy.js'
@@ -42,7 +42,7 @@ export const renderApplicationDetail = (state, app) => {
     <p class="muted">${app.program}, ${app.term} · ${gradeText(state, app)}</p>
     ${composedOfferView(app)}
     <h3>${m(state, 'detail.file')}</h3>
-    <ul class="plain">${FILE_ITEMS.map((item) => html`<li class="request-row"><span>${itemLabel(state, item)}</span><span>${chip(plain(state, app.file[item.id] ? 'detail.received' : 'detail.missing'), app.file[item.id] ? 'ok' : 'warn')} ${app.file[item.id] ? html`<button type="button" class="btn btn--quiet" data-action="open-admissions-attachment" data-id="${app.id}" data-item="${item.id}">Review attachment</button>` : ''}</span></li>`)}
+    <ul class="plain">${FILE_ITEMS.map((item) => html`<li class="request-row"><span>${itemLabel(state, item)}</span><span>${chip(plain(state, app.file[item.id] ? 'detail.received' : 'detail.missing'), app.file[item.id] ? 'ok' : 'warn')} ${app.file[item.id] ? html`${button({ label: 'Review attachment', kind: 'quiet', data: { action: 'open-admissions-attachment', id: app.id, item: item.id } })}` : ''}</span></li>`)}
       ${app.request && html`<li class="request-row"><span>${m(state, 'detail.requested', { label: app.request.label })}</span>${chip(plain(state, app.request.done ? 'detail.received' : 'detail.waiting'), app.request.done ? 'ok' : 'warn')}</li>`}</ul>
     <h3>${m(state, 'detail.rules')}</h3>
     <ul class="plain">${trace.map((item) => { const note = ruleNote(state, app, item); return html`<li data-rule="${item.id}">${chip(...OUTCOME[item.outcome])} ${m(state, item.ruleKey)}${note && html`<small>${note}</small>`}</li>` })}</ul>
@@ -57,10 +57,10 @@ export const renderApplicationDetail = (state, app) => {
       ${draft && html`<p class="muted" id="app-draft-${app.id}">${m(state, 'form.draftNote')}</p>`}
       <textarea id="app-reason-${app.id}" name="reason" rows="3" maxlength="500" required aria-describedby="${draft ? `app-draft-${app.id}` : ''}">${draft}</textarea>
       <div class="row">
-        ${app.stage === 'applicant' ? html`<button type="submit" class="btn btn--primary" name="decision" value="admit">${m(state, 'form.admit')}</button>
-          <button type="submit" class="btn" name="decision" value="waitlist">${m(state, 'form.waitlist')}</button>
-          <button type="submit" class="btn" name="decision" value="request-info">${m(state, 'form.request')}</button>` : html`<button type="submit" class="btn btn--primary" name="decision" value="admit">${m(state, 'form.offer')}</button>`}
-        <button type="submit" class="btn btn--quiet" name="decision" value="deny">${m(state, 'form.deny')}</button>
+        ${app.stage === 'applicant' ? html`${button({ label: m(state, 'form.admit'), kind: 'primary', type: 'submit', name: 'decision', value: 'admit' })}
+          ${button({ label: m(state, 'form.waitlist'), type: 'submit', name: 'decision', value: 'waitlist' })}
+          ${button({ label: m(state, 'form.request'), type: 'submit', name: 'decision', value: 'request-info' })}` : html`${button({ label: m(state, 'form.offer'), kind: 'primary', type: 'submit', name: 'decision', value: 'admit' })}`}
+        ${button({ label: m(state, 'form.deny'), kind: 'quiet', type: 'submit', name: 'decision', value: 'deny' })}
       </div>
     </form>` : ''}
     ${noticesFor(state, app)}
@@ -75,7 +75,7 @@ const evaluationPanel = (state) => {
   const analytics = evaluation?.analytics
   const ranked = evaluation?.ranked || []
   return html`<section class="panel" aria-labelledby="evaluation-title">
-    <div class="row row--between"><div><h2 id="evaluation-title">Admissions evaluation</h2><p class="muted">Policy-bound proposal only. A person confirms admissions decisions.</p></div><button type="button" class="btn btn--primary" data-action="run-admissions-evaluation">Run scheduled admissions workflow</button></div>
+    <div class="row row--between"><div><h2 id="evaluation-title">Admissions evaluation</h2><p class="muted">Policy-bound proposal only. A person confirms admissions decisions.</p></div>${button({ label: 'Run scheduled admissions workflow', kind: 'primary', data: { action: 'run-admissions-evaluation' } })}</div>
     <details><summary>Scoring rubric v${ADMISSIONS_EVALUATION_RUBRIC.version}</summary><ul class="plain">${ADMISSIONS_EVALUATION_RUBRIC.components.map((item) => html`<li>${item.id}: ${item.weight} points</li>`)}</ul></details>
     ${runs.length ? html`<h3>Scheduled workflow runs</h3><ul class="plain">${runs.map((run) => html`<li>${run.school}: ${run.applicantCount} applicants · ${run.cadence} · ${run.runId}</li>`)}</ul>` : ''}
     ${ranked.length ? html`<h3>Applicant ranking by score</h3><ol>${ranked.slice(0, 10).map((row) => html`<li><strong>${row.applicationId}</strong> · ${row.score}/130 · ${row.school}</li>`)}</ol>` : ''}
@@ -101,7 +101,7 @@ const composedOfferView = (app) => {
     ${app.offer?.depositCents !== undefined ? html`<p><strong>Enrollment deposit:</strong> $${(app.offer.depositCents / 100).toFixed(2)}</p>` : ''}
     ${steps.length ? html`<h4>Next steps</h4><ul class="plain">${steps.map((step) => html`<li>${step}</li>`)}</ul>` : html`<p class="muted">No enrollment next steps are shown while the admission status is wait-listed or deferred.</p>`}
     <p class="small muted">Sources: admissions applicant record · admissions school/program · enrollment offer · office boilerplate · leadership copy · next-step availability.</p>
-    <button type="button" class="btn" data-action="print-composed-offer" data-id="${app.id}">Print or save offer</button>
+    ${button({ label: 'Print or save offer', data: { action: 'print-composed-offer', id: app.id } })}
   </section>`
 }
 

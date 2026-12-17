@@ -82,7 +82,7 @@ const renderPending = (state) => {
     ${impactRows(t, count, { considered: effect['students considered'], before: effect['at risk now'], after: effect['at risk under the change'], newlyAtRisk: effect['newly at risk'], newlyClear: effect['newly clear'] })}
     <p class="small muted">${t('pending.basis', { count: number(SMALL_COUNT) })}</p>
     ${limit && html`<p class="small muted">${t('pending.limit', { pct: number(Number(limit[0])) })}</p>`}
-    ${state.role === 'aid-director' && html`<button type="button" class="btn" data-action="navigate" data-route="inbox">${t('pending.open')}</button>`}
+    ${state.role === 'aid-director' && html`${button({ label: t('pending.open'), data: { action: 'navigate', route: 'inbox' } })}`}
   </div>`
 }
 

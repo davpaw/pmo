@@ -26,8 +26,8 @@ test('each meeting appears under every day it meets, in time order, and the tota
 test('seats, waitlist and registration state are shown from the server\'s fields; holds change the registration chip', () => {
   const out = render()
   assert.match(out, /32 seats open/); assert.match(out, /Full/); assert.match(out, /4 on the waitlist/)
-  assert.match(out, /chip chip--ok">Open/)
-  assert.match(render({ ...DATA, holds: [{ code: 'bursar', reason: 'Balance due' }] }), /chip chip--warn">On hold/)
+  assert.match(out, /ds-pill ds-pill--ok">Open/)
+  assert.match(render({ ...DATA, holds: [{ code: 'bursar', reason: 'Balance due' }] }), /ds-pill ds-pill--warn">On hold/)
   assert.match(render({ ...DATA, holds: [{ code: 'bursar', reason: 'Balance due' }] }), /Balance due/)
   assert.match(render({ ...DATA, canRegister: false }), /On hold/)
 })

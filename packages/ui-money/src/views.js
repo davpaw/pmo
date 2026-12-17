@@ -43,7 +43,7 @@ export const renderImpactGate = (state) => {
     ${pausedNote(state)}
     ${state.impactGateError && html`<div class="notice notice--warn" role="alert" data-gate-error="${state.impactGateError}"><p>${t(`error.${state.impactGateError}`, { max })}</p></div>`}
     ${director ? html`<p>${t('intro')}</p>
-      <button type="button" class="btn" data-action="navigate" data-route="eligibility">${t('intro.link')}</button>
+      ${button({ label: t('intro.link'), data: { action: 'navigate', route: 'eligibility' } })}
       <div class="card" data-gate-current>
         <h3>${t('current.title')}</h3>
         <p data-gate-value>${t('current.value', { pct: number(gate.maxNewlyAtRiskPct) })}</p>
@@ -139,7 +139,7 @@ export const renderAccountsSummary = (state, summary) => {
         ${rows.map(([id, value]) => html`<div data-count="${id}"><dt>${t(`${id}.label`)}</dt><dd>${value}</dd></div>`)}
       </dl>
       <ul class="plain" data-accounts-links>
-        ${rows.filter((row) => row[2]).map(([id, , route]) => html`<li><button type="button" class="btn" data-action="navigate" data-route="${route}" data-count-link="${id}">${t(`${id}.link`)}</button></li>`)}
+        ${rows.filter((row) => row[2]).map(([id, , route]) => html`<li>${button({ label: html`${t(`${id}.link`)}`, data: { action: 'navigate', route: route, 'count-link': id } })}</li>`)}
       </ul>
       <p class="small muted">${t('link.reason')}</p>
     </div>
@@ -147,7 +147,7 @@ export const renderAccountsSummary = (state, summary) => {
       <h3>${t('terms.title')}</h3>
       <p>${t('terms.now', termValues)}</p>
       <p class="small muted">${t('terms.effect')}</p>
-      <button type="button" class="btn" data-action="navigate" data-route="plan-terms">${t('terms.link')}</button>
+      ${button({ label: t('terms.link'), data: { action: 'navigate', route: 'plan-terms' } })}
     </div>
     <div class="card" data-accounts-ageing>
       <h3>${t('ageing.title')}</h3>
@@ -356,7 +356,7 @@ export const renderPlanCheck = (state) => {
     ${state.planCheckErrors.includes('rejected') && html`<div class="notice notice--warn" role="alert" data-plan-error="rejected"><p>${t('error.rejected', { maxBalance: money(PLAN_CHECK_LIMITS.maxBalanceDollars * 100) })}</p></div>`}
     <p>${t('intro')}</p>
     <p data-plan-terms>${t('terms.now', { floor: money(terms.minBalanceCents), max: number(terms.maxInstallments) })}</p>
-    <button type="button" class="btn" data-action="navigate" data-route="plan-terms">${t('terms.link')}</button>
+    ${button({ label: t('terms.link'), data: { action: 'navigate', route: 'plan-terms' } })}
     <form class="card" data-form="plan-check-sentence">
       <div class="field"><label for="check-sentence">${t('sentence.label')}</label>
         <input id="check-sentence" name="sentence" type="text" maxlength="300" value="${draft ? draft.sentence : ''}" aria-describedby="check-sentence-help" /></div>

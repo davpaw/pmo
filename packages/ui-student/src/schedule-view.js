@@ -1,4 +1,4 @@
-import { html } from '@highered/shared-ui'
+import { html, statusPill } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 import { campusZoneOf, meetingDetail, renderFinals, zoneNote } from './schedule-server-detail.js'
 import { renderScheduleAppointments } from './support-booking-view.js'
@@ -32,14 +32,14 @@ export const renderServerSchedule = (data, state) => {
   const overlapsOf = (item, others) => others.filter((other) => other !== item && /^\d{2}:\d{2}$/.test(item.start ?? '') && /^\d{2}:\d{2}$/.test(other.start ?? '') && String(item.start) < String(other.end ?? other.start) && String(other.start) < String(item.end ?? item.start))
   const detail = (item) => meetingDetail(state, item, model.campus)
   const meeting = (item, _index, siblings = []) => html`<li data-meeting="${item.id ?? ''}"><strong>${item.start ? html`${clock(item.start, locale)}${item.end ? html`–${clock(item.end, locale)}` : ''}` : ''}</strong> ${item.courseId ?? ''}${item.number ? html` · ${t.section} ${item.number}` : ''}${item.id ? html` <code class="api-id">${item.id}</code>` : ''}
-    <span class="chip">${item.modality ?? ''}</span> <span class="muted">${Number.isFinite(item.credits) ? `${number.format(item.credits)} ${t.credits.toLowerCase()}` : ''}${typeof item.seatsOpen === 'number' ? ` · ${item.seatsOpen > 0 ? t.seats.replace('{n}', number.format(item.seatsOpen)) : t.full}` : ''}${item.waitlisted > 0 ? ` · ${t.waitlisted.replace('{n}', number.format(item.waitlisted))}` : ''}</span>
-    ${overlapsOf(item, siblings).map((other) => html` <span class="chip chip--danger" data-flag="overlap">${t.overlaps.replace('{title}', other.courseId ?? '')}</span>`)}
+    ${statusPill({ label: item.modality ?? '' })} <span class="muted">${Number.isFinite(item.credits) ? `${number.format(item.credits)} ${t.credits.toLowerCase()}` : ''}${typeof item.seatsOpen === 'number' ? ` · ${item.seatsOpen > 0 ? t.seats.replace('{n}', number.format(item.seatsOpen)) : t.full}` : ''}${item.waitlisted > 0 ? ` · ${t.waitlisted.replace('{n}', number.format(item.waitlisted))}` : ''}</span>
+    ${overlapsOf(item, siblings).map((other) => html` ${statusPill({ label: t.overlaps.replace('{title}', other.courseId ?? ''), tone: 'danger', data: { flag: 'overlap' } })}`)}
     ${detail(item)}</li>`
   return html`<section data-schedule>
     <div class="grid grid--3">
       <dl class="stat"><dt>${t.credits}</dt><dd>${Number.isFinite(model.credits) ? number.format(model.credits) : ''}</dd></dl>
       <dl class="stat"><dt>${t.meetings}</dt><dd>${number.format(model.meetings.length)}</dd></dl>
-      <dl class="stat"><dt>${t.registration}</dt><dd><span class="chip ${model.canRegister && !model.holds.length ? 'chip--ok' : 'chip--warn'}">${model.canRegister && !model.holds.length ? t.open : t.onHold}</span></dd></dl>
+      <dl class="stat"><dt>${t.registration}</dt><dd>${statusPill({ label: model.canRegister && !model.holds.length ? t.open : t.onHold, tone: model.canRegister && !model.holds.length ? 'ok' : 'warn' })}</dd></dl>
     </div>
     <h3>${t.week}</h3><p class="muted" data-campus-zone="${model.campus ? 'recorded' : 'unknown'}">${zoneNote(state, model.campus)}</p>
     <div class="grid">${model.byDay.map((day) => html`<section class="card" data-day="${day.token}"><h4>${dayName(day.weekday, locale)}</h4><ul class="stack">${day.meetings.map((item, index) => meeting(item, index, day.meetings))}</ul></section>`)}

@@ -1,4 +1,4 @@
-import { button, html } from '@highered/shared-ui'
+import { button, html, statusPill } from '@highered/shared-ui'
 import { CONSENT_SCOPES, fieldChips } from '@highered/ui-requests'
 import { SUPPORT_APPOINTMENT_CONSENT_SCOPE } from '../../../src/contracts/support-appointment-consent.js'
 import { acceptanceText } from './acceptance-copy.js'
@@ -48,7 +48,7 @@ export const suggestion = (state) => {
 const entry = (state, item, ui, reports) => {
   const done = reports.find((report) => report.entry === item.id), denied = String(item.outcome).startsWith('denied')
   return html`<li data-log-entry="${item.id}">
-    <div class="row row--between"><strong>${item.actor}</strong><span class="chip chip--${denied ? 'danger' : 'ok'}">${text(state, denied ? 'privacy.log.denied' : 'privacy.log.allowed')}</span></div>
+    <div class="row row--between"><strong>${item.actor}</strong>${statusPill({ label: text(state, denied ? 'privacy.log.denied' : 'privacy.log.allowed'), tone: denied ? 'danger' : 'ok' })}</div>
     <dl class="stack">
       <div><dt class="muted">${text(state, 'privacy.log.what')}</dt><dd>${item.what}</dd></div>
       <div><dt class="muted">${text(state, 'privacy.log.why')}</dt><dd>${item.reason}</dd></div>
@@ -60,7 +60,7 @@ const entry = (state, item, ui, reports) => {
           <label for="report-note-${item.id}">${text(state, 'privacy.report.label')}</label>
           <textarea id="report-note-${item.id}" name="note" maxlength="500" rows="3" aria-describedby="report-demo-${item.id}"></textarea>
           <p class="muted" id="report-demo-${item.id}">${text(state, 'privacy.report.demo')}</p>
-          <div class="row"><button type="submit" class="btn btn--primary">${text(state, 'privacy.report.send')}</button>${button({ label: text(state, 'privacy.report.cancel'), data: { action: 'privacy-report-cancel' } })}</div>
+          <div class="row">${button({ label: text(state, 'privacy.report.send'), kind: 'primary', type: 'submit' })}${button({ label: text(state, 'privacy.report.cancel'), data: { action: 'privacy-report-cancel' } })}</div>
         </form>`
       : html`<p>${button({ label: text(state, 'privacy.report.open', { actor: item.actor }), data: { action: 'privacy-report-open', entry: item.id } })}</p>`}
   </li>`

@@ -1,6 +1,6 @@
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { requestResources } from '@highered/ui-requests'
-import { html } from '@highered/shared-ui'
+import { button, html } from '@highered/shared-ui'
 import { defineModule, readGate, roleOf } from '@highered/ui-kernel'
 import { consentChip, fieldChips, minimizationFor, requestsPart, scopeLabel } from '@highered/ui-requests'
 import { STUDENT, STUDENT_AID_DISBURSEMENT_READ, scheduleGroupFor } from './data.js'
@@ -64,12 +64,12 @@ export const STUDENT_ROUTES = Object.freeze([
 /** Buttons the student sees on an answer: open the request, turn on a missing permission, see what was sent. */
 const answerExtras = (state, answer) => {
   if (answer.kind === 'blocked') {
-    return (answer.missing || []).map((scope) => html`<button type="button" class="btn btn--primary" data-action="grant-and-ask" data-scope="${scope}" data-text="${answer.utterance}">Turn on ${scopeLabel(scope)} and ask again</button>`)
+    return (answer.missing || []).map((scope) => html`${button({ label: html`Turn on ${scopeLabel(scope)} and ask again`, kind: 'primary', data: { action: 'grant-and-ask', scope: scope, text: answer.utterance } })}`)
   }
-  return html`${answer.calendar && html`<button type="button" class="btn btn--secondary" data-action="schedule-calendar">${scheduleMessage(state, 'calendar.button')}</button>`}
-    ${answer.proposalId && html`<button type="button" class="btn btn--primary" data-action="navigate" data-route="requests">View request</button>`}
+  return html`${answer.calendar && html`${button({ label: scheduleMessage(state, 'calendar.button'), data: { action: 'schedule-calendar' } })}`}
+    ${answer.proposalId && html`${button({ label: 'View request', kind: 'primary', data: { action: 'navigate', route: 'requests' } })}`}
     ${consentChip(answer.scopesUsed)}
-    <button type="button" class="btn btn--quiet" data-action="open-drawer" data-topic="answer">What did the assistant see?</button>`
+    ${button({ label: 'What did the assistant see?', kind: 'quiet', data: { action: 'open-drawer', topic: 'answer' } })}`
 }
 
 const drawers = {

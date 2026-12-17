@@ -1,4 +1,4 @@
-import { html, imageFileToDataUrl, preferencesFeedback, preferencesPanel, preferencesFromForm, checkPreferences, zoneForSearch } from '@highered/shared-ui'
+import { button, html, imageFileToDataUrl, preferencesFeedback, preferencesPanel, preferencesFromForm, checkPreferences, zoneForSearch } from '@highered/shared-ui'
 import { GLOBAL_THEME_STORAGE_KEY, PREFERENCES_STORAGE_KEY, applyPreferences, preferenceStorage, readPreferences, storePreferences } from '@highered/shared-personalization'
 import { pronounSummary } from './profile.js'
 import { acceptanceText, acceptanceView } from './acceptance-copy.js'
@@ -56,7 +56,7 @@ const renderNeed = (state) => html`<section class="card stack" aria-labelledby="
     <label for="prefs-need-input">${view(state, 'prefs.need.label')}</label>
     <textarea id="prefs-need-input" name="need" rows="3" maxlength="${NEED_MAX}" aria-describedby="prefs-need-hint"></textarea>
     <p class="muted" id="prefs-need-hint">${view(state, 'prefs.need.hint', { max: NEED_MAX })}</p>
-    <div class="row"><button type="submit" class="btn btn--primary">${acceptanceText(state, 'prefs.need.button')}</button></div>
+    <div class="row">${button({ label: acceptanceText(state, 'prefs.need.button'), kind: 'primary', type: 'submit' })}</div>
     <p id="prefs-need-status" role="status" aria-live="polite"></p>
     <ul class="plain" id="prefs-need-result"></ul>
   </form>
@@ -70,7 +70,7 @@ const renderRegion = (state) => {
     <p class="muted">${view(state, 'prefs.region.intro')}</p>
     <ul class="plain" aria-live="polite">${['date', 'time', 'number', 'money', 'zone'].map((id) => html`<li data-region="${id}">${lines[id]}</li>`)}</ul>
     ${device ? html`<p data-region-device>${same ? view(state, 'prefs.region.deviceSame') : view(state, 'prefs.region.device', { locale: device.locale, city: zoneCity(device.timeZone) })}</p>
-      ${same ? '' : html`<div class="row"><button type="button" class="btn" data-action="preferences-use-device">${acceptanceText(state, 'prefs.region.useDevice')}</button></div>`}` : ''}
+      ${same ? '' : html`<div class="row">${button({ label: acceptanceText(state, 'prefs.region.useDevice'), data: { action: 'preferences-use-device' } })}</div>`}` : ''}
     <p id="prefs-region-status" role="status" aria-live="polite"></p>
   </section>`
 }
@@ -129,11 +129,11 @@ const renderReminderSettings = state => {
   const errors = ui.errors ?? {}
   if (state.acceptanceConnected) {
     return acc?.sms?.active
-      ? html`<section class="card" aria-labelledby="reminders-title"><h2 id="reminders-title">${acceptanceText(state, 'prefs.sms.title')}</h2><p>${acceptanceText(state, 'sms.statusOn')}</p><button type="button" class="btn btn--quiet" data-action="sms-off">${acceptanceText(state, 'sms.turnOff')}</button></section>`
+      ? html`<section class="card" aria-labelledby="reminders-title"><h2 id="reminders-title">${acceptanceText(state, 'prefs.sms.title')}</h2><p>${acceptanceText(state, 'sms.statusOn')}</p>${button({ label: acceptanceText(state, 'sms.turnOff'), kind: 'quiet', data: { action: 'sms-off' } })}</section>`
       : html`<section class="card" aria-labelledby="reminders-title"><h2 id="reminders-title">${acceptanceText(state, 'prefs.sms.title')}</h2><p>${acceptanceText(state, 'sms.statusOff')} ${acceptanceText(state, 'connected.smsLater')}</p></section>`
   }
   return acc?.sms?.active
-    ? html`<section class="card" aria-labelledby="reminders-title"><h2 id="reminders-title">${acceptanceText(state, 'prefs.sms.title')}</h2><p>${acceptanceText(state, 'sms.statusOn')}</p><button type="button" class="btn btn--quiet" data-action="sms-off">${acceptanceText(state, 'sms.turnOff')}</button></section>`
+    ? html`<section class="card" aria-labelledby="reminders-title"><h2 id="reminders-title">${acceptanceText(state, 'prefs.sms.title')}</h2><p>${acceptanceText(state, 'sms.statusOn')}</p>${button({ label: acceptanceText(state, 'sms.turnOff'), kind: 'quiet', data: { action: 'sms-off' } })}</section>`
     : html`<section class="card" aria-labelledby="reminders-title"><h2 id="reminders-title">${acceptanceText(state, 'prefs.sms.title')}</h2><form data-form="sms-settings" novalidate><p>${acceptanceText(state, 'sms.statusOff')}</p>
       <fieldset class="field"><legend>${acceptanceText(state, 'sms.legend')}</legend>
         <label><input type="checkbox" name="smsOn" ${draft.smsOn ? 'checked' : ''}> ${acceptanceText(state, 'sms.on')}</label>
@@ -142,7 +142,7 @@ const renderReminderSettings = state => {
         ${errors.smsNumber ? html`<p id="sms-number-preferences-error" role="alert">${acceptanceText(state, 'error.number')}</p>` : ''}
         <p class="muted">${acceptanceText(state, 'sms.hint')}</p>
       </fieldset>
-      <button type="submit" class="btn btn--primary">${acceptanceText(state, 'sms.turnOn')}</button>
+      ${button({ label: acceptanceText(state, 'sms.turnOn'), kind: 'primary', type: 'submit' })}
     </form></section>`
 }
 

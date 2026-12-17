@@ -83,7 +83,7 @@ const probe = async () => {
       fits(`${language}/${dir}/large`); named(`${language}/${dir}`)
       store.navigate('registration'); await frame()
       fits(`${language}/${dir}/large/registration`)
-      check([...document.querySelectorAll('[data-registration-compare] .chip')].length > 0, 'The registration options show no chips to check')
+      check([...document.querySelectorAll('[data-registration-compare] .ds-pill')].length > 0, 'The registration options show no chips to check')
       check([...document.querySelectorAll('.table-wrap')].every(el => { const box = el.getBoundingClientRect(); return box.left >= -1 && box.right <= innerWidth + 1 }), `${language}/${dir}/large: the options table leaves the viewport`)
       const box = dues().getBoundingClientRect()
       check(box.left >= -1 && box.right <= innerWidth + 1, `${language}/${dir}/large: the due list leaves the viewport`)

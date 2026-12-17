@@ -1,4 +1,4 @@
-import { html } from '@highered/shared-ui'
+import { button, html, statusPill } from '@highered/shared-ui'
 import { renderTimeline } from '@highered/ui-kernel'
 import {
   REQUEST_ERRORS, consentChip, renderImpact, scopeLabel, statusChip, statusLine,
@@ -30,7 +30,7 @@ const offerIsUrgent = (state) => Boolean(state.acceptance) && noticesFor(state).
 /** A secondary card, shown in full only when it is the urgent one or the student opened it; otherwise one line that opens it. */
 const collapsible = (state, id, title, card, urgent = false) => {
   const open = urgent || Boolean(state.homeOpen?.[id])
-  const toggle = (label) => html`<p class="row"><button type="button" class="btn btn--quiet" data-action="home-toggle" data-card="${id}" aria-expanded="${String(open)}" aria-controls="home-card-${id}">${label}</button></p>`
+  const toggle = (label) => html`<p class="row">${button({ label: label, kind: 'quiet', data: { action: 'home-toggle', card: id }, attributes: { 'aria-expanded': String(open), 'aria-controls': `home-card-${id}` } })}</p>`
   return html`<div id="home-card-${id}" data-home-card="${id}" data-open="${String(open)}">${open ? html`${card}${urgent ? '' : toggle(acceptanceView(state, 'home.hide', { title }))}` : toggle(acceptanceView(state, 'home.show', { title }))}</div>`
 }
 
@@ -38,8 +38,8 @@ const question = (state, item) => {
   const lacks = !state.consent[item.needs] && item.needs !== 'ai-context:guidance'
   const scope = scopeLabel(item.needs)
   return html`<li><button type="button" class="question" data-action="ask-preset" data-text="${item.text}">${item.text}</button>
-    ${lacks && html`<span class="chip chip--warn">${acceptanceView(state, 'home.needsPermission', { scope })}</span>
-      <button type="button" class="btn btn--quiet" data-action="grant-and-ask" data-scope="${item.needs}" data-text="${item.text}">${acceptanceView(state, 'home.turnOnAndAsk', { scope })}</button>`}</li>`
+    ${lacks && html`${statusPill({ label: acceptanceView(state, 'home.needsPermission', { scope }), tone: 'warn' })}
+      ${button({ label: html`${acceptanceView(state, 'home.turnOnAndAsk', { scope })}`, kind: 'quiet', data: { action: 'grant-and-ask', scope: item.needs, text: item.text } })}`}</li>`
 }
 
 export const renderHome = (state) => {
@@ -58,9 +58,9 @@ export const renderHome = (state) => {
       <h1 id="next-title">${move.title}</h1>
       <p>${move.detail}</p>
       <div class="row">
-        ${move.action?.route && html`<button type="button" class="btn btn--primary" data-action="navigate" data-route="${move.action.route}">${move.action.label}</button>`}
-        ${move.action?.ask && html`<button type="button" class="btn btn--primary" data-action="ask-preset" data-text="${move.action.ask}">${move.action.label}</button>`}
-        <button type="button" class="btn" data-action="open-drawer" data-topic="next-move">${acceptanceView(state, 'home.why')}</button>
+        ${move.action?.route && html`${button({ label: move.action.label, kind: 'primary', data: { action: 'navigate', route: move.action.route } })}`}
+        ${move.action?.ask && html`${button({ label: move.action.label, kind: 'primary', data: { action: 'ask-preset', text: move.action.ask } })}`}
+        ${button({ label: acceptanceView(state, 'home.why'), data: { action: 'open-drawer', topic: 'next-move' } })}
         ${consentChip(move.scopes)}
       </div>
     </section>
@@ -90,10 +90,10 @@ export const renderRequests = (state) => {
       <h3>Effect</h3>${renderImpact(p.impact)}
       <h3>Timeline</h3>${renderTimeline(p.timeline)}
       <div class="row">
-        <button type="button" class="btn" data-action="open-drawer" data-topic="proposal" data-ref="${p.id}">Why does this need approval?</button>
-        ${p.status === 'pending' && html`<button type="button" class="btn btn--quiet" data-action="withdraw" data-id="${p.id}">Withdraw request</button>`}
+        ${button({ label: 'Why does this need approval?', data: { action: 'open-drawer', topic: 'proposal', ref: p.id } })}
+        ${p.status === 'pending' && html`${button({ label: 'Withdraw request', kind: 'quiet', data: { action: 'withdraw', id: p.id } })}`}
       </div>
     </article>`) : html`<section class="card"><p>No requests yet.</p>
-      <button type="button" class="btn btn--primary" data-action="ask-preset" data-text="Switch me to computer science and graduate by May 2029">Try: switch to computer science</button></section>`}
+      ${button({ label: 'Try: switch to computer science', kind: 'primary', data: { action: 'ask-preset', text: 'Switch me to computer science and graduate by May 2029' } })}</section>`}
   </div>`
 }

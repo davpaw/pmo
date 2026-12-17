@@ -50,7 +50,7 @@ const whatIfCard = (state, model, ui) => {
     <form data-form="degree-whatif" class="row" novalidate>
       <label for="degree-pace">${m(state, 'degree.whatif.label')}</label>
       <select id="degree-pace" name="pace">${PACES.map((value) => html`<option value="${value}" ${(pace ?? model.pace) === value ? raw('selected') : ''}>${value}</option>`)}</select>
-      <button type="submit" class="btn">${text(state, 'degree.whatif.button')}</button>
+      ${button({ label: text(state, 'degree.whatif.button'), type: 'submit' })}
     </form>
     ${effect ? html`<p role="status" data-degree-whatif-result="${effect.shift}">${m(state, effect.shift < 0 ? 'degree.whatif.resultEarlier' : 'degree.whatif.result', { pace: effect.pace, terms: effect.terms, date: monthYear(state, effect.finish), shift: Math.abs(effect.shift) })}</p>` : ''}
     <p class="muted" data-degree-unofficial>${m(state, 'degree.whatif.unofficial')}</p>
@@ -73,7 +73,7 @@ const planCard = (state, model, ui) => {
     <form data-form="degree-plan" class="stack" novalidate>
       <ul class="plain">${model.remaining.map((course) => html`<li><label><input type="checkbox" name="course" value="${course.id}" ${chosen.has(course.id) ? raw('checked') : ''}> <strong>${course.code}</strong> ${course.title}</label></li>`)}</ul>
       ${ui.error ? html`<p role="alert"><span class="ds-pill ds-pill--danger">${m(state, 'degree.plan.none')}</span></p>` : ''}
-      <div class="row"><button type="submit" class="btn btn--primary">${text(state, 'degree.plan.review')}</button>${button({ label: text(state, 'degree.plan.cancel'), data: { action: 'degree-plan-close' } })}</div>
+      <div class="row">${button({ label: text(state, 'degree.plan.review'), kind: 'primary', type: 'submit' })}${button({ label: text(state, 'degree.plan.cancel'), data: { action: 'degree-plan-close' } })}</div>
     </form>
   </section>`
 }

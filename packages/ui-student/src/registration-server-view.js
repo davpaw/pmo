@@ -1,4 +1,4 @@
-import { button, html } from '@highered/shared-ui'
+import { button, html, statusPill } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 import { SCHEDULE_UNIT, registrationOf, serverDatesOf, serverOptionsOf } from './registration-model.js'
 import { compare, eventRow, registrationUiOf } from './registration-view.js'
@@ -103,7 +103,7 @@ export const renderRegistrationConnected = (state) => {
     ${head}
     <section class="card" aria-labelledby="registration-state-title" data-registration-state="${blocked ? 'hold' : 'open'}">
       <h2 id="registration-state-title">${say('registration.server.statusTitle')}</h2>
-      <p><span class="chip chip--${blocked ? 'warn' : 'ok'}">${blocked ? say('registration.server.hold', { count: Math.max(1, model.holds.length) }) : say('registration.server.open')}</span></p>
+      <p>${statusPill({ label: blocked ? say('registration.server.hold', { count: Math.max(1, model.holds.length) }) : say('registration.server.open'), tone: blocked ? 'warn' : 'ok' })}</p>
       ${Number.isFinite(model.credits) ? html`<p>${say('registration.server.credits', { count: model.credits })}</p>` : ''}
     </section>
     ${datesCard(state, registration)}

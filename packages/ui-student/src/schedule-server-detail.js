@@ -1,4 +1,4 @@
-import { html } from '@highered/shared-ui'
+import { html, statusPill } from '@highered/shared-ui'
 import { serverMessage } from './schedule-server-copy.js'
 import { campusInstant, formattersFor, plainDayText, timeRange } from './schedule-model.js'
 
@@ -76,7 +76,7 @@ export const renderFinals = (state, meetings, campus) => {
     <p class="muted">${say('scheduleServer.finals.intro')}</p>
     ${finals.length ? html`<p class="muted" data-finals-zone>${say(basis, { zone, campus: campus?.zone ?? '' })}</p>
       <div class="grid">${days.map((day) => html`<section class="card" data-final-day="${day}"><h4>${dayHeading(state, day)}</h4><ul class="plain stack">${finals.filter((entry) => entry.shown.day === day).map(({ item, shown }) => html`<li data-final="${item.id ?? ''}">
-        <strong>${timeRange(state, shown)}</strong> <span class="chip">${say('scheduleServer.finals.chip')}</span>
+        <strong>${timeRange(state, shown)}</strong> ${statusPill({ label: say('scheduleServer.finals.chip') })}
         <div>${item.number ? say('scheduleServer.course', { course: item.courseId ?? '', number: item.number }) : item.courseId ?? ''}</div></li>`)}</ul></section>`)}</div>`
       : html`<p class="muted">${say('scheduleServer.finals.none')}</p>`}
   </section>`
