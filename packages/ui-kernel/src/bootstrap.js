@@ -15,10 +15,10 @@ import { hasMobileShell } from './compact-header.js'
 import { RAIL_MENU_ID } from './preferences.js'
 import { createThemeEditor, applySavedTheme, paintTheme, themeProperties } from './theme-editor.js'
 import { renderContrastBody, liveOutputs } from './theme-page.js'
+import { ASK_INPUT_ID as ASK_ANSWER_INPUT, ASK_ANSWER_ID } from './ask-first.js'
 
-const BASE_KEY_ATTRS = ['action', 'scope', 'option', 'id', 'route', 'role', 'text', 'topic', 'ref', 'field', 'item', 'mode', 'step', 'channel']
-const INTENT_IDS = ['intent-input', 'mobile-ask-input']
-const INTENT = INTENT_IDS.map((id) => `#${id}`).join(', ')
+const BASE_KEY_ATTRS = ['action', 'scope', 'option', 'id', 'route', 'role', 'text', 'topic', 'ref', 'field', 'item', 'mode', 'step', 'channel', 'askId']
+const INTENT_IDS = ['intent-input', 'mobile-ask-input', ASK_ANSWER_INPUT]
 const toAttr = (key) => key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)
 
 /**
@@ -64,9 +64,9 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     const state = store.getState()
     const active = document.activeElement
     const activeSelector = focusAfter || (root.contains(active) ? selectorFor(active) : null)
-    const intentField = root.querySelector(INTENT)
-    const selection = intentField ? [intentField.selectionStart, intentField.selectionEnd, intentField.selectionDirection] : null
-    const intentValue = clearIntent ? '' : intentField?.value || ''
+    // Each ask field keeps its own typed text, selection and caret across a re-render (the compact header, the mobile shell and the ask box at the top of the main column).
+    const intentFields = INTENT_IDS.map((id) => root.querySelector(`#${id}`)).filter(Boolean)
+    const intentDrafts = Object.fromEntries(intentFields.map((field) => [field.id, { value: clearIntent ? '' : field.value, selection: [field.selectionStart, field.selectionEnd, field.selectionDirection] }]))
     const actor = state.remote ? state.actor?.id : null
     const identityChanged = actor && previousActor && actor !== previousActor
     if (identityChanged) draftCache = {}
@@ -105,10 +105,11 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     restoreMenu()
     if (railMenuWasOpen) { const railMenu = root.querySelector(`#${RAIL_MENU_ID}`); if (railMenu) railMenu.open = true }
 
-    const intent = root.querySelector(INTENT)
-    if (intent) {
-      intent.value = identityChanged ? '' : intentValue
-      if (selection && !identityChanged) intent.setSelectionRange(...selection)
+    for (const [id, draft] of Object.entries(intentDrafts)) {
+      const intent = root.querySelector(`#${id}`)
+      if (!intent) continue
+      intent.value = identityChanged ? '' : draft.value
+      if (!identityChanged) intent.setSelectionRange(...draft.selection)
     }
     for (const [id, value] of Object.entries(drafts)) {
       const field = root.querySelector(`#${CSS.escape(id)}`)
@@ -186,6 +187,10 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     'theme-undo': (_s, el) => { focusAfter = selectorFor(el); editor.undo(); render() },
     'theme-reset': (_s, el) => { focusAfter = selectorFor(el); editor.reset(); render() },
     'ask-preset': (s, el) => {
+      // An option pill from What can I do? hands over the ask it was drawn from; the host runs it only while that ask is still permitted.
+      if (el.dataset.askId) { focusAfter = `#${ASK_ANSWER_ID}`; window.scrollTo(0, 0); return s.ask(el.dataset.text, { module: el.dataset.askModule, role: el.dataset.askRole, ask: el.dataset.askId }) }
+      // A lead pill (What can I do?, About this page) is the same ask as typing it; its answer takes focus.
+      if (el.closest('.ask-first__lead')) focusAfter = `#${ASK_ANSWER_ID}`
       // A mobile card's ask carries the card context; the host accepts it only when it is one of the role's own cards.
       const card = el.closest('[data-card-id]')
       if (!card) return s.ask(el.dataset.text)

@@ -1,5 +1,6 @@
 import { headerLayoutOf } from './part.js'
 import { mobileCards, mobileSpecOf } from './mobile-cards.js'
+import { asksSpecOf, resolveAsk, isOptionsAsk, isAboutAsk } from './asks.js'
 import { createApiHost } from './api-host.js'
 import { checkHostViews } from './host-views.js'
 import { ROLE_DIRECTORY } from './roles.js'
@@ -140,6 +141,7 @@ export const createHost = ({ modules = [], clock = () => new Date(), theme = 'da
   meta = Object.freeze({
     headerLayouts: Object.freeze(Object.fromEntries(roleModules.map(module => [module.role.id, headerLayoutOf(module)]))),
     mobile: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, mobileSpecOf(module)]))),
+    asks: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, asksSpecOf(module)]))),
     roles: Object.freeze(roleModules.map((module) => module.role)),
     stateLabels: roleStateLabels(roleModules),
     moduleIds: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, module.id]))),
@@ -223,8 +225,9 @@ export const createHost = ({ modules = [], clock = () => new Date(), theme = 'da
      * one of the current role's resolved cards; anything else is ignored. It adds no authority: the same assistant answers.
      */
     ask(text, context) {
-      const about = context && mobileCards(state, meta).cards.find((card) => ['module', 'role', 'card', 'route'].every((key) => card.context[key] === context[key]))?.context
-      const utterance = String(text ?? '').trim().slice(0, MAX_UTTERANCE)
+      const pillContext = context?.ask ? context : null
+      const about = !pillContext && context && mobileCards(state, meta).cards.find((card) => ['module', 'role', 'card', 'route'].every((key) => card.context[key] === context[key]))?.context
+      let utterance = String(text ?? '').trim().slice(0, MAX_UTTERANCE)
       if (!utterance) return { ok: false, code: 'EMPTY' }
       const nowMs = clock().getTime()
       asks = asks.filter((at) => nowMs - at < RATE_LIMIT.windowMs)
@@ -232,13 +235,23 @@ export const createHost = ({ modules = [], clock = () => new Date(), theme = 'da
         return fail('RATE_LIMITED', { answer: { kind: 'blocked', utterance, code: 'RATE_LIMITED', missing: [], scopesUsed: [], at: nowIso() } })
       }
       asks.push(nowMs)
+      // "What can I do?" and "About this page" are answered by the kernel from the role's own permitted asks (8.2.20). Nothing is run or changed.
+      const kernelKind = isOptionsAsk(utterance) ? 'options' : isAboutAsk(utterance) ? 'about' : null
+      if (kernelKind) { set({ answer: { kind: kernelKind, utterance, scopesUsed: [], at: nowIso() } }); return { ok: true } }
+      // A pill hands over the ask it was drawn from. It runs only when that ask is still one of the role's permitted asks, and a declared
+      // ask runs its own example, so a pill can never carry other text than the module declared.
+      const pill = resolveAsk(state, meta, pillContext)
+      if (pillContext && !pill) return fail('POLICY_DENIED', { answer: { kind: 'blocked', utterance, code: 'POLICY_DENIED', missing: [], scopesUsed: [], at: nowIso() } })
+      if (pill?.source === 'route') { set({ answer: { kind: 'route', utterance, askId: pill.id, route: pill.route, scopesUsed: [], at: nowIso() } }); return { ok: true } }
+      if (pill) utterance = String(pill.example).slice(0, MAX_UTTERANCE)
       const assistant = moduleFor()?.assistant
       if (!assistant?.ask) {
-        set({ answer: { kind: 'info', utterance, ...(about ? { about } : {}), title: 'Try a screen', lines: ['Use the navigation to open a screen.'], scopesUsed: [], at: nowIso() } })
+        set({ answer: { kind: 'info', utterance, ...(about ? { about } : {}), ...(pill ? { askId: pill.id } : {}), title: 'Try a screen', lines: ['Use the navigation to open a screen.'], scopesUsed: [], at: nowIso() } })
         return { ok: true }
       }
       const result = assistant.ask(ctx, utterance, about)
-      set(about && result.patch?.answer ? { ...result.patch, answer: { ...result.patch.answer, about } } : result.patch)
+      const tagged = pill && result.patch?.answer ? { ...result.patch, answer: { ...result.patch.answer, askId: pill.id } } : result.patch
+      set(about && tagged?.answer ? { ...tagged, answer: { ...tagged.answer, about } } : tagged)
       return { ok: result.ok !== false, code: result.code }
     },
 

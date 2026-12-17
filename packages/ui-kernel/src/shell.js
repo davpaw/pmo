@@ -5,8 +5,9 @@ import { renderDisplayMenu, renderDisplayControls, renderRailPreferences } from 
 import { renderPreferencesLink, renderPreferencesPage } from './theme-page.js'
 import { renderBrandBar, renderPortalCard, renderPersonCard } from './rail-shell.js'
 import { shellMessage as t, shellError, shellFlash, sourceText } from './shell-copy.js'
-import { askBox, button, demoBar, html, mobileShell, raw, railLayout, summaryCard, toHtml } from '@highered/shared-ui'
+import { button, demoBar, html, mobileShell, raw, railLayout, summaryCard, toHtml } from '@highered/shared-ui'
 import { mobileCards } from './mobile-cards.js'
+import { renderAskFirst, renderKernelAnswer, kernelAnswerKind, leadSuggestions, ASK_INPUT_ID as ASK_INPUT_ID_, ASK_ANSWER_ID } from './ask-first.js'
 import { renderSessionBanner } from './reads.js'
 import { routeLabelText } from './route-label.js'
 import { activeStateLabel, hostViewEntryText, renderStateLabel, roleEntryText } from './state-label.js'
@@ -25,6 +26,10 @@ const allowsViewAs = (state, meta) => {
 /** The session scenario tools are for prototype and demonstration hosts only (8.2.17): never in a platform (real-data) session, whatever the debug or UAT switches say. */
 const isDemoSession = (meta) => ['demo', 'design'].includes(String(meta.mode || '').trim().toLowerCase())
 const shouldShowViewAs = (state, meta) => (meta.roles.length > 1 || meta.hostViews.length) && allowsViewAs(state, meta)
+
+const ASK_INPUT_ID = ASK_INPUT_ID_
+/** The module's own placeholder when it declares one; otherwise the kernel's. */
+const askPlaceholder = (state, meta) => meta.placeholders[state.role] === sourceText('askPlaceholder') ? t(state, 'asks.placeholder') : meta.placeholders[state.role]
 
 const renderTopbar = (state, meta, tools = '', hostView = null, compact = false) => !meta.roles.length ? html`<header class="topbar">
   <div class="brand"><span class="brand-mark" aria-hidden="true">H</span><span>${hostView.label}</span>${renderStateLabel(state, activeStateLabel(state, meta, hostView))}</div>
@@ -86,10 +91,11 @@ const renderAbout = (state, meta, answer) => {
 const renderAnswer = (state, meta) => {
   const answer = state.answer
   if (!answer) return ''
+  if (kernelAnswerKind(answer)) return renderKernelAnswer(state, meta, answer)
   const extras = meta.answerExtras[state.role]?.(state, answer) || ''
   if (answer.kind === 'blocked') {
     const error = shellError(state, meta.errors[answer.code] ? answer.code : 'POLICY_DENIED', meta.errors[answer.code] || meta.errors.POLICY_DENIED)
-    return html`<section class="card answer answer--blocked" data-container="answer" role="alert" aria-label="${t(state, 'answerBlocked')}">
+    return html`<section class="card answer answer--blocked" id="${ASK_ANSWER_ID}" tabindex="-1" data-container="answer" role="alert" aria-label="${t(state, 'answerBlocked')}">
       <p class="eyebrow">${t(state, 'youAsked', { utterance: answer.utterance })}</p>
       ${renderAbout(state, meta, answer)}
       <h2>${error.title}</h2>
@@ -101,7 +107,7 @@ const renderAnswer = (state, meta) => {
       </div>
     </section>`
   }
-  return html`<section class="card answer" data-container="answer" role="region" aria-label="${t(state, 'answer')}">
+  return html`<section class="card answer" id="${ASK_ANSWER_ID}" tabindex="-1" data-container="answer" role="region" aria-label="${t(state, 'answer')}">
     <p class="eyebrow">${t(state, 'youAsked', { utterance: answer.utterance })}</p>
     ${renderAbout(state, meta, answer)}
     <h2>${answer.title}</h2>
@@ -195,7 +201,7 @@ ${renderSessionBanner(state, meta)}
   ${mobileShell({
     title: role.label, menuLabel: t(state, 'menu'), menu, menuOpen, headerExtra: stateLabel ? renderStateLabel(state, stateLabel) : '',
     aiLabel: t(state, 'mobile.ai'), cardsLabel: t(state, 'mobile.cards'),
-    ask: { id: 'mobile-ask-input', label: t(state, 'askLabel'), placeholder, submitLabel: t(state, 'ask'), suggestions: [...new Set(cards.map((card) => card.questions[0]))] },
+    ask: { id: 'mobile-ask-input', label: t(state, 'askLabel'), placeholder, submitLabel: t(state, 'ask'), suggestions: [...leadSuggestions(state), ...new Set(cards.map((card) => card.questions[0]))] },
     answer: html`${tools}<p class="muted mobile-ai-note">${t(state, 'mobile.aiNote')}</p>${renderAnswer(state, meta)}${withheld.length ? html`<p class="muted" role="status">${t(state, 'mobile.withheld')}</p>` : ''}`,
     cards: stack,
   })}
@@ -232,9 +238,8 @@ ${renderSessionBanner(state, meta)}
   ${railLayout({
     railLabel: t(state, 'main'),
     rail: html`${renderPortalCard(state)}${renderPersonCard(role.person, role.title)}
-      ${askBox({ id: 'rail-ask-input', label: t(state, 'askLabel'), placeholder: t(state, 'askPlaceholder'), submitLabel: t(state, 'ask') })}
       ${renderRail(state, meta, { who: false, preferencesOpen: options.preferences?.open, cid: 'navigation' })}${renderPreferencesLink(state, { open: options.preferences?.open })}${renderSessionTools(state, meta, null)}${renderRailPreferences(state)}`,
-    main: options.preferences?.open ? renderPreferencesPage(state, options.preferences.view) : html`${renderAnswer(state, meta)}${view(state, meta)}${renderFooter(state, meta)}`,
+    main: options.preferences?.open ? renderPreferencesPage(state, options.preferences.view) : html`${renderAskFirst(state, meta, { ask: { id: ASK_INPUT_ID, placeholder: askPlaceholder(state, meta) }, answer: renderAnswer(state, meta) })}${view(state, meta)}${renderFooter(state, meta)}`,
   })}
   ${renderDrawer(state, meta)}
 </div>

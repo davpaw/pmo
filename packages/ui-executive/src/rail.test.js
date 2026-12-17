@@ -17,7 +17,9 @@ test('every role opts into the rail layout and every screen renders in it', () =
       assert.match(out, /class="ds-shell"/, `${role}/${route.id}`)
       assert.match(out, /class="ds-demo-bar"/, `${role}/${route.id}`)
       const rail = out.slice(out.indexOf('<aside class="ds-rail"'))
-      assert.ok(rail.indexOf('class="ds-ask"') > 0 && rail.indexOf('class="ds-ask"') < rail.indexOf('data-route'), `${role}/${route.id}: the ask box comes before the routes`)
+      // 8.2.20: the ask box moved from the rail to the top of the main column, so the rail holds none and the main column opens with it.
+      assert.ok(!rail.slice(0, rail.indexOf('</aside>')).includes('class="ds-ask"'), `${role}/${route.id}: the rail holds no ask box`)
+      assert.match(out.slice(out.indexOf('<main class="ds-main"')), /^<main[^>]*>\s*<div class="ask-first"[^>]*>\s*<div class="ask-first__box">\s*<form class="ds-ask"/, `${role}/${route.id}: the ask box opens the main column`)
       assert.match(out, /class="topbar compact-topbar"/, `${role}/${route.id}: the compact header stays for narrow screens`)
     }
   }

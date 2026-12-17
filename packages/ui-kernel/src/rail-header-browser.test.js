@@ -56,7 +56,7 @@ const inspect = `(() => {
     railShown: shown('.ds-rail'), railWidth: rail ? Math.round(rail.getBoundingClientRect().width) : 0, railStart: rail ? Math.round(rail.getBoundingClientRect().left) : 0,
     barShown: shown('.brand-bar'), barWidth: barBox ? Math.round(barBox.width) : 0, barPosition: bar ? getComputedStyle(bar).position : null, barControls: bar ? bar.querySelectorAll('a, button, input, select, summary, [tabindex]').length : -1, barText: bar ? bar.querySelector('.wordmark').textContent.replace(/\\s+/g, '') : '',
     edContrast: edColor ? Math.round(ratio(edColor, barBack) * 100) / 100 : 0,
-    demoBar: shown('.ds-rail .ds-demo-bar'), ask: shown('.ds-rail .ds-ask'), compact: shown('.compact-topbar'),
+    demoBar: shown('.ds-rail .ds-demo-bar'), ask: shown('.ds-main .ask-first .ds-ask'), railAsk: shown('.ds-rail .ds-ask'), compact: shown('.compact-topbar'),
     portal: shown('.rail-portal'), person: shown('.rail-person'), institutionSize: institution ? parseFloat(getComputedStyle(institution).fontSize) : 0, rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
     cards: rail ? [...rail.children].slice(0, 2).map(el => el.className) : [],
     order: focusable.map(el => el.closest('.ds-ask') ? 'ask' : el.closest('.rail-prefs') ? 'prefs' : el.closest('.ds-rail > .rail, .ds-rail nav') ? 'rail-nav' : el.closest('.ds-demo-bar') ? 'session' : el.closest('.compact-topbar') ? 'compact' : el.className || el.tagName),
@@ -112,7 +112,8 @@ test('the brand bar and rail show at 768px and wider and the compact header belo
       assert.deepEqual(got.resets, ['rail'], `${label}: Reset demo is in the rail and nowhere else on the page`)
       assert.deepEqual(got.small, [], `${label}: rail controls under 44px`)
       const order = got.order
-      assert.ok(order.indexOf('ask') < order.indexOf('rail-nav') && order.indexOf('rail-nav') < order.indexOf('session') && order.indexOf('session') < order.indexOf('prefs'), `${label}: keyboard order is ask box, routes, session tools, then preferences: ${order}`)
+      assert.equal(got.railAsk, false, `${label}: the ask box left the rail for the top of the main column (8.2.20)`)
+      assert.ok(order.indexOf('rail-nav') < order.indexOf('session') && order.indexOf('session') < order.indexOf('prefs') && order.indexOf('prefs') < order.indexOf('ask'), `${label}: keyboard order is routes, session tools, preferences, then the ask box that opens the main column: ${order}`)
       assert.ok(!order.includes('compact'), `${label}: no compact header control is reachable beside the rail`)
       assert.equal(got.prefs.name, file === 'en.html' ? 'Preferences' : 'Preferencias', `${label}: the preferences menu has a visible name`)
       assert.ok(got.prefs.toggle[0] >= 44 && got.prefs.toggle[1] >= 44, `${label}: preferences target ${got.prefs.toggle}`)

@@ -36,7 +36,7 @@ const probe = async () => {
         const label = `${language}/${dir}/${textSize}/${route}/${W}px`
         check(document.querySelectorAll('#app h1').length === 1 || route === 'preferences' || document.querySelectorAll('#app h1').length >= 1, `${label}: no h1`)
         if (want === 'wide') {
-          check(shown('.ds-rail') && shown('.ds-rail .ds-ask') && shown('.ds-demo-bar'), `${label}: the rail layout is not shown`)
+          check(shown('.ds-rail') && shown('.ds-main .ask-first .ds-ask') && !document.querySelector('.ds-rail .ds-ask') && shown('.ds-demo-bar'), `${label}: the rail layout is not shown (the ask box is at the top of the main column from 8.2.20)`)
           check(!shown('.compact-topbar'), `${label}: the compact header is shown beside the rail`)
           check([...document.querySelectorAll('.ds-rail .rail-item')].length >= 10, `${label}: the rail does not list the routes`)
         } else {
@@ -50,9 +50,9 @@ const probe = async () => {
         store.navigate('home'); await frame()
         const eyebrow = document.querySelector('.eyebrow').getBoundingClientRect(), title = document.querySelector('#next-title').getBoundingClientRect(), questions = document.querySelector('#q-title').getBoundingClientRect()
         check(eyebrow.top < title.top && title.top < questions.top, `${language}: the home is not eyebrow, title, questions in order`)
-        check(document.querySelector('#rail-ask-input'), `${language}: the ask box is not in the rail`)
-        // The rail's ask box submits the same way the header does.
-        const label = document.querySelector('label[for=rail-ask-input]'); check(label, `${language}: the ask box has no label`)
+        // 8.2.20: the ask box left the rail and opens the main column; it submits the same way the header does.
+        check(document.querySelector('#main #ask-first-input') && !document.querySelector('.ds-rail .ds-ask'), `${language}: the ask box is not at the top of the main column`)
+        const label = document.querySelector('label[for=ask-first-input]'); check(label, `${language}: the ask box has no label`)
       }
     }
     result({ ok: true })

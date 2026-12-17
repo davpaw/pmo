@@ -32,7 +32,10 @@ test('a signed-in person gets the brand bar and the rail: cards, ask, navigation
   assert.match(rail, /class="rail-portal"/)
   assert.match(rail, /class="rail-person" data-private/)
   assert.match(rail, /person-a/)
-  assert.match(rail, /id="rail-ask-input"/)
+  assert.doesNotMatch(rail, /ask-first-input|data-form="ask"/, 'the ask box is not in the rail (8.2.20)')
+  const main = out.slice(out.indexOf('<main class="ds-main"'))
+  assert.match(main, /class="ask-first"[\s\S]*id="ask-first-input"/)
+  assert.ok(main.indexOf('id="ask-first-input"') < main.indexOf('<h1'), 'the ask box opens the main column')
   assert.match(rail, /data-route="money"/)
   assert.match(rail, /data-action="api-refresh"/)
   assert.match(rail, /id="wide-theme-select"/)
@@ -45,7 +48,7 @@ test('a signed-in person gets the brand bar and the rail: cards, ask, navigation
 
 test('without a session the rail says so, has no ask box and the main column offers sign in', async () => {
   const out = page(await rig(null))
-  assert.doesNotMatch(railOf(out), /rail-ask-input/)
+  assert.doesNotMatch(out, /ask-first-input/)
   assert.match(railOf(out), /role="status"/)
   assert.match(out, /class="btn" href=/)
 })

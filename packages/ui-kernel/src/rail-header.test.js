@@ -94,11 +94,14 @@ test('the brand red is the danger token, and it is at least 4.5 to 1 on the bar 
   }
 })
 
-test('the rail starts with the institution card and the person card, then the ask box and routes', () => {
+test('the rail starts with the institution card and the person card, then the routes; the ask box opens the main column (8.2.20)', () => {
   const out = render([mod('rc-advisor', 'advisor', 'inbox')])
   const rail = railOf(out)
-  const order = ['class="rail-portal"', 'class="rail-person"', 'class="ds-ask"', 'data-route="inbox"', 'class="ds-demo-bar"', 'class="rail-prefs"'].map(part => rail.indexOf(part))
+  const order = ['class="rail-portal"', 'class="rail-person"', 'data-route="inbox"', 'class="ds-demo-bar"', 'class="rail-prefs"'].map(part => rail.indexOf(part))
   assert.ok(order.every(position => position > 0) && order.every((position, index) => !index || order[index - 1] < position), `rail order ${order}`)
+  assert.doesNotMatch(rail.slice(0, rail.indexOf('</aside>')), /class="ds-ask"/, 'the rail holds no ask box any more')
+  const main = out.slice(out.indexOf('<main class="ds-main"'))
+  assert.ok(main.indexOf('class="ask-first"') > 0 && main.indexOf('class="ask-first"') < main.indexOf('<h1>'), 'the ask box comes before the screen heading in the main column')
   assert.match(rail, /<p class="eyebrow">Opening portal<\/p>/)
   assert.match(rail, /rail-portal__name">University of Pittsburgh</)
   assert.match(rail, /<span class="rail-who__name">/)

@@ -1,6 +1,7 @@
 import { ATLAS_SESSION_PATH } from '../../../src/contracts/atlas-access.js'
 import { headerLayoutOf } from './part.js'
 import { mobileCards, mobileSpecOf } from './mobile-cards.js'
+import { asksSpecOf, resolveAsk, isOptionsAsk, isAboutAsk } from './asks.js'
 import { createApiClient } from './api-client.js'
 import { classifyRead } from './reads.js'
 import { checkHostViews } from './host-views.js'
@@ -68,7 +69,7 @@ export const createApiHost = ({ modules = [], platform, theme = 'daylight', pref
   const permitted = (module) => Boolean(state.actor && module?.platform?.roles?.some((role) => state.actor.roles.includes(role)))
   /** A host view opens only for an actor holding one of its audience roles; with no audience it never opens here. */
   const viewPermitted = (view) => Boolean((!view.keyChallenge || state.atlasAuthenticated) && state.actor && (view.audience || []).some((role) => state.actor.roles.includes(role)))
-  const meta = { mobile: Object.fromEntries(eligible.map(module => [module.role.id, mobileSpecOf(module)])), headerLayouts: Object.fromEntries(eligible.map(module => [module.role.id, headerLayoutOf(module)])), loginUrl: client.loginUrl, roles: eligible.map((module) => module.role), routes: Object.fromEntries(eligible.map((module) => [module.role.id, module.routes])), bindings: { click: {}, change: {}, submit: {}, pointerdown: {}, pointermove: {}, pointerup: {}, keyAttrs: [] }, platform: Object.fromEntries(eligible.map((module) => [module.role.id, module.platform || {}])), views: Object.fromEntries(eligible.map((module) => [module.role.id, module.views || {}])), stateLabels: roleStateLabels(eligible), hostViews: hostViews.map(({ id, label, view, audience = [], stateLabel, keyChallenge }) => ({ id, label, view, audience, stateLabel, keyChallenge })), drawers: {}, mode: 'platform' }
+  const meta = { asks: Object.fromEntries(eligible.map(module => [module.role.id, asksSpecOf(module)])), mobile: Object.fromEntries(eligible.map(module => [module.role.id, mobileSpecOf(module)])), headerLayouts: Object.fromEntries(eligible.map(module => [module.role.id, headerLayoutOf(module)])), loginUrl: client.loginUrl, roles: eligible.map((module) => module.role), routes: Object.fromEntries(eligible.map((module) => [module.role.id, module.routes])), bindings: { click: {}, change: {}, submit: {}, pointerdown: {}, pointermove: {}, pointerup: {}, keyAttrs: [] }, platform: Object.fromEntries(eligible.map((module) => [module.role.id, module.platform || {}])), views: Object.fromEntries(eligible.map((module) => [module.role.id, module.views || {}])), stateLabels: roleStateLabels(eligible), hostViews: hostViews.map(({ id, label, view, audience = [], stateLabel, keyChallenge }) => ({ id, label, view, audience, stateLabel, keyChallenge })), drawers: {}, mode: 'platform' }
   const record = (response) => ({ ...classifyRead(response), ...(response.status >= 200 && response.status < 300 ? { data: response.body } : { code: response.body?.error?.code }) })
   const markStale = (uncertain = false) => emit({ connection: { ...state.connection, needsRefresh: true, uncertain: state.connection.uncertain || uncertain }, resources: Object.fromEntries(Object.entries(state.resources).map(([id, read]) => [id, { ...read, stale: true }])), detail: state.detail ? { ...state.detail, stale: true } : null })
   const blocked = () => !state.connection.online ? { ok: false, code: 'OFFLINE' } : state.connection.needsRefresh || state.connection.uncertain ? { ok: false, code: 'RECONCILIATION_REQUIRED' } : null
@@ -219,9 +220,17 @@ export const createApiHost = ({ modules = [], platform, theme = 'daylight', pref
       if (blocked()) return blocked()
       if (current()?.platform?.readOnly) return { ok: false, code: 'READ_ONLY' }
       if (!permitted(current()) || pending) return deny()
-      const utterance = String(text ?? '').trim().slice(0, 280)
+      let utterance = String(text ?? '').trim().slice(0, 280)
       if (!utterance) return { ok: false, code: 'EMPTY' }
-      const about = context && mobileCards(state, meta).cards.find((card) => ['module', 'role', 'card', 'route'].every((key) => card.context[key] === context[key]))?.context
+      // "What can I do?" and "About this page" are answered here from the role's permitted asks; nothing is sent to the server (8.2.20).
+      if (isOptionsAsk(utterance) || isAboutAsk(utterance)) { emit({ suggestion: null, submission: null, answer: { status: isOptionsAsk(utterance) ? 'options' : 'about', utterance } }); return { ok: true } }
+      // A pill runs only while its ask is still one of the role's permitted asks, and a declared ask runs its own example text.
+      const pillContext = context?.ask ? context : null
+      const pill = resolveAsk(state, meta, pillContext)
+      if (pillContext && !pill) return deny()
+      if (pill?.source === 'route') { emit({ suggestion: null, submission: null, answer: { status: 'route', utterance, route: pill.route } }); return { ok: true } }
+      if (pill) utterance = String(pill.example).slice(0, 280)
+      const about = !pillContext && context && mobileCards(state, meta).cards.find((card) => ['module', 'role', 'card', 'route'].every((key) => card.context[key] === context[key]))?.context
       const generation = epoch
       busy(true)
       emit({ suggestion: null, submission: null, answer: { status: 'loading' } })

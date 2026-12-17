@@ -1,5 +1,5 @@
 import { renderKeyChallenge } from './key-challenge.js'
-import { askBox, button, demoBar, html, raw, railLayout, createFormatters, lookupInput, mobileShell, summaryCard, toHtml } from '@highered/shared-ui'
+import { button, demoBar, html, raw, railLayout, createFormatters, lookupInput, mobileShell, summaryCard, toHtml } from '@highered/shared-ui'
 import { renderCompactHeader, hasMobileShell } from './compact-header.js'
 import { renderDisplayMenu, renderDisplayControls, renderRailPreferences } from './preferences.js'
 import { renderPreferencesLink, renderPreferencesPage } from './theme-page.js'
@@ -9,6 +9,7 @@ import { renderConnectionStatus } from './mobile-runtime.js'
 import { mobileMessage } from './mobile-copy.js'
 import { mobileCards } from './mobile-cards.js'
 import { renderReadNotice } from './reads.js'
+import { renderAskFirst, renderKernelAnswer, kernelAnswerKind, leadSuggestions, ASK_INPUT_ID } from './ask-first.js'
 import { routeLabelText } from './route-label.js'
 import { READ_PARAMETER_TYPES } from '../../../src/contracts/contextual-read.js'
 import { READ_PRESENTERS } from './read-presenters.js'
@@ -157,7 +158,7 @@ export const ownScreen = (config, route) => Boolean(config?.screens && Object.ha
 const sectionOwnsDetail = (config, state) => config.sections?.[state.route]?.ownsDetail?.(state) === true
 
 /** The answer to an ask, from the compact header or the mobile shell: the notice, the suggestion to confirm, then the submission's result. */
-const renderAskOutcome = (state) => html`  ${state.answer && !['loaded', 'partial'].includes(state.answer.status) ? renderReadNotice({ label: toHtml(t(state, 'yourRequest')) }, state.answer, '', state.preferences) : ''}
+const renderAskOutcome = (state, meta) => kernelAnswerKind(state.answer) ? renderKernelAnswer(state, meta, state.answer) : html`  ${state.answer && !['loaded', 'partial'].includes(state.answer.status) ? renderReadNotice({ label: toHtml(t(state, 'yourRequest')) }, state.answer, '', state.preferences) : ''}
   ${state.suggestion ? (state.suggestion.effect === 'read' && state.suggestion.parameters?.length ? renderReadInputs(state) : html`<section class="card"><h2>${state.suggestion.label}</h2><p>${state.suggestion.effect === 'read' ? t(state, 'readCurrent') : t(state, 'submitExplanation')}</p>${button({ label: state.suggestion.effect === 'read' ? t(state, 'readRecord') : t(state, 'submitRequest'), data: { action: 'api-submit' }, disabled: Boolean(state.submission) })}</section>`) : ''}
   ${state.answer?.status === 'loaded' && !state.suggestion ? html`<p role="status">${state.answer.data?.clarify || t(state, 'noService')}</p>` : ''}
   ${state.submission?.agent && state.submission.status !== 'loading' && state.submission.status !== 'session-expired' ? renderAgentResult(state) : ''}
@@ -192,8 +193,8 @@ const renderApiMobileHome = (state, meta, tools, { menuOpen = false } = {}) => {
   ${mobileShell({
     title: role.label, menuLabel: t(state, 'menu'), menu, menuOpen, headerExtra: stateLabel ? renderStateLabel(state, stateLabel) : '',
     aiLabel: t(state, 'mobile.ai'), cardsLabel: t(state, 'mobile.cards'),
-    ask: { id: 'intent-input', label: t(state, 'askLabel'), placeholder: t(state, 'askCollege'), submitLabel: t(state, 'ask'), suggestions: [...new Set(cards.map((card) => card.questions[0]))] },
-    answer: html`${tools}${renderConnectionStatus(state)}<p class="muted mobile-ai-note">${t(state, 'mobile.aiNote')}</p>${about ? html`<p class="muted mobile-about">${t(state, 'mobile.about', { card: about.title })}</p>` : ''}${renderAskOutcome(state)}${withheld.length ? html`<p class="muted" role="status">${t(state, 'mobile.withheld')}</p>` : ''}${state.flash ? html`<p role="status">${state.flash.text}</p>` : ''}`,
+    ask: { id: 'intent-input', label: t(state, 'askLabel'), placeholder: t(state, 'askCollege'), submitLabel: t(state, 'ask'), suggestions: [...leadSuggestions(state), ...new Set(cards.map((card) => card.questions[0]))] },
+    answer: html`${tools}${renderConnectionStatus(state)}<p class="muted mobile-ai-note">${t(state, 'mobile.aiNote')}</p>${about ? html`<p class="muted mobile-about">${t(state, 'mobile.about', { card: about.title })}</p>` : ''}${renderAskOutcome(state, meta)}${withheld.length ? html`<p class="muted" role="status">${t(state, 'mobile.withheld')}</p>` : ''}${state.flash ? html`<p role="status">${state.flash.text}</p>` : ''}`,
     cards: stack,
   })}
 </div>${renderUatBadge(state)}`
@@ -234,16 +235,17 @@ export const renderApiApp = (state, meta, tools = '', options = {}) => {
     </header>`
   // From 768px: the brand bar and the left rail, the same as the demonstration host (8.2.16). The ids of the rail's controls differ from the narrow header's.
   const rail = html`${renderPortalCard(state)}${renderPersonCard(state.actor?.id || t(state, 'signInContinue'), ready && !hostView ? activeRole?.label : '', true)}
-    ${ready && !config.readOnly && !hostView && !requestBlocked ? askBox({ id: 'rail-ask-input', label: t(state, 'askLabel'), placeholder: t(state, 'askCollege'), submitLabel: t(state, 'ask') }) : requestBlocked ? html`<p class="muted" role="status">${requestBlocked}</p>` : ''}
+    ${requestBlocked ? html`<p class="muted" role="status">${requestBlocked}</p>` : ''}
     ${hostView ? '' : navigation}
     ${renderPreferencesLink(state, { open: options.preferences?.open })}
     ${demoBar({ label: t(state, 'prototype'), regionLabel: t(state, 'rail.session'), controls: [workspace('rail-'), button({ label: t(state, 'refresh'), data: { action: 'api-refresh' } })], note: renderStateLabel(state, stateLabel) })}
     ${renderConnectionStatus(state)}${tools}
     ${renderRailPreferences(state)}`
   const content = options.preferences?.open ? renderPreferencesPage(state, options.preferences.view) : hostView ? hostView.view(state, meta) : html`
+      ${ready && !config.readOnly && !requestBlocked ? renderAskFirst(state, meta, { ask: { id: ASK_INPUT_ID, placeholder: t(state, 'askCollege') }, answer: renderAskOutcome(state, meta) }) : ''}
       ${!ready ? html`${renderReadNotice({ label: toHtml(t(state, 'yourAccount')) }, state.identity, '', state.preferences)}${state.connection?.online === false ? '' : html`<a class="btn" href="${meta.loginUrl}">${t(state, 'signIn')}</a>`}` : pageHeading(state, meta, ready, html`
         ${config.readOnly ? html`<p>${t(state, 'readOnly')}</p>` : ''}
-        ${renderAskOutcome(state)}
+        ${ready && !config.readOnly && !requestBlocked ? '' : renderAskOutcome(state, meta)}
         ${state.detail && !sectionOwnsDetail(config, state) ? resourceView({ id: 'detail', label: toHtml(t(state, 'details')) }, state.detail, state, config) : ''}
         ${(config.routes?.[state.route] || []).filter((resource) => !resource.quiet).map((resource) => resourceView(resource, state.resources[resource.id], state, config))}
         ${config.sections?.[state.route]?.render ? config.sections[state.route].render(state, meta) : ''}

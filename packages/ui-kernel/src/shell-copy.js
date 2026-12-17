@@ -112,6 +112,11 @@ export const shellMessages = state => {
   return cache.get(key)
 }
 export const shellMessage = (state, key, values) => shellMessages(state).message(key, values)
+/**
+ * A simple message (named values only, no plurals) as plain text, for a value that travels in an attribute or in an ask. A message
+ * from shellMessage is escaped markup; this is the catalog text itself, in the person's language, filled in. Render it inside html``.
+ */
+export const shellText = (state, key, values = {}) => String((SHELL_MESSAGES[shellMessages(state).language] || {})[key] ?? SHELL_MESSAGES['en-US'][key] ?? key).replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ''))
 /** Legacy word-returning read API. It remains plain data; rendering uses html. */
 export const sourceText = (key, values = {}) => (SHELL_MESSAGES['en-US'][key] || key).replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ''))
 
@@ -154,4 +159,40 @@ Object.assign(SHELL_MESSAGES['es-US'], {
   'rail.session': 'Herramientas de sesión',
   'cid.copy': 'Copiar el ID del contenedor {id}',
   'cid.copied': 'ID del contenedor copiado: {id}',
+})
+
+// The ask-first home (8.2.20): whole messages, same keys in both languages.
+Object.assign(SHELL_MESSAGES['en-US'], {
+  'asks.whatCanIDo': 'What can I do?',
+  'asks.aboutPage': 'About this page',
+  'asks.group': 'Quick asks',
+  'asks.options': 'Things you can do',
+  'asks.optionsTitle': 'You can',
+  'asks.optionsLead': 'Choose one, or type your own ask. I explain and suggest; you decide.',
+  'asks.none': 'There is nothing to do from here right now.',
+  'asks.open': 'Open {screen}',
+  'asks.openLine': 'This opens {screen}. Opening a screen changes nothing.',
+  'asks.changeNote': 'May propose a change that you confirm',
+  'asks.aboutTitle': 'About {screen}',
+  'asks.aboutLine': 'You are on {screen}. I can explain what is here and suggest what to do next. You decide, and nothing changes until you confirm it.',
+  'asks.aboutNone': 'There is nothing to do from this screen right now, so I have no suggestions.',
+  'asks.placeholder': 'Ask anything, or choose a pill',
+  'asks.send': 'Ask',
+})
+Object.assign(SHELL_MESSAGES['es-US'], {
+  'asks.whatCanIDo': '¿Qué puedo hacer?',
+  'asks.aboutPage': 'Acerca de esta página',
+  'asks.group': 'Preguntas rápidas',
+  'asks.options': 'Lo que puedes hacer',
+  'asks.optionsTitle': 'Puedes',
+  'asks.optionsLead': 'Elige una opción o escribe tu propia pregunta. Yo explico y sugiero; tú decides.',
+  'asks.none': 'No hay nada que hacer desde aquí por ahora.',
+  'asks.open': 'Abrir {screen}',
+  'asks.openLine': 'Esto abre {screen}. Abrir una pantalla no cambia nada.',
+  'asks.changeNote': 'Puede proponer un cambio que tú confirmas',
+  'asks.aboutTitle': 'Acerca de {screen}',
+  'asks.aboutLine': 'Estás en {screen}. Puedo explicar lo que hay aquí y sugerir qué hacer después. Tú decides, y nada cambia hasta que lo confirmes.',
+  'asks.aboutNone': 'No hay nada que hacer desde esta pantalla por ahora, así que no tengo sugerencias.',
+  'asks.placeholder': 'Pregunta algo o elige una opción',
+  'asks.send': 'Preguntar',
 })
