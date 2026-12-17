@@ -32,21 +32,12 @@ const inspect = `(() => {
   const edColor = bar ? getComputedStyle(bar.querySelector('.ed')).color : null
   const barBack = bar ? getComputedStyle(bar).backgroundColor : null
   const barBox = bar ? bar.getBoundingClientRect() : null
-  const menu = document.querySelector('#rail-prefs-menu')
-  const canvas = document.createElement('canvas').getContext('2d')
+  // 8.2.37: the display, language and motion controls moved to the Preferences page; the rail keeps only the Preferences item.
+  const link = document.querySelector('.ds-rail .rail-prefs-link .rail-item')
   const prefs = (() => {
-    if (!menu || !rail) return null
-    menu.open = true
-    const toggle = menu.querySelector('summary').getBoundingClientRect(), panel = menu.querySelector('.rail-prefs__panel').getBoundingClientRect(), box = rail.getBoundingClientRect()
-    const selects = [...menu.querySelectorAll('select')].map(select => {
-      const style = getComputedStyle(select); canvas.font = style.font
-      const room = select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 24
-      const widest = Math.max(...[...select.options].map(option => canvas.measureText(option.textContent).width))
-      return { id: select.id, room: Math.round(room), widest: Math.round(widest), labelled: Boolean(document.querySelector('label[for="' + select.id + '"]')) }
-    })
-    const out = { name: menu.querySelector('summary').textContent.trim(), toggle: [Math.round(toggle.width), Math.round(toggle.height)], panelWidth: Math.round(panel.width), railWidth: Math.round(box.width), railPadding: parseFloat(getComputedStyle(rail).paddingLeft) + parseFloat(getComputedStyle(rail).paddingRight) + (rail.offsetWidth - rail.clientWidth) + 1, inside: panel.left >= box.left - 1 && panel.right <= box.right + 1, selects, clipped: [...menu.querySelectorAll('label')].filter(label => label.scrollWidth > label.clientWidth + 1).length }
-    menu.open = false
-    return out
+    if (!link || !rail) return null
+    const target = link.getBoundingClientRect(), box = rail.getBoundingClientRect()
+    return { name: link.textContent.trim(), toggle: [Math.round(target.width), Math.round(target.height)], inside: target.left >= box.left - 1 && target.right <= box.right + 1, clipped: link.scrollWidth > link.clientWidth + 1 ? 1 : 0, controls: rail.querySelectorAll('[data-change="language"], [data-change="text-size"], [data-change="theme"], [data-change="reduced-motion"], .rail-prefs').length }
   })()
   const institution = document.querySelector('.rail-portal__name')
   const small = focusable.filter(el => el.closest('.ds-rail') && el.type !== 'checkbox' && !(el.getBoundingClientRect().height >= 43.5)).map(el => el.id || el.className || el.tagName)
@@ -59,7 +50,7 @@ const inspect = `(() => {
     demoBar: shown('.ds-rail .ds-demo-bar'), ask: shown('.ds-main .ask-first .ds-ask'), railAsk: shown('.ds-rail .ds-ask'), compact: shown('.compact-topbar'),
     portal: shown('.rail-portal'), person: shown('.rail-person'), institutionSize: institution ? parseFloat(getComputedStyle(institution).fontSize) : 0, rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
     cards: rail ? [...rail.children].slice(0, 2).map(el => el.className) : [],
-    order: focusable.map(el => el.closest('.ds-ask') ? 'ask' : el.closest('.rail-prefs') ? 'prefs' : el.closest('.ds-rail > .rail, .ds-rail nav') ? 'rail-nav' : el.closest('.ds-demo-bar') ? 'session' : el.closest('.compact-topbar') ? 'compact' : el.className || el.tagName),
+    order: focusable.map(el => el.closest('.ds-ask') ? 'ask' : el.closest('.ds-rail > .rail, .ds-rail nav') ? 'rail-nav' : el.closest('.ds-demo-bar') ? 'session' : el.closest('.compact-topbar') ? 'compact' : el.className || el.tagName),
     prefs, small, headerMenu,
     scenario: Boolean(document.querySelector('.ds-rail #rail-role-select')),
     resets: [...document.querySelectorAll('[data-action="reset"]')].filter(visible).map(el => el.closest('.ds-rail') ? 'rail' : 'page'),
@@ -113,15 +104,13 @@ test('the brand bar and rail show at 768px and wider and the compact header belo
       assert.deepEqual(got.small, [], `${label}: rail controls under 44px`)
       const order = got.order
       assert.equal(got.railAsk, false, `${label}: the ask box left the rail for the top of the main column (8.2.20)`)
-      assert.ok(order.indexOf('rail-nav') < order.indexOf('session') && order.indexOf('session') < order.indexOf('prefs') && order.indexOf('prefs') < order.indexOf('ask'), `${label}: keyboard order is routes, session tools, preferences, then the ask box that opens the main column: ${order}`)
+      assert.ok(order.indexOf('rail-nav') < order.indexOf('session') && order.indexOf('session') < order.indexOf('ask'), `${label}: keyboard order is routes (with the Preferences item), session tools, then the ask box that opens the main column: ${order}`)
       assert.ok(!order.includes('compact'), `${label}: no compact header control is reachable beside the rail`)
-      assert.equal(got.prefs.name, file === 'en.html' ? 'Preferences' : 'Preferencias', `${label}: the preferences menu has a visible name`)
+      assert.equal(got.prefs.name, file === 'en.html' ? 'Preferences' : 'Preferencias', `${label}: the Preferences item has a visible name`)
       assert.ok(got.prefs.toggle[0] >= 44 && got.prefs.toggle[1] >= 44, `${label}: preferences target ${got.prefs.toggle}`)
-      assert.ok(got.prefs.inside, `${label}: the preferences panel stays inside the rail`)
-      assert.ok(got.prefs.panelWidth >= got.prefs.railWidth - got.prefs.railPadding - 1, `${label}: the panel is the width of the rail (${got.prefs.panelWidth} of ${got.prefs.railWidth})`)
-      assert.equal(got.prefs.clipped, 0, `${label}: no label is clipped`)
-      assert.deepEqual(got.prefs.selects.map(select => select.id), ['wide-theme-select', 'wide-language-select', 'wide-text-size-select'], label)
-      for (const select of got.prefs.selects) { assert.ok(select.labelled, `${label}: ${select.id} is labelled`); assert.ok(select.widest <= select.room, `${label}: ${select.id} truncates an option (${select.widest}px of ${select.room}px)`) }
+      assert.ok(got.prefs.inside, `${label}: the Preferences item stays inside the rail`)
+      assert.equal(got.prefs.clipped, 0, `${label}: the Preferences item is not clipped`)
+      assert.equal(got.prefs.controls, 0, `${label}: the rail holds no display, language or motion control any more`)
     }
     for (const width of [320, 360, 767]) {
       const got = await look(file, width, dir, scale), label = `${file} ${width}px ${dir} x${scale}`

@@ -12,7 +12,6 @@ import { decorateContainerIds, announceCopied } from './container-ids.js'
 import { shellMessages } from './shell-copy.js'
 import { renderApp } from './shell.js'
 import { hasMobileShell } from './compact-header.js'
-import { RAIL_MENU_ID } from './preferences.js'
 import { createThemeEditor, applySavedTheme, paintTheme, themeProperties } from './theme-editor.js'
 import { renderContrastBody, liveOutputs } from './theme-page.js'
 import { ASK_INPUT_ID as ASK_ANSWER_INPUT, ASK_ANSWER_ID } from './ask-first.js'
@@ -49,7 +48,7 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
   let sessionChoices = {}
   let appliedAt = null
   let menuOpen = false
-  // The Preferences page (8.2.18) is a main-area view the rail's Themes item opens. It closes when the person goes to another view.
+  // The Preferences page (8.2.18) is a main-area view the rail's Preferences item opens. It closes when the person goes to another view.
   let prefsOpen = false
   let prefsViewKey = null
   const viewKeyOf = (state) => state.atlasChallenge?.id || state.hostView || `${state.role}/${state.route}`
@@ -88,7 +87,6 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     // The saved theme (colours, radius, density, type scale) goes on top; with nothing saved this removes its tokens and the page is as it was.
     if (editor.editing()) paintTheme(themeProperties(editor.view().theme)); else applySavedTheme(state.preferences)
     const restoreMenu = keepThemeMenuOpen(root)
-    const railMenuWasOpen = Boolean(root.querySelector(`#${RAIL_MENU_ID}`)?.open)
     const menuWasOpen = Boolean(root.querySelector('#header-menu')?.open)
     const mobileHome = Boolean(narrowQuery?.matches) && hasMobileShell(state, meta)
     if (!mobileHome) menuOpen = false
@@ -103,7 +101,6 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     if (menu && menuWasOpen) menu.open = true
     mobile.updateControls(root)
     restoreMenu()
-    if (railMenuWasOpen) { const railMenu = root.querySelector(`#${RAIL_MENU_ID}`); if (railMenu) railMenu.open = true }
 
     for (const [id, draft] of Object.entries(intentDrafts)) {
       const intent = root.querySelector(`#${id}`)
@@ -357,7 +354,7 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
   })
 
   document.addEventListener('keydown', (event) => {
-    const menu = root.querySelector('#header-menu[open], #theme-menu[open], #rail-prefs-menu[open]')
+    const menu = root.querySelector('#header-menu[open], #theme-menu[open]')
     if (event.key === 'Escape' && menu?.open) {
       menu.open = false
       menu.querySelector('summary').focus({ preventScroll: true })

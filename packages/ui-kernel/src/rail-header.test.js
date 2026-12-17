@@ -97,7 +97,7 @@ test('the brand red is the danger token, and it is at least 4.5 to 1 on the bar 
 test('the rail starts with the institution card and the person card, then the routes; the ask box opens the main column (8.2.20)', () => {
   const out = render([mod('rc-advisor', 'advisor', 'inbox')])
   const rail = railOf(out)
-  const order = ['class="rail-portal"', 'class="rail-person"', 'data-route="inbox"', 'class="ds-demo-bar"', 'class="rail-prefs"'].map(part => rail.indexOf(part))
+  const order = ['class="rail-portal"', 'class="rail-person"', 'data-route="inbox"', 'class="ds-demo-bar"'].map(part => rail.indexOf(part))
   assert.ok(order.every(position => position > 0) && order.every((position, index) => !index || order[index - 1] < position), `rail order ${order}`)
   assert.doesNotMatch(rail.slice(0, rail.indexOf('</aside>')), /class="ds-ask"/, 'the rail holds no ask box any more')
   const main = out.slice(out.indexOf('<main class="ds-main"'))
@@ -110,13 +110,14 @@ test('the rail starts with the institution card and the person card, then the ro
   assert.match(css, /\.rail-portal__name \{[^}]*font-size: var\(--rail-institution-size\)/)
 })
 
-test('the rail text is a message in both languages and the display choices are in the rail, not the header', () => {
+test('the rail text is a message in both languages and the display choices are on the Preferences page, not in the rail or the header (8.2.37)', () => {
   const store = createHost({ modules: [mod('rt-advisor', 'advisor', 'inbox')], clock, preferences: initialHostPreferences({ language: 'es-US' }, 'daylight', 'es-US') })
   const rail = railOf(renderAppHtml(store.getState(), store.meta))
   assert.match(rail, /Portal de entrada/)
   assert.match(rail, /Universidad de Pittsburgh/)
-  assert.match(rail, /<span>Preferencias<\/span>/)
-  for (const id of ['wide-theme-select', 'wide-language-select', 'wide-text-size-select', 'wide-motion-select']) assert.ok(rail.includes(`id="${id}"`), id)
+  assert.match(rail, /data-action="open-preferences" >Preferencias<\/button>/)
+  for (const id of ['wide-theme-select', 'wide-language-select', 'wide-text-size-select', 'wide-motion-select']) assert.ok(!rail.includes(`id="${id}"`), `${id} left the rail`)
+  assert.doesNotMatch(rail, /rail-prefs"|rail-prefs-menu|<select id="[^"]*(language|text-size|theme)-select/)
   assert.doesNotMatch(barOf(renderAppHtml(store.getState(), store.meta)), /select|summary/)
 })
 

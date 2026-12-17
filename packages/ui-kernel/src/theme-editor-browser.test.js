@@ -74,7 +74,7 @@ test('the Preferences page: presets, token editor, contrast refusal, persistence
       h1: document.querySelectorAll('h1').length, h1text: document.querySelector('h1')?.textContent,
       inRail: Boolean(document.querySelector('.ds-rail #theme-page, .ds-rail #tok-accent, .ds-rail [data-action="theme-preset"], .ds-rail [data-action="theme-lucky"]')),
       overflow: document.documentElement.scrollWidth - innerWidth,
-      small: controls.filter(el => !(el.getBoundingClientRect().height >= 43.5)).map(el => el.id || el.dataset.action),
+      small: controls.filter(el => !((el.closest('label.shell-motion') || el).getBoundingClientRect().height >= 43.5)).map(el => el.id || el.dataset.action),
       clipped: page ? [...page.querySelectorAll('*')].filter(el => el.children.length === 0 && el.getClientRects().length && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible').map(el => el.className || el.tagName) : [],
       outside: page ? [...page.querySelectorAll('button, input, select, output, code')].filter(el => { const r = el.getBoundingClientRect(); return el.getClientRects().length && (r.left < -1 || r.right > innerWidth + 1) }).map(el => el.id || el.dataset.action) : [],
       pressed: [...document.querySelectorAll('[data-action="theme-preset"][aria-pressed="true"]')].map(el => el.dataset.id),
@@ -88,11 +88,11 @@ test('the Preferences page: presets, token editor, contrast refusal, persistence
     }
   })()`
 
-  // 1. Unedited: nothing in the page has been changed; the Themes item is in the rail, not an editor panel.
+  // 1. Unedited: nothing in the page has been changed; the Preferences item is in the rail, not an editor panel.
   await open(1024)
   assert.deepEqual(await inline(EDIT), EDIT.map(() => ''), 'unedited pages carry no theme tokens')
   assert.equal(await evaluate('document.documentElement.dataset.theme'), 'midnight', 'the default look is the approved Midnight')
-  assert.equal(await evaluate('Boolean(document.querySelector(".ds-rail [data-action=\\"open-preferences\\"]"))'), true, 'the rail has a Themes item')
+  assert.equal(await evaluate('Boolean(document.querySelector(".ds-rail [data-action=\\"open-preferences\\"]"))'), true, 'the rail has a Preferences item')
   assert.equal(await evaluate('document.querySelector(".ds-rail [data-action=\\"open-preferences\\"]").getBoundingClientRect().height >= 43.5'), true)
   assert.equal((await evaluate(measure)).shown, false)
 

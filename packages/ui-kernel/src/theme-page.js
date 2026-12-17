@@ -1,10 +1,11 @@
 import { html, toHtml, createFormatters, PRESETS, RADII, THEME_DENSITIES, SCALE_RANGE } from '@highered/shared-ui'
 import { shellMessage as t, shellPreferences } from './shell-copy.js'
+import { renderPreferenceControls, renderThemeControl } from './preferences.js'
 import './theme-copy.js'
 
 /**
  * The Preferences page (8.2.18): theme presets, the token editor with live preview, Get lucky, undo and reset, and the contrast check.
- * Approved in the 8.2.15 prototype (2026-12-16). The page is a main-area view the rail's Themes item opens; it is not a rail panel.
+ * Approved in the 8.2.15 prototype (2026-12-16). The page is a main-area view the rail's Preferences item opens; since 8.2.37 it also holds language, text size and motion, which are not rail panels; it is not a rail panel.
  * There is no seed field (owner edit): Get lucky only draws a theme; the editor takes a seed only so tests can reproduce one. The new theme is announced politely.
  */
 
@@ -65,6 +66,10 @@ export const renderPreferencesPage = (state, view) => {
     </div>
     <div class="theme-contrast ${view.check.ok ? 'ok' : 'warn'}" id="theme-contrast">${renderContrastBody(state, view)}</div>
     <div id="theme-notice">${renderNotice(state, view.notice)}</div>
+  </section>
+  <section class="pref-section" aria-labelledby="display-h">
+    <h2 id="display-h" class="eyebrow">${t(state, 'prefs.display')}</h2>
+    <div class="prefs-display">${renderThemeControl(state, 'page-')}${renderPreferenceControls(state, 'page-')}</div>
   </section>
 </section>`
 }

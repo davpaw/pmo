@@ -20,35 +20,43 @@ const probe = async () => {
     const clock='2026-01-01T01:30:00Z'
     const make=id=>defineModule({id,role:{id,label:'Fixture role',person:'Synthetic person',title:'Fixture',landing:'home'},routes:[{id:'home',label:'Fixture page'}],views:{home:state=>html(['<h1>Fixture</h1><textarea id="locale-draft" style="width:100%;max-width:100%"></textarea>','','',''],renderConnectionStatus({...state,connection:{online:true,lastCheckedAt:clock}}),renderApiRecord(Array.from({length:101},(_,i)=>i),0,state.preferences),shellMessage(state,'youAsked',{utterance:'<img src=x onerror=alert(1)>'}))}})
     const store=bootstrap({modules:[make('first'),make('second')],root:document.querySelector('#app')})
-    const wide=id=>innerWidth>=768?'wide-'+id:id
-    await wait(()=>document.querySelector('#wide-language-select'))
-    const change=(id,value)=>{const field=document.getElementById(id);field.value=value;field.focus();field.dispatchEvent(new Event('change',{bubbles:true}))}
+    // From 768px the personal choices are on the Preferences page the rail item opens (8.2.37); below it they stay in the compact menu.
+    const wide=id=>innerWidth>=768?'page-'+id:id
+    const openPrefs=async()=>{if(innerWidth>=768&&!document.querySelector('#page-language-select')){document.querySelector('.ds-rail [data-action="open-preferences"]').click()}await wait(()=>document.querySelector('#'+wide('language-select')))}
+    await wait(()=>document.querySelector('.ds-rail [data-action="open-preferences"]'))
+    if(!new URL(location.href).searchParams.has('reloaded'))document.querySelector('#locale-draft').value='Half-written reason'
+    if(document.querySelector('#wide-language-select,.rail-prefs'))throw Error('The rail still holds the display controls')
+    await openPrefs()
+    const change=(id,value)=>{const field=document.getElementById(id);if(!field)throw Error('No control '+id+' on '+innerWidth+'px');field.value=value;field.focus();field.dispatchEvent(new Event('change',{bubbles:true}))}
     if(!new URL(location.href).searchParams.has('reloaded')) {
-      document.querySelector('#locale-draft').value='Half-written reason'
-      document.querySelector('#rail-prefs-menu').open=true
       change(wide('language-select'),'es-US')
       await wait(()=>document.documentElement.lang==='es-US')
-      if(document.querySelector('#locale-draft').value!=='Half-written reason')throw Error('Preference change lost a draft')
       if(document.activeElement.id!==wide('language-select'))throw Error('Preference change lost focus')
       const key='highered-preferences-v1'
       const saved=JSON.parse(localStorage.getItem(key));saved.locale='de-DE';saved.timeZone='America/Los_Angeles'
       localStorage.setItem(key,JSON.stringify(saved));dispatchEvent(new StorageEvent('storage',{key}))
+      await openPrefs()
       change(wide('language-select'),'en-US');change(wide('language-select'),'es-US')
       if(store.getState().preferences.locale!=='de-DE'||store.getState().preferences.timeZone!=='America/Los_Angeles')throw Error('Language overwrote an explicit formatting choice')
       const restored=JSON.parse(localStorage.getItem(key));delete restored.locale;delete restored.timeZone
       localStorage.setItem(key,JSON.stringify(restored));dispatchEvent(new StorageEvent('storage',{key}))
-      document.querySelector('#rail-prefs-menu').open=true
+      await openPrefs()
       change(wide('theme-select'),'midnight')
-      if(!document.querySelector('#rail-prefs-menu').open)throw Error('Theme menu closed during selection')
+      if(!document.querySelector('#'+wide('theme-select')))throw Error('Preferences page closed during selection')
       change(wide('text-size-select'),'2')
       document.querySelector('#'+wide('motion-select')).click()
       store.setRole('second')
       if(store.getState().preferences.textSize!==2)throw Error('Role switch lost preferences')
+      // The page covers the fixture screen while it is open (8.2.37), so the draft typed before the preference changes is checked once the screen is back.
+      if(document.querySelector('#locale-draft').value!=='Half-written reason')throw Error('Preference change lost a draft')
+      await openPrefs()
       const write=Storage.prototype.setItem
       Storage.prototype.setItem=()=>{throw Error('blocked storage')}
+      await openPrefs()
       change(wide('language-select'),'en-US');change(wide('text-size-select'),'1.5')
       if(store.getState().preferences.language!=='en-US'||store.getState().preferences.textSize!==1.5)throw Error('Blocked storage lost session choices')
       Storage.prototype.setItem=write;dispatchEvent(new StorageEvent('storage',{key}))
+      store.setRole('first')
       store.setPreferences({language:'es-US',locale:'ar-EG',timeZone:'America/Los_Angeles'})
       const reference=new Intl.DateTimeFormat('ar-EG',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Los_Angeles'}).format(new Date(clock))
       if(!document.body.textContent.includes(reference))throw Error('Date ignored locale or zone')
@@ -57,10 +65,11 @@ const probe = async () => {
       if(document.documentElement.dir!=='rtl')throw Error('RTL did not apply')
       const frame=parent.document.querySelector('iframe')
       for(const width of [1024,768]) {
-        frame.style.width=width+'px';document.querySelector('#rail-prefs-menu').open=true
+        frame.style.width=width+'px'
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
-        const rect=document.querySelector('.rail-prefs__panel').getBoundingClientRect()
-        if(document.documentElement.scrollWidth>document.documentElement.clientWidth+1||rect.left<0||rect.right>width+1)throw Error('Open Display menu overflowed at '+width+'px / RTL / 200%')
+        await openPrefs()
+        const rect=document.querySelector('.prefs-display').getBoundingClientRect()
+        if(document.documentElement.scrollWidth>document.documentElement.clientWidth+1||rect.left<0||rect.right>width+1)throw Error('Preferences page overflowed at '+width+'px / RTL / 200%')
       }
       for(const width of [320,390]) {
         frame.style.width=width+'px'

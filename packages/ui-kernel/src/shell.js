@@ -1,7 +1,7 @@
 import { renderKeyChallenge } from './key-challenge.js'
 import { renderApiApp } from './api-view.js'
 import { renderCompactHeader, hasMobileShell } from './compact-header.js'
-import { renderDisplayMenu, renderDisplayControls, renderRailPreferences } from './preferences.js'
+import { renderDisplayMenu, renderDisplayControls } from './preferences.js'
 import { renderPreferencesLink, renderPreferencesPage } from './theme-page.js'
 import { renderBrandBar, renderPortalCard, renderPersonCard } from './rail-shell.js'
 import { shellMessage as t, shellError, shellFlash, sourceText } from './shell-copy.js'
@@ -155,7 +155,7 @@ ${renderBanner(state, meta)}
 <div class="layout-rail layout--host-rail ${state.drawer ? 'has-drawer' : ''}">
   ${railLayout({
     railLabel: t(state, 'main'),
-    rail: html`${renderPortalCard(state)}${renderPersonCard(hostView.label, '')}${renderPreferencesLink(state, { open: options.preferences?.open })}${renderSessionTools(state, meta, hostView)}${renderRailPreferences(state)}`,
+    rail: html`${renderPortalCard(state)}${renderPersonCard(hostView.label, '')}${renderPreferencesLink(state, { open: options.preferences?.open })}${renderSessionTools(state, meta, hostView)}`,
     main: options.preferences?.open ? renderPreferencesPage(state, options.preferences.view) : html`${hostView.view(state, meta)}${renderFooter(state, meta)}`,
   })}
   ${renderDrawer(state, meta)}
@@ -239,7 +239,7 @@ ${renderSessionBanner(state, meta)}
   ${railLayout({
     railLabel: t(state, 'main'),
     rail: html`${renderPortalCard(state)}${renderPersonCard(role.person, role.title)}
-      ${renderRail(state, meta, { who: false, preferencesOpen: options.preferences?.open, cid: 'navigation' })}${renderPreferencesLink(state, { open: options.preferences?.open })}${renderSessionTools(state, meta, null)}${renderRailPreferences(state)}`,
+      ${renderRail(state, meta, { who: false, preferencesOpen: options.preferences?.open, cid: 'navigation' })}${renderPreferencesLink(state, { open: options.preferences?.open })}${renderSessionTools(state, meta, null)}`,
     main: options.preferences?.open ? renderPreferencesPage(state, options.preferences.view) : html`${renderAskFirst(state, meta, { ask: { id: ASK_INPUT_ID, placeholder: askPlaceholder(state, meta) }, answer: renderAnswer(state, meta), below: renderBoxes(state, meta) })}${view(state, meta)}${renderFooter(state, meta)}`,
   })}
   ${renderDrawer(state, meta)}

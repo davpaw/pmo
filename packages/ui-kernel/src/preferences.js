@@ -19,13 +19,6 @@ export const renderDisplayMenu = (state, scope = '') => html`<details class="the
   <div class="theme-menu__panel display-menu__panel">${renderDisplayControls(state, scope)}</div>
 </details>`
 
-export const RAIL_MENU_ID = 'rail-prefs-menu'
-/** The rail's display choices (8.2.16): a disclosure in the rail with a visible name. The panel opens in the flow of the rail, so it is as wide as the rail and never clipped. Ids carry the `wide-` scope so the compact header's copy can share the page. */
-export const renderRailPreferences = state => html`<details class="rail-prefs" id="${RAIL_MENU_ID}">
-  <summary class="rail-prefs__toggle" id="${RAIL_MENU_ID}-toggle"><span class="theme-menu__icon" aria-hidden="true"></span><span>${t(state, 'rail.preferences')}</span></summary>
-  <div class="rail-prefs__panel">${renderDisplayControls(state, 'wide-')}</div>
-</details>`
-
 /** The same controls laid flat for the compact header menu. `scope` prefixes every id so a second copy can share the page (the rail layout's Display menu, 8.2.9). */
 export const renderDisplayControls = (state, scope = '') => html`${renderThemeControl(state, scope)}${renderPreferenceControls(state, scope)}${scope === '' ? renderPreferencesMenuItem(state) : ''}${syncLine(state)}`
 

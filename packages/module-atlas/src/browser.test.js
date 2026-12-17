@@ -153,12 +153,12 @@ test('Atlas challenges directly, protects the credential and restores its destin
     assert.equal(await evaluate(`document.querySelector('[data-mode="${mode}"]').getAttribute('aria-pressed')`), 'true')
   }
   // Below 768px the host-view menu stays at the header's inline end, with a panel sized by the viewport rather than its icon.
-  // From 768px the header is the brand only and the same choices are in the left rail (8.2.16): the Preferences menu opens in the rail.
+  // From 768px the header is the brand only and the personal choices are on the Preferences page the left rail item opens (8.2.37); the rail holds no display panel.
   const keypress = async (key, code, number) => {
     await call('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: number, ...(key === 'Enter' ? { text: '\r' } : {}) })
     await call('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: number })
   }
-  const menuFor = width => width >= 768 ? { menu: '#rail-prefs-menu', toggle: '#rail-prefs-menu-toggle', panel: '.rail-prefs__panel', header: '.ds-rail' } : { menu: '#theme-menu', toggle: '#theme-menu-toggle', panel: '.display-menu__panel', header: '.topbar--host' }
+  const menuFor = width => width >= 768 ? { menu: '.prefs-page', toggle: '.ds-rail [data-action="open-preferences"]', panel: '.prefs-display', header: '.ds-rail' } : { menu: '#theme-menu', toggle: '#theme-menu-toggle', panel: '.display-menu__panel', header: '.topbar--host' }
   for (const language of ['en-US', 'es-US']) {
     await evaluate(`document.querySelector('#language-select').value='${language}'; document.querySelector('#language-select').dispatchEvent(new Event('change',{bubbles:true}))`)
   for (const width of [320, 469, 938, 1280]) for (const dir of ['ltr', 'rtl']) for (const scale of [1, 2]) {
@@ -166,7 +166,7 @@ test('Atlas challenges directly, protects the credential and restores its destin
     await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false })
     await evaluate(`document.documentElement.dir = '${dir}'; document.documentElement.style.fontSize = '${scale * 100}%'; document.querySelector('${where.toggle}').focus()`)
     await keypress('Enter', 'Enter', 13)
-    await until(() => evaluate(`document.querySelector("${where.menu}").open`))
+    await until(() => evaluate(width >= 768 ? `Boolean(document.querySelector("${where.menu}")) && Boolean(document.querySelector('#page-language-select'))` : `document.querySelector("${where.menu}").open`))
     await evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
     const geometry = await evaluate(`(() => {
       const header = document.querySelector('${where.header}'), toggle = document.querySelector('${where.toggle}'), panel = document.querySelector('${where.panel}')
@@ -182,8 +182,9 @@ test('Atlas challenges directly, protects the credential and restores its destin
     const label = `${language} ${width}px ${dir} x${scale}`
     if (width >= 768) {
       assert.equal(geometry.headerText, 'HHigherEd', `${label}: the header is the brand only`)
-      assert.ok(geometry.toggleLeft >= geometry.railLeft - 1 && geometry.toggleRight <= geometry.railRight + 1, `${label}: Preferences is in the rail ${JSON.stringify(geometry)}`)
-      assert.ok(geometry.left >= geometry.railLeft - 1 && geometry.right <= geometry.railRight + 1, `${label}: panel inside the rail ${JSON.stringify(geometry)}`)
+      assert.ok(geometry.toggleLeft >= geometry.railLeft - 1 && geometry.toggleRight <= geometry.railRight + 1, `${label}: the Preferences item is in the rail ${JSON.stringify(geometry)}`)
+      assert.ok(geometry.left >= geometry.railRight - 1 || geometry.right <= geometry.railLeft + 1, `${label}: the controls are on the page, not in the rail ${JSON.stringify(geometry)}`)
+      assert.equal(await evaluate('document.querySelectorAll(".ds-rail [data-change=\\\"language\\\"], .ds-rail [data-change=\\\"text-size\\\"], .ds-rail [data-change=\\\"theme\\\"], .ds-rail [data-change=\\\"reduced-motion\\\"], .rail-prefs").length'), 0, `${label}: the rail holds no display, language or motion control`)
     } else {
       assert.ok(Math.abs(geometry.buttonEnd - geometry.headerEnd) <= 2, `${label}: hamburger at inline end ${JSON.stringify(geometry)}`)
     }
@@ -192,20 +193,24 @@ test('Atlas challenges directly, protects the credential and restores its destin
     if (width >= 768) assert.deepEqual(geometry.truncated, [], `${label}: an option is truncated in the rail`)
     assert.ok(width >= 768 ? !geometry.clipped && geometry.controls : geometry.bottom <= 901 && geometry.top >= 0 && !geometry.clipped && geometry.controls, `${label}: reachable controls ${JSON.stringify(geometry)}`)
     assert.ok(geometry.overflow <= 1, `${label}: no horizontal document overflow`)
-    await keypress('Escape', 'Escape', 27)
-    assert.equal(await evaluate(`document.querySelector("${where.menu}").open`), false)
-    assert.equal(await evaluate('document.activeElement.id'), where.toggle.slice(1))
+    if (width < 768) {
+      await keypress('Escape', 'Escape', 27)
+      assert.equal(await evaluate(`document.querySelector("${where.menu}").open`), false)
+      assert.equal(await evaluate('document.activeElement.id'), where.toggle.slice(1))
+    }
   }
   }
-  await evaluate("document.querySelector('#language-select').value='en-US'; document.querySelector('#language-select').dispatchEvent(new Event('change',{bubbles:true})); document.documentElement.dir = 'ltr'; document.documentElement.style.fontSize = ''; document.querySelector('#rail-prefs-menu-toggle').click()")
-  await evaluate("document.querySelector('#wide-theme-select').value='midnight'; document.querySelector('#wide-theme-select').dispatchEvent(new Event('change',{bubbles:true}))")
+  await evaluate("document.querySelector('#language-select').value='en-US'; document.querySelector('#language-select').dispatchEvent(new Event('change',{bubbles:true})); document.documentElement.dir = 'ltr'; document.documentElement.style.fontSize = ''")
+  await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false })
+  await evaluate("if (!document.querySelector('#page-theme-select')) document.querySelector('.ds-rail [data-action=open-preferences]').click()")
+  await until(() => evaluate("Boolean(document.querySelector('#page-theme-select'))"))
+  await evaluate("document.querySelector('#page-theme-select').value='midnight'; document.querySelector('#page-theme-select').dispatchEvent(new Event('change',{bubbles:true}))")
   assert.equal(await evaluate('document.documentElement.dataset.theme'), 'midnight')
-  assert.equal(await evaluate('document.querySelector("#rail-prefs-menu").open'), true, 'changing a setting keeps the menu open')
-  await evaluate("document.querySelector('#wide-text-size-select').value='2'; document.querySelector('#wide-text-size-select').dispatchEvent(new Event('change',{bubbles:true}))")
+  assert.equal(await evaluate('Boolean(document.querySelector("#page-theme-select"))'), true, 'changing a setting keeps the Preferences page open')
+  await evaluate("document.querySelector('#page-text-size-select').value='2'; document.querySelector('#page-text-size-select').dispatchEvent(new Event('change',{bubbles:true}))")
   assert.equal(await evaluate('getComputedStyle(document.documentElement).fontSize'), '32px')
-  await evaluate("document.querySelector('#wide-text-size-select').value='1'; document.querySelector('#wide-text-size-select').dispatchEvent(new Event('change',{bubbles:true}))")
-  await evaluate("document.querySelector('#wide-theme-select').value='daylight'; document.querySelector('#wide-theme-select').dispatchEvent(new Event('change',{bubbles:true})); document.querySelector('#rail-prefs-menu-toggle').focus()")
-  await keypress('Escape', 'Escape', 27)
+  await evaluate("document.querySelector('#page-text-size-select').value='1'; document.querySelector('#page-text-size-select').dispatchEvent(new Event('change',{bubbles:true}))")
+  await evaluate("document.querySelector('#page-theme-select').value='daylight'; document.querySelector('#page-theme-select').dispatchEvent(new Event('change',{bubbles:true})); document.querySelector('#page-theme-select').focus()")
   accepted = false
   await call('Page.reload')
   await dialogReady()

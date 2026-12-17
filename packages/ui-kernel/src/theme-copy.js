@@ -3,10 +3,11 @@ import { SHELL_MESSAGES } from './shell-copy.js'
 // The Preferences page, theme editor and preset gallery (8.2.18): whole messages, same keys in both languages.
 // Preset names come with the presets (shared-ui theme-model); the contrast check names are here.
 Object.assign(SHELL_MESSAGES['en-US'], {
-  'prefs.link': 'Themes',
+  'prefs.link': 'Preferences',
   'prefs.title': 'Preferences',
   'prefs.intro': 'Choose a theme or shape your own. Changes preview at once and are kept for you on this device.',
   'prefs.theme': 'Theme',
+  'prefs.display': 'Language and display',
   'prefs.presets': 'Presets',
   'prefs.getLucky': 'Get lucky',
   'prefs.undo': 'Undo',
@@ -44,10 +45,11 @@ Object.assign(SHELL_MESSAGES['en-US'], {
   'prefs.notSaved': 'This theme could not be saved, so your last saved theme is still in use.',
 })
 Object.assign(SHELL_MESSAGES['es-US'], {
-  'prefs.link': 'Temas',
+  'prefs.link': 'Preferencias',
   'prefs.title': 'Preferencias',
   'prefs.intro': 'Elige un tema o crea el tuyo. Los cambios se ven al instante y se guardan para ti en este dispositivo.',
   'prefs.theme': 'Tema',
+  'prefs.display': 'Idioma y pantalla',
   'prefs.presets': 'Temas predefinidos',
   'prefs.getLucky': 'Probar suerte',
   'prefs.undo': 'Deshacer',

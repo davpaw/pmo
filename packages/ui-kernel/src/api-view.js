@@ -1,7 +1,7 @@
 import { renderKeyChallenge } from './key-challenge.js'
 import { button, demoBar, html, raw, railLayout, createFormatters, lookupInput, mobileShell, summaryCard, toHtml } from '@highered/shared-ui'
 import { renderCompactHeader, hasMobileShell } from './compact-header.js'
-import { renderDisplayMenu, renderDisplayControls, renderRailPreferences } from './preferences.js'
+import { renderDisplayMenu, renderDisplayControls } from './preferences.js'
 import { renderPreferencesLink, renderPreferencesPage } from './theme-page.js'
 import { renderBrandBar, renderPortalCard, renderPersonCard } from './rail-shell.js'
 import { shellMessage as t } from './shell-copy.js'
@@ -240,8 +240,7 @@ export const renderApiApp = (state, meta, tools = '', options = {}) => {
     ${hostView ? '' : navigation}
     ${renderPreferencesLink(state, { open: options.preferences?.open })}
     ${demoBar({ label: t(state, 'prototype'), regionLabel: t(state, 'rail.session'), controls: [workspace('rail-'), button({ label: t(state, 'refresh'), data: { action: 'api-refresh' } })], note: renderStateLabel(state, stateLabel) })}
-    ${renderConnectionStatus(state)}${tools}
-    ${renderRailPreferences(state)}`
+    ${renderConnectionStatus(state)}${tools}`
   const content = options.preferences?.open ? renderPreferencesPage(state, options.preferences.view) : hostView ? hostView.view(state, meta) : html`
       ${ready && !config.readOnly && !requestBlocked ? renderAskFirst(state, meta, { ask: { id: ASK_INPUT_ID, placeholder: t(state, 'askCollege') }, answer: renderAskOutcome(state, meta), below: renderBoxes(state, meta) }) : ''}
       ${!ready ? html`${renderReadNotice({ label: toHtml(t(state, 'yourAccount')) }, state.identity, '', state.preferences)}${state.connection?.online === false ? '' : html`<a class="btn" href="${meta.loginUrl}">${t(state, 'signIn')}</a>`}` : pageHeading(state, meta, ready, html`

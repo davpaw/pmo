@@ -24,7 +24,7 @@ const page = store => toHtml(renderApp(store.getState(), store.meta, '', {}))
 const railOf = out => out.slice(out.indexOf('<aside class="ds-rail"'), out.indexOf('</aside>', out.indexOf('<aside class="ds-rail"')))
 const count = (source, pattern) => (source.match(pattern) || []).length
 
-test('a signed-in person gets the brand bar and the rail: cards, ask, navigation, refresh and display choices', async () => {
+test('a signed-in person gets the brand bar and the rail: cards, ask, navigation, refresh and the Preferences item', async () => {
   const out = page(await rig())
   const rail = railOf(out)
   assert.equal(count(out, /class="brand-bar"/g), 1)
@@ -38,7 +38,8 @@ test('a signed-in person gets the brand bar and the rail: cards, ask, navigation
   assert.ok(main.indexOf('id="ask-first-input"') < main.indexOf('<h1'), 'the ask box opens the main column')
   assert.match(rail, /data-route="money"/)
   assert.match(rail, /data-action="api-refresh"/)
-  assert.match(rail, /id="wide-theme-select"/)
+  assert.match(rail, /data-action="open-preferences"/)
+  assert.doesNotMatch(rail, /id="wide-theme-select"/, "the display choices left the rail for the Preferences page (8.2.37)")
   assert.match(out, /class="topbar compact-topbar"/)
   assert.match(out, /rail-narrow/)
   assert.equal(count(out, /id="main"/g), 1)
