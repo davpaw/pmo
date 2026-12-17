@@ -103,6 +103,7 @@
     { "from": "pilot-services", "to": "ui-services", "fromPath": "packages/pilot-services", "toPath": "packages/ui-services", "step": "5.2.5" },
     { "from": "pilot-student", "to": "ui-student", "fromPath": "packages/pilot-student", "toPath": "packages/ui-student", "step": "5.2.5" },
     { "from": "pilot-suite", "to": "ui-suite", "fromPath": "packages/pilot-suite", "toPath": "packages/ui-suite", "step": "5.2.5" },
-    { "from": "pilot-ui", "to": "ui-prototype", "fromPath": "packages/pilot-ui", "toPath": "packages/ui-prototype", "step": "5.2.5" }
+    { "from": "pilot-ui", "to": "ui-prototype", "fromPath": "packages/pilot-ui", "toPath": "packages/ui-prototype", "step": "5.2.5" },
+    { "from": "ui-recruiting-form-wizard", "to": "ui-recruiting", "fromPath": "packages/ui-recruiting/src/form-wizard.js", "toPath": "packages/ui-recruiting/src/recruiting-wizards.js", "step": "8.2.58" }
   ]
 }
