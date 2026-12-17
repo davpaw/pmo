@@ -24,8 +24,9 @@ import { renderMoney } from './money-view.js'
 import { moneyBindings } from './money-actions.js'
 import { PLAN_CHECK_UNIT } from './money-model.js'
 import { acceptanceText } from './acceptance-copy.js'
-import { SAMPLE_PHOTO_REF, checkSms, choosePlan, housingValues, initialAcceptance, offerState, requestIdCard, respond, saveHousing, setSms, skipHousing } from './acceptance-model.js'
+import { SAMPLE_PHOTO_REF, checkSms, choosePlan, initialAcceptance, offerState, requestIdCard, respond, saveHousing, setSms, skipHousing } from './acceptance-model.js'
 import { emptyUi } from './acceptance-view.js'
+import { WIZARD_ACTIONS, canSkip, focusTitle, nextWizard, submitWizard, wizardEvent } from './housing-wizard.js'
 import { FOCUS_STOPS } from './journey-model.js'
 import { ASSIGNMENT_UNIT, AVAILABLE_UNIT, residencesOf } from './housing-model.js'
 import { renderHousing } from './housing-view.js'
@@ -318,6 +319,20 @@ export const studentModule = defineModule({
       ctx.set({ acceptance: result.acceptance, acceptanceUi: emptyUi(), ...ctx.flash(acceptanceText(state, 'flash.housingSaved')) })
       return { ok: true }
     },
+    // The Housing wizard: a button changes only the wizard's own view state; nothing is saved until Submit on Review.
+    housingWizard(event) {
+      const state = ctx.get()
+      if (state.role !== 'student' || offerState(state.acceptance, Date.parse(ctx.nowIso())) !== 'accepted') return { ok: false, code: 'OFFER_RESPONSE_INVALID' }
+      ctx.set({ acceptanceUi: { ...state.acceptanceUi, wizard: nextWizard(state, state.acceptanceUi, event) } })
+      return { ok: true }
+    },
+    submitHousingWizard() {
+      const state = ctx.get(), submitted = submitWizard(state, state.acceptanceUi)
+      if (!submitted.ok) { ctx.set({ acceptanceUi: { ...state.acceptanceUi, wizard: submitted.wizard } }); return { ok: false, code: 'PREFERENCE_INVALID' } }
+      return { ok: true, values: submitted.values }
+    },
+    // Closing the wizard on a saved request keeps that request; nothing the student typed is saved.
+    cancelHousingEdit() { ctx.set({ acceptanceUi: emptyUi() }); return { ok: true } },
     skipHousing() {
       const state = ctx.get(), result = skipHousing(state.acceptance, Date.parse(ctx.nowIso()))
       if (state.role !== 'student' || !result.ok) return { ok: false, code: 'OFFER_RESPONSE_INVALID' }
@@ -370,6 +385,9 @@ export const studentModule = defineModule({
       'offer-back': (store) => store.offerBack(),
       'journey-go': (store, el) => store.journeyGo(el.dataset.stop),
       'housing-skip': (store) => store.skipHousing(),
+      ...Object.fromEntries(WIZARD_ACTIONS.map((action) => [action, (store, el, ui) => { const event = wizardEvent(el); focusTitle(ui, event); return store.housingWizard(event) }])),
+      'wz-later': (store, el) => (canSkip(el) ? store.skipHousing() : store.cancelHousingEdit()),
+      'wz-submit': (store, el, ui) => { ui?.focusMain?.(); const submitted = store.submitHousingWizard(); return submitted.ok ? store.saveHousing(submitted.values) : submitted },
       'housing-edit': (store) => store.editHousing(),
       'sms-off': (store) => store.setSmsOptIn({ on: false }),
       'id-request': (store) => store.requestId(),
@@ -383,7 +401,6 @@ export const studentModule = defineModule({
     },
     submit: {
       ...profileBindings.submit, ...preferencesBindings.submit, ...supportBindings.submit, ...degreeBindings.submit, ...privacyBindings.submit,
-      'housing-preferences': (store, form) => store.saveHousing(housingValues(new FormData(form))),
       'sms-settings': (store, form) => { const { smsOn, smsNumber } = smsOf(form); return store.setSmsOptIn({ on: smsOn, number: smsNumber }) },
     },
   },

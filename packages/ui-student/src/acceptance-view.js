@@ -1,7 +1,8 @@
 import { residencesOf } from './housing-model.js'
+import { renderHousingWizard } from './housing-wizard.js'
 import { button, eyebrow, html, statusPill } from '@highered/shared-ui'
 import { acceptanceText, acceptanceView } from './acceptance-copy.js'
-import { GUESTS, PLAN_CATALOG, SLEEP, daysUntil, offerState, tasksView } from './acceptance-model.js'
+import { PLAN_CATALOG, daysUntil, offerState, tasksView } from './acceptance-model.js'
 import { STUDENT } from './data.js'
 import { formattersFor } from './schedule-model.js'
 import { plainOf } from './schedule-copy.js'
@@ -57,40 +58,7 @@ const openOffer = (state, acc, ui) => {
   </form>`
 }
 
-const select = (state, errors, { name, label, options, value = '', blank }) => {
-  const id = `housing-${name}`
-  return html`<div class="field"><label for="${id}">${label}</label>
-    <select id="${id}" name="${name}" aria-invalid="${errors[name] ? 'true' : 'false'}" aria-describedby="${errors[name] ? `${id}-error` : ''}">
-      <option value="">${blank}</option>
-      ${options.map((option) => html`<option value="${option.id}" ${option.id === value ? 'selected' : ''}>${option.label}</option>`)}
-    </select>${fieldError(state, errors, name, `${id}-error`)}</div>`
-}
-
-const housingForm = (state, acc, ui) => {
-  const m = t(state), errors = ui.errors, draft = ui.housing ?? ui.draft.housing ?? {}
-  const opt = (group, ids) => ids.map((id) => ({ id, label: m(`${group}.${id}`) }))
-  const rankOptions = residencesOf(state).map((residence) => ({ id: residence.id, label: residence.name }))
-  const ranks = draft.ranks ?? []
-  return html`<form data-form="housing-preferences" class="stack" novalidate>
-    <h3>${m('housing.title')}</h3>
-    <p>${m('housing.intro', { deadline: dateText(state, acc.deadline) })}</p>
-    ${select(state, errors, { name: 'sleep', label: m('housing.sleep'), options: opt('sleep', SLEEP), value: draft.sleep, blank: m('housing.choose') })}
-    ${select(state, errors, { name: 'guests', label: m('housing.guests'), options: opt('guests', GUESTS), value: draft.guests, blank: m('housing.choose') })}
-    ${select(state, errors, { name: 'cleanliness', label: m('housing.cleanliness'), options: [1, 2, 3, 4, 5].map((n) => ({ id: String(n), label: String(n) })), value: String(draft.cleanliness ?? ''), blank: m('housing.choose') })}
-    ${select(state, errors, { name: 'smokes', label: m('housing.smokes'), options: [{ id: 'no', label: m('no') }, { id: 'yes', label: m('yes') }], value: draft.smokes, blank: m('housing.choose') })}
-    <fieldset class="field">
-      <label><input type="checkbox" name="needsAccessibleRoom" ${draft.needsAccessibleRoom ? 'checked' : ''}> ${m('housing.accessible')}</label>
-      <label><input type="checkbox" name="accessibleRoomConsent" ${draft.accessibleRoomConsent ? 'checked' : ''} aria-invalid="${errors.accessibleRoomConsent ? 'true' : 'false'}" aria-describedby="${errors.accessibleRoomConsent ? 'housing-consent-error' : ''}"> ${m('housing.accessibleConsent')}</label>
-      ${fieldError(state, errors, 'accessibleRoomConsent', 'housing-consent-error')}
-    </fieldset>
-    ${[1, 2, 3].map((n) => select(state, {}, { name: `rank${n}`, label: m(`housing.rank${n}`), options: rankOptions, value: ranks[n - 1], blank: m('housing.noChoice') }))}
-    ${fieldError(state, errors, 'ranks', 'housing-ranks-error')}
-    <div class="row">
-      ${button({ label: m('housing.save'), kind: 'primary', type: 'submit' })}
-      ${acc.tasks.housing?.status === 'open' ? button({ label: m('housing.skip'), data: { action: 'housing-skip' } }) : ''}
-    </div>
-  </form>`
-}
+const housingForm = (state, acc, ui) => renderHousingWizard(state, ui, { canSkip: acc.tasks.housing?.status === 'open' })
 
 const savedRequest = (state, acc) => {
   const m = t(state), request = acc.housing.request

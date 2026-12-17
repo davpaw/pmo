@@ -61,13 +61,16 @@ const probe = async () => {
     store.navigate('housing'); await until(() => document.querySelectorAll('[data-dorms] [data-residence]').length === 2)
     const dorms = () => document.querySelector('[data-dorms]')
     check(dorms().querySelectorAll('[data-residence]').length === 2, 'The residences come from the read')
-    const form = dorms().querySelector('[data-form="housing-preferences"]')
-    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await frame()
-    check(dorms().querySelector('#housing-sleep-error[role=alert]') && dorms().querySelector('#housing-sleep').getAttribute('aria-invalid') === 'true', 'An empty form did not name the missing field')
+    const wizard = () => dorms().querySelector('[data-housing-wizard]')
+    const act = async (selector) => { const el = wizard().querySelector(selector); check(el, `missing ${selector}`); el.click(); await frame() }
+    const pickOption = async (value) => { await act(`[data-action=wz-pick][data-value="${value}"]`); await act('[data-action=wz-next]') }
+    await act('[data-action=wz-next]')
+    check(wizard().dataset.housingStep === 'sleep' && wizard().querySelector('.ds-wizard__error[role=alert]').textContent.trim(), 'An empty first question did not name what is missing')
     fits('errors')
-    const set = (name, value) => { dorms().querySelector(`[name=${name}]`).value = value }
-    set('sleep', 'early'); set('guests', 'rarely'); set('cleanliness', '4'); set('smokes', 'no'); set('rank1', 'oak-hall')
-    dorms().querySelector('[data-form="housing-preferences"]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await pickOption('early'); await pickOption('rarely'); await pickOption('4'); await pickOption('no'); await act('[data-action=wz-next]')
+    await pickOption('oak-hall'); await act('[data-action=wz-skip]'); await act('[data-action=wz-skip]')
+    check(wizard().dataset.housingStep === 'review', 'The wizard did not reach Review')
+    await act('[data-action=wz-submit]')
     await until(() => document.querySelector('[data-connected-notice="sent"]'))
     store.navigate('home'); await until(() => document.querySelector('[data-connected-offer=accepted]'))
     card().querySelector('#id-photo-ref').value = 'https://example.com/me.jpg'

@@ -150,13 +150,11 @@ test('housing preferences are checked here before sending, then sent as one requ
   const host = await connected()
   // The residences are the dorms read's, loaded with the Housing screen: with none loaded no ranking is valid.
   host.store.navigate('housing'); await host.store.load()
-  const submit = host.store.meta.bindings.submit['housing-preferences']
   const form = (entries) => { const data = new FormData(); for (const [name, value] of Object.entries(entries)) data.append(name, value); return data }
   assert.equal((await connectedActions.saveHousing(host.store, form({ sleep: 'early' }))).ok, false)
   assert.equal(host.posts().length, 0)
   assert.equal((await connectedActions.saveHousing(host.store, form({ sleep: 'early', guests: 'rarely', cleanliness: '3', smokes: 'no', needsAccessibleRoom: 'on' }))).ok, false, 'an accessible-room need needs the student\'s consent')
   assert.equal(host.posts().length, 0)
-  assert.equal(typeof submit, 'function')
   assert.equal((await connectedActions.saveHousing(host.store, form({ sleep: 'early', guests: 'rarely', cleanliness: '3', smokes: 'no', needsAccessibleRoom: 'on', accessibleRoomConsent: 'on', rank1: 'oak-hall', rank2: 'elm-house' }))).ok, true)
   assert.deepEqual(host.posts()[0].body.payload, { purpose: 'housing-assignment-request', sleep: 'early', guests: 'rarely', cleanliness: 3, smokes: false, needsAccessibleRoom: true, accessibleRoomConsent: true, residenceRanks: ['oak-hall', 'elm-house'] })
 })
@@ -191,5 +189,35 @@ test('the connected Housing route compares residences from the read, as bands, a
   assert.match(out, /data-residence="oak-hall"/)
   assert.match(out, /data-residence="elm-house" data-band="limited"/)
   assert.doesNotMatch(out, /\b12\b open|\b3\b open|accessible reserve/i)
-  assert.match(out, /data-form="housing-preferences"/)
+  assert.match(out, /data-housing-wizard/)
+})
+
+test('the connected Housing wizard keeps its answers in the view state and sends the same one request as the old form, only from Review', async () => {
+  const host = await connected({ offer: () => response({ data: { ...ACCEPTED, tasks: { ...ACCEPTED.tasks, housing: { status: 'open', dueAt: '2026-12-20T17:00:00.000Z' } } } }) })
+  host.store.navigate('housing'); await host.store.load()
+  const wz = (action, data = {}) => host.store.meta.bindings.click[action](host.store, { dataset: { action, ...data }, closest: () => ({ dataset: { canSkip: 'true' } }) }, { focusAfter() {}, focusMain() {} })
+  const stepOf = () => /data-housing-step="([^"]+)"/.exec(renderAppHtml(host.store.getState(), host.store.meta))?.[1]
+  assert.equal(stepOf(), 'sleep')
+  await wz('wz-next')
+  assert.equal(stepOf(), 'sleep'); assert.match(renderAppHtml(host.store.getState(), host.store.meta), /Answer this question to continue\./)
+  for (const value of ['early', 'rarely', '3', 'no']) { await wz('wz-pick', { value }); await wz('wz-next') }
+  await wz('wz-pick', { value: 'yes' }); await wz('wz-next')
+  assert.equal(stepOf(), 'consent')
+  await wz('wz-next'); assert.equal(stepOf(), 'consent', 'the consent cannot be passed with Next')
+  await wz('wz-pick', { value: 'yes' }); await wz('wz-next')
+  await wz('wz-pick', { value: 'oak-hall' }); await wz('wz-next')
+  await wz('wz-pick', { value: 'elm-house' }); await wz('wz-next'); await wz('wz-skip')
+  assert.equal(stepOf(), 'review')
+  assert.equal(host.posts().length, 0, 'nothing is sent before Submit')
+  assert.equal((await wz('wz-submit')).ok, true)
+  assert.deepEqual(host.posts().map((call) => call.body.payload), [{ purpose: 'housing-assignment-request', sleep: 'early', guests: 'rarely', cleanliness: 3, smokes: false, needsAccessibleRoom: true, accessibleRoomConsent: true, residenceRanks: ['oak-hall', 'elm-house'] }])
+  assert.match(renderAppHtml(host.store.getState(), host.store.meta), /data-connected-notice="sent"/)
+})
+
+test('the connected Housing wizard\'s Skip for now sends nothing', async () => {
+  const host = await connected({ offer: () => response({ data: { ...ACCEPTED, tasks: { ...ACCEPTED.tasks, housing: { status: 'open', dueAt: '2026-12-20T17:00:00.000Z' } } } }) })
+  host.store.navigate('housing'); await host.store.load()
+  await host.store.meta.bindings.click['wz-later'](host.store, { dataset: { action: 'wz-later' }, closest: () => ({ dataset: { canSkip: 'true' } }) })
+  assert.equal(host.posts().length, 0)
+  assert.match(renderAppHtml(host.store.getState(), host.store.meta), /You skipped this for now/)
 })

@@ -1,4 +1,5 @@
 import { residencesOf } from './housing-model.js'
+import { WIZARD_ACTIONS, canSkip, focusTitle, nextWizard, submitWizard, wizardEvent } from './housing-wizard.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { HOUSING_PURPOSE, MOBILE, WORDING_VERSION, checkHousing, checkSms, housingValues } from './acceptance-model.js'
 import { emptyUi } from './acceptance-view.js'
@@ -67,6 +68,19 @@ export const connectedActions = {
     const payload = { purpose: HOUSING_PURPOSE, sleep: values.sleep, guests: values.guests, cleanliness: Number(values.cleanliness), smokes: values.smokes === 'yes', needsAccessibleRoom: values.needsAccessibleRoom, ...(values.needsAccessibleRoom ? { accessibleRoomConsent: values.accessibleRoomConsent === true } : {}), residenceRanks: values.ranks }
     return conclude(store, [await send(store, ACTION_PATHS.housing, payload, 'Save my housing preferences')], { kind: 'sent' })
   },
+  // The Housing wizard: a button changes only the wizard's own view state; nothing is sent until Submit on Review.
+  housingWizard(store, event) {
+    const state = store.getState(), ui = uiOf(store)
+    setUi(store, { ...ui, wizard: nextWizard(state, ui, event) })
+    return { ok: true }
+  },
+  submitHousingWizard(store) {
+    const state = store.getState(), ui = uiOf(store), submitted = submitWizard(state, ui)
+    if (!submitted.ok) { setUi(store, { ...ui, wizard: submitted.wizard }); return { ok: false, code: 'PREFERENCE_INVALID' } }
+    const { values } = submitted
+    return connectedActions.saveHousing(store, { get: (name) => (name === 'needsAccessibleRoom' || name === 'accessibleRoomConsent' ? (values[name] ? 'on' : null) : name.startsWith('rank') ? values.ranks[Number(name.slice(4)) - 1] ?? null : values[name]) })
+  },
+  cancelHousingEdit(store) { setUi(store, {}); return { ok: true } },
   skipHousing(store) { setUi(store, { skipHousing: true }); return { ok: true } },
   editHousing(store) {
     const request = dataOf(store.getState(), HOUSING_UNIT)
@@ -104,13 +118,15 @@ export const connectedBindings = {
     'offer-back': (store) => connectedActions.offerBack(store),
     'journey-go': (store, el) => (FOCUS_STOPS.includes(el.dataset.stop) ? (setUi(store, { ...uiOf(store), focus: el.dataset.stop, confirm: null, errors: {} }), { ok: true }) : { ok: false, code: 'UNKNOWN_STOP' }),
     'housing-skip': (store) => connectedActions.skipHousing(store),
+    ...Object.fromEntries(WIZARD_ACTIONS.map((action) => [action, (store, el, ui) => { const event = wizardEvent(el); focusTitle(ui, event); return connectedActions.housingWizard(store, event) }])),
+    'wz-later': (store, el) => (canSkip(el) ? connectedActions.skipHousing(store) : connectedActions.cancelHousingEdit(store)),
+    'wz-submit': (store, el, ui) => { ui?.focusMain?.(); return connectedActions.submitHousingWizard(store) },
     'housing-edit': (store) => connectedActions.editHousing(store),
     'sms-off': (store) => connectedActions.smsOff(store),
     'plan-choose': (store, el) => connectedActions.choosePlan(store, el.dataset.plan),
     'task-finish': (store, el) => connectedActions.finishTask(store, el.dataset.task),
   },
   submit: {
-    'housing-preferences': (store, form) => connectedActions.saveHousing(store, new FormData(form)),
     'connected-id': (store, form) => connectedActions.requestId(store, new FormData(form).get('photoRef')),
   },
 }
