@@ -125,6 +125,30 @@ test('the scenario (view-as) choice is in the rail when there is more than one r
   assert.doesNotMatch(barOf(two), /select/)
 })
 
+test('the scenario choice and Reset demo are rendered only in a prototype or demonstration host (8.2.17)', () => {
+  const store = createHost({ modules: [mod('sc-advisor', 'advisor', 'inbox'), mod('sc-auditor', 'auditor', 'log')], clock })
+  assert.equal(store.meta.mode, 'demo')
+  const demo = railOf(renderAppHtml(store.getState(), store.meta))
+  assert.match(demo, /<select id="rail-role-select"/)
+  assert.match(demo, /id="rail-reset"[^>]*data-action="reset"|data-action="reset"[^>]*id="rail-reset"/)
+  assert.doesNotMatch(barOf(renderAppHtml(store.getState(), store.meta)), /select|reset/)
+  for (const mode of ['platform', 'production', '']) {
+    const meta = { ...store.meta, mode }
+    for (const runtime of [{}, { debugMode: true, uatMode: true }]) {
+      const out = railOf(renderAppHtml({ ...store.getState(), runtime: { ...store.getState().runtime, ...runtime } }, meta))
+      assert.doesNotMatch(out, /rail-role-select/, `mode "${mode}" ${JSON.stringify(runtime)}`)
+      assert.doesNotMatch(out, /data-action="reset"/, `mode "${mode}"`)
+    }
+  }
+})
+
+test('the scenario choice and Reset demo are messages in both languages', () => {
+  const store = createHost({ modules: [mod('sm-advisor', 'advisor', 'inbox'), mod('sm-auditor', 'auditor', 'log')], clock, preferences: initialHostPreferences({ language: 'es-US' }, 'daylight', 'es-US') })
+  const rail = railOf(renderAppHtml(store.getState(), store.meta))
+  assert.match(rail, /Ver como/)
+  assert.match(rail, /Restablecer demostración/)
+})
+
 test('a host view renders the same brand bar and rail, and keeps the compact top bar for narrow screens', () => {
   const view = { id: 'overview', label: 'All roles', audience: ['institution-admin'], view: () => html`<h1>Overview</h1>` }
   const store = createHost({ modules: [mod('hv-advisor', 'advisor', 'inbox'), mod('hv-auditor', 'auditor', 'log')], clock, hostViews: [view] })

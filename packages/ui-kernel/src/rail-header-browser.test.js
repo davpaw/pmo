@@ -62,6 +62,8 @@ const inspect = `(() => {
     order: focusable.map(el => el.closest('.ds-ask') ? 'ask' : el.closest('.rail-prefs') ? 'prefs' : el.closest('.ds-rail > .rail, .ds-rail nav') ? 'rail-nav' : el.closest('.ds-demo-bar') ? 'session' : el.closest('.compact-topbar') ? 'compact' : el.className || el.tagName),
     prefs, small, headerMenu,
     scenario: Boolean(document.querySelector('.ds-rail #rail-role-select')),
+    resets: [...document.querySelectorAll('[data-action="reset"]')].filter(visible).map(el => el.closest('.ds-rail') ? 'rail' : 'page'),
+    scenarios: [...document.querySelectorAll('select[data-change="role"]')].filter(visible).map(el => el.closest('.ds-rail') ? 'rail' : 'page'),
     labelled: [...document.querySelectorAll('.ds-rail input, .ds-rail select')].every(el => document.querySelector('label[for="' + el.id + '"]'))
   }
 })()`
@@ -106,6 +108,8 @@ test('the brand bar and rail show at 768px and wider and the compact header belo
       assert.equal(got.institutionSize, 1.75 * got.rem, `${label}: the institution name is 1.75rem`)
       assert.ok(got.labelled, `${label}: controls have labels`)
       assert.ok(got.scenario, `${label}: the session scenario choice is in the rail in demo mode`)
+      assert.deepEqual(got.scenarios, ['rail'], `${label}: the scenario choice is in the rail and nowhere else on the page`)
+      assert.deepEqual(got.resets, ['rail'], `${label}: Reset demo is in the rail and nowhere else on the page`)
       assert.deepEqual(got.small, [], `${label}: rail controls under 44px`)
       const order = got.order
       assert.ok(order.indexOf('ask') < order.indexOf('rail-nav') && order.indexOf('rail-nav') < order.indexOf('session') && order.indexOf('session') < order.indexOf('prefs'), `${label}: keyboard order is ask box, routes, session tools, then preferences: ${order}`)
@@ -121,6 +125,7 @@ test('the brand bar and rail show at 768px and wider and the compact header belo
     for (const width of [320, 360, 767]) {
       const got = await look(file, width, dir, scale), label = `${file} ${width}px ${dir} x${scale}`
       assert.deepEqual([got.railShown, got.barShown, got.compact], [false, false, true], label)
+      assert.deepEqual(got.resets, ['page'], `${label}: on a phone Reset demo is in the page footer, once`)
       assert.ok(got.overflow <= 1, `${label}: horizontal overflow ${got.overflow}`)
       assert.ok(got.headerMenu, `${label}: the menu opens`)
       assert.ok(got.headerMenu.start >= 0 && got.headerMenu.end <= got.headerMenu.viewport && got.headerMenu.width >= got.headerMenu.viewport - 2 * 12 * scale - 2, `${label}: the menu is the full width of the phone ${JSON.stringify(got.headerMenu)}`)

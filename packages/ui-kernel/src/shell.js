@@ -21,6 +21,8 @@ const allowsViewAs = (state, meta) => {
   if (['demo', 'design', 'debug', 'uat'].includes(mode)) return true
   return Boolean(state.runtime?.debugMode || state.runtime?.uatMode)
 }
+/** The session scenario tools are for prototype and demonstration hosts only (8.2.17): never in a platform (real-data) session, whatever the debug or UAT switches say. */
+const isDemoSession = (meta) => ['demo', 'design'].includes(String(meta.mode || '').trim().toLowerCase())
 const shouldShowViewAs = (state, meta) => (meta.roles.length > 1 || meta.hostViews.length) && allowsViewAs(state, meta)
 
 const renderTopbar = (state, meta, tools = '', hostView = null, compact = false) => !meta.roles.length ? html`<header class="topbar">
@@ -205,10 +207,12 @@ ${renderUatBadge(state)}
 /** The view-as choice for the rail; the same options as the compact menu, under its own id so both can be in the page. */
 const renderRailViewAs = (state, meta) => html`<label for="rail-role-select">${t(state, 'viewAs')} <select id="rail-role-select" data-change="role">${meta.hostViews.map(view => html`<option value="view:${view.id}" ${state.hostView === view.id ? raw('selected') : ''}>${hostViewEntryText(state, view)}</option>`)}${meta.roles.map(role => html`<option value="${role.id}" ${!state.hostView && state.role === role.id ? raw('selected') : ''}>${roleEntryText(state, meta, role)}</option>`)}</select></label>`
 
-/** The session tools in the rail: the prototype notice, the view-as choice (only in demo, design, debug or UAT mode) and the state label. */
+/** The session tools in the rail (8.2.17): the prototype notice, then, in a prototype or demonstration host only, the scenario (View as) choice and Reset demo, and the state label. */
 const renderSessionTools = (state, meta, hostView) => {
   const stateLabel = activeStateLabel(state, meta, hostView)
-  return demoBar({ label: t(state, 'prototype'), regionLabel: t(state, 'rail.session'), controls: shouldShowViewAs(state, meta) ? [renderRailViewAs(state, meta)] : [], note: stateLabel ? renderStateLabel(state, stateLabel) : '' })
+  const demo = isDemoSession(meta)
+  const controls = demo ? [...(shouldShowViewAs(state, meta) ? [renderRailViewAs(state, meta)] : []), button({ label: t(state, 'resetDemo'), data: { action: 'reset' }, attributes: { id: 'rail-reset' } })] : []
+  return demoBar({ label: t(state, 'prototype'), regionLabel: t(state, 'rail.session'), controls, note: stateLabel ? renderStateLabel(state, stateLabel) : '' })
 }
 
 /**
