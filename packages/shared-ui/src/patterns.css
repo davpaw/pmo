@@ -96,3 +96,35 @@
 .ds-summary__detail { margin: 0; color: var(--text-muted); font-size: var(--size-xs); overflow-wrap: anywhere; }
 .ds-summary__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .ds-summary__actions .ds-button { flex: 1 1 auto; }
+
+/* Wizard (step 8.2.24): one question at a time, progress, big option buttons, Review. Tokens only; logical properties so right-to-left mirrors. */
+.ds-wizard { display: grid; gap: var(--space-4); max-inline-size: 48rem; min-inline-size: 0; padding: var(--space-5); border: 1px solid var(--accent); border-radius: var(--radius-lg); background: var(--surface-1); color: var(--text); }
+.ds-wizard > * { min-inline-size: 0; }
+.ds-wizard__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.ds-wizard__heading, .ds-wizard__req, .ds-wizard__help-label { margin: 0; color: var(--text-muted); font-size: var(--size-2xs); font-weight: var(--weight-bold); letter-spacing: 0.08em; text-transform: uppercase; }
+.ds-wizard__step-of { margin: 0; font-weight: var(--weight-bold); }
+.ds-wizard__progress { block-size: 0.6rem; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface-2); overflow: hidden; }
+.ds-wizard__progress i { display: block; block-size: 100%; background: var(--accent); }
+.ds-wizard__req--must { color: var(--text); }
+.ds-wizard__req--must::before { content: '* '; }
+.ds-wizard__title { margin: 0; font-size: var(--size-xl); line-height: 1.25; overflow-wrap: anywhere; }
+.ds-wizard__title:focus { outline: none; }
+.ds-wizard__note { margin: 0; padding: var(--space-2) var(--space-3); border-inline-start: 3px solid var(--accent); border-radius: var(--radius-md); background: var(--surface-2); }
+.ds-wizard__options { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.ds-wizard__option { min-block-size: 3.5rem; padding-inline: var(--space-5); border-radius: var(--radius-pill); font-size: 1.1rem; overflow-wrap: anywhere; }
+.ds-wizard__options--scale .ds-wizard__option { min-inline-size: 3.5rem; justify-content: center; text-align: center; }
+.ds-wizard__option[aria-pressed='true'] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: var(--weight-bold); }
+.ds-wizard__hint { margin: 0; color: var(--text-muted); font-size: var(--size-sm); }
+.ds-wizard__error { margin: 0; min-block-size: 1.3rem; font-weight: var(--weight-bold); }
+.ds-wizard__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ds-wizard__ask { border-radius: var(--radius-pill); border-color: var(--accent); }
+.ds-wizard__review { margin: 0; display: grid; gap: var(--space-2); }
+.ds-wizard__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); align-items: center; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface-2); }
+.ds-wizard__row dt { grid-column: 1; color: var(--text-muted); font-size: var(--size-2xs); overflow-wrap: anywhere; }
+.ds-wizard__row dd { grid-column: 1; margin: 0; font-weight: var(--weight-bold); overflow-wrap: anywhere; }
+.ds-wizard__row dd.ds-wizard__edit { grid-column: 2; grid-row: 1 / span 2; }
+.ds-wizard__row--bad { border: 2px solid var(--accent); }
+.ds-wizard__needed { margin-inline-start: var(--space-2); padding: var(--space-0-5) var(--space-2); border: 1px solid var(--accent); border-radius: var(--radius-pill); }
+.ds-wizard__help { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--info); border-radius: var(--radius-md); background: var(--info-soft); color: var(--info-text); }
+.ds-wizard__help-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.ds-wizard__help-body { overflow-wrap: anywhere; }

@@ -3,6 +3,7 @@ export { escapeHtml, escapeUrl, escapeRecord } from './escape.js'
 export { html, raw, toHtml, isRaw } from './html.js'
 export { preferencesPanel, preferencesFeedback, preferencesFromForm, checkPreferences, imageFileToDataUrl, PREFERENCES_CATALOGS, PREFERENCES_FORM_ID, PREFERENCES_STATUS_ID, DEFAULT_CUSTOM_COLORS, DEFAULT_NOTIFICATIONS, LOCALE_CHOICES, zoneForSearch } from './preferences-panel.js'
 export { askBox, button, decisionCard, demoBar, eyebrow, lookupInput, mobileShell, railLayout, statusPill, summaryCard, BUTTON_KINDS, MOBILE_CARD_LIMIT, PILL_TONES } from './patterns.js'
+export { createWizard, wizardView, WIZARD_KINDS, WIZARD_ERRORS, WIZARD_MESSAGES } from './wizard.js'
 export { themeMenu, keepThemeMenuOpen, THEME_MENU_ID, THEME_SELECT_ID } from './theme-menu.js'
 
 export const sharedUiPackage = {

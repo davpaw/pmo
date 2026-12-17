@@ -14,7 +14,8 @@
     "./preferences-panel": "./src/preferences-panel.js",
     "./preferences-panel.css": "./src/preferences-panel.css",
     "./patterns": "./src/patterns.js",
-    "./patterns.css": "./src/patterns.css"
+    "./patterns.css": "./src/patterns.css",
+    "./wizard": "./src/wizard.js"
   },
   "scripts": {
     "test": "node --test src/*.test.js"
