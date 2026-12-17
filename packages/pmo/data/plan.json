@@ -6574,6 +6574,28 @@
               "tags": ["ui-redesign", "uat"],
               "acceptance": ["Every section of every screen in these packages carries a data-container name; a test per package renders each route and fails if a listed section type has none.", "IDs are the same in en-US and es-US and across re-renders, unique on a page, and nothing is drawn when UAT mode is off.", "No copy, style or behaviour change; existing tests pass; one real Chrome check in UAT mode that the badge shows and copies on click for an inner section.", "The step changes no visible UI outside UAT mode, so no prototype is needed (G-039); the shared badge was approved in 8.2.22."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.2.57", "title": "Move the remaining hand-written .btn and .chip markup to the shared button and status pill", "summary": "Step 8.2.13 migrated ui-student, ui-advisor, ui-money and ui-admissions and added a markup-inventory test with an empty allowed-remainder list. These still write btn or chip classes by hand: ui-kernel theme-page.js, the shared Preferences panel (after 8.2.37 lands), ui-auditor, ui-applicant, ui-reports, ui-executive, ui-recruiting, ui-campus, ui-governance, ui-suite and module-atlas. Migrate them to the shared button() and statusPill() with no visual change (before and after real-Chrome screenshots byte-identical, as 8.2.13 did), extend the inventory test to these packages and keep its allowed-remainder list empty. Follows docs/plans/UI-AI-FIRST-REDESIGN-2026-12-16.md. G-036 applies. No prototype is needed because nothing visible changes (G-039).",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "shared-ui", "ui-auditor", "ui-applicant", "ui-reports", "ui-executive", "ui-recruiting", "ui-campus", "ui-governance", "ui-suite", "module-atlas"], "dependsOn": ["8.2.13", "8.2.37"],
+              "scope": { "crossModuleReason": "A single mechanical migration of the same two shared components across the role packages that still hand-write them." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Mechanical markup change across many packages; tests that select .btn or .chip must change selector in the same change without weakening any assertion, and screenshots must stay identical." },
+              "value": { "score": 3, "why": "One shared button and pill shape in every role package means theme edits and the contrast guard apply everywhere." },
+              "tags": ["ui", "refactor"],
+              "acceptance": ["No file in the listed packages writes a btn or chip class by hand; the inventory test covers them with an empty allowed-remainder list.", "Before and after real-Chrome screenshots of a sample of screens in each package are byte-identical, at 1024px en-US ltr and 320px es-US rtl at 200% text.", "Every migrated button keeps its action, id and accessible name, and tests that selected .btn or .chip change selector only, with the reason in the step notes."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.58", "title": "Namespace the shared wizard action names and move ui-recruiting onto the shared text and choose-many kinds", "summary": "Wizard conversions 8.2.25 to 8.2.34 each ended up with their own click-action prefix (wz-, rwz-, metric-wz-, source-wz-, wf-step-wz-, rec-) because ui-suite merges every part's click bindings and a duplicate action name makes the host throw. Give the shared wizard a per-instance namespace (an option on createWizard and wizardView that prefixes every action and keeps the old unprefixed names working for existing callers until each package migrates), so two wizard modules in one host cannot collide. Also remove packages/ui-recruiting/src/form-wizard.js: 8.2.27 added shared text and multi kinds, so ui-recruiting should use them. Saved output of every wizard must stay unchanged. No visible change at normal sizes, so no prototype is needed (G-039). G-036 applies.",
+              "status": "roadmap", "kind": "build", "modules": ["shared-ui", "ui-recruiting", "ui-student", "ui-applicant", "ui-reports", "ui-executive", "ui-catalog", "ui-workflow", "ui-lifecycle"], "dependsOn": ["8.2.29", "8.2.34", "8.2.36"],
+              "scope": { "crossModuleReason": "The namespace option lives in shared-ui and each wizard package adopts it; ui-recruiting also drops its local copy of the text and choose-many kinds." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Renames click actions that many tests drive; tests change action names only, with no assertion weakened, and every wizard keeps its saved output (compare with the existing old-form oracles)." },
+              "value": { "score": 3, "why": "Removes a latent host crash when two wizard modules share a screen and deletes a duplicate wizard implementation." },
+              "tags": ["ui", "wizard"],
+              "acceptance": ["createWizard and wizardView accept a namespace that prefixes every click action; two wizard modules with different namespaces in one ui-suite host do not throw (test).", "ui-recruiting uses the shared text and multi kinds and form-wizard.js is removed.", "Every wizard's saved output and connected payload is unchanged (the existing comparison tests pass without weakened assertions).", "Real Chrome shows no visible change at 1024px and 320px at 200% text, en-US and es-US, ltr and rtl."],
+              "onboarding": "none"
             }
           ]
         },
