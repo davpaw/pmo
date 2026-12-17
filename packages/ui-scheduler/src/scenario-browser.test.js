@@ -34,9 +34,10 @@ const probe = async () => {
       store.navigate('inbox'); store.navigate('scenario')
       await until(() => document.querySelector('[data-scenario-screen]') && document.querySelector('h1')?.textContent === title, `${label}: the screen did not draw`)
       check(document.querySelectorAll('#app h1').length === 1, `${label}: not one h1`)
-      const table = document.querySelector('[data-compare]')
-      check(table && table.querySelectorAll('tbody tr').length === 5 && table.textContent.includes(base) && cell('unassigned', 'diff').includes(diffWord), `${label}: the comparison is missing or not in the person's language`)
-      check(document.querySelector('[data-measure-defs] [data-def=hard]'), `${label}: the measures are not defined`)
+      check(!document.querySelector('[data-compare]') && !document.querySelector('[data-measure-defs]'), `${label}: nothing changed, so no comparison should be drawn`)
+      check(document.querySelector('[data-box=scenario]') && document.querySelector('[data-box=rules]') && document.querySelector('[data-box=send]'), `${label}: the scenario boxes are missing`)
+      store.ask('About this page')
+      await until(() => document.querySelector('main')?.textContent.includes(language === 'en-US' ? 'trial timetable' : 'horario de prueba'), `${label}: About this page did not return the explanation`)
       fits(label); named(label)
       // A sentence fills a draft; nothing is applied.
       document.querySelector('#what-sentence').value = sentence
@@ -56,6 +57,8 @@ const probe = async () => {
       document.querySelector('[data-form=what-if]').requestSubmit()
       await until(() => store.getState().whatIf.roomOutages.length === 3 && store.getState().whatIf.demandPct === 105, `${label}: Update did not apply the draft and the three rooms`)
       await until(() => !cell('unassigned', 'diff').includes(diffWord), `${label}: the difference did not change`)
+      const table = document.querySelector('[data-compare]')
+      check(table && table.querySelectorAll('tbody tr').length === 5 && table.textContent.includes(base), `${label}: the comparison is missing or not in the person's language`)
       check(document.querySelector('[data-affected=unassigned] li'), `${label}: affected sections are not listed`)
       fits(label + '/updated'); named(label + '/updated')
       // Sending needs a confirmation, and only the first run sends.

@@ -1,10 +1,12 @@
 import { schedulerPlatform } from './api.js'
 export { schedulerApi, schedulerResources } from './api.js'
 import { definePart, defineModule, personOf, roleOf, routeAssistant } from '@highered/ui-kernel'
-import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
+import { requestsPart } from '@highered/ui-requests'
 import { DEFAULT_SCENARIO_GATE, applyScenarioGateChange } from '@highered/schedule-optimizer'
 import { DEMAND_RANGE, SCHEDULER_ERRORS, TERM, currentView, evaluateGate, handoffProposal, roomsOf, sameAssumptions, scenarioProposal, scenarioStatus, scheduleData } from './data.js'
 import { renderScenario, renderScheduleGate } from './views.js'
+import { renderSchedulerInbox } from './inbox-view.js'
+import { REGISTRAR_ASKS, SCHEDULER_ASKS, SCHEDULER_ROUTES_WITH_EXPLAIN, decisionIntent } from './asks.js'
 import { readSentence } from './scenario-model.js'
 import { assumptionText, factsOf, suggestionLines, checkedOf } from './gate-model.js'
 import { percentText, schedulerMessage } from './copy.js'
@@ -175,14 +177,17 @@ export const schedulerPart = definePart({
   },
 })
 
-export const SCHEDULER_ROUTES = Object.freeze({
+const BASE_ROUTES = Object.freeze({
   scenario: Object.freeze({ id: 'scenario', label: 'Scenario', icon: '▦' }),
   gate: Object.freeze({ id: 'scenario-gate', label: 'Scenario gate', icon: '⚙' }),
 })
+const WITH_EXPLAIN = SCHEDULER_ROUTES_WITH_EXPLAIN(BASE_ROUTES)
+/** The routes with the page explanation that About this page returns (step 8.2.42). */
+export const SCHEDULER_ROUTES = Object.freeze({ scenario: WITH_EXPLAIN.scenario, gate: WITH_EXPLAIN.gate, inbox: WITH_EXPLAIN.inbox })
 
 /** The assistant explains the newest scenario sent against the gate and proposes a limit with its cost. It never saves or decides. */
 const explainIntent = {
-  id: 'scenario-explain', match: /explain|why|propose|suggest|trade|recommend/, route: 'scenario-gate',
+  id: 'scenario-explain', match: /explain|why|propose|suggest|trade|recommend|explic|por qu[eé]|propon|sugier|recomiend/, route: 'scenario-gate',
   describe: (ctx, item) => {
     const state = ctx.get(), say = (id, values) => schedulerMessage(state, id, values), sent = state.scenarios[0]
     const lines = []
@@ -195,7 +200,7 @@ const explainIntent = {
   },
 }
 
-const gateIntent = { id: 'scenario-gate', match: /gate|rule|limit|unassigned allowed|setting|handoff|who decides/, route: 'scenario-gate' }
+const gateIntent = { id: 'scenario-gate', match: /gate|rule|limit|unassigned allowed|setting|handoff|who decides|puerta|condici[oó]n|regla|l[ií]mite|traspaso|qui[eé]n decide/, route: 'scenario-gate' }
 
 /** Scheduler module: try assumptions, see what breaks, and ask the registrar to approve a scenario. */
 export const schedulerModule = defineModule({
@@ -204,15 +209,16 @@ export const schedulerModule = defineModule({
   platform: schedulerPlatform('scheduler'),
   requires: [schedulerPart],
   role: roleOf('scheduler', 'scenario'),
-  routes: [SCHEDULER_ROUTES.scenario, decisionInboxRoute, SCHEDULER_ROUTES.gate],
-  views: { scenario: renderScenario, inbox: renderDecisionInbox, 'scenario-gate': renderScheduleGate },
+  routes: [SCHEDULER_ROUTES.scenario, SCHEDULER_ROUTES.inbox, SCHEDULER_ROUTES.gate],
+  asks: SCHEDULER_ASKS,
+  views: { scenario: renderScenario, inbox: renderSchedulerInbox, 'scenario-gate': renderScheduleGate },
   grants: ['scenario.simulate', 'scenario.request'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “What happens with high demand?”',
     hint: 'For example: show the scenario, simulate a room outage, or what the gate allows.',
     intents: [
-      { id: 'scenario', match: /scenario|demand|room|outage|simulate|unassigned|schedule/, route: 'scenario' },
-      decisionQueueIntent,
+      { id: 'scenario', match: /scenario|demand|room|outage|simulate|unassigned|schedule|escenario|demanda|aula|simul|horario/, route: 'scenario' },
+      decisionIntent,
       explainIntent,
       gateIntent,
     ],
@@ -231,13 +237,14 @@ export const registrarSchedulerModule = defineModule({
   platform: schedulerPlatform('registrar'),
   requires: [schedulerPart],
   role: roleOf('registrar', 'inbox'),
-  routes: [decisionInboxRoute, SCHEDULER_ROUTES.gate],
-  views: { inbox: renderDecisionInbox, 'scenario-gate': renderScheduleGate },
+  routes: [SCHEDULER_ROUTES.inbox, SCHEDULER_ROUTES.gate],
+  asks: REGISTRAR_ASKS,
+  views: { inbox: renderSchedulerInbox, 'scenario-gate': renderScheduleGate },
   grants: ['rules.schedule', 'handoff.prepare'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “What needs my decision?”',
     hint: 'For example: what needs my decision, or set the scenario gate.',
-    intents: [decisionQueueIntent, explainIntent, gateIntent],
+    intents: [decisionIntent, explainIntent, gateIntent],
   }),
   tour: [
     'Approve a scenario with a reason. Nothing is published before you decide.',

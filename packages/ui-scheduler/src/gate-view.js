@@ -11,11 +11,6 @@ import { dateTimeText, percentText, sayFor } from './copy.js'
  * room against the limit, the hard violations, who sent it) and where it stands. A new limit is a proposal until the registrar
  * confirms it, and the assistant only explains and proposes (G-037). Words are whole messages in gate-copy.js (G-036).
  */
-const definitions = (say) => html`<section class="card" aria-labelledby="gate-defs" data-gate-defs>
-  <h2 id="gate-defs">${say('defs.title')}</h2>
-  <dl class="stack">${['gate', 'unassigned', 'hard', 'handoff'].map((key) => html`<div data-def="${key}"><dt><strong>${say(`defs.${key}.term`)}</strong></dt><dd>${say(`defs.${key}.text`)}</dd></div>`)}</dl>
-</section>`
-
 const history = (state, say) => html`<section class="card" aria-labelledby="gate-history" data-gate-history>
   <h2 id="gate-history">${say('history.title')}</h2>
   ${state.gateHistory.length === 0 ? html`<p class="muted">${say('history.none', { limit: percentText(state, state.scenarioGate.maxUnassignedPct) })}</p>`
@@ -37,7 +32,6 @@ const confirmation = (state, say) => {
 const assistant = (state, say) => html`<section class="card" aria-labelledby="gate-assist" data-gate-assist>
   <h2 id="gate-assist">${say('assist.title')}</h2>
   ${suggestionLines(state, say, percentText).map((line) => html`<p>${line}</p>`)}
-  <p class="small muted">${say('assist.note')}</p>
 </section>`
 
 const reasonList = (state, say, checked) => html`<details data-why><summary>${say('sent.whySummary')}</summary>
@@ -69,7 +63,7 @@ const sentList = (state, say) => {
   const decided = state.scenarios.filter((item) => scenarioStatus(state, item) !== 'awaiting-registrar')
   const group = (id, title, list, none) => html`<div data-sent-group="${id}"><h3>${say(title)}</h3>${list.length ? html`<ul class="plain stack">${list.map((item) => sentCard(state, say, item))}</ul>` : html`<p class="muted">${say(none)}</p>`}</div>`
   return html`<section class="stack" aria-labelledby="gate-sent" data-gate-sent>
-    <div><h2 id="gate-sent">${say('sent.title')}</h2><p class="muted">${say('sent.intro')}</p></div>
+    <h2 id="gate-sent">${say('sent.title')}</h2>
     ${state.scenarios.length === 0 ? html`<p class="muted">${say('sent.none')}</p>` : html`${group('waiting', 'sent.waiting', waiting, 'sent.noneWaiting')}${group('decided', 'sent.decided', decided, 'sent.noneDecided')}`}
   </section>`
 }
@@ -78,7 +72,7 @@ export const renderScheduleGate = (state) => {
   const say = sayFor(state), gate = state.scenarioGate, registrar = state.role === 'registrar'
   const limit = percentText(state, gate.maxUnassignedPct)
   return html`<div class="stack" data-gate-screen="${registrar ? 'registrar' : 'scheduler'}">
-    <header><h1 id="gate-h">${say('gate.title')}</h1><p class="muted">${say('gate.intro')}</p></header>
+    <header><h1 id="gate-h">${say('gate.title')}</h1></header>
     ${pausedNote(state)}
     ${state.scheduleRuleErrors.length > 0 && html`<div class="notice notice--warn" role="alert"><ul class="plain">${state.scheduleRuleErrors.map((item) => html`<li>${item}</li>`)}</ul></div>`}
     ${registrar ? html`<form class="card stack" data-form="scenario-gate" aria-labelledby="gate-limit-title">
@@ -94,14 +88,12 @@ export const renderScheduleGate = (state) => {
       ${confirmation(state, say)}
       ${assistant(state, say)}
       ${sentList(state, say)}
-      ${history(state, say)}
-      ${definitions(say)}`
+      ${history(state, say)}`
       : html`<section class="card stack" aria-labelledby="gate-scheduler-title">
         <h2 id="gate-scheduler-title">${say('gate.scheduler.title')}</h2>
         <p>${say('gate.scheduler.rule', { limit })}</p>
         <p class="muted">${say('gate.scheduler.owner')}</p>
-      </section>
-      ${definitions(say)}`}
+      </section>`}
   </div>`
 }
 
@@ -138,6 +130,5 @@ export const renderGateConnected = (state, requests) => {
     <p>${say('connected.limitUnread')}</p>
     ${requests.length === 0 ? html`<p class="muted">${say('connected.none')}</p>` : html`${group('waiting', 'connected.waitingTitle', waiting)}${group('decided', 'connected.decidedTitle', decided)}`}
     <p class="small muted">${say('connected.handoffNote')}</p>
-    ${definitions(say)}
   </div>`
 }

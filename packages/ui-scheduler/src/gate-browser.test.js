@@ -27,14 +27,17 @@ const probe = async () => {
     const W = innerWidth
     const fits = label => check(document.documentElement.scrollWidth <= W + 1, `${label}: horizontal overflow at ${W}px (content ${document.documentElement.scrollWidth})`)
     const named = label => { for (const control of document.querySelectorAll('#app input:not([type=hidden]), #app textarea, #app select, #app button')) check(control.labels?.length || control.textContent.trim() || control.getAttribute('aria-label'), `${label}: a control has no name`) }
-    for (const [language, dir, title, hardTerm, noRoom] of [['en-US', 'ltr', 'Scenario gate', 'Hard constraint', 'its room is out of service'], ['es-US', 'ltr', 'Condición del escenario', 'Restricción estricta', 'su aula está fuera de servicio'], ['es-US', 'rtl', 'Condición del escenario', 'Restricción estricta', 'su aula está fuera de servicio'], ['en-US', 'rtl', 'Scenario gate', 'Hard constraint', 'its room is out of service']]) {
+    for (const [language, dir, title, hardTerm, noRoom] of [['en-US', 'ltr', 'Scenario gate', 'review-only handoff', 'its room is out of service'], ['es-US', 'ltr', 'Condición del escenario', 'traspaso solo de revisión', 'su aula está fuera de servicio'], ['es-US', 'rtl', 'Condición del escenario', 'traspaso solo de revisión', 'su aula está fuera de servicio'], ['en-US', 'rtl', 'Scenario gate', 'review-only handoff', 'its room is out of service']]) {
       const label = `${language}/${dir}/2`
       document.documentElement.dir = dir
       store.setPreferences({ language, locale: language, dir, textSize: 2 })
       store.navigate('inbox'); store.navigate('scenario-gate')
       await until(() => document.querySelector('[data-gate-screen=registrar]') && document.querySelector('h1')?.textContent === title, `${label}: the screen did not draw`)
       check(document.querySelectorAll('#app h1').length === 1, `${label}: not one h1`)
-      check(document.querySelector('[data-def=unassigned]') && document.querySelector('[data-def=hard]')?.textContent.includes(hardTerm), `${label}: the definitions are missing`)
+      check(!document.querySelector('[data-def]'), `${label}: the definitions are still on the screen`)
+      check(document.querySelector('[data-box=gate]') && document.querySelector('[data-box=limit]'), `${label}: the gate boxes are missing`)
+      store.ask('About this page')
+      await until(() => document.querySelector('main')?.textContent.includes(hardTerm), `${label}: About this page did not return the explanation`)
       const card = document.querySelector('[data-scenario]')
       check(card && card.querySelector('[data-unassigned]')?.textContent.match(/\d/) && card.querySelector('[data-hard]') && card.querySelector('[data-sent-by]')?.textContent.trim(), `${label}: the sent scenario lacks its facts`)
       check(card.querySelector('details[data-why]').textContent.includes(noRoom), `${label}: the reasons are not in the person's language`)

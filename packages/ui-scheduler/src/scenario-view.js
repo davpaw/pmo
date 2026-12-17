@@ -27,16 +27,11 @@ const valueCell = (state, say, row, which) => {
 /** The comparison table, shared by the demonstration screen and the connected one. */
 export const comparisonTable = (state, baseline, what) => {
   const say = sayFor(state)
-  return html`<div class="table-wrap" role="region" tabindex="0" aria-label="${say('result.scroll')}"><table class="data" data-compare style="min-inline-size:28rem">
-    <caption style="text-align:start">${say('result.caption')}</caption>
+  return html`<div class="table-wrap" role="region" tabindex="0" aria-label="${say('result.scroll')}"><table class="data" data-compare style="min-inline-size:28rem" aria-label="${say('result.title')}">
     <thead><tr><th scope="col" style="text-align:start">${say('result.col.measure')}</th><th scope="col" style="text-align:start">${say('result.col.base')}</th><th scope="col" style="text-align:start">${say('result.col.what')}</th><th scope="col" style="text-align:start">${say('result.col.diff')}</th></tr></thead>
     <tbody>${compare(baseline, what).map((row) => html`<tr data-metric="${row.id}"><th scope="row" style="text-align:start">${say(`metric.${row.id}`)}</th><td style="text-align:start" data-base>${valueCell(state, say, row, 'base')}</td><td style="text-align:start" data-what>${valueCell(state, say, row, 'what')}</td><td style="text-align:start" data-diff><bdi>${diffCell(state, say, row)}</bdi></td></tr>`)}</tbody>
   </table></div>`
 }
-
-export const measureDefinitions = (say) => html`<details data-measure-defs><summary>${say('result.defsTitle')}</summary>
-  <dl class="stack">${['unassigned', 'hard', 'seatsShort'].map((key) => html`<div data-def="${key}"><dt><strong>${say(`defs.${key}.term`)}</strong></dt><dd>${say(`defs.${key}.text`)}</dd></div>`)}</dl>
-</details>`
 
 const unassignedList = (state, say, baseline, view) => {
   const listed = newlyUnassigned(baseline, view), total = view.unassigned - baseline.unassigned
@@ -64,17 +59,18 @@ const proposals = (state, say, baseline, view) => {
     })}</ul>`}</section>`
 }
 
+/** Rooms listed with no search (the screen stays short), and when a search narrows the list. */
+const ROOMS_LISTED = 3, ROOMS_SEARCHED = 30
 const roomPicker = (state, say) => {
   const draft = state.draft, rooms = scheduleData().rooms().sort((a, b) => a.id.localeCompare(b.id)), search = (draft?.search ?? '').trim().toLowerCase()
   const ticked = draft?.rooms ?? roomsOf(state.whatIf), pinned = rooms.filter((room) => ticked.includes(room.id))
   const matching = rooms.filter((room) => !search || room.id.toLowerCase().includes(search) || room.building.toLowerCase().includes(search))
-  const rest = matching.filter((room) => !ticked.includes(room.id)), shown = [...pinned, ...rest.slice(0, 30)]
-  return html`<fieldset class="stack" data-room-picker><legend>${say('assume.rooms')}</legend>
+  const cap = search ? ROOMS_SEARCHED : ROOMS_LISTED, rest = matching.filter((room) => !ticked.includes(room.id)), shown = [...pinned, ...rest.slice(0, cap)]
+  return html`<fieldset class="stack" data-room-picker style="min-inline-size:0;max-inline-size:100%"><legend>${say('assume.rooms')}</legend>
     <div class="field"><label for="room-search">${say('assume.search')}</label>
-      <input id="room-search" type="search" name="roomSearch" value="${draft?.search ?? ''}" data-change="room-search" maxlength="80" aria-describedby="room-search-help" autocomplete="off" /></div>
-    <p id="room-search-help" class="small muted">${say('assume.searchHelp')}</p>
-    <p class="small" data-room-count role="status">${say('assume.selected', { count: ticked.length })} ${say('assume.showing', { shown: Math.min(rest.length, 30), total: matching.length })}</p>
-    ${shown.length === 0 ? html`<p class="muted">${say('assume.noMatch')}</p>` : html`<div class="stack" role="group" tabindex="0" aria-label="${say('assume.rooms')}" style="max-block-size:16rem;overflow-y:auto">${shown.map((room) => html`<label class="row" data-room="${room.id}"><input type="checkbox" name="roomOutage" value="${room.id}" form="what-if-form" data-room-option ${ticked.includes(room.id) ? 'checked' : ''} /> <span><strong>${room.id}</strong> · ${room.building} · ${say('room.seats', { seats: room.capacity })}</span></label>`)}</div>`}
+      <input id="room-search" type="search" name="roomSearch" value="${draft?.search ?? ''}" data-change="room-search" maxlength="80" autocomplete="off" /></div>
+    <p class="small" data-room-count role="status">${say('assume.selected', { count: ticked.length })} ${!search ? '' : say('assume.showing', { shown: Math.min(rest.length, cap), total: matching.length })}</p>
+    ${shown.length === 0 ? html`<p class="muted">${say('assume.noMatch')}</p>` : html`<div class="stack" role="group" tabindex="0" aria-label="${say('assume.rooms')}" style="max-block-size:16rem;overflow-y:auto">${shown.map((room) => html`<label class="row" data-room="${room.id}"><input type="checkbox" name="roomOutage" value="${room.id}" form="what-if-form" data-room-option ${ticked.includes(room.id) ? 'checked' : ''} /> <span title="${room.building}"><strong>${room.id}</strong> <small>${say('room.seats', { seats: room.capacity })}</small></span></label>`)}</div>`}
   </fieldset>`
 }
 
@@ -84,8 +80,7 @@ const builder = (state, say) => {
     <h2 id="assume-h">${say('assume.title')}</h2>
     <form class="stack" data-form="what-if-sentence" aria-label="${say('sentence.title')}">
       <div class="field"><label for="what-sentence">${say('sentence.label')}</label>
-        <input id="what-sentence" name="sentence" type="text" maxlength="400" value="${draft?.sentence ?? ''}" aria-describedby="what-sentence-help" autocomplete="off" /></div>
-      <p id="what-sentence-help" class="small muted">${say('sentence.example')} ${say('sentence.note')}</p>
+        <input id="what-sentence" name="sentence" type="text" maxlength="400" value="${draft?.sentence ?? ''}" placeholder="${say('sentence.example')}" autocomplete="off" /></div>
       <div><button type="submit" class="btn">${say('sentence.fill')}</button></div>
       ${draft?.understood?.length ? html`<p class="notice" role="status" data-draft-note>${say('sentence.understood', { assumptions: assumptionText(state, say, percentText, { demandPct: draft.demandPct ?? state.whatIf.demandPct, roomOutages: draft.rooms ?? roomsOf(state.whatIf) }) })}</p>` : ''}
       ${draft && 'sentence' in draft && !draft.understood?.length && !draft.demandRejected ? html`<p class="notice notice--warn" role="status">${say('sentence.nothing')}</p>` : ''}
@@ -108,7 +103,7 @@ const approval = (state, say, view) => {
   const gate = evaluateGate(view, state.scenarioGate), mine = state.role === 'scheduler'
   return html`<section class="card stack" aria-labelledby="approve-h" data-approval>
     <h2 id="approve-h">${say('approve.title')}</h2>
-    <p>${chip(say(gate.allowed ? 'approve.ready' : 'approve.notReady'), gate.allowed ? 'ok' : 'warn', state.preferences)} <span class="small muted">${say('approve.rule', { limit: percentText(state, state.scenarioGate.maxUnassignedPct) })}</span></p>
+    <p>${chip(say(gate.allowed ? 'approve.ready' : 'approve.notReady'), gate.allowed ? 'ok' : 'warn', state.preferences)}${gate.allowed ? '' : html` <span class="small muted">${say('approve.rule', { limit: percentText(state, state.scenarioGate.maxUnassignedPct) })}</span>`}</p>
     ${!gate.allowed ? html`<ul class="plain">${gate.blockers.map((item) => html`<li class="small muted">${say(BLOCKER_KEY(item))}</li>`)}</ul>` : ''}
     ${mine && gate.allowed && !state.sendPending ? html`<div><button type="button" class="btn btn--primary" data-action="request-approval">${say('approve.send')}</button></div>` : ''}
     ${!mine ? html`<p class="small muted">${say('approve.byScheduler')}</p>` : ''}
@@ -129,21 +124,21 @@ const mine = (state, say) => html`<section class="card stack" aria-labelledby="m
 export const renderScenario = (state) => {
   const say = sayFor(state), baseline = baselineView(), view = currentView(state)
   const changed = !(state.whatIf.demandPct === 100 && roomsOf(state.whatIf).length === 0)
+  const affected = changed && (view.unassigned > baseline.unassigned || newlyShort(state.whatIf.demandPct).total > 0)
   return html`<div class="stack" data-scenario-screen>
-    <header><h1 id="scenario-h">${say('scenario.title')}</h1><p class="muted">${say('scenario.intro')}</p></header>
+    <header><h1 id="scenario-h">${say('scenario.title')}</h1></header>
     ${pausedNote(state)}
     ${builder(state, say)}
     <section class="card stack" aria-labelledby="result-h" data-result>
       <div class="row row--between"><h2 id="result-h">${say('result.title')}</h2><span class="chips">${chip(say('result.basisBase'), 'info', state.preferences)}${changed ? chip(say('result.basisWhat'), 'warn', state.preferences) : ''}</span></div>
-      <p class="muted" data-assumptions>${TERM} · ${assumptionText(state, say, percentText, { demandPct: state.whatIf.demandPct, roomOutages: roomsOf(state.whatIf) })}</p>
-      <p class="muted">${changed ? say('result.modeled') : say('result.basisSame')}</p>
-      ${comparisonTable(state, baseline, view)}
-      ${measureDefinitions(say)}
+      ${changed ? html`<p class="muted" data-assumptions>${TERM} · ${assumptionText(state, say, percentText, { demandPct: state.whatIf.demandPct, roomOutages: roomsOf(state.whatIf) })}</p>
+        <p class="muted">${say('result.modeled')}</p>
+        ${comparisonTable(state, baseline, view)}` : html`<p class="muted" data-assumptions>${say('result.basisSame')}</p>`}
     </section>
-    <section class="card stack" aria-labelledby="affected-h" data-affected-sections><h2 id="affected-h">${say('affected.title')}</h2>
-      ${changed && (view.unassigned > baseline.unassigned || newlyShort(state.whatIf.demandPct).total > 0) ? html`${unassignedList(state, say, baseline, view)}${shortList(state, say, state.whatIf.demandPct)}` : html`<p class="muted">${say('affected.none')}</p>`}
+    ${changed ? html`<section class="card stack" aria-labelledby="affected-h" data-affected-sections><h2 id="affected-h">${say('affected.title')}</h2>
+      ${affected ? html`${unassignedList(state, say, baseline, view)}${shortList(state, say, state.whatIf.demandPct)}` : html`<p class="muted">${say('affected.none')}</p>`}
     </section>
-    ${proposals(state, say, baseline, view)}
+    ${proposals(state, say, baseline, view)}` : ''}
     ${approval(state, say, view)}
     ${mine(state, say)}
   </div>`
@@ -164,7 +159,6 @@ export const renderScenarioConnected = (state, baseline, modeled) => {
   return html`<div class="stack" data-scenario-screen="connected">
     <p class="muted">${baseline.term} · ${what === baseline ? say('result.basisSame') : say('result.modeled')}</p>
     ${comparisonTable(state, baseline, what)}
-    ${measureDefinitions(say)}
     <h3>${say('affected.title')}</h3>
     ${total > 0 ? html`<div data-affected="unassigned"><h4>${say('affected.unassigned')}</h4><ul class="plain">${listed.slice(0, 8).map((item) => html`<li data-section="${item.id}"><strong>${item.courseId}</strong> <small>${item.id}</small> ${say(`sent.reason.${item.reason === 'room-unavailable' ? 'room-unavailable' : 'no-room'}`)}</li>`)}</ul>
       <p class="small muted">${say('affected.unassignedShown', { shown: Math.min(listed.length, 8), total })}</p></div>` : html`<p class="muted">${say('affected.none')}</p>`}
