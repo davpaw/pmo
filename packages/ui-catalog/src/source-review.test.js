@@ -87,7 +87,8 @@ test('a bulk decision needs one confirmation, covers only identical patterns and
   const out = page(store)
   assert.match(out, /data-bulk="credits\|1"/)
   assert.match(out, /3 conflicts have the same pattern: Credits differs by 1 between the two sources \(NPHS1520, BUSHRM1677, SLOVAK0221\)/)
-  assert.match(out, /Record 3 decisions/)
+  assert.match(out, /data-action="source-wizard-start" data-key="bulk:credits\|1">Decide these conflicts together</)
+  assert.doesNotMatch(out.slice(out.indexOf('data-source-review')), /data-form="source-decision"|type="checkbox"|<textarea/, 'the decision forms are wizards now')
   assert.equal(store.decideConflicts(['CONF-1', 'CONF-2', 'CONF-3'], 'approve:Registrar import', 'Registrar import matches the program', false).code, 'CONFIRMATION_REQUIRED')
   assert.equal(store.getState().sourceDecisions.length, 0)
   const ledger = store.getState().ledger.length

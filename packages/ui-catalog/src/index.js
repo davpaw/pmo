@@ -3,7 +3,9 @@ import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsP
 import { DEFAULT_PUBLICATION_RULES, applyPublicationRulesChange } from '@highered/catalog'
 import { CATALOG_ERRORS, catalogData, conflictDecision, gateExceptionProposal, gateOf, openConflicts, publicationProposal, rangeProblems, releaseStatus } from './data.js'
 import { renderPublicationRules, renderReleases } from './views.js'
-import { renderSourceReview } from './source-review-view.js'
+import { renderSourceReview, wizardInfoFor } from './source-review-view.js'
+import { SOURCE_WIZARD_ACTIONS, SOURCE_WIZARD_ID, nextSourceWizard, sourceStart, submitSourceWizard } from './source-wizard.js'
+import { sourceLocaleOf } from './source-review-copy.js'
 import { catalogManagerPlatform, registrarCatalogPlatform } from './api.js'
 
 export * from './data.js'
@@ -20,8 +22,8 @@ export const catalogPart = definePart({
   requires: [requestsPart],
   errors: CATALOG_ERRORS,
 
-  state: () => ({ publicationRules: DEFAULT_PUBLICATION_RULES, requests: [], publicationRuleErrors: [], gateExceptions: [], reviewConflictId: null, sourceDecisions: [], gateCheck: null, publicationGateHistory: [] }),
-  onRoleChange: () => ({ publicationRuleErrors: [], gateCheck: null }),
+  state: () => ({ publicationRules: DEFAULT_PUBLICATION_RULES, requests: [], publicationRuleErrors: [], gateExceptions: [], reviewConflictId: null, sourceDecisions: [], sourceWizards: {}, gateCheck: null, publicationGateHistory: [] }),
+  onRoleChange: () => ({ publicationRuleErrors: [], gateCheck: null, sourceWizards: {} }),
 
   actions: (ctx) => ({
     /** The catalog manager asks the registrar to publish a draft. The gate in force now must be met. */
@@ -101,6 +103,27 @@ export const catalogPart = definePart({
       return { ok: true, decided: made.length }
     },
 
+    /**
+     * A wizard button on a source-review decision (step 8.2.33): it changes only that wizard's own state in memory; nothing is decided
+     * until Submit on Review, which calls decideConflicts below. `event.key` names the conflict or group being decided.
+     */
+    sourceWizard(event = {}) {
+      if (!ctx.can('release.request')) return ctx.denied()
+      if (ctx.degraded()) return ctx.paused()
+      const state = ctx.get(), locale = sourceLocaleOf(state), wizards = state.sourceWizards ?? {}
+      const set = (value) => { const next = { ...wizards }; if (value) next[event.key] = value; else delete next[event.key]; ctx.set({ sourceWizards: next }); return { ok: true } }
+      if (event.type === 'clear') return set(null)
+      const info = wizardInfoFor(state, event.key)
+      if (!info) return { ok: false, code: 'NOT_FOUND' }
+      const stored = wizards[event.key]
+      if (event.type === 'start') {
+        const kept = stored?.answers ? stored : { step: 'choice', answers: sourceStart(info) }
+        return set({ ...kept, open: true, error: null, help: false })
+      }
+      if (event.type === 'invalid') { const done = submitSourceWizard(locale, info, stored); return set(done.ok ? stored : done.wizard) && { ok: false } }
+      return set(nextSourceWizard(locale, info, stored, event))
+    },
+
     /** The registrar tries values before saving: which are out of range, and what they would do. It changes no rule and writes no record. */
     checkPublicationRules(raw, flags = {}) {
       if (!ctx.can('rules.catalog')) return ctx.denied()
@@ -135,9 +158,8 @@ export const catalogPart = definePart({
   }),
 
   bindings: {
-    click: { 'review-conflict': (store, el) => { const result = store.reviewConflict(el.dataset.id); return result.ok ? store.navigate('source-review') : result } },
+    click: { ...sourceWizardClicks(), 'review-conflict': (store, el) => { const result = store.reviewConflict(el.dataset.id); return result.ok ? store.navigate('source-review') : result } },
     submit: {
-      'source-decision': (store, form) => { const data = new FormData(form); return store.decideConflicts(data.getAll('conflict').map(String), String(data.get('choice') ?? ''), String(data.get('reason') ?? ''), data.get('confirm') === 'yes') },
       'request-publication': (store, form) => new FormData(form).get('confirm') === 'yes' ? store.requestPublication(form.dataset.id) : { ok: false, code: 'CONFIRMATION_REQUIRED' },
       'gate-exception': (store, form) => { const data = new FormData(form); return store.requestGateException(form.dataset.id, String(data.get('note') ?? ''), data.get('confirm') === 'yes') },
       'publication-rules': (store, form, event) => {
@@ -152,6 +174,31 @@ export const catalogPart = definePart({
     },
   },
 })
+
+const FOCUS_AFTER = ['next', 'back', 'edit']
+/** The wizard's buttons, namespaced source-wz-* (the Housing, profile and metric wizards use their own), plus the start button. */
+function sourceWizardClicks() {
+  const handle = (store, el, ui) => {
+    const root = el.closest?.('[data-source-wizard]'), key = root?.dataset?.sourceWizard ?? el.dataset.key
+    const type = String(el.dataset.action).slice('source-wz-'.length)
+    const input = root?.querySelector?.('[data-wizard-input]')
+    const text = input ? { id: input.dataset.wizardInput, value: input.value } : undefined
+    const id = `#${SOURCE_WIZARD_ID}-${String(key).replace(/[^A-Za-z0-9_-]+/g, '-')}-title`
+    if (type === 'submit') {
+      const state = store.getState(), info = wizardInfoFor(state, key)
+      if (!info) return { ok: false, code: 'NOT_FOUND' }
+      const submitted = submitSourceWizard(sourceLocaleOf(state), info, state.sourceWizards?.[key])
+      if (!submitted.ok) return store.sourceWizard({ key, type: 'invalid' })
+      ui?.focusMain?.()
+      const sent = store.decideConflicts(...submitted.args)
+      if (sent.ok) store.sourceWizard({ key, type: 'clear' })
+      return sent
+    }
+    if (FOCUS_AFTER.includes(type)) ui?.focusAfter?.(id)
+    return store.sourceWizard({ key, type, value: el.dataset.value, id: el.dataset.id, text })
+  }
+  return { ...Object.fromEntries(SOURCE_WIZARD_ACTIONS.map((action) => [action, handle])), 'source-wizard-start': (store, el, ui) => { const key = el.dataset.key; ui?.focusAfter?.(`#${SOURCE_WIZARD_ID}-${String(key).replace(/[^A-Za-z0-9_-]+/g, '-')}-title`); return store.sourceWizard({ key, type: 'start' }) } }
+}
 
 /** The two values as text, from what was typed (or the patch), falling back to the rules in force. Not-a-number is the empty text. */
 const valuesOf = (rules, raw) => Object.fromEntries(['maxOpenConflicts', 'maxCourseDropPct'].map((key) => {

@@ -22,7 +22,7 @@ const probe = async () => {
     mountHost({ root: document.querySelector('#app'), store })
     const W = innerWidth
     const fits = label => check(document.documentElement.scrollWidth <= W + 1, `${label}: horizontal overflow at ${W}px (content ${document.documentElement.scrollWidth})`)
-    const named = label => { for (const control of document.querySelectorAll('#app input:not([type=hidden]), #app textarea, #app select, #app button')) check(control.labels?.length || control.textContent.trim() || control.getAttribute('aria-label'), `${label}: a control has no name`) }
+    const named = label => { for (const control of document.querySelectorAll('#app input:not([type=hidden]), #app textarea, #app select, #app button')) check(control.labels?.length || control.textContent.trim() || control.getAttribute('aria-label') || control.getAttribute('aria-labelledby'), `${label}: a control has no name`) }
     const inside = label => { for (const box of document.querySelectorAll('#app .card, #app .table-wrap')) { const r = box.getBoundingClientRect(); check(r.left >= -1 && r.right <= innerWidth + 1, `${label}: a block leaves the viewport`) } }
     for (const [language, dir, title, count, registrar, proposal, link] of [
       ['en-US', 'ltr', 'Source review', '3 conflicts are waiting for a decision.', 'Registrar value', 'Assistant proposal (draft)', 'Back to Releases: 3 open source conflicts block the draft.'],
@@ -43,7 +43,7 @@ const probe = async () => {
       check(text.toLowerCase().includes(proposal.toLowerCase()) && document.querySelector('[data-assistant-proposal]'), `${label}: the assistant proposal is not labelled a draft`)
       check(document.querySelectorAll('[data-queue] [data-conflict]').length === 3, `${label}: not every conflict is queued`)
       check([...document.querySelectorAll('[data-compare] th[data-source]')].length === 2 && document.querySelector('[data-compare] th[data-source]').textContent.trim() === registrar, `${label}: the side-by-side compare is missing`)
-      check(document.querySelector('[data-bulk]') && document.querySelector('[data-form=source-decision] input[name=confirm][required]'), `${label}: the confirmation is missing`)
+      check(document.querySelector('[data-bulk] [data-source-wizard-start]') && document.querySelector('[data-compare] [data-source-wizard-start]'), `${label}: the decision wizards are missing`)
       fits(label); named(label); inside(label)
       // Choosing another conflict moves the comparison.
       const target = document.querySelector('[data-queue] [data-action=review-conflict]').dataset.id
@@ -56,14 +56,33 @@ const probe = async () => {
     store.setPreferences({ language: 'en-US', locale: 'en-US', dir: 'ltr', textSize: 2 })
     store.navigate('releases'); store.navigate('source-review')
     await until(() => document.querySelector('[data-compare]'), 'the compare did not draw')
-    const form = document.querySelector('[data-compare] [data-form=source-decision]')
-    check(form.checkValidity() === false, 'the decision form is valid before a choice and a confirmation')
-    form.querySelector('input[name=choice][value="approve:Registrar import"]').click()
-    check(form.checkValidity() === false, 'the decision form is valid before the confirmation')
-    check(store.getState().sourceDecisions.length === 0, 'a decision was recorded before the confirmation')
-    form.querySelector('input[name=confirm]').click()
-    check(form.checkValidity() === true, 'the confirmed form is not valid')
-    form.querySelector('button[type=submit]').click()
+    const click = selector => { const el = document.querySelector(selector); check(el, `no control ${selector}`); el.click() }
+    const wizard = () => document.querySelector('[data-compare] [data-source-wizard]')
+    const step = () => wizard()?.querySelector('[data-wizard-step]')?.dataset.wizardStep
+    click('[data-compare] [data-action=source-wizard-start]')
+    await until(() => step() === 'choice', 'the wizard did not open on the choice')
+    const hold = () => { fits('wizard/' + step()); named('wizard/' + step()); for (const b of wizard().querySelectorAll('button')) check(b.getBoundingClientRect().height >= 43.5, `wizard/${step()}: a button is under 44px`) }
+    hold()
+    click('[data-compare] [data-action=source-wz-next]')
+    await until(() => wizard().querySelector('.ds-wizard__error')?.textContent.trim(), 'Next passed an unanswered choice')
+    click('[data-compare] [data-action=source-wz-pick][data-value="approve:Registrar import"]')
+    click('[data-compare] [data-action=source-wz-next]')
+    await until(() => step() === 'reason', 'the reason step did not open')
+    check(wizard().querySelector('[data-wizard-input]').value.length > 3, 'the suggested reason is missing')
+    hold()
+    click('[data-compare] [data-action=source-wz-next]')
+    await until(() => step() === 'confirm', 'the confirmation step did not open')
+    check(!wizard().querySelector('[data-action=source-wz-skip]'), 'the confirmation can be skipped')
+    hold()
+    click('[data-compare] [data-action=source-wz-next]')
+    await until(() => wizard().querySelector('.ds-wizard__error')?.textContent.trim(), 'Next passed the unconfirmed confirmation')
+    check(step() === 'confirm' && store.getState().sourceDecisions.length === 0, 'the confirmation was passed or a decision was recorded without it')
+    click('[data-compare] [data-action=source-wz-pick]')
+    click('[data-compare] [data-action=source-wz-next]')
+    await until(() => step() === 'review', 'Review did not open')
+    hold()
+    check(store.getState().sourceDecisions.length === 0, 'a decision was recorded before Submit')
+    click('[data-compare] [data-action=source-wz-submit]')
     await until(() => store.getState().sourceDecisions.length === 1, 'the decision was not recorded')
     const decision = store.getState().sourceDecisions[0]
     check(decision.decision === 'approve' && decision.reason.length > 3 && decision.by, 'the decision does not hold the person and the reason')
