@@ -6242,7 +6242,8 @@
             },
             {
               "id": "8.2.27", "title": "Make the student profile form a wizard", "summary": "The student profile form (chosen name, pronunciation, pronoun choice, pronoun sets, own pronouns, and the visibility and share-with-proxy consents; 6 fields with consent) becomes a wizard using the shared wizard pattern (8.2.24): one group per step, a Review step that shows what will be shared and with whom, and Save and finish later. Same fields, same versioned save, same visibility rules. Follows docs/plans/WIZARD-CANDIDATES-2026-12-16.md. Built to match the prototype the owner approves in step 8.2.15 (guardrail G-039). G-036 (en-US and es-US, formatters, logical CSS, tokens, 44px targets, 200% text, rtl, no overflow at 320px) and G-037 (the AI explains and suggests, the person decides) apply.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-student"], "dependsOn": ["8.2.24", "8.2.25"],
+              "status": "roadmap", "kind": "build", "modules": ["ui-student", "shared-ui"], "dependsOn": ["8.2.24", "8.2.25"],
+              "scope": { "crossModuleReason": "The profile form asks for typed text (chosen name, pronunciation, own pronouns) and a choose-one-or-more pronoun list, which the shared wizard (8.2.24) cannot ask: its kinds are choice, scale and check. shared-ui gains two generic kinds, text and multi, and an optional Review note slot for the sharing result, with unit tests and a real-Chrome check; ui-student uses them. Existing kinds and the Housing wizard are unchanged." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "It carries visibility and proxy-sharing consents. Saved values and the consent record must be identical to the old form." },
               "value": { "score": 3, "why": "Gives a long form the one-question-at-a-time flow the owner asked for and keeps its approvals and consents." },
