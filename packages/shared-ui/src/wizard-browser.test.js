@@ -23,7 +23,7 @@ const steps = ${JSON.stringify(steps)}
 let w = createWizard(steps), locale = 'en-US', error = null, help = '', submitted = null
 const ANSWERS = { sleep: 'early', tidy: '4', accessible: 'yes', consent: 'yes', choice1: 'Forbes Hall', choice2: 'Oakland Hall' }
 const app = document.getElementById('app')
-const render = (focus = true) => { app.innerHTML = toHtml(wizardView({ wizard: w, locale, heading: locale === 'es-US' ? 'Preferencias de vivienda' : 'Housing preferences', error, help, doneBody: submitted ? '<h1 id="wz-title" tabindex="-1">' + (locale === 'es-US' ? 'Enviado' : 'Sent') + '</h1>' : null })); if (focus) app.querySelector('[tabindex="-1"]')?.focus({ preventScroll: true }) }
+const render = (focus = true) => { app.innerHTML = toHtml(wizardView({ wizard: w, locale, heading: locale === 'es-US' ? 'Preferencias de vivienda estudiantil' : 'Student housing preferences', error, help, doneBody: submitted ? '<h1 id="wz-title" tabindex="-1">' + (locale === 'es-US' ? 'Enviado' : 'Sent') + '</h1>' : null })); if (focus) app.querySelector('[tabindex="-1"]')?.focus({ preventScroll: true }) }
 const act = (el) => {
   const a = el.dataset.action
   if (a === 'wz-pick') { const step = w.current(); const cur = w.answers[step.id]; w.answer(step.id, step.kind === 'check' && cur === el.dataset.value ? '' : el.dataset.value); error = null; render(false); app.querySelector('[data-action="wz-pick"][aria-pressed="true"]')?.focus(); return }
@@ -40,7 +40,7 @@ app.addEventListener('click', (event) => { const el = event.target.closest('[dat
 window.__set = ({ view, loc, dir, theme, scale }) => {
   locale = loc; error = null; help = ''; submitted = null; window.__submitted = null
   document.documentElement.lang = loc.slice(0, 2); document.documentElement.dir = dir; document.documentElement.dataset.theme = theme
-  document.documentElement.style.setProperty('--preference-text-scale', String(scale))
+  document.documentElement.style.setProperty('--preference-text-scale', String(scale)); document.documentElement.style.fontSize = scale * 100 + '%'
   w = createWizard(steps)
   if (view === 'step') w.goTo('sleep')
   if (view === 'scale') { w.answer('sleep', 'early'); w.goTo('tidy') }
@@ -64,6 +64,24 @@ const inspect = `(() => {
   if (back && last) { const a = back.getBoundingClientRect(), b = last.getBoundingClientRect(); if (a.top === b.top && (dir === 'rtl' ? a.left < b.left : a.left > b.left)) problems.push('Back is not at the start edge in ' + dir) }
   const bar = document.querySelector('[role="progressbar"]'); if (!bar || !bar.getAttribute('aria-label')) problems.push('no named progress bar')
   const title = document.querySelector('.ds-wizard__title'); if (!title || !title.textContent.trim()) problems.push('no title')
+  // A word that would fit on a line must not be split across two (8.2.36). Words wider than their row or header may still break.
+  const split = []
+  for (const el of document.querySelectorAll('.ds-wizard__heading, .ds-wizard__row dt, .ds-wizard__row dd, .ds-wizard__edit button')) {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      for (const match of node.data.matchAll(/\\S+/g)) {
+        const range = document.createRange(); range.setStart(node, match.index); range.setEnd(node, match.index + match[0].length)
+        const lines = new Set([...range.getClientRects()].map(rect => Math.round(rect.top)))
+        if (lines.size < 2) continue
+        const probe = document.createElement('span'); probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap'
+        const style = getComputedStyle(el); probe.style.font = style.font; probe.style.letterSpacing = style.letterSpacing; probe.style.textTransform = style.textTransform; probe.textContent = match[0]
+        document.body.append(probe); const natural = probe.getBoundingClientRect().width; probe.remove()
+        const box = el.closest('.ds-wizard__row, .ds-wizard__top') ?? el, bs = getComputedStyle(box), room = box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight)
+        if (natural <= room) split.push((el.className || el.tagName) + ': ' + match[0])
+      }
+    }
+  }
+  if (split.length) problems.push('word split inside: ' + split.slice(0, 3).join(', '))
   return problems
 })()`
 

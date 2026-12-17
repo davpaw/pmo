@@ -100,8 +100,9 @@
 /* Wizard (step 8.2.24): one question at a time, progress, big option buttons, Review. Tokens only; logical properties so right-to-left mirrors. */
 .ds-wizard { display: grid; gap: var(--space-4); max-inline-size: 48rem; min-inline-size: 0; padding: var(--space-5); border: 1px solid var(--accent); border-radius: var(--radius-lg); background: var(--surface-1); color: var(--text); }
 .ds-wizard > * { min-inline-size: 0; }
-.ds-wizard__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.ds-wizard__top { container-type: inline-size; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .ds-wizard__heading, .ds-wizard__req, .ds-wizard__help-label { margin: 0; color: var(--text-muted); font-size: var(--size-2xs); font-weight: var(--weight-bold); letter-spacing: 0.08em; text-transform: uppercase; }
+.ds-wizard__heading { overflow-wrap: break-word; word-break: normal; hyphens: manual; min-inline-size: 0; }
 .ds-wizard__step-of { margin: 0; font-weight: var(--weight-bold); }
 .ds-wizard__progress { block-size: 0.6rem; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface-2); overflow: hidden; }
 .ds-wizard__progress i { display: block; block-size: 100%; background: var(--accent); }
@@ -121,13 +122,24 @@
 .ds-wizard__error { margin: 0; min-block-size: 1.3rem; font-weight: var(--weight-bold); }
 .ds-wizard__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .ds-wizard__ask { border-radius: var(--radius-pill); border-color: var(--accent); }
-.ds-wizard__review { margin: 0; display: grid; gap: var(--space-2); }
+.ds-wizard__review { margin: 0; display: grid; gap: var(--space-2); container-type: inline-size; }
 .ds-wizard__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); align-items: center; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface-2); }
 .ds-wizard__row dt { grid-column: 1; color: var(--text-muted); font-size: var(--size-2xs); overflow-wrap: anywhere; }
 .ds-wizard__row dd { grid-column: 1; margin: 0; font-weight: var(--weight-bold); overflow-wrap: anywhere; }
 .ds-wizard__row dd.ds-wizard__edit { grid-column: 2; grid-row: 1 / span 2; }
+/* A narrow header (320px, or large text) drops the letter spacing so a capitalised word fits on its line instead of breaking inside the word. */
+@container (max-width: 16rem) {
+  .ds-wizard__heading { letter-spacing: 0; }
+}
+/* Narrow rows (320px, or large text, where rem grows with it): stack label, value and Edit so words wrap between words and Edit keeps its own line. */
+@container (max-width: 14rem) {
+  .ds-wizard__row { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .ds-wizard__row dd.ds-wizard__edit { grid-column: 1; grid-row: auto; justify-self: start; }
+  .ds-wizard__row .ds-wizard__needed { margin-inline-start: 0; font-size: var(--size-sm); }
+}
+.ds-wizard__row dd.ds-wizard__edit .ds-button { overflow-wrap: break-word; max-inline-size: 100%; }
 .ds-wizard__row--bad { border: 2px solid var(--accent); }
-.ds-wizard__needed { margin-inline-start: var(--space-2); padding: var(--space-0-5) var(--space-2); border: 1px solid var(--accent); border-radius: var(--radius-pill); }
+.ds-wizard__needed { display: inline-block; margin-inline-start: var(--space-2); padding: var(--space-0-5) var(--space-2); border: 1px solid var(--accent); border-radius: var(--radius-pill); }
 .ds-wizard__help { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--info); border-radius: var(--radius-md); background: var(--info-soft); color: var(--info-text); }
 .ds-wizard__help-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .ds-wizard__help-body { overflow-wrap: anywhere; }
