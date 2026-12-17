@@ -25,63 +25,106 @@ const probe = async config => {
     } } })
     await store.ready; store.navigate('profile'); await store.load()
     const root = document.querySelector('#app'); mountHost({ root, store })
-    const form = () => root.querySelector('[data-form=student-profile]'), field = name => form().elements.namedItem(name), dialog = () => form().querySelector('dialog')
-    const submit = () => form().requestSubmit(), save = () => form().querySelector('[data-action=profile-save]').click()
+    const wiz = () => root.querySelector('[data-profile-wizard]')
+    const tick = () => new Promise(resolve => setTimeout(resolve, 0))
+    const stepId = () => root.querySelector('[data-wizard-step]')?.dataset.wizardStep
+    const act = (action, value) => root.querySelector(`[data-action="${action}"]${value ? `[data-value="${value}"]` : ''}`).click()
+    const input = () => root.querySelector('[data-wizard-input]')
+    const pressed = () => [...root.querySelectorAll('[data-action=wz-pick][aria-pressed=true]')].map(el => el.dataset.value)
     const version = () => store.getState().resources['my-profile']?.data?.version
     const puts = () => calls.filter(call => call.path === '/v1/platform/profile' && call.method === 'PUT').length
+    const record = () => store.getState().resources['my-profile'].data
+    // Answers the questions as a student would: type, press option buttons, then Next. It stops on Review, or on a step it has no answer for.
+    const walk = async spec => {
+      for (let guard = 0; guard < 20; guard++) {
+        const id = stepId()
+        if (id === 'review') return
+        if (input()) { if (id in spec) input().value = spec[id] } else for (const value of [].concat(spec[id] ?? [])) { if (root.querySelector(`[data-action=wz-pick][data-value="${value}"]`).getAttribute('aria-pressed') !== 'true') { act('wz-pick', value); await tick() } }
+        act('wz-next'); await tick()
+        if (stepId() === id) return
+      }
+    }
+    const start = async () => { act('profile-wizard-start'); await tick() }
+    const spec = { chosen: '秘密 Profile Choice', pronunciation: 'Zoh ee', pronounChoice: 'free-text', pronounText: 'ze/zir', chosenVis: 'instructors-of-my-courses', pronounVis: 'instructors-of-my-courses', pronunciationVis: 'instructors-of-my-courses', proxy: 'yes' }
     check(version() === 0, 'Published profile did not start at version zero')
-    check(['chosenName', 'pronouns', 'pronunciationVisibility'].every(name => field(name).value === 'only-me') && !field('proxy').checked, 'Defaults are not private')
-    for (const input of form().querySelectorAll('input,select')) check(input.closest('label') || (input.id && form().querySelector(`label[for="${input.id}"]`)), 'A profile control has no label')
-    check(!form().querySelector('textarea') && form().autocomplete === 'off', 'Profile entered the shell draft cache or browser autocomplete')
-    field('chosen').value = '秘密 Profile Choice'; field('pronunciation').value = 'Zoh ee'; field('pronounChoice').value = 'free-text'; field('pronounText').value = 'ze/zir'
-    for (const name of ['chosenName', 'pronouns', 'pronunciationVisibility']) field(name).value = 'instructors-of-my-courses'
-    field('proxy').checked = true; submit()
-    check(dialog().open && puts() === 0, 'Preview persisted before confirmation')
-    check(form().querySelector('#profile-sharing-warning').textContent.includes('beyond you'), 'Wider sharing warning is missing')
-    check(form().querySelector('[data-preview-name="classroom-roster"]').textContent === '秘密 Profile Choice', 'Instructor preview is wrong')
-    check(form().querySelector('[data-preview-name="transcript"]').textContent === 'Synthetic student-full', 'Legal record preview changed')
-    check(form().querySelector('[data-preview-name="proxy-portal"]').textContent === '秘密 Profile Choice', 'Proxy preview is wrong')
-    check(form().querySelector('[data-preview-pronunciation="proxy-portal"]').textContent === 'Zoh ee', 'Proxy pronunciation warning is incomplete')
+    check(!root.querySelector('form[data-form=student-profile], dialog') && !input() && root.querySelector('[data-profile-summary]'), 'The profile opens as a summary, not a form')
+    await start()
+    check(stepId() === 'chosen' && input().autocomplete === 'off' && input().getAttribute('aria-labelledby') === 'profile-wizard-title' && !root.querySelector('textarea'), 'The first step is a labelled text question with autocomplete off')
+    act('wz-next'); await tick(); act('wz-next'); await tick()
+    check(stepId() === 'pronounChoice' && pressed().join() === 'not-asked', 'Pronoun choice does not start from the saved record')
+    act('wz-pick', 'name-only'); await tick(); act('wz-next'); await tick()
+    for (const id of ['chosenVis', 'pronounVis', 'pronunciationVis']) { check(stepId() === id && pressed().join() === 'only-me', 'Visibility did not start private'); act('wz-next'); await tick() }
+    check(stepId() === 'proxy' && pressed().length === 0, 'Proxy sharing has a default answer')
+    act('wz-next'); await tick(); check(stepId() === 'proxy' && root.querySelector('.ds-wizard__error').textContent, 'Next passed the proxy-sharing question')
+    check(!root.querySelector('[data-action=wz-skip]'), 'The proxy-sharing question can be skipped')
+    act('wz-later'); await tick(); check(!input() && root.querySelector('[data-profile-draft-kept]') && puts() === 0, 'Save and finish later did not leave the wizard without saving')
+    await start(); check(stepId() === 'proxy', 'Continue did not return to the same step')
+    for (let guard = 0; guard < 8 && stepId() !== 'chosen'; guard++) { act('wz-back'); await tick() }
+    check(stepId() === 'chosen', 'Back did not return to the first step')
+    await walk(spec)
+    check(stepId() === 'review' && puts() === 0, 'Review was not reached, or something was saved before Submit')
+    check(root.querySelector('#profile-sharing-warning').textContent.includes('beyond you'), 'Wider sharing warning is missing')
+    const cell = (kind, context) => root.querySelector(`[data-preview-${kind}="${context}"]`).textContent
+    check(cell('name', 'classroom-roster') === '秘密 Profile Choice', 'Instructor preview is wrong')
+    check(cell('name', 'transcript') === 'Synthetic student-full', 'Legal record preview changed')
+    check(cell('name', 'proxy-portal') === '秘密 Profile Choice', 'Proxy preview is wrong')
+    check(cell('pronunciation', 'proxy-portal') === 'Zoh ee', 'Proxy pronunciation warning is incomplete')
+    check(root.querySelector('[data-action=wz-submit]').textContent === 'Confirm sharing and save', 'Widening does not ask for confirmation wording')
     window.profileStage = 'keyboard-review'
     await new Promise(resolve => { window.continueProfileProbe = resolve })
-    check(!dialog().open && puts() === 0, 'Keyboard cancellation saved a change')
-    submit(); save(); await until(() => !store.getState().busy && version() === 1)
+    check(puts() === 0, 'Keyboard review saved a change')
+    act('wz-submit'); await until(() => !store.getState().busy && version() === 1)
+    check(root.querySelector('[data-profile-notice=saved]') && root.querySelector('[data-profile-summary]') && !input(), 'The saved summary did not replace the wizard')
     await store.refresh()
-    check(field('chosen').value === '秘密 Profile Choice' && field('pronounText').value === 'ze/zir' && field('proxy').checked, 'Next profile load lost saved choices')
+    check(root.querySelector('[data-profile-summary]').textContent.includes('秘密 Profile Choice') && root.querySelector('[data-profile-summary]').textContent.includes('ze/zir'), 'Next profile load lost saved choices')
+    await start()
+    check(input().value === '秘密 Profile Choice', 'The wizard did not start from the saved name')
     for (const [kind, next] of [['name-only', 2], ['declined', 3], ['listed', 4]]) {
-      field('pronounChoice').value = kind
-      if (kind === 'listed') for (const input of form().querySelectorAll('[name=pronounSet]')) input.checked = ['she-her', 'they-them'].includes(input.value)
-      submit(); save(); await until(() => !store.getState().busy && version() === next)
-      const pronouns = store.getState().resources['my-profile'].data.profile.pronouns
+      while (stepId() !== 'chosen' && root.querySelector('[data-action=wz-back]') && !root.querySelector('[data-action=wz-back]').disabled) { act('wz-back'); await tick() }
+      await walk({ pronounChoice: kind, pronounSets: ['she-her', 'they-them'], proxy: 'yes' })
+      check(stepId() === 'review', `Review was not reached for ${kind}`)
+      act('wz-submit'); await until(() => !store.getState().busy && version() === next)
+      const pronouns = record().profile.pronouns
       check(kind === 'declined' ? pronouns.state === 'declined' : pronouns.value.kind === kind, 'Pronoun choice was conflated')
+      check(kind !== 'listed' || pronouns.value.sets.join() === 'she-her,they-them', 'Pronoun sets were not saved')
+      await start()
     }
-    field('pronounChoice').value = 'free-text'; field('pronounText').value = '<script>'
-    submit(); check(!dialog().open && puts() === 4 && root.querySelector('#profile-error').textContent, 'Invalid pronouns opened a save or made a request')
-    field('pronounChoice').value = 'declined'; field('pronounText').value = ''
-    for (const name of ['chosenName', 'pronouns', 'pronunciationVisibility']) field(name).value = 'only-me'
-    field('proxy').checked = false; submit()
-    check(!form().querySelector('#profile-sharing-warning').textContent.includes('beyond you'), 'Narrowing was called wider sharing')
-    save(); await until(() => !store.getState().busy && version() === 5)
-    store.setConnection(false); check(form().querySelector('fieldset').disabled, 'Offline profile fields are editable')
+    while (!root.querySelector('[data-action=wz-back]').disabled) { act('wz-back'); await tick() }
+    await walk({ pronounChoice: 'free-text', pronounText: '<script>', proxy: 'yes' })
+    check(stepId() === 'review' && root.querySelector('#profile-error').textContent && !root.querySelector('[data-preview-name]'), 'Invalid pronouns did not show a message instead of a preview')
+    act('wz-submit'); await tick(); check(puts() === 4 && version() === 4, 'Invalid pronouns made a request')
+    root.querySelector('[data-action=wz-edit][data-id=pronounChoice]').click(); await tick()
+    act('wz-pick', 'declined'); await tick()
+    await walk({ chosenVis: 'only-me', pronounVis: 'only-me', pronunciationVis: 'only-me', proxy: 'no' })
+    check(stepId() === 'review' && !root.querySelector('#profile-sharing-warning').textContent.includes('beyond you'), 'Narrowing was called wider sharing')
+    check(root.querySelector('[data-action=wz-submit]').textContent === 'Save changes', 'Narrowing asks for the confirmation wording')
+    act('wz-submit'); await until(() => !store.getState().busy && version() === 5)
+    await start(); check(input(), 'The wizard did not reopen')
+    store.setConnection(false); await tick()
+    check(!input() && !root.querySelector('[data-action=profile-wizard-start], [data-action=wz-next]'), 'Offline profile has an editable wizard')
     check((await store.change('/v1/platform/profile', {}, 'PUT')).code === 'OFFLINE' && puts() === 5, 'Offline save reached the server')
     store.setConnection(true); await store.refresh()
+    await start(); input().value = 'Draft Private Name'; act('wz-next'); await tick()
     hold = true; const oldLoad = store.load(); await until(() => held)
     identity = 'student-limited'; await store.refresh(); release(); await oldLoad
-    check(field('chosen').value === '' && field('pronunciation').value === '' && !field('proxy').checked, 'Identity change or delayed response restored a private draft')
+    check(!root.textContent.includes('Draft Private Name') && !root.querySelector('[data-wizard-input]') , 'Identity change or delayed response restored a private draft')
+    await start()
+    check(input().value === '' && !root.textContent.includes('秘密 Profile Choice'), 'Identity change restored a private draft or saved value')
     check(!root.textContent.includes('秘密 Profile Choice') && !root.textContent.includes('Zoh ee'), 'Previous identity remains in the page')
-    identity = 'expired'; await store.refresh(); check(!form() && !root.textContent.includes('秘密 Profile Choice'), 'Expired session exposes the form')
+    identity = 'expired'; await store.refresh(); check(!wiz() && !root.textContent.includes('秘密 Profile Choice'), 'Expired session exposes the wizard')
     identity = 'student-limited'; await store.refresh()
     store.setPreferences({ language: 'es-US', locale: 'es-US', dir: 'rtl', textSize: 2, reducedMotion: true })
-    check(root.textContent.includes('Nombre elegido') && document.documentElement.dir === 'rtl', 'Profile ignores language or direction')
+    await start()
+    check(document.documentElement.dir === 'rtl' && root.textContent.includes('¿Qué nombre debemos usar para ti?'), 'Profile ignores language or direction')
     check(document.documentElement.scrollWidth <= innerWidth + 1, 'Profile overflows a 320px enlarged RTL viewport')
     const saved = JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)])
-    for (const value of ['秘密 Profile Choice', 'Zoh ee', 'ze/zir', 'Synthetic student-full']) check(!saved.includes(value), 'A profile value was persisted in browser storage')
+    for (const value of ['秘密 Profile Choice', 'Zoh ee', 'ze/zir', 'Synthetic student-full', 'Draft Private Name']) check(!saved.includes(value), 'A profile value was persisted in browser storage')
     check(!calls.some(call => call.path.includes('/ai/')), 'Profile values were sent to AI')
     window.profileStage = 'complete'; result({ ok: true, writes: puts() })
   } catch (error) { window.profileStage = 'failed'; result({ error: error.stack }) }
 }
 
-test('real browser profile: keyboard confirmation, authenticated persistence, pronouns, identity isolation and no browser storage', { timeout: 100000 }, async t => {
+test('real browser profile wizard: keyboard confirmation, authenticated persistence, pronouns, identity isolation and no browser storage', { timeout: 100000 }, async t => {
   assert.ok(chrome, 'Profile accessibility coverage requires real Chrome')
   const port = await freeProfilePort(), origin = `http://127.0.0.1:${port}`, college = await profileServer(t, origin)
   const root = fileURLToPath(new URL('..', import.meta.url)), workspace = fileURLToPath(new URL('../../../', import.meta.url))
@@ -108,26 +151,25 @@ test('real browser profile: keyboard confirmation, authenticated persistence, pr
   await call('Page.navigate', { url: `${origin}/profile-probe` })
   await until(() => evaluate(`['keyboard-review','failed'].includes(window.profileStage)`))
   assert.equal(await evaluate('window.profileStage'), 'keyboard-review', await evaluate(`document.querySelector('#result').textContent`))
-  assert.equal(await evaluate(`document.activeElement.dataset.action`), 'profile-cancel', 'Cancel gets initial modal focus')
+  assert.equal(await evaluate(`document.activeElement.id`), 'profile-wizard-title', 'Focus moves to the Review heading so a screen reader hears it')
   const reviewTree = (await call('Accessibility.getFullAXTree')).nodes
-  assert.ok(reviewTree.some(node => node.role?.value === 'dialog' && node.name?.value === 'Review your profile changes'), 'Screen readers receive the modal name and dialog role')
-  assert.ok(reviewTree.some(node => node.role?.value === 'button' && node.name?.value === 'Cancel'), 'Screen readers receive a named cancellation button')
-  writeFileSync(join(tmpdir(), 'profile-798-preview.png'), Buffer.from((await call('Page.captureScreenshot', { format: 'png' })).data, 'base64'))
-  for (let index = 0; index < 5; index++) {
-    await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 })
-    // Chrome may cycle through its own address bar (document.activeElement is body),
-    // but a modal must never focus another control in the background document.
-    assert.equal(await evaluate(`Boolean(document.activeElement.closest('#profile-preview')) || document.activeElement === document.body`), true, 'Native modal keeps background controls inert')
-  }
-  assert.equal(await evaluate(`document.querySelector('#intent-input').focus(); document.activeElement.id === 'intent-input'`), false)
-  await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
-  assert.equal((await college.call('student-full', '/v1/platform/profile')).body.version, 0, 'Escape caused no write')
+  assert.ok(reviewTree.some(node => node.role?.value === 'heading' && node.name?.value === 'Review your answers'), 'Screen readers receive the Review heading')
+  assert.ok(reviewTree.some(node => node.role?.value === 'progressbar'), 'Screen readers receive the progress indicator')
+  assert.ok(reviewTree.some(node => node.role?.value === 'button' && node.name?.value === 'Confirm sharing and save'), 'Screen readers receive the named confirm button')
+  await evaluate(`document.querySelector('[data-wizard]')?.scrollIntoView({ block: 'start' }); true`)
+  writeFileSync(join(tmpdir(), 'profile-827-review.png'), Buffer.from((await call('Page.captureScreenshot', { format: 'png' })).data, 'base64'))
+  const key = async name => { const code = { Tab: 9, Enter: 13 }[name]; await call('Input.dispatchKeyEvent', { type: 'keyDown', key: name, code: name, windowsVirtualKeyCode: code }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: name, code: name, windowsVirtualKeyCode: code }) }
+  let reached = false
+  for (let index = 0; index < 40 && !reached; index++) { await key('Tab'); reached = await evaluate(`document.activeElement.dataset.action === 'wz-submit'`) }
+  assert.equal(reached, true, 'The confirm button is reachable by keyboard from the heading')
+  assert.equal((await college.call('student-full', '/v1/platform/profile')).body.version, 0, 'Reaching the button by keyboard caused no write')
   await evaluate('window.continueProfileProbe(); true')
   await until(() => evaluate(`['complete','failed'].includes(window.profileStage)`))
   const result = JSON.parse(await evaluate(`document.querySelector('#result').textContent`))
   assert.deepEqual(result, { ok: true, writes: 5 })
   const profileTree = (await call('Accessibility.getFullAXTree')).nodes
-  assert.ok(profileTree.some(node => node.role?.value === 'textbox' && node.name?.value === 'Nombre elegido'), 'Screen readers receive the localized profile field label')
-  writeFileSync(join(tmpdir(), 'profile-798-rtl.png'), Buffer.from((await call('Page.captureScreenshot', { format: 'png' })).data, 'base64'))
+  assert.ok(profileTree.some(node => node.role?.value === 'textbox' && node.name?.value === '¿Qué nombre debemos usar para ti?'), 'Screen readers receive the localized question as the text field label')
+  await evaluate(`document.querySelector('[data-wizard]')?.scrollIntoView({ block: 'start' }); true`)
+  writeFileSync(join(tmpdir(), 'profile-827-wizard-rtl.png'), Buffer.from((await call('Page.captureScreenshot', { format: 'png' })).data, 'base64'))
   assert.equal((await college.call('student-full', '/v1/platform/profile')).body.profile.visibility.shareWithProxy, false)
 })

@@ -3,8 +3,10 @@ import assert from 'node:assert/strict'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
 import { toHtml } from '@highered/shared-ui'
 import { studentModule } from './index.js'
-import { audiencePreview, profileChanges, renderProfile, renderProfileAccess, requiresSharingReview, studentProfileDomain, widensVisibility } from './profile.js'
+import { audiencePreview, changesFromValues, renderProfile, renderProfileAccess, requiresSharingReview, studentProfileDomain, widensVisibility } from './profile.js'
 import { profileServer } from './profile.test-support.mjs'
+import { valuesFromAnswers } from './profile-wizard.js'
+import { oldFormChanges } from './profile.old-form.test-support.mjs'
 
 const privateVisibility = { chosenName: 'only-me', pronouns: 'only-me', pronunciation: 'only-me', shareWithProxy: false }
 const changes = { names: { chosen: { state: 'provided', value: '秘密 Chosen' }, pronunciation: { state: 'provided', value: { text: 'Zoh ee' } } }, pronouns: { state: 'provided', value: { kind: 'free-text', text: 'ze/zir' } }, visibility: privateVisibility }
@@ -37,9 +39,9 @@ test('each widening and independent proxy opt-in needs review; narrowing alone i
 test('private defaults, native labelled controls, localized copy, escaped values and no profile persistence in the prototype', () => {
   const host = createHost({ modules: [studentModule] }); host.navigate('profile')
   const html = renderAppHtml(host.getState(), host.meta)
-  assert.match(html, /Only me/); assert.doesNotMatch(html, /id="profile-proxy"[^>]*checked/)
-  assert.match(html, /aria-labelledby="profile-preview-title"/); assert.match(html, /role="alert"/)
-  assert.match(html, /Prefer not to say/); assert.match(html, /Use my name only/)
+  assert.match(html, /Only me/); assert.match(html, /<dt>Share with my proxy<\/dt><dd>No, do not share<\/dd>/)
+  assert.match(html, /data-action="profile-wizard-start"/); assert.doesNotMatch(html, /data-form="student-profile"|<form[^>]*profile|<dialog/)
+  assert.doesNotMatch(html, /data-wizard-input/, 'The wizard opens only when the student starts it')
   assert.equal(host.saveLocalProfile(changes).ok, true)
   assert.equal(host.getState().localProfile.profile.names.chosen.value, '秘密 Chosen')
   assert.equal(createHost({ modules: [studentModule] }).getState().localProfile.profile.names.chosen, undefined)
@@ -61,18 +63,22 @@ test('unavailable, denied and expired profile reads never replace a college prof
   }
 })
 
-test('pronoun choices retain declined, name-only, listed, free-text and unknown as distinct values', () => {
+test('pronoun choices retain declined, name-only, listed, free-text and unknown as distinct values, and equal what the old form saved', () => {
   const values = { chosen: 'Chosen', pronunciation: 'CHOh zen', chosenName: 'only-me', pronouns: 'only-me', pronunciationVisibility: 'only-me', pronounChoice: 'declined', pronounText: 'ze/zir' }
-  const form = { elements: { namedItem: key => key === 'proxy' ? { checked: false } : { value: values[key] } }, querySelectorAll: () => [{ value: 'they-them' }, { value: 'she-her' }] }
+  const form = { elements: { namedItem: key => key === 'proxy' ? { checked: false } : { value: values[key] } }, querySelectorAll: () => [{ value: 'she-her' }, { value: 'they-them' }] }
   for (const kind of ['declined', 'unknown', 'not-asked', 'name-only', 'listed', 'free-text']) {
     values.pronounChoice = kind
-    const result = profileChanges(form, profile)
+    const old = oldFormChanges(form, profile)
+    const answers = { chosen: 'Chosen', pronunciation: 'CHOh zen', pronounChoice: kind, pronounSets: 'she-her,they-them', pronounText: 'ze/zir', chosenVis: 'only-me', pronounVis: 'only-me', pronunciationVis: 'only-me', proxy: 'no' }
+    const result = changesFromValues(valuesFromAnswers(answers), profile)
     assert.equal(result.pronouns.state, ['declined', 'unknown', 'not-asked'].includes(kind) ? kind : 'provided')
     if (kind === 'name-only') assert.deepEqual(result.pronouns.value, { kind })
-    if (kind === 'listed') assert.deepEqual(result.pronouns.value.sets, ['they-them', 'she-her'])
+    if (kind === 'listed') assert.deepEqual(result.pronouns.value.sets, ['she-her', 'they-them'])
     if (kind === 'free-text') assert.equal(result.pronouns.value.text, 'ze/zir')
     assert.equal(result.names.pronunciation.value.text, 'CHOh zen')
     assert.equal(result.visibility.pronunciation, 'only-me')
+    // The wizard keeps chosen sets in vocabulary order; the old form listed the checked boxes in page order, which was vocabulary order too.
+    assert.deepEqual(result, old)
   }
 })
 

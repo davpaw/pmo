@@ -1,17 +1,16 @@
 import { renderServerSchedule } from './schedule-view.js'
 import { renderConnectedOffer, renderHousingRequest } from './connected-offer.js'
 import { ACTION_PATHS, connectedBindings } from './connected-actions.js'
-import { html, raw } from '@highered/shared-ui'
+import { WIZARD_MESSAGES, html, wizardView } from '@highered/shared-ui'
 import { apiRequests } from '@highered/ui-requests'
 import { DEFAULT_VISIBILITY, LIMITS, NAME_USE_RULES, PERSON_VOCABULARIES, VISIBILITY_LEVELS, mayView, validatePersonProfile } from '../../../src/contracts/person-profile.js'
 import { resolveDisplayName } from '../../../src/contracts/person-display-name.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { profileMessage as t } from './profile-copy.js'
+import { PROFILE_WIZARD_ACTIONS, PROFILE_WIZARD_ID, buildProfileWizard, helpKeyOf, keptWizard, nextProfileWizard, submitProfileWizard, valuesFromAnswers } from './profile-wizard.js'
 
 export const profileResource = Object.freeze({ id: 'my-profile', label: 'My profile', path: '/v1/platform/profile' })
 export const profileAccessResource = Object.freeze({ id: 'profile-access', label: 'Who accessed my record', path: '/v1/platform/access-log' })
-const option = (id, label, selected) => html`<option value="${id}" ${selected === id ? raw('selected') : ''}>${label}</option>`
-const visibilityLabels = ['only', 'staff', 'instructors', 'everyone']
 const heldValue = field => field?.state === 'provided' ? field.value : ''
 const profileRecord = state => state.remote ? state.resources?.[profileResource.id]?.data : state.localProfile
 const editable = state => state.role === 'student' && (!state.remote || (state.actor && state.identity?.status === 'loaded' && !state.busy && state.connection?.online && !state.connection.needsRefresh && !state.connection.uncertain && !state.resources?.[profileResource.id]?.stale))
@@ -31,38 +30,49 @@ export const audiencePreview = profile => Object.keys(NAME_USE_RULES).map(contex
 // A detail that is not shown is a dash for the eye and its words for a screen reader, so the words are not repeated down the table.
 
 const cell = (text, state, attributes) => html`<span ${attributes}>${text ? text : html`<span aria-hidden="true" class="muted">—</span><span class="sr-only">${t(state, 'hidden')}</span>`}</span>`
-export const fillCell = (span, text, state) => {
-  span.replaceChildren()
-  if (text) { span.textContent = text; return }
-  const dash = Object.assign(span.ownerDocument.createElement('span'), { textContent: '—', className: 'muted' }), words = Object.assign(span.ownerDocument.createElement('span'), { textContent: t(state, 'hidden'), className: 'sr-only' })
-  dash.setAttribute('aria-hidden', 'true'); span.append(dash, words)
+const previewTable = (profile, state, draft = false) => html`<p>${t(state, 'previewHelp')}</p><p>${t(state, 'previewLegend')}</p><p>${t(state, 'previewScroll')}</p><div tabindex="0" role="region" aria-label="${t(state, 'previewTitle')}" style="overflow-x:auto;position:relative"><table aria-label="${t(state, 'previewTitle')}" style="min-inline-size:42rem"><thead><tr><th scope="col">${t(state, 'surface')}</th><th scope="col">${t(state, 'name')}</th><th scope="col">${t(state, 'pronounsShown')}</th><th scope="col">${t(state, 'pronunciationShown')}</th></tr></thead><tbody>${audiencePreview(profile).map(row => html`<tr><th scope="row">${t(state, row.context)}</th><td>${cell(row.displayName, state, draft ? html`data-preview-name="${row.context}"` : '')}</td><td>${cell(shownPronouns(row.pronouns, state), state, draft ? html`data-preview-pronouns="${row.context}"` : '')}</td><td>${cell(heldValue(row.pronunciation)?.text, state, draft ? html`data-preview-pronunciation="${row.context}"` : '')}</td></tr>`)}</tbody></table></div>`
+
+const localeOf = state => (String(state.preferences?.language ?? state.preferences?.locale ?? state.locale ?? 'en').toLowerCase().startsWith('es') ? 'es-US' : 'en-US')
+const storedWizard = state => (state.remote ? state.viewState?.profileWizard : state.profileWizard) ?? null
+const answerText = (step, value, state) => {
+  if (value === undefined || value === '') return step.id === 'proxy' ? t(state, 'wzProxyNo') : t(state, 'wzNone')
+  if (step.kind === 'text') return String(value)
+  const label = item => step.options.find(option => String(option.value) === item)?.label ?? item
+  return step.kind === 'multi' ? String(value).split(',').filter(Boolean).map(label).join(', ') : label(String(value))
 }
-const previewTable = (profile, state, draft = false) => html`<p>${t(state, 'previewHelp')}</p><p>${t(state, 'previewLegend')}</p><p>${t(state, 'previewScroll')}</p><div tabindex="0" role="region" aria-label="${t(state, 'previewTitle')}" style="overflow-x:auto"><table aria-label="${t(state, 'previewTitle')}" style="min-inline-size:42rem"><thead><tr><th scope="col">${t(state, 'surface')}</th><th scope="col">${t(state, 'name')}</th><th scope="col">${t(state, 'pronounsShown')}</th><th scope="col">${t(state, 'pronunciationShown')}</th></tr></thead><tbody>${audiencePreview(profile).map(row => html`<tr><th scope="row">${t(state, row.context)}</th><td>${cell(row.displayName, state, draft ? html`data-preview-name="${row.context}"` : '')}</td><td>${cell(shownPronouns(row.pronouns, state), state, draft ? html`data-preview-pronouns="${row.context}"` : '')}</td><td>${cell(heldValue(row.pronunciation)?.text, state, draft ? html`data-preview-pronunciation="${row.context}"` : '')}</td></tr>`)}</tbody></table></div>`
+// The saved choices, in the wizard's own questions and words, so the screen before and after the wizard says what is on file.
+const savedSummary = (record, state, stored) => {
+  const wizard = buildProfileWizard(state, record, null), answers = wizard.answers
+  return html`<section class="ds-wizard" data-profile-summary aria-labelledby="profile-summary-title"><h2 class="ds-wizard__title" id="profile-summary-title">${t(state, 'wzSummary')}</h2>
+    <dl class="ds-wizard__review">${wizard.steps.map(step => html`<div class="ds-wizard__row"><dt>${step.label}</dt><dd>${answerText(step, answers[step.id], state)}</dd></div>`)}</dl>
+    ${stored ? html`<p class="ds-wizard__note" data-profile-draft-kept>${t(state, 'wzKept')}</p>` : ''}
+    <div class="ds-wizard__actions"><button type="button" class="ds-button ds-button--primary" data-action="profile-wizard-start">${t(state, stored ? 'wzContinue' : 'wzStart')}</button></div></section>`
+}
+const draftFromAnswers = (state, record, answers) => {
+  const changes = changesFromValues(valuesFromAnswers(answers), record.profile), profile = applyProfileChanges(record.profile, changes)
+  if (!validatePersonProfile(profile).ok) return null
+  return { actor: state.remote ? state.actor.id : 'local-prototype', version: record.version, changes, profile, wider: requiresSharingReview(record.profile, profile) }
+}
+const wizardPage = (record, state, stored) => {
+  const locale = localeOf(state), wizard = buildProfileWizard(state, record, stored), step = wizard.current()
+  const draft = wizard.isReview() ? draftFromAnswers(state, record, wizard.answers) : null
+  const reviewNote = wizard.isReview() ? (draft ? html`<h3 class="ds-wizard__subtitle">${t(state, 'wzShared')}</h3><p id="profile-sharing-warning" role="status">${t(state, draft.wider ? 'wider' : 'unchanged')}</p>${previewTable(draft.profile, state, true)}` : html`<p id="profile-error" role="alert">${t(state, 'invalid')}</p>`) : ''
+  const help = stored.help && step ? html`<p>${t(state, `wzHelp${helpKeyOf(step.id)}`)}</p>` : ''
+  const messages = { ...WIZARD_MESSAGES[locale], submit: t(state, draft?.wider ? 'confirmWider' : 'save') }
+  return wizardView({ wizard, locale, messages, heading: t(state, 'title'), error: stored.error, help, id: PROFILE_WIZARD_ID, headingLevel: 2, reviewNote })
+}
 
 export const renderProfile = (record, state) => {
   if (!record?.profile || !Number.isSafeInteger(record.version) || !validatePersonProfile(record.profile).ok) return html`<p role="status">${t(state, 'unavailable')}</p>`
   const { profile } = record
   const disabled = !editable(state)
-  const visibility = (key, label) => html`<label for="profile-visibility-${key}">${t(state, label)}</label><select id="profile-visibility-${key}" name="${key === 'pronunciation' ? 'pronunciationVisibility' : key}">${VISIBILITY_LEVELS.map((id, index) => option(id, t(state, visibilityLabels[index]), profile.visibility?.[key] || DEFAULT_VISIBILITY))}</select>`
-  const choice = profile.pronouns?.state === 'provided' ? profile.pronouns.value.kind : profile.pronouns?.state || 'not-asked'
   const notice = state.remote ? state.viewState?.profileNotice : null
-  return html`<div class="stack" style="overflow-wrap:anywhere">${notice ? html`<p role="${notice === 'saved' ? 'status' : 'alert'}" data-profile-notice="${notice}"><strong>${t(state, notice === 'stale' ? 'noticeStale' : notice === 'saved' ? 'noticeSaved' : 'noticeFailed')}</strong></p>` : ''}<p>${t(state, 'intro')}</p>${!state.remote ? html`<p class="notice">${t(state, 'demo')}</p>` : ''}
+  const stored = keptWizard(record, storedWizard(state))
+  return html`<div class="stack" data-profile-wizard data-version="${record.version}" style="overflow-wrap:anywhere;--space-5:var(--space-2)">${notice ? html`<p role="${notice === 'saved' ? 'status' : 'alert'}" data-profile-notice="${notice}"><strong>${t(state, notice === 'stale' ? 'noticeStale' : notice === 'saved' ? 'noticeSaved' : 'noticeFailed')}</strong></p>` : ''}<p>${t(state, 'intro')}</p>${!state.remote ? html`<p class="notice">${t(state, 'demo')}</p>` : ''}
     <p>${t(state, 'legal')}: <strong>${profile.names.legal.full}</strong></p><p>${t(state, 'version')}</p>
     ${disabled ? html`<p role="status">${t(state, 'readOnly')}</p>` : ''}
-    <form data-form="student-profile" data-version="${record.version}" autocomplete="off"><fieldset class="stack field" style="min-inline-size:0" ${disabled ? raw('disabled') : ''}><legend>${t(state, 'section')}</legend>
-      <label for="profile-chosen">${t(state, 'chosen')}</label><input id="profile-chosen" name="chosen" value="${heldValue(profile.names.chosen)}" maxlength="${LIMITS.namePart}" aria-describedby="profile-chosen-help" autocomplete="off"><p id="profile-chosen-help">${t(state, 'chosenHelp')}</p>
-      <label for="profile-pronunciation">${t(state, 'pronunciation')}</label><input id="profile-pronunciation" name="pronunciation" value="${heldValue(profile.names.pronunciation)?.text || ''}" maxlength="${LIMITS.pronunciation}" aria-describedby="profile-pronunciation-help" autocomplete="off"><p id="profile-pronunciation-help">${t(state, 'pronunciationHelp')}</p>
-      <fieldset style="min-inline-size:0"><legend>${t(state, 'pronouns')}</legend><label for="profile-pronoun-choice">${t(state, 'choice')}</label><select id="profile-pronoun-choice" name="pronounChoice">${[['not-asked', 'notAsked'], ['listed', 'listed'], ['free-text', 'free'], ['name-only', 'nameOnly'], ['declined', 'declined'], ['unknown', 'unknown']].map(([id, label]) => option(id, t(state, label), choice))}</select>
-        <fieldset><legend>${t(state, 'sets')}</legend>${PERSON_VOCABULARIES['pronoun-set'].values.map(item => html`<label><input type="checkbox" name="pronounSet" value="${item.id}" ${profile.pronouns?.value?.sets?.includes(item.id) ? raw('checked') : ''}>${item.label}</label>`)}</fieldset>
-        <label for="profile-pronoun-text">${t(state, 'own')}</label><input id="profile-pronoun-text" name="pronounText" value="${profile.pronouns?.value?.text || ''}" maxlength="${LIMITS.pronounText}" aria-describedby="profile-pronoun-help" autocomplete="off"><p id="profile-pronoun-help">${t(state, 'ownHelp')}</p>
-      </fieldset>
-      <fieldset class="stack" style="min-inline-size:0"><legend>${t(state, 'visibility')}</legend><p>${t(state, 'visibilityHelp')}</p><p>${t(state, 'visibilityExamples')}</p>${visibility('chosenName', 'chosenVisibility')}${visibility('pronouns', 'pronounVisibility')}${visibility('pronunciation', 'pronunciationVisibility')}
-        <label><input id="profile-proxy" name="proxy" type="checkbox" ${profile.visibility?.shareWithProxy === true ? raw('checked') : ''} aria-describedby="profile-proxy-help">${t(state, 'proxy')}</label><p id="profile-proxy-help">${t(state, 'proxyHelp')}</p>
-      </fieldset><p id="profile-error" role="alert"></p><button class="btn btn--primary" type="submit">${t(state, 'preview')}</button>
-      <dialog id="profile-preview" class="card" style="max-inline-size:min(90vw,60rem);max-block-size:80dvh;overflow:auto;color:var(--text)" aria-labelledby="profile-preview-title" aria-describedby="profile-sharing-warning">
-        <h2 id="profile-preview-title">${t(state, 'previewTitle')}</h2><button class="btn" type="button" data-action="profile-cancel" autofocus>${t(state, 'cancel')}</button><p id="profile-sharing-warning"></p>${previewTable(profile, state, true)}<button class="btn btn--primary" type="button" data-action="profile-save">${t(state, 'save')}</button>
-      </dialog>
-    </fieldset></form><details data-profile-saved-preview><summary>${t(state, 'savedPreview')}</summary>${previewTable(profile, state)}</details></div>`
+    ${disabled ? '' : stored?.open ? html`<div data-profile-wizard-open>${wizardPage(record, state, stored)}</div>` : savedSummary(record, state, stored)}
+    <details data-profile-saved-preview><summary>${t(state, 'savedPreview')}</summary>${previewTable(profile, state)}</details></div>`
 }
 
 export const renderProfileAccess = (data, state) => {
@@ -70,65 +80,56 @@ export const renderProfileAccess = (data, state) => {
   return html`<p>${t(state, 'accessHelp')}</p>${data.accesses?.length ? html`<ul>${data.accesses.map(entry => html`<li><dl><dt>${t(state, 'who')}</dt><dd>${entry.byActorId}</dd><dt>${t(state, 'service')}</dt><dd>${GW_MCP_WORK_UNIT_REGISTRY.find(unit => unit.id === entry.workUnitId)?.label || entry.workUnitId}</dd><dt>${t(state, 'when')}</dt><dd>${Number.isFinite(Date.parse(entry.at)) ? format.format(new Date(entry.at)) : t(state, 'unknown')}</dd><dt>${t(state, 'why')}</dt><dd>${entry.reason || t(state, 'notAsked')}</dd></dl></li>`)}</ul>` : html`<p>${t(state, 'emptyAccess')}</p>`}`
 }
 
-// Only a mounted form holds an unsubmitted draft. No profile values enter host preferences,
-// browser storage, URLs or the AI request. Detached forms are weakly held and cannot save.
-const previews = new WeakMap()
-export const profileChanges = (form, profile) => {
-  const value = name => form.elements.namedItem(name)?.value?.trim() || ''
-  const stateValue = text => text ? { state: 'provided', value: text } : { state: 'not-asked' }
-  const kind = value('pronounChoice')
-  const pronouns = ['declined', 'unknown', 'not-asked'].includes(kind) ? { state: kind } : { state: 'provided', value: kind === 'listed' ? { kind, sets: [...form.querySelectorAll('[name=pronounSet]:checked')].map(input => input.value) } : kind === 'free-text' ? { kind, text: value('pronounText') } : { kind } }
-  const pronunciation = value('pronunciation')
-  const changes = { names: { chosen: stateValue(value('chosen')), pronunciation: pronunciation ? { state: 'provided', value: { text: pronunciation, ...(heldValue(profile.names.pronunciation)?.audioRef ? { audioRef: profile.names.pronunciation.value.audioRef } : {}) } } : { state: 'not-asked' } }, pronouns, visibility: { chosenName: value('chosenName'), pronouns: value('pronouns'), pronunciation: value('pronunciationVisibility'), shareWithProxy: form.elements.namedItem('proxy').checked } }
-  // The pronunciation field and its visibility have distinct form names.
-  return changes
+// Only the wizard's view state holds an unsubmitted draft, in memory, for this session and this saved version. No profile values enter
+// host preferences, browser storage, URLs or the AI request.
+/** The save's `changes` from the values the wizard's answers give (profile-wizard.js valuesFromAnswers); the same shape the old form built. */
+export const changesFromValues = (values, profile) => {
+  const text = name => String(values[name] ?? '').trim()
+  const stateValue = value => value ? { state: 'provided', value } : { state: 'not-asked' }
+  const kind = text('pronounChoice')
+  const pronouns = ['declined', 'unknown', 'not-asked'].includes(kind) ? { state: kind } : { state: 'provided', value: kind === 'listed' ? { kind, sets: [...values.sets] } : kind === 'free-text' ? { kind, text: text('pronounText') } : { kind } }
+  const pronunciation = text('pronunciation')
+  return { names: { chosen: stateValue(text('chosen')), pronunciation: pronunciation ? { state: 'provided', value: { text: pronunciation, ...(heldValue(profile.names.pronunciation)?.audioRef ? { audioRef: profile.names.pronunciation.value.audioRef } : {}) } } : { state: 'not-asked' } }, pronouns, visibility: { chosenName: text('chosenName'), pronouns: text('pronouns'), pronunciation: text('pronunciationVisibility'), shareWithProxy: values.proxy === true } }
 }
 export const applyProfileChanges = (profile, changes) => ({ ...profile, names: { ...profile.names, ...changes.names }, pronouns: changes.pronouns, visibility: changes.visibility })
 export const widensVisibility = (before, after) => ['chosenName', 'pronouns', 'pronunciation'].some(key => VISIBILITY_LEVELS.indexOf(after?.[key] || DEFAULT_VISIBILITY) > VISIBILITY_LEVELS.indexOf(before?.[key] || DEFAULT_VISIBILITY)) || (after?.shareWithProxy === true && before?.shareWithProxy !== true)
 export const requiresSharingReview = (before, after) => widensVisibility(before.visibility, after.visibility) || [
   ['chosenName', profile => profile.names.chosen], ['pronouns', profile => profile.pronouns], ['pronunciation', profile => profile.names.pronunciation],
 ].some(([field, value]) => value(after)?.state === 'provided' && JSON.stringify(value(before)) !== JSON.stringify(value(after)) && ['staff-with-need', 'instructor-of-my-courses', 'campus', 'proxy'].some(viewer => mayView({ viewer, visibility: after.visibility?.[field], shareWithProxy: after.visibility?.shareWithProxy })))
-const draftFor = (store, form) => {
-  const state = store.getState(), record = profileRecord(state)
-  if (!editable(state) || !record?.profile || String(record.version) !== form.dataset.version) return null
-  const changes = profileChanges(form, record.profile), profile = applyProfileChanges(record.profile, changes)
-  if (!validatePersonProfile(profile).ok) return null
-  return { actor: state.remote ? state.actor.id : 'local-prototype', version: record.version, changes, profile, wider: requiresSharingReview(record.profile, profile) }
-}
 // A save the server refuses as stale is never retried or forced: the newer record is read, shown, and the student decides again.
 const saveRemote = async (store, draft) => {
   const response = await store.change(profileResource.path, { changes: draft.changes, expectedVersion: draft.version }, 'PUT')
-  if (response?.status === 200) store.setViewState({ profileNotice: 'saved' })
-  else if (response?.status === 409) { await store.load(); store.setViewState({ profileNotice: 'stale' }) }
+  if (response?.status === 200) store.setViewState({ profileNotice: 'saved', profileWizard: null })
+  else if (response?.status === 409) { await store.load(); store.setViewState({ profileNotice: 'stale', profileWizard: null }) }
   else if (response?.status >= 400) store.setViewState({ profileNotice: 'failed' })
   return response
 }
-export const profileBindings = {
-  submit: { 'student-profile': (store, form) => {
-    const state = store.getState(), draft = draftFor(store, form), error = form.querySelector('#profile-error')
-    if (!draft) { error.textContent = t(state, 'invalid'); error.tabIndex = -1; error.focus(); return { ok: false } }
-    error.textContent = ''
-    for (const row of audiencePreview(draft.profile)) {
-      fillCell(form.querySelector(`[data-preview-name="${row.context}"]`), row.displayName, state)
-      fillCell(form.querySelector(`[data-preview-pronouns="${row.context}"]`), shownPronouns(row.pronouns, state), state)
-      fillCell(form.querySelector(`[data-preview-pronunciation="${row.context}"]`), heldValue(row.pronunciation)?.text, state)
-    }
-    form.querySelector('#profile-sharing-warning').textContent = t(state, draft.wider ? 'wider' : 'unchanged')
-    form.querySelector('[data-action=profile-save]').textContent = t(state, draft.wider ? 'confirmWider' : 'save')
-    previews.set(form, draft)
-    form.querySelector('dialog').showModal()
-    return { ok: true }
-  } },
-  click: {
-    'profile-cancel': (_store, el) => { const form = el.closest('form'); previews.delete(form); form.querySelector('dialog').close() },
-    'profile-save': (store, el) => {
-      const form = el.closest('form'), preview = previews.get(form), draft = draftFor(store, form)
-      if (!form.isConnected || !form.querySelector('dialog').open || !preview || !draft || JSON.stringify(preview) !== JSON.stringify(draft)) return { ok: false }
-      previews.delete(form); form.querySelector('dialog').close()
-      return store.getState().remote ? saveRemote(store, draft) : store.saveLocalProfile(draft.changes)
-    },
-  },
+const setWizard = (store, value) => (store.getState().remote ? store.setViewState({ profileWizard: value }) : store.setProfileWizard(value))
+const FOCUS_AFTER = ['start', 'next', 'back', 'skip', 'edit']
+/** A wizard button on the profile screen: it changes only the wizard's own view state; nothing is saved until Submit on Review. */
+const profileWizardClick = (store, el, ui) => {
+  const state = store.getState(), record = profileRecord(state), root = el.closest('[data-profile-wizard]')
+  if (!root || !record?.profile || !editable(state) || String(record.version) !== root.dataset.version) return { ok: false }
+  const type = el.dataset.action === 'profile-wizard-start' ? 'start' : el.dataset.action.slice('wz-'.length)
+  const stored = keptWizard(record, storedWizard(state)), input = root.querySelector('[data-wizard-input]')
+  const text = input ? { id: input.dataset.wizardInput, value: input.value } : undefined
+  if (type === 'submit') {
+    const submitted = submitProfileWizard(state, record, stored)
+    if (!submitted.ok) { setWizard(store, submitted.wizard); return { ok: false, code: 'PROFILE_INVALID' } }
+    const draft = draftFromAnswers(state, record, submitted.answers)
+    if (!draft) return { ok: false, code: 'PROFILE_INVALID' }
+    ui?.focusMain?.()
+    if (state.remote) return saveRemote(store, draft)
+    const saved = store.saveLocalProfile(draft.changes)
+    if (saved.ok) store.setProfileWizard(null)
+    return saved
+  }
+  if (FOCUS_AFTER.includes(type)) ui?.focusAfter?.(`#${PROFILE_WIZARD_ID}-title`)
+  return setWizard(store, nextProfileWizard(state, record, stored, { type, value: el.dataset.value, id: el.dataset.id, text }))
 }
+/** The wz-* buttons of the shared wizard belong to the Housing wizard unless they are inside the profile screen. */
+export const withProfileWizard = clicks => ({ ...clicks, ...Object.fromEntries(PROFILE_WIZARD_ACTIONS.filter(action => action.startsWith('wz-')).map(action => [action, (store, el, ui) => (el.closest('[data-profile-wizard]')?.dataset?.profileWizard === '' ? profileWizardClick(store, el, ui) : clicks[action]?.(store, el, ui))])) })
+export const profileBindings = { click: { 'profile-wizard-start': profileWizardClick } }
 // The registration schedule read: the student's week as designed views (schedule-view.js), not the record fallback.
 const SCHEDULE_UNIT = 'highered.registration.schedule'
 const OFFER_UNIT = 'highered.enrollment.offer'
@@ -139,5 +140,5 @@ export const studentProfileDomain = Object.freeze({
   viewState: true,
   allows: (path, method) => (path === profileResource.path && method === 'PUT') || (method === 'POST' && ACTION_POSTS.has(path)) || apiRequests.allows(path, method),
   render: (id, data, state) => id === profileResource.id ? renderProfile(data, state) : id === profileAccessResource.id ? renderProfileAccess(data, state) : id === SCHEDULE_UNIT ? renderServerSchedule(data?.data ?? data, state) : id === OFFER_UNIT ? renderConnectedOffer(data?.data ?? data, state) : id === HOUSING_UNIT ? renderHousingRequest(data?.data ?? data, state) : apiRequests.render(id, data, state),
-  bindings: { click: { ...apiRequests.bindings.click, ...profileBindings.click, ...connectedBindings.click }, submit: { ...apiRequests.bindings.submit, ...profileBindings.submit, ...connectedBindings.submit } },
+  bindings: { click: withProfileWizard({ ...apiRequests.bindings.click, ...profileBindings.click, ...connectedBindings.click }), submit: { ...apiRequests.bindings.submit, ...connectedBindings.submit } },
 })

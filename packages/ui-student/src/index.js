@@ -37,7 +37,7 @@ import { supportBookingBindings } from './support-booking-actions.js'
 import { SUPPORT_BOOKING_READS, appointmentsResource, bookingAllows, bookingUiOf, slotsPathFor, slotsResource } from './support-booking-model.js'
 import { emptySupportUi } from './support-model.js'
 import { preferencesBindings, renderPreferences } from './preferences-view.js'
-import { applyProfileChanges, profileBindings, profileResource, profileAccessResource, renderProfile, studentProfileDomain } from './profile.js'
+import { applyProfileChanges, profileBindings, profileResource, profileAccessResource, renderProfile, studentProfileDomain, withProfileWizard } from './profile.js'
 import { profileMessage } from './profile-copy.js'
 import { validatePersonProfile } from '../../../src/contracts/person-profile.js'
 
@@ -209,7 +209,7 @@ export const studentModule = defineModule({
   answerExtras,
   drawers,
   // scheduleNow is the clock when the screen last showed today; scheduleDate is the day the student moved to (null: today).
-  state: (ctx) => ({ privacyUi: emptyPrivacyUi(), privacySuggestion: null, accessReports: [], registrationUi: emptyRegistrationUi(), degreeUi: emptyDegreeUi(), degreePlans: [], supportUi: emptySupportUi(), supportRequests: [], homeOpen: {}, acceptance: initialAcceptance(ctx.nowIso()), acceptanceUi: emptyUi(), selectedOption: null, scheduleView: 'day', scheduleDate: null, scheduleCalendar: null, scheduleNow: ctx.nowIso(), lastAI: null, localProfile: { version: 0, profile: { personId: STUDENT.id, names: { legal: { full: STUDENT.name } } } } }),
+  state: (ctx) => ({ privacyUi: emptyPrivacyUi(), privacySuggestion: null, accessReports: [], registrationUi: emptyRegistrationUi(), degreeUi: emptyDegreeUi(), degreePlans: [], supportUi: emptySupportUi(), supportRequests: [], homeOpen: {}, acceptance: initialAcceptance(ctx.nowIso()), acceptanceUi: emptyUi(), selectedOption: null, scheduleView: 'day', scheduleDate: null, scheduleCalendar: null, scheduleNow: ctx.nowIso(), lastAI: null, profileWizard: null, localProfile: { version: 0, profile: { personId: STUDENT.id, names: { legal: { full: STUDENT.name } } } } }),
   actions: (ctx) => ({
     // The Support draft and request in the demonstration; connected, the draft is the host's view state and the request a proposal.
     setSupportUi(ui) { if (ctx.get().role !== 'student') return { ok: false }; ctx.set({ supportUi: ui }); return { ok: true } },
@@ -243,6 +243,8 @@ export const studentModule = defineModule({
       return { ok: true }
     },
     notePreferences({ status, issues, stored, notifications, onAccount }) { ctx.set({ prefsStatus: status, prefsIssues: issues, prefsStored: stored, ...(notifications !== undefined ? { prefsNotify: notifications } : {}), ...(onAccount !== undefined ? { prefsOnAccount: onAccount } : {}) }); return { ok: true } },
+    // The profile wizard's own view state (answers, step, help); it holds the typed draft in memory only and is dropped on save or reset.
+    setProfileWizard(value) { if (ctx.get().role !== 'student') return { ok: false }; ctx.set({ profileWizard: value }); return { ok: true } },
     saveLocalProfile(changes) {
       const state = ctx.get()
       if (state.role !== 'student') return { ok: false }
@@ -375,7 +377,7 @@ export const studentModule = defineModule({
   }),
   bindings: {
     change: preferencesBindings.change,
-    click: {
+    click: withProfileWizard({
       ...profileBindings.click,
       ...preferencesBindings.click, ...supportBindings.click, ...degreeBindings.click, ...registrationBindings.click, ...privacyBindings.click,
       'home-toggle': (store, el) => store.toggleHomeCard(el.dataset.card),
@@ -398,9 +400,9 @@ export const studentModule = defineModule({
       'schedule-calendar': (store) => store.addScheduleToCalendar(),
       withdraw: (store, el) => store.withdrawRequest(el.dataset.id),
       'toggle-consent': (store, el) => store.toggleConsent(el.dataset.scope),
-    },
+    }),
     submit: {
-      ...profileBindings.submit, ...preferencesBindings.submit, ...supportBindings.submit, ...degreeBindings.submit, ...privacyBindings.submit,
+      ...preferencesBindings.submit, ...supportBindings.submit, ...degreeBindings.submit, ...privacyBindings.submit,
       'sms-settings': (store, form) => { const { smsOn, smsNumber } = smsOf(form); return store.setSmsOptIn({ on: smsOn, number: smsNumber }) },
     },
   },

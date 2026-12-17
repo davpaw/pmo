@@ -20,29 +20,45 @@ const probe = async config => {
     const store = createHost({ modules: [studentModule], preferences: { language: 'en-US', locale: 'en-US', dir: 'ltr' }, platform: { url: config.url, development: true, fetchImpl: authorized } })
     await store.ready; store.navigate('profile'); await store.load()
     const root = document.querySelector('#app'); mountHost({ root, store })
-    const form = () => root.querySelector('[data-form=student-profile]'), field = name => form().elements.namedItem(name), dialog = () => form().querySelector('dialog')
+    const tick = () => new Promise(resolve => setTimeout(resolve, 0))
+    const stepId = () => root.querySelector('[data-wizard-step]')?.dataset.wizardStep
+    const act = (action, value) => root.querySelector(`[data-action="${action}"]${value ? `[data-value="${value}"]` : ''}`).click()
+    const input = () => root.querySelector('[data-wizard-input]')
     const visible = el => el.checkVisibility({ checkOpacity: false, checkVisibilityCSS: true, contentVisibilityAuto: true })
     const version = () => store.getState().resources['my-profile']?.data?.version
     const W = innerWidth
-    const fits = label => check(document.documentElement.scrollWidth <= W + 1, `${label}: horizontal overflow at ${W}px (content ${document.documentElement.scrollWidth})`)
+    const fits = label => check(document.documentElement.scrollWidth <= W + 1, `${label}: horizontal overflow at ${W}px (content ${document.documentElement.scrollWidth}) `)
+    const walk = async (spec, label) => {
+      for (let guard = 0; guard < 20; guard++) {
+        const id = stepId()
+        if (id === 'review') return
+        fits(`${label} ${id}`)
+        if (input()) { if (id in spec) input().value = spec[id] } else for (const value of [].concat(spec[id] ?? [])) { if (root.querySelector(`[data-action=wz-pick][data-value="${value}"]`).getAttribute('aria-pressed') !== 'true') { act('wz-pick', value); await tick() } }
+        act('wz-next'); await tick()
+        if (stepId() === id) return
+      }
+    }
+    const start = async () => { act('profile-wizard-start'); await tick() }
 
-    // One preview at a time: the saved preview is folded away, and the review is the only table while it is open.
+    // One preview at a time: the saved preview is folded away, nothing else is a table until Review, and Review is the only table while it is open.
     check(root.querySelector('[data-profile-saved-preview]') && !root.querySelector('[data-profile-saved-preview]').open, 'The saved preview is not folded away')
     check([...root.querySelectorAll('table')].filter(visible).length === 0, 'A preview table is visible before a review: ' + [...root.querySelectorAll('table')].filter(visible).map(t => t.getAttribute('aria-label') + ' in ' + (t.closest('details,dialog,section')?.tagName)).join(','))
-    field('chosen').value = 'Ada Lovelace'; field('chosenName').value = 'instructors-of-my-courses'
-    form().requestSubmit()
-    check(dialog().open && [...root.querySelectorAll('table')].filter(visible).length === 1, 'The review is not the only visible preview')
+    await start()
+    await walk({ chosen: 'Ada Lovelace', pronounChoice: 'name-only', chosenVis: 'instructors-of-my-courses', proxy: 'no' }, 'first')
+    check(stepId() === 'review' && [...root.querySelectorAll('table')].filter(visible).length === 1, 'The review is not the only visible preview')
     // Not-shown cells use a dash for the eye and the words once for assistive technology, not a repeated label.
-    const cells = [...dialog().querySelectorAll('[data-preview-name],[data-preview-pronouns],[data-preview-pronunciation]')]
+    const review = root.querySelector('[data-wizard]')
+    const cells = [...review.querySelectorAll('[data-preview-name],[data-preview-pronouns],[data-preview-pronunciation]')]
     const dashes = cells.filter(cell => cell.querySelector('.sr-only'))
     check(dashes.length > 0 && dashes.every(cell => cell.querySelector('[aria-hidden=true]')?.textContent === '—' && !visibleText(cell).includes('Not shown')), 'Hidden cells repeat the words')
     function visibleText(cell) { return [...cell.childNodes].filter(node => !node.classList?.contains('sr-only')).map(node => node.textContent).join('') }
-    check(dialog().textContent.split('A dash means').length === 2, 'The dash legend is not given exactly once')
+    check(review.textContent.split('A dash means').length === 2, 'The dash legend is not given exactly once')
     // What the review shows is what the server will answer: capture it, save, then compare with the server's own record.
-    const shown = Object.fromEntries(audiencePreview({ ...store.getState().resources['my-profile'].data.profile, names: { ...store.getState().resources['my-profile'].data.profile.names, chosen: { state: 'provided', value: 'Ada Lovelace' } }, visibility: { ...store.getState().resources['my-profile'].data.profile.visibility, chosenName: 'instructors-of-my-courses' } }).map(row => [row.context, row.displayName]))
-    const reviewed = Object.fromEntries([...dialog().querySelectorAll('[data-preview-name]')].map(cell => [cell.dataset.previewName, cell.textContent]))
+    const saved = store.getState().resources['my-profile'].data.profile
+    const shown = Object.fromEntries(audiencePreview({ ...saved, names: { ...saved.names, chosen: { state: 'provided', value: 'Ada Lovelace' } }, visibility: { ...saved.visibility, chosenName: 'instructors-of-my-courses' } }).map(row => [row.context, row.displayName]))
+    const reviewed = Object.fromEntries([...review.querySelectorAll('[data-preview-name]')].map(cell => [cell.dataset.previewName, cell.textContent]))
     check(JSON.stringify(shown) === JSON.stringify(reviewed), 'The review differs from the rules: ' + JSON.stringify([shown, reviewed]))
-    form().querySelector('[data-action=profile-save]').click()
+    act('wz-submit')
     await until(() => !store.getState().busy && version() === 1, 'The save did not finish')
     check(root.querySelector('[data-profile-notice=saved]'), 'The saved notice is missing')
     const serverRecord = (await (await authorized(config.url + '/v1/platform/profile')).json())
@@ -50,27 +66,33 @@ const probe = async config => {
     check(JSON.stringify(serverRows) === JSON.stringify(reviewed), 'The server\'s own record differs from the review: ' + JSON.stringify([serverRows, reviewed]))
 
     // A stale save is refused and shows the newer values; the other writer's change is never overwritten.
-    const staleVersion = form().dataset.version
+    const staleVersion = String(version())
+    await start()
     const other = await authorized(config.url + '/v1/platform/profile', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ expectedVersion: Number(staleVersion), changes: { names: { chosen: { state: 'provided', value: 'Newer Name' } }, pronouns: { state: 'declined' }, visibility: serverRecord.profile.visibility } }) })
     check(other.status === 200, 'The other writer failed: ' + other.status)
-    field('chosen').value = 'Older Draft'
-    form().requestSubmit(); form().querySelector('[data-action=profile-save]').click()
+    await walk({ chosen: 'Older Draft', proxy: 'no' }, 'stale')
+    check(stepId() === 'review', 'The stale draft did not reach Review')
+    act('wz-submit')
     await until(() => root.querySelector('[data-profile-notice=stale]'), 'The stale notice is missing')
-    await until(() => !store.getState().busy && field('chosen').value === 'Newer Name', 'The newer values are not shown: ' + field('chosen').value)
+    await until(() => !store.getState().busy && root.querySelector('[data-profile-summary]')?.textContent.includes('Newer Name'), 'The newer values are not shown')
+    check(!root.textContent.includes('Older Draft'), 'The stale draft is still shown')
     const after = await (await authorized(config.url + '/v1/platform/profile')).json()
     check(after.profile.names.chosen.value === 'Newer Name' && after.version === Number(staleVersion) + 1, 'The stale save overwrote the newer record')
 
-    // Names in any script, and very long names, fit at 200% text, in both languages, left to right and right to left.
+    // Names in any script, and very long names, fit at 200% text, in both languages, left to right and right to left, on every step and on Review.
     const names = ['秘密 Profile Choice with 非常に長い名前の例えば田中太郎さんの名前', 'محمد عبد الرحمن بن عبد العزيز آل سعود الطويل جدا جدا جدا', 'Wolfeschlegelsteinhausenbergerdorff-Wolfeschlegelsteinhausenbergerdorff'.repeat(2), 'Σωκράτης Ἀριστοτέλης Παπαδοπουλοςπαπαδοπουλοςπαπαδοπουλος']
     for (const [language, dir] of [['en-US', 'ltr'], ['es-US', 'ltr'], ['es-US', 'rtl']]) {
       store.setPreferences({ language, locale: language, dir, textSize: 2 })
+      await tick()
       for (const name of names) {
-        field('chosen').value = name; field('chosenName').value = 'everyone'; field('pronunciation').value = name.slice(0, 40)
-        form().requestSubmit()
-        await until(() => dialog().open, 'The review did not open')
+        fits(`${language}/${dir} summary`)
+        if (!input()) await start()
+        while (!root.querySelector('[data-action=wz-back]').disabled) { act('wz-back'); await tick() }
+        await walk({ chosen: name, pronunciation: name.slice(0, 40), pronounChoice: 'listed', pronounSets: ['she-her', 'they-them'], chosenVis: 'everyone', pronounVis: 'everyone', pronunciationVis: 'everyone', proxy: 'yes' }, `${language}/${dir}/${name.slice(0, 6)}`)
+        check(stepId() === 'review', `${language}/${dir}: Review was not reached`)
         fits(`${language}/${dir}/${name.slice(0, 6)} review`)
-        dialog().querySelector('[data-action=profile-cancel]').click()
-        fits(`${language}/${dir}/${name.slice(0, 6)} form`)
+        act('wz-later'); await tick()
+        fits(`${language}/${dir}/${name.slice(0, 6)} summary`)
       }
       check(!root.querySelector('[data-profile-saved-preview]').open, 'The saved preview opened by itself')
     }
@@ -78,7 +100,7 @@ const probe = async config => {
   } catch (error) { result({ error: error.stack }) }
 }
 
-test('real browser profile review: one preview, a preview that matches the server, a stale save that never overwrites, and long names in any script at 200% text', { timeout: 100000 }, async t => {
+test('real browser profile wizard review: one preview, a preview that matches the server, a stale save that never overwrites, and long names in any script at 200% text', { timeout: 100000 }, async t => {
   assert.ok(chrome, 'Profile accessibility coverage requires real Chrome')
   const port = await freeProfilePort(), origin = `http://127.0.0.1:${port}`, college = await profileServer(t, origin)
   const root = fileURLToPath(new URL('..', import.meta.url)), workspace = fileURLToPath(new URL('../../../', import.meta.url))

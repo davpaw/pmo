@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createWizard, wizardView, WIZARD_MESSAGES, WIZARD_KINDS } from './wizard.js'
-import { toHtml } from './html.js'
+import { html, toHtml } from './html.js'
 import * as shared from './index.js'
 import { FIXTURE_STEPS, FIXTURE_ANSWERS } from './wizard-fixture.js'
 
@@ -10,12 +10,12 @@ const render = (w, extra = {}) => toHtml(wizardView({ wizard: w, ...extra }))
 
 test('shared-ui exports the wizard', () => {
   for (const name of ['createWizard', 'wizardView', 'WIZARD_MESSAGES']) assert.equal(typeof shared[name], name === 'WIZARD_MESSAGES' ? 'object' : 'function')
-  assert.deepEqual([...WIZARD_KINDS], ['choice', 'scale', 'check'])
+  assert.deepEqual([...WIZARD_KINDS], ['choice', 'scale', 'check', 'text', 'multi'])
 })
 
 test('steps are validated when the wizard is made', () => {
   assert.throws(() => createWizard([]), TypeError)
-  assert.throws(() => createWizard([{ id: 'a', kind: 'text', options: [{ value: 'x' }] }]), /unknown kind/)
+  assert.throws(() => createWizard([{ id: 'a', kind: 'slider', options: [{ value: 'x' }] }]), /unknown kind/)
   assert.throws(() => createWizard([FIXTURE_STEPS[0], FIXTURE_STEPS[0]]), /Duplicate/)
   assert.throws(() => createWizard([{ id: 'a', kind: 'choice', options: [] }]), /needs options/)
 })
@@ -170,4 +170,64 @@ test('residence-style options already chosen in the group point at the error tex
 test('the sent page is shown when the wizard is submitted and a body is given', () => {
   const w = createWizard(FIXTURE_STEPS); fill(w); w.goTo(w.total - 1); w.submit()
   assert.match(render(w, { doneBody: '<h2 id="wz-title">Sent</h2>' }), /Sent/)
+})
+
+const TEXT_STEPS = [
+  { id: 'name', kind: 'text', required: true, label: 'Name', question: 'What name do you use?', hint: 'Leave blank to use your legal name.', maxLength: 10, autocomplete: 'nickname' },
+  { id: 'sets', kind: 'multi', required: false, label: 'Sets', question: 'Which do you use?', options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }, { value: 'c', label: 'C' }] },
+]
+
+test('a text step takes trimmed words, needs no options, honours maxLength and the required rule', () => {
+  const w = createWizard(TEXT_STEPS)
+  assert.deepEqual(w.next(), { ok: false, error: 'required' })
+  assert.equal(w.answer('name', '   '), true)
+  assert.equal(w.answers.name, undefined)
+  assert.equal(w.answer('name', 'x'.repeat(11)), false)
+  assert.equal(w.answer('name', '  Zoe  '), true)
+  assert.equal(w.answers.name, 'Zoe')
+  assert.equal(w.next().ok, true)
+  assert.equal(w.answer('name', ''), true)
+  assert.equal(w.answers.name, undefined)
+})
+
+test('a multi step keeps the chosen options in option order; toggle adds and removes; other values are refused', () => {
+  const w = createWizard(TEXT_STEPS)
+  assert.equal(w.toggle('sets', 'c'), true); assert.equal(w.toggle('sets', 'a'), true)
+  assert.equal(w.answers.sets, 'a,c'); assert.deepEqual(w.values('sets'), ['a', 'c'])
+  assert.equal(w.toggle('sets', 'z'), false); assert.equal(w.toggle('name', 'a'), false)
+  assert.equal(w.toggle('sets', 'a'), true); assert.equal(w.answers.sets, 'c')
+  assert.equal(w.answer('sets', 'a,z'), false); assert.equal(w.answers.sets, 'c')
+  assert.equal(w.answer('sets', ['b', 'a']), true); assert.equal(w.answers.sets, 'a,b')
+  assert.equal(w.toggle('sets', 'a'), true); assert.equal(w.toggle('sets', 'b'), true); assert.equal(w.answers.sets, undefined)
+})
+
+test('a text step renders a labelled escaped input with its hint; a multi step renders pressed option buttons', () => {
+  const w = createWizard(TEXT_STEPS)
+  w.answer('name', '<b>Zoe</b>')
+  const page = render(w)
+  assert.match(page, /<input class="ds-wizard__input" type="text" id="wz-input" name="name" data-wizard-input="name" value="&lt;b&gt;Zoe&lt;\/b&gt;" maxlength="10" autocomplete="nickname" aria-labelledby="wz-title"/)
+  assert.doesNotMatch(page, /<b>Zoe/)
+  assert.match(page, /id="wz-hint"[^>]*>Leave blank/); assert.match(page, /aria-describedby="wz-hint wz-error"/)
+  assert.doesNotMatch(page, /data-action="wz-pick"/)
+  w.goTo('sets'); w.toggle('sets', 'b')
+  const multi = render(w)
+  assert.match(multi, /data-value="a" aria-pressed="false"/); assert.match(multi, /data-value="b" aria-pressed="true"/)
+})
+
+test('Review shows typed text and the chosen labels, and a review note above Submit', () => {
+  const w = createWizard(TEXT_STEPS)
+  w.answer('name', 'Zoe'); w.toggle('sets', 'a'); w.toggle('sets', 'c'); w.goTo(2)
+  const page = render(w, { reviewNote: html`<p>Shared with: you</p>` })
+  assert.match(page, /<dt>Name<\/dt><dd>Zoe/); assert.match(page, /<dt>Sets<\/dt><dd>A, C/)
+  assert.match(page, /data-wizard-review-note[^>]*><p>Shared with: you<\/p>/)
+  assert.ok(page.indexOf('data-wizard-review-note') < page.indexOf('data-action="wz-submit"'))
+  assert.deepEqual(w.submit().answers, { name: 'Zoe', sets: 'a,c' })
+  assert.doesNotMatch(render(w, {}), /data-wizard-review-note/)
+})
+
+test('each page names its step so a caller and a test can tell where the wizard is', () => {
+  const w = createWizard(TEXT_STEPS)
+  assert.match(render(w), /<section class="ds-wizard" data-wizard data-wizard-step="name"/)
+  w.goTo(2)
+  assert.match(render(w), /data-wizard-step="review"/)
 })
