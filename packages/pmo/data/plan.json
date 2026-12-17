@@ -6304,7 +6304,8 @@
             },
             {
               "id": "8.2.32", "title": "Make the lifecycle proposal form a wizard", "summary": "The lifecycle proposal form (record, generated field inputs, rationale, expected revision; 5 fields, 4 required) becomes a wizard using the shared wizard pattern (8.2.24): one generated field per step from the action definition, rationale, Review, Submit. The expected revision stays a hidden value and the stale-revision rejection is unchanged. Follows docs/plans/WIZARD-CANDIDATES-2026-12-16.md. Built to match the prototype the owner approves in step 8.2.15 (guardrail G-039). G-036 (en-US and es-US, formatters, logical CSS, tokens, 44px targets, 200% text, rtl, no overflow at 320px) and G-037 (the AI explains and suggests, the person decides) apply.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-lifecycle"], "dependsOn": ["8.2.24"],
+              "status": "roadmap", "kind": "build", "modules": ["ui-lifecycle", "ui-admissions", "ui-aid", "ui-registrar"], "dependsOn": ["8.2.24"],
+              "scope": { "crossModuleReason": "The lifecycle proposal form is rendered by ui-lifecycle but shown by three host packages (ui-admissions, ui-aid, ui-registrar). A wizard keeps its place in the host view state and handles its own buttons, so each host must declare viewState and forward the wizard click bindings; the change in each host is limited to those two lines and its test." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Fields are generated from the action definitions, so the wizard steps must be generated too and keep the same validation and revision check." },
               "value": { "score": 3, "why": "Gives a long form the one-question-at-a-time flow the owner asked for and keeps its approvals and consents." },
