@@ -290,7 +290,9 @@ test('the bootstrap restores focus to the same control after a re-render', () =>
   // The kernel finds a control again by data-action plus its key attributes; every designer control carries a stable one.
   const html = page(standalone())
   for (const match of html.matchAll(/<button[^>]*data-action="(workflow-(?:select|add-element|remove|unlink))"([^>]*)>/g)) assert.match(match[2], /data-id="[^"]+"/, match[1])
-  for (const id of ['wf-change-text', 'wf-step-label', 'wf-new-label', 'wf-sim-outcome']) assert.match(html, new RegExp(`id="${id}"`))
+  for (const id of ['wf-change-text', 'wf-step-label', 'wf-sim-outcome']) assert.match(html, new RegExp(`id="${id}"`))
+  // Adding a step is now the wizard (8.2.34): its start button replaces the old new-step name field.
+  assert.match(html, /<button type="button" class="btn btn--primary" data-action="workflow-step-wizard-start">Start adding a step<\/button>/)
 })
 
 test('every sentence comes from the message catalog with whole-sentence templates and locale dates', () => {

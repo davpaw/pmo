@@ -8,6 +8,8 @@ import { WORKFLOW_ERRORS, changeText, problemText, say } from './messages.js'
 import { checksOf, kindOf, labelsOf, reviewProposalOf, reviewStatus } from './model.js'
 import { SAMPLE_ELEMENTS, sampleWorkflow } from './sample.js'
 import { renderDesigner } from './views.js'
+import { STEP_WIZARD_ACTIONS, STEP_WIZARD_ID, STEP_WIZARD_PREFIX, STEP_WIZARD_START, buildStepWizard, nextStepWizard, submitStepWizard } from './step-wizard.js'
+import { stepLocaleOf } from './step-copy.js'
 import { workflowApi, workflowResources } from './api.js'
 
 export { WORKFLOW_MESSAGES, WORKFLOW_ERRORS, changeText, formatWhen, problemText, say } from './messages.js'
@@ -15,6 +17,8 @@ export { orderedSteps, reviewStatus, stagesOf } from './model.js'
 export { SAMPLE_ELEMENTS, sampleWorkflow } from './sample.js'
 export { renderDesigner } from './views.js'
 export { WORKFLOW_API_GAPS, workflowApi, workflowResources } from './api.js'
+export { STEP_WIZARD_ACTIONS, STEP_WIZARD_ID, STEP_WIZARD_PREFIX, STEP_WIZARD_START, buildStepWizard, nextStepWizard, stepSteps, submitStepWizard, valuesFromAnswers } from './step-wizard.js'
+export { STEP_MESSAGES, stepLocaleOf } from './step-copy.js'
 
 const field = (form, name) => String(form.elements.namedItem(name)?.value ?? '').trim()
 const normalizeVoice = (text) => String(text || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()
@@ -82,6 +86,7 @@ const freshWorkflow = () => {
     checkedAt: null,
     problem: null,
     voice: { status: 'idle', message: '' },
+    stepWizard: null,
   }
 }
 
@@ -91,6 +96,25 @@ const freshWorkflow = () => {
  * only on request), and sends it to the registrar. Activation follows only an
  * approval of the exact version, through the requests domain's review queue.
  */
+const FOCUS_AFTER = ['next', 'back', 'skip', 'edit']
+// A wizard button: it changes only the wizard's own state. Nothing is added until Submit on Review, and then through the same addWorkflowStep.
+const stepWizardClick = (store, el, ui) => {
+  const state = store.getState(), root = el.closest?.('[data-step-wizard]')
+  const type = String(el.dataset.action).slice(STEP_WIZARD_PREFIX.length)
+  const input = root?.querySelector?.('[data-wizard-input]')
+  const text = input ? { id: input.dataset.wizardInput, value: input.value } : undefined
+  if (type === 'submit') {
+    const submitted = submitStepWizard(stepLocaleOf(state), state.workflow.stepWizard)
+    if (!submitted.ok) return store.stepWizard({ type: 'invalid' })
+    ui?.focusMain?.()
+    const added = store.addWorkflowStep(submitted.values)
+    if (added.ok) store.stepWizard({ type: 'clear' })
+    return added
+  }
+  if (FOCUS_AFTER.includes(type)) ui?.focusAfter?.(`#${STEP_WIZARD_ID}-title`)
+  return store.stepWizard({ type, value: el.dataset.value, id: el.dataset.id, text })
+}
+
 export const workflowPart = definePart({
   id: 'workflow',
   requires: [requestsPart],
@@ -179,10 +203,30 @@ export const workflowPart = definePart({
         put({ selectedId: id })
         return { ok: true }
       },
-      addWorkflowStep({ label, kind = 'task', elementId } = {}) {
+      addWorkflowStep({ label, kind = 'task', owner, description, elementId } = {}) {
         const element = elementId ? (wf().draft.repositoryElements || []).find((item) => item.logical_id === elementId) : null
         if (elementId && !element) return { ok: false, code: 'NOT_FOUND' }
-        return edit((draft) => addFlowNode(draft, { label: element?.name ?? label, kind: element?.kind ?? kind, elementId: element?.logical_id, after: wf().selectedId }), 'Step added')
+        // One edit: the step is added, and a description (which addFlowNode does not take) is set on it by the same check the inspector uses.
+        return edit((draft) => {
+          const added = addFlowNode(draft, { label: element?.name ?? label, kind: element?.kind ?? kind, owner, elementId: element?.logical_id, after: wf().selectedId })
+          if (added.errors.length || !String(description ?? '').trim()) return added
+          return { ...updateFlowNode(added.workspace, added.nodeId, { description }), nodeId: added.nodeId }
+        }, 'Step added')
+      },
+      /** The add-a-step wizard (8.2.34). It changes only its own state; the draft changes only on Submit, through addWorkflowStep. */
+      stepWizard(event = {}) {
+        const blocked = author()
+        if (blocked) return blocked
+        const state = ctx.get(), locale = stepLocaleOf(state), stored = wf().stepWizard
+        if (event.type === 'clear') { put({ stepWizard: null }); return { ok: true } }
+        if (event.type === 'start') {
+          const kept = stored?.answers ? stored : { step: 'label', answers: buildStepWizard(locale, null).answers }
+          put({ stepWizard: { ...kept, open: true, error: null, help: false } })
+          return { ok: true }
+        }
+        if (event.type === 'invalid') { const done = submitStepWizard(locale, stored); put({ stepWizard: done.ok ? stored : done.wizard }); return { ok: false, code: 'INVALID_INPUT' } }
+        put({ stepWizard: nextStepWizard(locale, stored, event) })
+        return { ok: true }
       },
       updateWorkflowStep(id, patch) { return edit((draft) => updateFlowNode(draft, id, patch), 'Step saved') },
       removeWorkflowStep(id) { return edit((draft) => removeFlowNode(draft, id), 'Step removed') },
@@ -421,6 +465,8 @@ export const workflowPart = definePart({
     click: {
       'workflow-select': (store, el) => store.selectWorkflowStep(el.dataset.id),
       'workflow-canvas-node': (store, el) => store.selectWorkflowCanvasNode(el.dataset.id),
+      [STEP_WIZARD_START]: (store, el, ui) => { ui?.focusAfter?.(`#${STEP_WIZARD_ID}-title`); return store.stepWizard({ type: 'start' }) },
+      ...Object.fromEntries(STEP_WIZARD_ACTIONS.map((action) => [action, stepWizardClick])),
       'workflow-add-element': (store, el) => store.addWorkflowStep({ elementId: el.dataset.id }),
       'workflow-remove': (store, el, ui) => { ui?.focusMain?.(); return store.removeWorkflowStep(el.dataset.id) },
       'workflow-unlink': (store, el, ui) => { ui?.focusMain?.(); return store.unlinkWorkflowSteps(el.dataset.id) },

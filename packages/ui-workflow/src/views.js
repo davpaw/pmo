@@ -1,7 +1,9 @@
-import { html, raw } from '@highered/shared-ui'
+import { WIZARD_MESSAGES, html, raw, toHtml, wizardView } from '@highered/shared-ui'
 import { chip, pausedNote } from '@highered/ui-kernel'
 import { FLOW_NODE_KINDS } from '@highered/flow-designer'
 import { changeText, formatWhen, kindLabel, problemText, say } from './messages.js'
+import { STEP_WIZARD_ID, STEP_WIZARD_PREFIX, STEP_WIZARD_START, buildStepWizard, helpKeyOf } from './step-wizard.js'
+import { stepLocaleOf, stepReviewNote, stepText } from './step-copy.js'
 import { checksOf, kindOf, labelsOf, orderedSteps, reviewProposalOf, reviewStatus, stagesOf } from './model.js'
 
 const STATUS_TONE = Object.freeze({ draft: 'info', in_review: 'warn', approved: 'ok', rejected: 'danger', active: 'ok', stale: 'warn' })
@@ -65,6 +67,26 @@ const graphLayout = (draft, positions = {}) => {
   return { width: Math.ceil(maxRight), height: Math.ceil(maxBottom), nodeWidth, nodeHeight, nodes, edges }
 }
 
+/** The wizard markup with its buttons renamed, so they cannot clash with another module's wizard in the same host. */
+const namespaced = (view) => raw(toHtml(view).replaceAll('data-action="wz-', `data-action="${STEP_WIZARD_PREFIX}`))
+
+/** Adding a step is a wizard (step 8.2.34): a start card, then one question at a time ending in the same added step. Editing an existing step stays inline in the inspector. */
+const stepWizardPanel = (state) => {
+  const locale = stepLocaleOf(state), stored = state.workflow.stepWizard, text = (key) => stepText(locale, key)
+  if (!stored?.open) {
+    return html`<section class="stack" data-step-wizard-start aria-labelledby="wf-add-step-h"><h3 id="wf-add-step-h">${text('title')}</h3>
+      <p class="small muted">${text('intro')}</p>
+      ${stored?.answers ? html`<p class="small muted" data-step-draft-kept>${text('kept')}</p>` : ''}
+      <button type="button" class="btn btn--primary" data-action="${STEP_WIZARD_START}">${text(stored?.answers ? 'resume' : 'start')}</button></section>`
+  }
+  const wizard = buildStepWizard(locale, stored), step = wizard.current()
+  const after = labelsOf(state.workflow.draft)[state.workflow.selectedId] ?? ''
+  const reviewNote = wizard.isReview() ? html`<p role="note">${stepReviewNote(locale, after)}</p>` : ''
+  const help = stored.help && step ? html`<p>${text(helpKeyOf(step.id))}</p>` : ''
+  const messages = { ...WIZARD_MESSAGES[locale], submit: text('submit') }
+  return html`<div class="stack" data-step-wizard style="overflow-wrap:anywhere">${namespaced(wizardView({ wizard, locale, messages, heading: text('heading'), error: stored.error, help, id: STEP_WIZARD_ID, headingLevel: 3, reviewNote }))}</div>`
+}
+
 const renderOutline = (state) => {
   const { draft, selectedId } = state.workflow
   return html`<nav class="card" aria-labelledby="wf-outline-h">
@@ -77,13 +99,7 @@ const renderOutline = (state) => {
     <ul class="plain stack" aria-labelledby="wf-palette-h">
       ${(draft.repositoryElements || []).map((element) => html`<li><button type="button" class="btn" data-action="workflow-add-element" data-id="${element.logical_id}">${say('view.addElement', { name: element.name })}</button> <span class="small muted">${kindLabel(element.kind)}</span></li>`)}
     </ul>
-    <form id="wf-new-step" data-form="workflow-new-step" class="stack">
-      <label for="wf-new-label">New step name</label>
-      <input id="wf-new-label" name="label" maxlength="120" required />
-      <label for="wf-new-kind">New step kind</label>
-      <select id="wf-new-kind" name="kind">${kindOptions('task')}</select>
-      <button type="submit" class="btn">Add step after the selected step</button>
-    </form>
+    ${stepWizardPanel(state)}
   </nav>`
 }
 
