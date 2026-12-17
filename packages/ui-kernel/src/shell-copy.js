@@ -137,3 +137,17 @@ Object.assign(SHELL_MESSAGES['es-US'], {
   'mobile.about': 'Sobre: {card}',
   'mobile.withheld': 'Algunos resúmenes no se muestran porque tu rol no puede verlos.',
 })
+
+// The left rail and the brand bar (8.2.16): whole messages, same keys in both languages.
+Object.assign(SHELL_MESSAGES['en-US'], {
+  'rail.portal': 'Opening portal',
+  'rail.institution': 'University of Pittsburgh',
+  'rail.preferences': 'Preferences',
+  'rail.session': 'Session tools',
+})
+Object.assign(SHELL_MESSAGES['es-US'], {
+  'rail.portal': 'Portal de entrada',
+  'rail.institution': 'Universidad de Pittsburgh',
+  'rail.preferences': 'Preferencias',
+  'rail.session': 'Herramientas de sesión',
+})

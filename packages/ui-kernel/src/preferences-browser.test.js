@@ -25,7 +25,7 @@ const probe = async () => {
     const change=(id,value)=>{const field=document.getElementById(id);field.value=value;field.focus();field.dispatchEvent(new Event('change',{bubbles:true}))}
     if(!new URL(location.href).searchParams.has('reloaded')) {
       document.querySelector('#locale-draft').value='Half-written reason'
-      document.querySelector('#theme-menu').open=true
+      document.querySelector('#rail-prefs-menu').open=true
       change(wide('language-select'),'es-US')
       await wait(()=>document.documentElement.lang==='es-US')
       if(document.querySelector('#locale-draft').value!=='Half-written reason')throw Error('Preference change lost a draft')
@@ -37,9 +37,9 @@ const probe = async () => {
       if(store.getState().preferences.locale!=='de-DE'||store.getState().preferences.timeZone!=='America/Los_Angeles')throw Error('Language overwrote an explicit formatting choice')
       const restored=JSON.parse(localStorage.getItem(key));delete restored.locale;delete restored.timeZone
       localStorage.setItem(key,JSON.stringify(restored));dispatchEvent(new StorageEvent('storage',{key}))
-      document.querySelector('#theme-menu').open=true
+      document.querySelector('#rail-prefs-menu').open=true
       change(wide('theme-select'),'midnight')
-      if(!document.querySelector('#theme-menu').open)throw Error('Theme menu closed during selection')
+      if(!document.querySelector('#rail-prefs-menu').open)throw Error('Theme menu closed during selection')
       change(wide('text-size-select'),'2')
       document.querySelector('#'+wide('motion-select')).click()
       store.setRole('second')
@@ -57,9 +57,9 @@ const probe = async () => {
       if(document.documentElement.dir!=='rtl')throw Error('RTL did not apply')
       const frame=parent.document.querySelector('iframe')
       for(const width of [1024,768]) {
-        frame.style.width=width+'px';document.querySelector('#theme-menu').open=true
+        frame.style.width=width+'px';document.querySelector('#rail-prefs-menu').open=true
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
-        const rect=document.querySelector('.display-menu__panel').getBoundingClientRect()
+        const rect=document.querySelector('.rail-prefs__panel').getBoundingClientRect()
         if(document.documentElement.scrollWidth>document.documentElement.clientWidth+1||rect.left<0||rect.right>width+1)throw Error('Open Display menu overflowed at '+width+'px / RTL / 200%')
       }
       for(const width of [320,390]) {

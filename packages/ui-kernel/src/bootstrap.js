@@ -11,6 +11,7 @@ import { copyToClipboard } from './clipboard.js'
 import { shellMessages } from './shell-copy.js'
 import { renderApp } from './shell.js'
 import { hasMobileShell } from './compact-header.js'
+import { RAIL_MENU_ID } from './preferences.js'
 
 const BASE_KEY_ATTRS = ['action', 'scope', 'option', 'id', 'route', 'role', 'text', 'topic', 'ref', 'field', 'item', 'mode', 'step', 'channel']
 const INTENT_IDS = ['intent-input', 'mobile-ask-input']
@@ -78,6 +79,7 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     }
     applyPreferences({ ...state.preferences, theme: state.theme, language: shellMessages(state).language })
     const restoreMenu = keepThemeMenuOpen(root)
+    const railMenuWasOpen = Boolean(root.querySelector(`#${RAIL_MENU_ID}`)?.open)
     const menuWasOpen = Boolean(root.querySelector('#header-menu')?.open)
     const mobileHome = Boolean(narrowQuery?.matches) && hasMobileShell(state, meta)
     if (!mobileHome) menuOpen = false
@@ -88,6 +90,7 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     if (menu && menuWasOpen) menu.open = true
     mobile.updateControls(root)
     restoreMenu()
+    if (railMenuWasOpen) { const railMenu = root.querySelector(`#${RAIL_MENU_ID}`); if (railMenu) railMenu.open = true }
 
     const intent = root.querySelector(INTENT)
     if (intent) {
@@ -273,7 +276,7 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
   })
 
   document.addEventListener('keydown', (event) => {
-    const menu = root.querySelector('#header-menu[open], #theme-menu[open]')
+    const menu = root.querySelector('#header-menu[open], #theme-menu[open], #rail-prefs-menu[open]')
     if (event.key === 'Escape' && menu?.open) {
       menu.open = false
       menu.querySelector('summary').focus({ preventScroll: true })

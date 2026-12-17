@@ -367,22 +367,52 @@ label:has(input[type='checkbox']), label:has(input[type='radio']) { display: blo
 /* The Display menu is its icon alone; keep it a full-size, centred tap target. */
 .display-menu > .theme-menu__toggle { justify-content: center; min-inline-size: max(var(--tap-min, 2.75rem), 2.75rem); }
 
-/* headerLayout 'rail' (8.2.5): the demo design from 768px, the compact header below. Both are in the page; one is shown. */
-.rail-wide-bar { padding: var(--space-3) var(--space-5) 0; }
-.rail-wide-bar .ds-demo-bar label { display: inline-flex; align-items: center; gap: var(--space-2); }
+/* headerLayout 'rail' (8.2.5, 8.2.16): the brand bar and the left rail from 768px, the compact header below. Both are in the page; one is shown. */
+:root { --brand-red: var(--danger); --bar-h: 3.5rem; --rail-institution-size: 1.75rem; --rail-w: 340px; }
+.brand-bar { display: none; }
+.brand-bar .wordmark { font-family: var(--font-heading); font-size: var(--size-xl); letter-spacing: 0.01em; }
+.brand-bar .ed { color: var(--brand-red); }
+.layout-rail .ds-rail { grid-template-columns: minmax(0, 1fr); padding-inline: var(--space-4); }
 .layout-rail .ds-rail .rail { position: static; }
 .layout-rail .ds-shell { min-height: 0; }
 .layout-rail.has-drawer .ds-shell { padding-inline-end: var(--drawer-w); }
+.rail-portal { display: grid; gap: var(--space-1-5); min-inline-size: 0; }
+.rail-portal .eyebrow { margin: 0; }
+.rail-portal__brand { display: flex; align-items: center; gap: var(--space-2-5); min-inline-size: 0; }
+.rail-portal__mark { flex: none; display: grid; place-items: center; inline-size: 2.25rem; block-size: 2.25rem; border-radius: var(--radius-md); background: var(--accent); color: var(--on-accent); font-weight: var(--weight-bold); }
+.rail-portal__name { font-family: var(--font-heading); font-size: var(--rail-institution-size); line-height: 1.15; font-weight: 800; min-inline-size: 0; overflow-wrap: anywhere; }
+.rail-person { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border: var(--border-width) solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); min-inline-size: 0; }
+.rail-person__avatar { flex: none; display: grid; place-items: center; inline-size: 2.5rem; block-size: 2.5rem; border-radius: 50%; border: var(--border-width) solid var(--accent); background: var(--accent-soft); font-weight: var(--weight-bold); }
+.rail-person .rail-who { margin: 0; min-inline-size: 0; overflow-wrap: anywhere; }
+.rail-who__name { display: block; font-weight: var(--weight-semibold); }
+.ds-rail .ds-demo-bar { display: grid; gap: var(--space-2); margin: 0; min-inline-size: 0; }
+.ds-rail .ds-demo-bar label { display: grid; gap: var(--space-1); min-inline-size: 0; }
+.ds-rail .ds-demo-bar select { inline-size: 100%; min-inline-size: 0; max-inline-size: 100%; }
+.ds-rail .ds-demo-bar__control { min-inline-size: 0; }
+.rail-prefs { min-inline-size: 0; }
+.rail-prefs__toggle { display: flex; align-items: center; gap: var(--space-2); min-block-size: max(var(--tap-min, 2.75rem), 2.75rem); padding-inline: var(--space-3); border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-2); color: var(--text); font-weight: var(--weight-semibold); cursor: pointer; list-style: none; }
+.rail-prefs__toggle::-webkit-details-marker { display: none; }
+.rail-prefs[open] > .rail-prefs__toggle { background: var(--accent-soft); }
+/* The panel opens in the flow of the rail, so it is as wide as the rail and never clipped or hidden behind the page. */
+.rail-prefs__panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); margin-block-start: var(--space-2); padding: 0; min-inline-size: 0; }
+.rail-prefs__panel .shell-preferences { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.rail-prefs__panel label { display: grid; gap: var(--space-1); min-inline-size: 0; color: var(--text-muted); font-size: var(--size-xs); }
+.rail-prefs__panel select { inline-size: 100%; min-inline-size: 0; max-inline-size: 100%; min-block-size: var(--tap-min); padding-inline: var(--space-1); border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-2); color: var(--text); font: inherit; text-overflow: clip; }
+.rail-prefs__panel .shell-motion { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-block-size: var(--tap-min); }
 @media (min-width: 768px) {
   .rail-narrow { display: none; }
+  .brand-bar { position: sticky; inset-block-start: 0; z-index: 25; display: flex; align-items: center; gap: var(--space-3); inline-size: 100%; block-size: var(--bar-h); padding-inline: var(--space-6); background: var(--surface-1); border-block-end: var(--border-width) solid var(--border); }
   /* shared-ui stacks the rail at 768px and below; the rail layout starts at 768px. */
-  .layout-rail .ds-shell { grid-template-columns: 340px minmax(0, 1fr); }
-  .layout-rail .ds-rail { border-inline-end: 1px solid var(--border); border-block-end: 0; }
+  .layout-rail .ds-shell { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
+  .layout-rail .ds-rail { position: sticky; inset-block-start: var(--bar-h); align-self: start; max-block-size: calc(100vh - var(--bar-h)); max-block-size: calc(100dvh - var(--bar-h)); overflow-y: auto; border-inline-end: 1px solid var(--border); border-block-end: 0; }
 }
 @media (max-width: 767.98px) {
-  .rail-wide-bar, .layout-rail .ds-rail { display: none; }
+  .layout-rail .ds-rail { display: none; }
   .layout-rail .ds-shell { grid-template-columns: minmax(0, 1fr); }
   .layout-rail.has-drawer .ds-shell { padding-inline-end: 0; }
+  /* A menu the header opens is the full width of the phone, less the page margin. */
+  .header-menu-panel { inset-inline: var(--space-3); inline-size: auto; }
+  .topbar--host .display-menu__panel { inline-size: calc(100% - 2 * var(--space-3)); }
 }
 
 /* Atlas credential challenge: authentication input stays outside all draft caches. */

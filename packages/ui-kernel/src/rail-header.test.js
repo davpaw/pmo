@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { DEFAULT_HEADER_LAYOUT, HEADER_LAYOUTS } from './part.js'
 import { createHost, defineModule, html, renderAppHtml, roleOf } from './index.js'
+import { initialHostPreferences } from './preferences.js'
 
 // Step 8.2.5: headerLayout 'rail' is the demo design from 768px; below that the compact header stays. Opt in per module.
 const clock = () => new Date('2026-10-18T14:00:00Z')
@@ -61,4 +62,80 @@ test('the stylesheet shows one header at a time, switching at 768px, with logica
   assert.match(block, /@media \(max-width: 767\.98px\)/)
   assert.ok(!/(margin|padding|border)-(left|right)|\b(left|right):/.test(block), 'physical properties')
   assert.ok(!/#[0-9a-f]{3,8}\b/i.test(block), 'a hex colour')
+})
+
+// Step 8.2.16: the brand bar holds the brand only; the rail holds the cards, navigation, session tools and display choices.
+const railOf = out => out.slice(out.indexOf('<aside class="ds-rail"'), out.indexOf('</aside>', out.indexOf('<aside class="ds-rail"')))
+const barOf = out => out.slice(out.indexOf('<header class="brand-bar"'), out.indexOf('</header>', out.indexOf('<header class="brand-bar"')))
+
+test('the brand bar is the brand and nothing else, with Ed in the brand red token', () => {
+  const out = render([mod('bb-advisor', 'advisor', 'inbox'), mod('bb-auditor', 'auditor', 'log')])
+  const bar = barOf(out)
+  assert.match(bar, /Higher<span class="ed">Ed<\/span>/)
+  assert.doesNotMatch(bar, /<(a|button|input|select|summary|form|nav)\b|tabindex|data-action/)
+  assert.equal(count(out, /class="brand-bar"/g), 1)
+  assert.ok(out.indexOf('class="brand-bar"') < out.indexOf('<aside class="ds-rail"'), 'the bar comes before the rail')
+  const css = readFileSync(new URL('./style.css', import.meta.url), 'utf8')
+  assert.match(css, /--brand-red: var\(--danger\)/)
+  assert.match(css, /\.brand-bar \.ed \{ color: var\(--brand-red\); \}/)
+  assert.match(css, /\.brand-bar \{[^}]*position: sticky;[^}]*inline-size: 100%/)
+})
+
+const luminance = hex => { const [r, g, b] = [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+const ratio = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05) }
+
+test('the brand red is the danger token, and it is at least 4.5 to 1 on the bar background in every theme', () => {
+  const tokens = readFileSync(new URL('../../shared-personalization/src/tokens.css', import.meta.url), 'utf8')
+  const themes = [...tokens.matchAll(/:root(?:,\s*:root)?\[data-theme='(\w+)'\]\s*\{([^}]*)\}/g)]
+  assert.deepEqual(themes.map(match => match[1]).sort(), ['access', 'daylight', 'midnight'])
+  for (const [, theme, block] of themes) {
+    const token = name => block.match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, 'i'))[1]
+    assert.ok(ratio(token('danger'), token('surface-1')) >= 4.5, `${theme}: Ed on the bar ${ratio(token('danger'), token('surface-1')).toFixed(2)}:1`)
+  }
+})
+
+test('the rail starts with the institution card and the person card, then the ask box and routes', () => {
+  const out = render([mod('rc-advisor', 'advisor', 'inbox')])
+  const rail = railOf(out)
+  const order = ['class="rail-portal"', 'class="rail-person"', 'class="ds-ask"', 'data-route="inbox"', 'class="ds-demo-bar"', 'class="rail-prefs"'].map(part => rail.indexOf(part))
+  assert.ok(order.every(position => position > 0) && order.every((position, index) => !index || order[index - 1] < position), `rail order ${order}`)
+  assert.match(rail, /<p class="eyebrow">Opening portal<\/p>/)
+  assert.match(rail, /rail-portal__name">University of Pittsburgh</)
+  assert.match(rail, /<span class="rail-who__name">/)
+  const css = readFileSync(new URL('./style.css', import.meta.url), 'utf8')
+  assert.match(css, /--rail-institution-size: 1\.75rem/)
+  assert.match(css, /\.rail-portal__name \{[^}]*font-size: var\(--rail-institution-size\)/)
+})
+
+test('the rail text is a message in both languages and the display choices are in the rail, not the header', () => {
+  const store = createHost({ modules: [mod('rt-advisor', 'advisor', 'inbox')], clock, preferences: initialHostPreferences({ language: 'es-US' }, 'daylight', 'es-US') })
+  const rail = railOf(renderAppHtml(store.getState(), store.meta))
+  assert.match(rail, /Portal de entrada/)
+  assert.match(rail, /Universidad de Pittsburgh/)
+  assert.match(rail, /<span>Preferencias<\/span>/)
+  for (const id of ['wide-theme-select', 'wide-language-select', 'wide-text-size-select', 'wide-motion-select']) assert.ok(rail.includes(`id="${id}"`), id)
+  assert.doesNotMatch(barOf(renderAppHtml(store.getState(), store.meta)), /select|summary/)
+})
+
+test('the scenario (view-as) choice is in the rail when there is more than one role, never in the header', () => {
+  const one = render([mod('vs-advisor', 'advisor', 'inbox')])
+  assert.doesNotMatch(railOf(one), /rail-role-select/)
+  const two = render([mod('vs2-advisor', 'advisor', 'inbox'), mod('vs2-auditor', 'auditor', 'log')])
+  assert.match(railOf(two), /<select id="rail-role-select"/)
+  assert.doesNotMatch(barOf(two), /select/)
+})
+
+test('a host view renders the same brand bar and rail, and keeps the compact top bar for narrow screens', () => {
+  const view = { id: 'overview', label: 'All roles', audience: ['institution-admin'], view: () => html`<h1>Overview</h1>` }
+  const store = createHost({ modules: [mod('hv-advisor', 'advisor', 'inbox'), mod('hv-auditor', 'auditor', 'log')], clock, hostViews: [view] })
+  store.openHostView('overview')
+  const out = renderAppHtml(store.getState(), store.meta)
+  assert.match(out, /class="brand-bar"/)
+  assert.match(out, /<aside class="ds-rail"/)
+  assert.match(railOf(out), /rail-portal/)
+  assert.match(railOf(out), /<option value="view:overview" selected>/)
+  assert.match(out, /rail-narrow/)
+  assert.equal(count(out, /id="main"/g), 1)
+  const ids = [...out.matchAll(/ id="([^"]+)"/g)].map(match => match[1])
+  assert.deepEqual(ids.filter((id, index) => ids.indexOf(id) !== index), [])
 })

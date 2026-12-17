@@ -1,7 +1,8 @@
 import { renderKeyChallenge } from './key-challenge.js'
-import { button, html, raw, createFormatters, lookupInput, mobileShell, summaryCard, toHtml } from '@highered/shared-ui'
+import { askBox, button, demoBar, html, raw, railLayout, createFormatters, lookupInput, mobileShell, summaryCard, toHtml } from '@highered/shared-ui'
 import { renderCompactHeader, hasMobileShell } from './compact-header.js'
-import { renderDisplayMenu, renderDisplayControls } from './preferences.js'
+import { renderDisplayMenu, renderDisplayControls, renderRailPreferences } from './preferences.js'
+import { renderBrandBar, renderPortalCard, renderPersonCard } from './rail-shell.js'
 import { shellMessage as t } from './shell-copy.js'
 import { renderConnectionStatus } from './mobile-runtime.js'
 import { mobileMessage } from './mobile-copy.js'
@@ -214,35 +215,45 @@ export const renderApiApp = (state, meta, tools = '', options = {}) => {
           : state.connection.uncertain ? mobileMessage('uncertain', state.preferences?.language || state.locale)
             : state.busy ? mobileMessage('busy', state.preferences?.language || state.locale) : ''
   const navigation = html`<nav class="rail" aria-label="${t(state, 'main')}">${ready ? (meta.routes[state.role] || []).map(route => html`<button type="button" class="rail-item" data-action="navigate" data-route="${route.id}" ${route.id === state.route ? raw('aria-current="page"') : ''}>${routeLabelText(route.label, state)}</button>`) : ''}</nav>`
-  return html`<a class="skip" href="#main">${t(state, 'skip')}</a>
-    ${compact ? renderCompactHeader(state, {
-      stateLabel: activeStateLabel(state, meta, hostView), placeholder: t(state, 'askCollege'), homeRoute: meta.roles.find(role => role.id === state.role)?.landing, disabledReason: requestBlocked,
+  const workspace = (scope = '') => shouldShowWorkspaceSwitch(state, meta, allowed, views) ? html`<label for="${scope}role-select">${t(state, 'workspace')} <select id="${scope}role-select" data-change="role">${views.map((view) => html`<option value="view:${view.id}" ${hostView?.id === view.id ? raw('selected') : ''}>${hostViewEntryText(state, view)}</option>`)}${allowed.map((role) => html`<option value="${role.id}" ${!hostView && state.role === role.id ? raw('selected') : ''}>${roleEntryText(state, meta, role)}</option>`)}</select></label>` : ''
+  const activeRole = meta.roles.find((role) => role.id === state.role)
+  const stateLabel = activeStateLabel(state, meta, hostView)
+  const narrowHeader = compact ? renderCompactHeader(state, {
+      stateLabel, placeholder: t(state, 'askCollege'), homeRoute: activeRole?.landing, disabledReason: requestBlocked,
       menu: html`<p data-private>${state.actor?.id || t(state, 'signInContinue')}</p>
-        ${shouldShowWorkspaceSwitch(state, meta, allowed, views) ? html`<label>${t(state, 'workspace')} <select id="role-select" data-change="role">${views.map((view) => html`<option value="view:${view.id}" ${hostView?.id === view.id ? raw('selected') : ''}>${hostViewEntryText(state, view)}</option>`)}${allowed.map((role) => html`<option value="${role.id}" ${!hostView && state.role === role.id ? raw('selected') : ''}>${roleEntryText(state, meta, role)}</option>`)}</select></label>` : ''}
+        ${workspace()}
         ${navigation}
         ${button({ label: t(state, 'refresh'), data: { action: 'api-refresh' } })}
         <div class="compact-menu-settings">${renderDisplayControls(state)}</div>
         ${renderConnectionStatus(state)}${tools}`,
-    }) : html`<header class="${hostView ? 'topbar topbar--host' : 'topbar'}"><div class="brand"><span>HigherEd</span>${renderStateLabel(state, activeStateLabel(state, meta, hostView))}</div><p>${state.actor?.id || t(state, 'signInContinue')}</p>
-      ${shouldShowWorkspaceSwitch(state, meta, allowed, views) ? html`<label>${t(state, 'workspace')} <select id="role-select" data-change="role">${views.map((view) => html`<option value="view:${view.id}" ${hostView?.id === view.id ? raw('selected') : ''}>${hostViewEntryText(state, view)}</option>`)}${allowed.map((role) => html`<option value="${role.id}" ${!hostView && state.role === role.id ? raw('selected') : ''}>${roleEntryText(state, meta, role)}</option>`)}</select></label>` : ''}
+    }) : html`<header class="${hostView ? 'topbar topbar--host' : 'topbar'}"><div class="brand"><span>HigherEd</span>${renderStateLabel(state, stateLabel)}</div><p>${state.actor?.id || t(state, 'signInContinue')}</p>
+      ${workspace()}
       ${button({ label: t(state, 'refresh'), data: { action: 'api-refresh' } })}
       ${renderDisplayMenu(state)}
-    </header>`}
-    ${compact ? '' : renderConnectionStatus(state)}
-    ${hostView ? html`<div class="layout layout--host ${drawer ? 'has-drawer' : ''}"><main id="main" tabindex="-1">${hostView.view(state, meta)}</main>
-      ${drawer ? html`<aside class="drawer" aria-labelledby="drawer-title"><div class="row row--between"><h2 id="drawer-title">${drawer.title}</h2>${button({ label: t(state, 'close'), kind: 'quiet', data: { action: 'close-drawer' }, attributes: { id: 'drawer-close', 'aria-label': t(state, 'close') } })}</div>${drawer.body}</aside>` : ''}</div>${renderUatBadge(state)}` : html`
-    <div class="layout ${compact ? 'layout--compact' : ''}">${compact ? '' : navigation}
-    <main id="main" tabindex="-1">
+    </header>`
+  // From 768px: the brand bar and the left rail, the same as the demonstration host (8.2.16). The ids of the rail's controls differ from the narrow header's.
+  const rail = html`${renderPortalCard(state)}${renderPersonCard(state.actor?.id || t(state, 'signInContinue'), ready && !hostView ? activeRole?.label : '', true)}
+    ${ready && !config.readOnly && !hostView && !requestBlocked ? askBox({ id: 'rail-ask-input', label: t(state, 'askLabel'), placeholder: t(state, 'askCollege'), submitLabel: t(state, 'ask') }) : requestBlocked ? html`<p class="muted" role="status">${requestBlocked}</p>` : ''}
+    ${hostView ? '' : navigation}
+    ${demoBar({ label: t(state, 'prototype'), regionLabel: t(state, 'rail.session'), controls: [workspace('rail-'), button({ label: t(state, 'refresh'), data: { action: 'api-refresh' } })], note: renderStateLabel(state, stateLabel) })}
+    ${renderConnectionStatus(state)}${tools}
+    ${renderRailPreferences(state)}`
+  const content = hostView ? hostView.view(state, meta) : html`
       ${!ready ? html`${renderReadNotice({ label: toHtml(t(state, 'yourAccount')) }, state.identity, '', state.preferences)}${state.connection?.online === false ? '' : html`<a class="btn" href="${meta.loginUrl}">${t(state, 'signIn')}</a>`}` : pageHeading(state, meta, ready, html`
-        ${config.readOnly ? html`<p>${t(state, 'readOnly')}</p>` : html`${compact ? '' : html`<form class="intent" data-form="ask"><label for="intent-input">${t(state, 'askCollege')}</label><input id="intent-input" name="utterance" maxlength="280" />${button({ label: t(state, 'ask'), type: 'submit' })}</form>`}
+        ${config.readOnly ? html`<p>${t(state, 'readOnly')}</p>` : ''}
         ${renderAskOutcome(state)}
-        `}
         ${state.detail && !sectionOwnsDetail(config, state) ? resourceView({ id: 'detail', label: toHtml(t(state, 'details')) }, state.detail, state, config) : ''}
         ${(config.routes?.[state.route] || []).filter((resource) => !resource.quiet).map((resource) => resourceView(resource, state.resources[resource.id], state, config))}
         ${config.sections?.[state.route]?.render ? config.sections[state.route].render(state, meta) : ''}
         ${!(config.routes?.[state.route]?.length) ? (ownScreen(config, state.route) ? meta.views?.[state.role]?.[state.route]?.(state, meta) : html`<p role="status">${t(state, 'notConnected')}</p>`) : ''}
       `)}
       ${state.flash ? html`<p role="status">${state.flash.text}</p>` : ''}
-      <footer class="proto-foot"><p>${t(state, 'connectedFooter')}</p></footer>
-    </main></div>${renderUatBadge(state)}`}`
+      <footer class="proto-foot"><p>${t(state, 'connectedFooter')}</p></footer>`
+  return html`<a class="skip" href="#main">${t(state, 'skip')}</a>
+    <div class="rail-narrow">${narrowHeader}</div>
+    ${renderBrandBar(state)}
+    <div class="layout-rail ${drawer ? 'has-drawer' : ''}">
+      ${railLayout({ railLabel: t(state, 'main'), rail, main: content })}
+      ${drawer ? html`<aside class="drawer" aria-labelledby="drawer-title"><div class="row row--between"><h2 id="drawer-title">${drawer.title}</h2>${button({ label: t(state, 'close'), kind: 'quiet', data: { action: 'close-drawer' }, attributes: { id: 'drawer-close', 'aria-label': t(state, 'close') } })}</div>${drawer.body}</aside>` : ''}
+    </div>${renderUatBadge(state)}`
 }
