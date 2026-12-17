@@ -1,6 +1,6 @@
 import { askBox, button, html } from '@highered/shared-ui'
 import { shellMessage as t, shellText } from './shell-copy.js'
-import { asksFor } from './asks.js'
+import { asksFor, explanationOf } from './asks.js'
 import { routeLabelText } from './route-label.js'
 
 /**
@@ -49,10 +49,11 @@ export const renderKernelAnswer = (state, meta, answer) => {
   const asked = html`<p class="eyebrow"><bdi>${t(state, 'youAsked', { utterance: answer.utterance })}</bdi></p>`
   const dismiss = button({ label: t(state, 'dismiss'), data: { action: 'dismiss-answer' } })
   const screen = kind === 'route' ? routeLabelText((meta.routes?.[state.role] || []).find((route) => route.id === answer.route)?.label, state) || answer.route : currentScreen(state, meta)
+  const explanation = kind === 'about' ? explanationOf(meta.routes?.[state.role], state.route, state) : ''
   const body = kind === 'options'
     ? html`<h2>${t(state, 'asks.optionsTitle')}</h2><p class="muted">${t(state, 'asks.optionsLead')}</p>${pillList(state, meta, t(state, 'asks.options'))}`
     : kind === 'about'
-      ? html`<h2>${t(state, 'asks.aboutTitle', { screen })}</h2><p>${t(state, 'asks.aboutLine', { screen })}</p>${asksFor(state, meta).asks.length ? pillList(state, meta, t(state, 'asks.options')) : html`<p class="muted" role="status">${t(state, 'asks.aboutNone')}</p>`}`
+      ? html`<h2>${t(state, 'asks.aboutTitle', { screen })}</h2>${explanation ? html`<p>${explanation}</p><p class="muted">${t(state, 'asks.aboutDecide')}</p>` : html`<p>${t(state, 'asks.aboutLine', { screen })}</p>`}${asksFor(state, meta).asks.length ? pillList(state, meta, t(state, 'asks.options')) : html`<p class="muted" role="status">${t(state, 'asks.aboutNone')}</p>`}`
       : html`<h2>${t(state, 'asks.open', { screen })}</h2><p>${t(state, 'asks.openLine', { screen })}</p>`
   const open = kind === 'route' && (meta.routes?.[state.role] || []).some((route) => route.id === answer.route)
     ? button({ label: t(state, 'asks.open', { screen }), kind: 'primary', data: { action: 'navigate', route: answer.route } })

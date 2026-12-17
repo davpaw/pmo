@@ -217,3 +217,58 @@ test('the connected host answers What can I do? locally from the same asks, and 
   await store.ask('x', { module: 'ask-connected', role: 'student', ask: 'plan' })
   assert.ok(calls.at(-1).endsWith('/ai/route'), 'a pill runs the same governed route as typing the ask')
 })
+
+// Step 8.2.35: a route may declare the explanation About this page returns.
+const explained = (extra = {}) => mod('explain-student', 'student', {
+  grants: ['plan.read'],
+  routes: [
+    { id: 'home', label: 'Home', icon: 'H' },
+    { id: 'plan', label: label('r.plan', 'Plan', 'Plan'), icon: 'P', explain: label('x.plan', 'Your plan lists the courses you still need. <b>Edit</b> any of them & ask me why.', 'Tu plan enumera los cursos que aún necesitas. Pregúntame por qué.') },
+    { id: 'aid', label: 'Aid', icon: 'A', explain: 'Aid is figured from your file.' },
+  ],
+  ...extra,
+})
+
+test('About this page returns the route explanation, in en-US and es-US, escaped, with the pills', () => {
+  const store = createHost({ modules: [explained()], clock })
+  store.navigate('plan')
+  store.ask('About this page')
+  let out = renderAppHtml(store.getState(), store.meta)
+  assert.match(out, /<h2>About Plan<\/h2>/)
+  assert.match(out, /Your plan lists the courses you still need\. &lt;b&gt;Edit&lt;\/b&gt; any of them &amp; ask me why\./)
+  assert.doesNotMatch(out, /<b>Edit<\/b>/)
+  assert.doesNotMatch(out, /You are on Plan\./, 'the generic line is replaced')
+  assert.match(out, /I only explain and suggest\. You decide/)
+  store.setPreferences({ language: 'es-US', locale: 'es-US' })
+  store.ask('Acerca de esta página')
+  out = renderAppHtml(store.getState(), store.meta)
+  assert.match(out, /Tu plan enumera los cursos que aún necesitas\./)
+  assert.match(out, /Solo explico y sugiero\. Tú decides/)
+})
+
+test('a plain text explanation is returned as written and a route with none keeps the generic line', () => {
+  const store = createHost({ modules: [explained()], clock })
+  store.navigate('aid')
+  store.ask('About this page')
+  assert.match(renderAppHtml(store.getState(), store.meta), /Aid is figured from your file\./)
+  store.navigate('home')
+  store.ask('About this page')
+  assert.match(renderAppHtml(store.getState(), store.meta), /You are on Home\. I can explain what is here/)
+})
+
+test('an explanation is validated when the module is defined', () => {
+  const words = (n) => Array.from({ length: n }, (_, i) => `w${i}`).join(' ')
+  const withExplain = (explain) => () => explained({ routes: [{ id: 'home', label: 'Home', icon: 'H', explain }] })
+  assert.doesNotThrow(withExplain(words(80)))
+  assert.throws(withExplain(words(81)), /explanation of 81 words; the most is 80/)
+  assert.throws(withExplain(label('x.long', words(10), words(81))), /explanation of 81 words/, 'every language is checked')
+  assert.throws(withExplain(42), /neither text nor a route label message/)
+  assert.throws(withExplain(''), /neither text nor a route label message/)
+  assert.throws(withExplain('   '), /empty explanation/)
+})
+
+test('the explanation keys are in both languages', () => {
+  for (const key of ['asks.aboutDecide']) {
+    assert.ok(SHELL_MESSAGES['en-US'][key] && SHELL_MESSAGES['es-US'][key], key)
+  }
+})

@@ -42,3 +42,6 @@ export const routeLabelText = (label, state) => {
   const sameLanguage = Object.keys(label.messages).find((tag) => new Intl.Locale(tag).language === base)
   return label.messages[sameLanguage ?? SOURCE_LANGUAGE]
 }
+
+/** Words in a route label's text in every language it has (a plain string has one language). */
+export const routeLabelTexts = (label) => (isRouteMessage(label) ? Object.values(label.messages) : typeof label === 'string' ? [label] : [])

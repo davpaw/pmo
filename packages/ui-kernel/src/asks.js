@@ -1,4 +1,4 @@
-import { isRouteLabel, routeLabelText } from './route-label.js'
+import { isRouteLabel, routeLabelText, routeLabelTexts } from './route-label.js'
 import { shellText } from './shell-copy.js'
 
 /**
@@ -31,6 +31,34 @@ export const MAX_FALLBACK_ASKS = 6
 const KINDS = Object.freeze(['answer', 'change'])
 /** Read states that mean the person may not see the read; an ask behind one is withheld. */
 const WITHHOLD_STATUSES = Object.freeze(['denied', 'session-expired', 'step-up-required'])
+
+/**
+ * Page explanation (step 8.2.35). A module route may declare `explain`: text or a route label message (en-US and es-US) of at most
+ * MAX_EXPLAIN_WORDS words that "About this page" returns for that screen, so prose can leave the screen and stay reachable by
+ * asking. It only explains; it adds no authority (G-037). A notice the person must read before acting stays on screen. A route
+ * with no explanation keeps the generic line. The text is escaped when drawn (G-010).
+ */
+export const MAX_EXPLAIN_WORDS = 80
+const wordsIn = (value) => String(value).split(/\s+/).filter(Boolean).length
+
+/** Throws a clear error when a module route's explanation is not valid. Called by definePart for role modules. */
+export const checkExplanations = (module) => {
+  for (const route of module.routes || []) {
+    if (route.explain === undefined) continue
+    const name = `Module ${module.id} route ${route.id}`
+    if (!isRouteLabel(route.explain)) throw new Error(`${name} has an explanation that is neither text nor a route label message`)
+    for (const value of routeLabelTexts(route.explain)) {
+      if (!value.trim()) throw new Error(`${name} has an empty explanation`)
+      if (wordsIn(value) > MAX_EXPLAIN_WORDS) throw new Error(`${name} has an explanation of ${wordsIn(value)} words; the most is ${MAX_EXPLAIN_WORDS}`)
+    }
+  }
+}
+
+/** The explanation the current route declares, in the person's language, or '' when it declares none. */
+export const explanationOf = (routes, routeId, state) => {
+  const route = (routes || []).find((item) => item.id === routeId)
+  return route?.explain === undefined ? '' : routeLabelText(route.explain, state).trim()
+}
 
 /** Throws a clear error when a module's asks declaration is not valid. Called by definePart for role modules. */
 export const checkAsks = (module) => {
