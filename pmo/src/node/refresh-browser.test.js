@@ -56,7 +56,7 @@ test('real PMO buttons show pending/success/error and update decision cards and 
       res.setHeader('content-type', 'text/html'); res.end(await vite.transformIndexHtml(req.url, html))
     })
   } }] })
-  t.after(async () => { await server.close(); rmSync(profile, { recursive: true, force: true }) })
+  t.after(async () => { await server.close(); rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }) })
   await server.listen()
   const { stdout } = await promisify(execFile)(chrome, [`--user-data-dir=${profile}`, '--headless=new', '--no-sandbox', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--virtual-time-budget=18000', '--dump-dom', `http://127.0.0.1:${server.httpServer.address().port}/refresh-probe`], { timeout: 45000, maxBuffer: 3*1024*1024 })
   const encoded = /<pre id="result">([^<]+)<\/pre>/.exec(stdout)?.[1]

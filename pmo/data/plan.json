@@ -931,7 +931,7 @@
             },
             {
               "id": "6.1.27", "title": "Retry the Chrome profile cleanup in the PMO browser tests", "summary": "refresh-browser.test.js and entity-physical-browser.test.js remove their Chrome profile directory with rmSync(profile, { recursive: true, force: true }). Chrome's helper processes can still be writing into it when the main process has exited, so the call can throw ENOTEMPTY and fail a test that then passes on retry. Pass maxRetries: 10 and retryDelay: 200 in both calls. Change nothing else. Requested by the HigherEd host (its step 6.1.94), which carries a copy of these files.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "status": "complete", "completedAt": "2026-12-18", "evidence": ["pmo/src/node/refresh-browser.test.js", "pmo/src/node/entity-physical-browser.test.js"], "kind": "build", "modules": ["pmo"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Test-only: one option change in two files." },
               "value": { "score": 2, "why": "Stops a temp-directory race from failing a browser test on its first attempt." },
