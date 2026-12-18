@@ -5730,7 +5730,7 @@
             {
               "id": "7.11.4", "title": "Beta repository: open-source layout, licence and docs, then create the private GitHub repository and push", "summary": "Add the files a person cloning the beta needs: README (what it is, quick start, the one front door, utilities, layout of packages), LICENSE, CONTRIBUTING, SECURITY, a short architecture note, .gitignore, .env.example with names only, and CI that runs the beta tests. Then, after the owner confirms the name and visibility, create a private GitHub repository with gh and push the single initial commit. Making it public is a separate decision.",
               "status": "roadmap", "kind": "build", "modules": ["module-launcher"], "dependsOn": ["7.11.3"],
-              "scope": { "extra": ["scripts/beta-template/**", "scripts/extract-beta.mjs", "docs/beta-extraction.md"], "onboardingReason": "The beta repository is a new tree; its own setup is carried over from setup-orchestrator unchanged, and nothing new needs configuration here." },
+              "scope": { "extra": ["scripts/beta-template/**", "scripts/extract-beta.mjs", "scripts/extract-beta.test.js", "docs/beta-extraction.md"], "onboardingReason": "The beta repository is a new tree; its own setup is carried over from setup-orchestrator unchanged, and nothing new needs configuration here." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Publishing is outward facing and cannot be unsent: the step stops and asks before creating the remote, runs a secrets scan first, and never makes the repository public." },
               "value": { "score": 4, "why": "Gives the beta a home that people can clone and build on." },
