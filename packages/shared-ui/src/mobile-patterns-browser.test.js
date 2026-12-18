@@ -45,7 +45,7 @@ test('the mobile shell and summary card hold at 320px and 390px, both directions
   writeFileSync(join(profile, 'closed.html'), page(false))
   writeFileSync(join(profile, 'open.html'), page(true))
   let child, socket
-  t.after(async () => { socket?.close(); if (child && child.exitCode === null && child.signalCode === null) { const stopped = new Promise(resolve => child.once('exit', resolve)); child.kill(); await stopped } rmSync(profile, { recursive: true, force: true }) })
+  t.after(async () => { socket?.close(); if (child && child.exitCode === null && child.signalCode === null) { const stopped = new Promise(resolve => child.once('exit', resolve)); child.kill(); await stopped } rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }) })
   child = spawn(chrome, [`--user-data-dir=${profile}`, '--headless=new', '--no-sandbox', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--allow-file-access-from-files', '--remote-debugging-port=0', 'about:blank'], { stdio: 'ignore' })
   const until = async fn => { for (let n = 0; n < 600; n++) { const value = await fn(); if (value) return value; await new Promise(resolve => setTimeout(resolve, 50)) } throw Error('Browser did not settle') }
   const port = await until(() => { try { return readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0] } catch { return null } })
@@ -54,7 +54,7 @@ test('the mobile shell and summary card hold at 320px and 390px, both directions
   await new Promise(resolve => socket.addEventListener('open', resolve, { once: true }))
   let sequence = 0; const pending = new Map()
   socket.addEventListener('message', event => { const data = JSON.parse(event.data), resolve = pending.get(data.id); if (resolve) { pending.delete(data.id); resolve(data.result) } })
-  const call = (method, params = {}) => new Promise(resolve => { const id = ++sequence; pending.set(id, resolve); socket.send(JSON.stringify({ id, method, params })) })
+  const call = (method, params = {}) => new Promise((resolve, reject) => { const id = ++sequence, timer = setTimeout(() => { pending.delete(id); reject(Error('Chrome did not answer ' + method + ' within 30 s')) }, 30000); pending.set(id, value => { clearTimeout(timer); resolve(value) }); socket.send(JSON.stringify({ id, method, params })) })
   const evaluate = async expression => (await call('Runtime.evaluate', { expression, returnByValue: true })).result?.value
   let checked = 0
   for (const file of ['closed', 'open']) for (const width of [320, 390]) for (const dir of ['ltr', 'rtl']) for (const scale of [1, 2]) for (const theme of ['daylight', 'midnight', 'access']) {

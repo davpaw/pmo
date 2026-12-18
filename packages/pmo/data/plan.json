@@ -3819,7 +3819,7 @@
             },
             {
               "id": "6.1.92", "title": "Stop browser tests from turning the e2e group red on a temp-directory cleanup race", "summary": "A full local run on main (2026-12-17) failed the e2e group on first attempts of three browser tests that passed on retry: ui-kernel theme-editor-browser and ui-student mobile-home-browser threw ENOTEMPTY from rmSync on the Chrome profile directory because Chrome was still writing into it, and shared-ui mobile-patterns-browser hit its 120 s timeout once. Make cleanup tolerate a Chrome that is still exiting (wait for the browser process to exit before removing its profile, and use rmSync maxRetries and retryDelay), and find out why the mobile-patterns test once ran past 120 s. Fix these three files first; about 100 other browser tests use the same rmSync pattern, so record them as a follow-up step, not part of this one.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "ui-student", "shared-ui"],
+              "status": "complete", "completedAt": "2026-12-17", "evidence": ["packages/ui-kernel/src/theme-editor-browser.test.js", "packages/ui-student/src/mobile-home-browser.test.js", "packages/shared-ui/src/mobile-patterns-browser.test.js"], "kind": "build", "modules": ["ui-kernel", "ui-student", "shared-ui"],
               "scope": { "crossModuleReason": "The same Chrome profile cleanup race appears in one browser test in each of these three packages; each fix is a few lines in that package's own test file." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Test-only changes: cleanup ordering and retries in three browser test files. No product code changes." },
