@@ -12,6 +12,7 @@
   "sideEffects": false,
   "scripts": {
     "test": "node --test src/*.test.js",
-    "eval": "node src/evals/cli.js"
+    "eval": "node src/evals/cli.js",
+    "eval:corpus": "node src/evals/role-workspace-cli.js"
   }
 }

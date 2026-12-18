@@ -1247,6 +1247,20 @@
           "upstreamPath": "pmo/src/node/snapshot-http.js"
         }
       ]
+    },
+    {
+      "kind": "host-specific",
+      "reason": "Step 1.5.5 binds PMO evaluation tooling to HigherEd Module Atlas role/workspace cells, host persona labels and GW MCP work units. The standalone PMO repository has no HigherEd Atlas or role/person matrix.",
+      "files": [
+        {
+          "path": "scripts/build-role-workspace-evaluation.mjs",
+          "sha256": "928edc73d7e75b93a25d6fa9fb7df3070c81c5ec4e3cb7130ea10b59c91ca685"
+        },
+        {
+          "path": "src/role-workspace-evaluation.test.js",
+          "sha256": "071226987b2e25f98fac9037dbe30211367efca51e6c004fcbb4f1de0fea6520"
+        }
+      ]
     }
   ],
   "inventory": {

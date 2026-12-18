@@ -6,6 +6,7 @@ export { ADAPTERS, AUDIO_MIME_TYPES, ProviderError } from './protocols.js'
 export { MAX_TEXT, MIN_CONFIDENCE, buildUnderstandRequest, matchByExamples, normalizeCatalog, parseUnderstanding } from './understand.js'
 export { asProposer, createModelGateway, redactText } from './gateway.js'
 export { RECORDING_SOURCES, RECORDING_VERSION, createRecordedGateway, recordingProblems, requestKey } from './recorded.js'
+export { catalogForRoleWorkspaceEval, runRoleWorkspaceCorpusEval } from './evals/role-workspace.js'
 
 export const modelGatewayPackage = {
   name: '@highered/model-gateway',
