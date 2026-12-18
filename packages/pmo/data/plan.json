@@ -3816,6 +3816,17 @@
               "tags": ["governance"],
               "acceptance": ["AGENTS.md states the rule in the implement and enforced-rules sections.", "pmo brief prints the prototype-approval requirement for a step that changes a UI package.", "pmo check --for-pr fails when a step that changes a UI package has no uiApproval record and no declared no-visible-change reason, and passes when it has one (tests both ways).", "The list of UI packages is configured in project.json, not hard-coded.", "G-039 enforcement is changed from manual to a test or validator that names this check."],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.92", "title": "Stop browser tests from turning the e2e group red on a temp-directory cleanup race", "summary": "A full local run on main (2026-12-17) failed the e2e group on first attempts of three browser tests that passed on retry: ui-kernel theme-editor-browser and ui-student mobile-home-browser threw ENOTEMPTY from rmSync on the Chrome profile directory because Chrome was still writing into it, and shared-ui mobile-patterns-browser hit its 120 s timeout once. Make cleanup tolerate a Chrome that is still exiting (wait for the browser process to exit before removing its profile, and use rmSync maxRetries and retryDelay), and find out why the mobile-patterns test once ran past 120 s. Fix these three files first; about 100 other browser tests use the same rmSync pattern, so record them as a follow-up step, not part of this one.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "ui-student", "shared-ui"],
+              "scope": { "crossModuleReason": "The same Chrome profile cleanup race appears in one browser test in each of these three packages; each fix is a few lines in that package's own test file." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Test-only changes: cleanup ordering and retries in three browser test files. No product code changes." },
+              "value": { "score": 3, "why": "The e2e group stays red after a first-attempt failure even when the retry passes, so a flaky cleanup hides real regressions and slows the local and CI gate." },
+              "tags": ["tests", "flaky", "e2e"],
+              "acceptance": ["ui-kernel theme-editor-browser.test.js and ui-student mobile-home-browser.test.js no longer throw ENOTEMPTY when removing the Chrome profile: the test waits for Chrome to exit and removes the directory with retries.", "shared-ui mobile-patterns-browser.test.js has a recorded cause for the one 120 s timeout, and either a fix or a documented reason it was a one-off.", "Ten consecutive runs of the three test files pass on their first attempt, with no retry.", "A follow-up plan step lists the remaining browser tests that use the same rmSync pattern."],
+              "onboarding": "none"
             }
           ]
         },
