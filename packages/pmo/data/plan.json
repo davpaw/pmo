@@ -3897,6 +3897,28 @@
               "tags": ["tests", "flaky", "e2e", "upstream"],
               "acceptance": ["A scoped product step in the PMO plan changes the two browser tests, and its PR is merged to PMO main.", "packages/pmo/data/upstream.json carries a content-bound receipt for refresh-browser.test.js and entity-physical-browser.test.js, and npm run pmo -- upstream check --verify-remote passes.", "Neither test file calls rmSync on the Chrome profile without maxRetries and retryDelay, and both pass locally on the first attempt with no retry."],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.95", "title": "Upstream PMO: let a step delete a frozen file when scope.extra names it, never edit it", "summary": "The frozen list blocks every change to a path, including removing it from the index. HigherEd has to untrack .env (step 6.1.96), which is frozen with the reason 'Secrets and local config never enter a step'. Loosening the rule with unlessExtra would also let a step edit .env, and the upstream-synced test packages/pmo/src/isolation.test.js asserts that .env stays frozen even when listed in scope.extra. Add a deletion-only exemption instead: a frozen entry may carry deleteUnlessExtra: true, and a file that the diff shows as deleted (git diff --name-status reports D) is then allowed when scope.extra names it; an added or modified file stays frozen. packages/pmo is an attached copy of https://github.com/davpaw/pmo (G-033), so the change is made upstream: add a scoped product step in the PMO plan, change checkChangedFiles in src/isolation.js and the changed-files reader in src/node/git.js (it must report which paths were deleted), add tests (deleted and listed passes; deleted and not listed is frozen; modified or added and listed is frozen), merge the PMO PR to PMO main, then record a content-bound contribution receipt here in packages/pmo/data/upstream.json and bring the files in. Do not edit those files here first. This step only adds the capability; project.json is changed in 6.1.96.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "scope": { "extra": ["packages/pmo/data/upstream.json"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Touches the isolation check that guards every step, upstream and here. The exemption is off unless a frozen entry opts in and only applies to deletions, so existing rules do not change; tests must prove a modified or added frozen file is still blocked." },
+              "value": { "score": 3, "why": "Lets a frozen file be removed on purpose without weakening the freeze against edits, and unblocks untracking .env." },
+              "tags": ["pmo", "upstream", "guardrail"],
+              "acceptance": ["A scoped product step in the PMO plan adds deleteUnlessExtra to the frozen check, and its PR is merged to PMO main.", "Tests upstream show: a deleted frozen file named in scope.extra passes; the same file not named is reported frozen; a modified or added frozen file named in scope.extra is still reported frozen.", "packages/pmo/data/upstream.json carries a content-bound receipt for the changed files, and npm run pmo -- upstream check --verify-remote passes.", "The existing assertion that .env stays frozen with scope.extra listing it still passes unchanged."],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.96", "title": "Untrack the committed .env file and ignore it", "summary": "A .env file has been tracked since 2026-08-26 (commit c0b9bbbe), against the rule that .env never enters the repository. Today it holds only VITE_ flags and an empty VITE_AIROUTER_API_TOKEN (checked by name and emptiness, values not printed), so nothing needs rotating, but it is not ignored and a real value could be committed into it. Remove it from the index with git rm --cached (the local file stays), add .env to .gitignore, and update the beta manifest, whose removed entry for .env would otherwise match nothing and fail the manifest check. The .env freeze stays; step 6.1.95 adds the deletion-only exemption this removal needs, and this step turns it on for .env in packages/pmo/data/project.json with deleteUnlessExtra: true.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.95"],
+              "scope": { "extra": [".env", ".gitignore", "docs/beta-core-manifest.json", "docs/beta-extraction.md", "packages/pmo/data/project.json"] },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Index-only removal; the checked-in values are flags and one empty token. History still holds the old file; it carries no secret, so no rewrite is proposed. Anyone with a local .env keeps it." },
+              "value": { "score": 3, "why": "Closes a rule violation found while extracting the beta and stops a future secret being committed into .env." },
+              "tags": ["secrets", "hygiene"],
+              "acceptance": ["git ls-files shows no .env; .env.example is still tracked.", ".gitignore ignores .env and .env.* except .env.example, and git check-ignore .env succeeds.", "npm run pmo -- check --for-pr passes on the step branch with .env listed in scope.extra and deleted; a modification of .env on a step that lists it, and any change to .env on a step that does not, are still reported as frozen.", "docs/beta-core-manifest.json no longer lists a .env entry that matches nothing, and node scripts/validate-beta-manifest.mjs passes.", "The step notes say the file held no secret value (checked by name and emptiness only, without printing values)."],
+              "onboarding": "none"
             }
           ]
         },
