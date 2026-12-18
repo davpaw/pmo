@@ -5676,6 +5676,58 @@
               "onboarding": "none"
             }
           ]
+        },
+        {
+          "id": "7.11",
+          "title": "Beta repository: a clean core extracted from alpha",
+          "summary": "This repository is alpha. Beta is a new repository holding only the core, as if for open source: one front door with a login page, one start script, one stop script, modules rather than pilot modules, and no marketing or prototype work. Alpha keeps the design, marketing and demo work and the plan history.",
+          "steps": [
+            {
+              "id": "7.11.1", "title": "Beta core manifest: which packages and files come into the clean repo, which stay in alpha, and what is renamed", "summary": "The current repository is alpha. Beta is a new repository with only the core. Write one manifest, checked by a script, that lists every package and root file as core (comes over), alpha-only (stays here) or removed. Core is the platform and shell (platform-server, ui-kernel, shared-ui, shared-personalization, demo-state, policy-engine, proposals, model-gateway, setup-orchestrator, customer-onboarding, with the front door login page), plus every domain module and its ui package. Alpha-only: the marketing pages (index, features, platform, policy, ai, workflow, integration, demo html), the ui-prototype pilot shell, suite-showcase, student-portal and other demo or prototype packages, module-launcher, simulation and synthetic-data used only for demos, and the PMO plan history. The check refuses a core package that imports an alpha-only package, lists what must be rewritten, and lists every use of the word pilot (the beta has modules, not pilot modules).",
+              "status": "roadmap", "kind": "build", "modules": ["module-launcher"],
+              "scope": { "extra": ["scripts/validate-beta-manifest.mjs", "scripts/validate-beta-manifest.test.js", "docs/beta-core-manifest.json", "docs/beta-extraction.md"], "onboardingReason": "The beta repository is a new tree; its own setup is carried over from setup-orchestrator unchanged, and nothing new needs configuration here." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "A core package may import a demo or prototype package through a declared dependency or a relative path, and a rename of pilot to module can touch many files. The check names each one before anything moves." },
+              "value": { "score": 4, "why": "One agreed list stops the clean repository from carrying demo work or missing a package it needs." },
+              "tags": ["beta", "beta-repo"],
+              "questions": [{ "id": "beta-repo-name", "ask": "What should the new private GitHub repository be called?", "why": "The name is used in package scope, README and the remote.", "blocking": false, "default": "HigherEd-beta" }],
+              "acceptance": ["docs/beta-core-manifest.json lists every package under packages/ and every root file exactly once as core, alpha-only or removed, with a reason, and a script validates it.", "The script fails if a core package depends on an alpha-only or removed package, imports one by path, or is not in the manifest.", "The script prints every file in core packages that uses the word pilot (names, folders, copy, ids, tests), grouped by what must change.", "The owner reviews and approves the list before step 7.11.2 starts."],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.11.2", "title": "Beta extractor: build the clean tree from the manifest with fresh git history", "summary": "A repeatable script that reads the manifest and writes the beta tree to a new directory outside this repository, with one initial commit. It copies only core files, renames every pilot module to a module (ids, folders, package descriptions, tests, copy and dictionary keys), drops integrity.lock.json, dist folders, .env files and plan history, and installs and runs the beta tests inside the output so a broken extraction is caught before anything is published.",
+              "status": "roadmap", "kind": "build", "modules": ["module-launcher"], "dependsOn": ["7.11.1"],
+              "scope": { "extra": ["scripts/extract-beta.mjs", "scripts/extract-beta.test.js", "docs/beta-extraction.md"], "onboardingReason": "The beta repository is a new tree; its own setup is carried over from setup-orchestrator unchanged, and nothing new needs configuration here." },
+              "effort": { "size": "XL" },
+              "risk": { "level": "high", "notes": "A rename across many packages can break imports, dictionary keys, storage keys or tests; the extractor must run the beta test suite in the output and refuse a tree with a failing test, an alpha-only import, a leftover pilot name or a file that looks like a secret." },
+              "value": { "score": 4, "why": "Makes the beta repository reproducible instead of hand-copied." },
+              "tags": ["beta", "beta-repo"],
+              "acceptance": ["scripts/extract-beta.mjs writes the beta tree to a given empty directory and exits non-zero on any failure; running it twice on the same alpha commit gives the same tree.", "The output has no file from the alpha-only list, no .env, no dist, no integrity.lock.json, no marketing html and no use of the word pilot outside a documented history note.", "npm install and the beta test suite pass inside the output directory.", "A secrets scan (Gitleaks or the existing platform-server security scan) passes on the output."],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.11.3", "title": "Beta front door and one start and stop: a single script starts everything and shows the login page, a stop script ends every project process", "summary": "In the beta tree there is one front door (the login page from step 3.4.11 served by platform-server) and one start script that starts the platform, the web app and any utilities the core needs, waits until each answers, then prints the address of the login page. Utilities with their own door (setup, the platform key tool) are named in the README and are not a second app. The stop script ends every process the start script began, by recorded process id, and nothing else, and leaves no port open. The extractor installs these scripts in the output.",
+              "status": "roadmap", "kind": "build", "modules": ["module-launcher"], "dependsOn": ["7.11.2"],
+              "scope": { "extra": ["scripts/beta-template/**", "scripts/extract-beta.mjs", "scripts/extract-beta.test.js"], "onboardingReason": "The beta repository is a new tree; its own setup is carried over from setup-orchestrator unchanged, and nothing new needs configuration here." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "A start script that guesses at processes could stop someone else's program; the stop script uses only the process ids the start script wrote, checks each is still the program it started, and reports what it stopped." },
+              "value": { "score": 4, "why": "Anyone who clones the beta can run it in one command and see the login page." },
+              "tags": ["beta", "beta-repo"],
+              "acceptance": ["./start.sh (and npm start) starts everything the beta needs, prints one URL, and that URL serves the login page; the check is a test that starts it on a free port, fetches the page and stops it.", "./stop.sh (and npm stop) ends only the processes recorded by start, reports each, removes the pid file, and leaves the ports free; running it twice is safe.", "Exactly one app front door is documented; any other entry point is listed as a utility with its purpose.", "The scripts run on macOS and Linux with Node 24 and no global tools beyond npm."],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.11.4", "title": "Beta repository: open-source layout, licence and docs, then create the private GitHub repository and push", "summary": "Add the files a person cloning the beta needs: README (what it is, quick start, the one front door, utilities, layout of packages), LICENSE, CONTRIBUTING, SECURITY, a short architecture note, .gitignore, .env.example with names only, and CI that runs the beta tests. Then, after the owner confirms the name and visibility, create a private GitHub repository with gh and push the single initial commit. Making it public is a separate decision.",
+              "status": "roadmap", "kind": "build", "modules": ["module-launcher"], "dependsOn": ["7.11.3"],
+              "scope": { "extra": ["scripts/beta-template/**", "scripts/extract-beta.mjs", "docs/beta-extraction.md"], "onboardingReason": "The beta repository is a new tree; its own setup is carried over from setup-orchestrator unchanged, and nothing new needs configuration here." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Publishing is outward facing and cannot be unsent: the step stops and asks before creating the remote, runs a secrets scan first, and never makes the repository public." },
+              "value": { "score": 4, "why": "Gives the beta a home that people can clone and build on." },
+              "tags": ["beta", "beta-repo", "external"],
+              "acceptance": ["The output tree has README, LICENSE, CONTRIBUTING, SECURITY, .gitignore, .env.example (names only) and a CI workflow, all generated by the extractor.", "The README quick start is followed on a clean clone and ends at the login page.", "A private repository exists on GitHub, created only after the owner confirmed its name, with the initial commit pushed; its visibility is private.", "Alpha records the beta repository address and the commit it was extracted from."],
+              "onboarding": "none"
+            }
+          ]
         }
       ]
     },
