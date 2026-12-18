@@ -164,9 +164,18 @@ test('Atlas challenges directly, protects the credential and restores its destin
   for (const width of [320, 469, 938, 1280]) for (const dir of ['ltr', 'rtl']) for (const scale of [1, 2]) {
     const where = menuFor(width)
     await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false })
-    await evaluate(`document.documentElement.dir = '${dir}'; document.documentElement.style.fontSize = '${scale * 100}%'; document.querySelector('${where.toggle}').focus()`)
-    await keypress('Enter', 'Enter', 13)
-    await until(() => evaluate(width >= 768 ? `Boolean(document.querySelector("${where.menu}")) && Boolean(document.querySelector('#page-language-select'))` : `document.querySelector("${where.menu}").open`))
+    await evaluate(`document.documentElement.dir = '${dir}'; document.documentElement.style.fontSize = '${scale * 100}%'`)
+    // Changing the width and text size makes the app render again a few tens of milliseconds later, and that render replaces the control
+    // that holds focus, so one Enter can land on the page body. Focus the control and press Enter again until the effect shows. The state
+    // is read first so a press that worked is never repeated (Enter toggles the narrow menu), and the geometry checks below still run.
+    const opened = () => evaluate(width >= 768 ? `Boolean(document.querySelector("${where.menu}")) && Boolean(document.querySelector('#page-language-select'))` : `Boolean(document.querySelector("${where.menu}")?.open)`)
+    await until(async () => {
+      if (await opened()) return true
+      await evaluate(`document.querySelector('${where.toggle}')?.focus()`)
+      await keypress('Enter', 'Enter', 13)
+      await new Promise(resolve => setTimeout(resolve, 100))
+      return opened()
+    })
     await evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
     const geometry = await evaluate(`(() => {
       const header = document.querySelector('${where.header}'), toggle = document.querySelector('${where.toggle}'), panel = document.querySelector('${where.panel}')
