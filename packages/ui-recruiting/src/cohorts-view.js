@@ -75,17 +75,14 @@ export const renderCohortsScreen = (state) => {
   const chosen = preview?.selectedFields ?? RECRUITING_FIELDS
   return html`<div data-cohorts>
     <h1 id="cohorts-h">${say('cohorts.title')}</h1>
-    <p class="muted">${say('cohorts.intro')}</p>
     ${pausedNote(state)}
     <form class="card" data-form="cohort-preview" aria-labelledby="describe-h">
       <h2 id="describe-h">${say('cohorts.describe')}</h2>
-      <p class="muted">${say('cohorts.help')}</p>
       ${problem && html`<p class="notice notice--warn" role="alert" data-cohort-problem>${problem}</p>`}
       <div class="fields">
         <div class="field"><label for="cohort-domain">${say('cohorts.domain')}</label>
           <select id="cohort-domain" name="domain"><option value="recruiting" ${preview?.domain !== 'reports' ? raw('selected') : ''}>${say('cohorts.domain.recruiting')}</option><option value="reports" ${preview?.domain === 'reports' ? raw('selected') : ''}>${say('cohorts.domain.reports')}</option></select></div>
-        <div class="field field--grow"><label for="cohort-prompt">${say('cohorts.prompt')}</label><textarea id="cohort-prompt" name="prompt" rows="4" required minlength="8" maxlength="600" aria-describedby="cohort-prompt-help"></textarea>
-          <p class="small muted" id="cohort-prompt-help">${say('cohorts.promptHelp')}</p></div>
+        <div class="field field--grow"><label for="cohort-prompt">${say('cohorts.prompt')}</label><textarea id="cohort-prompt" name="prompt" rows="4" required minlength="8" maxlength="600"></textarea></div>
       </div>
       <fieldset class="field"><legend>${say('cohorts.fields')}</legend>
         <p class="small muted">${say('cohorts.fieldsRecruiting')}</p>${fieldBoxes(state, RECRUITING_FIELDS, chosen)}

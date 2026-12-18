@@ -19,7 +19,7 @@ const probe = async () => {
     store.previewLimit('student', 400)
     check(store.requestLimit('student', 300).needsConfirmation, 'the raise did not ask')
     await frame()
-    const want_ = { 'en-US': ['Targets: approval limits', 'people reached per campaign', 'The most allowed for this kind is 500', 'Raise the limit for Student?', 'Save limit'], 'es-US': ['Destinatarios: límites de aprobación', 'personas alcanzadas por campaña', 'El máximo permitido para este tipo es 500', '¿Aumentar el límite de Student?', 'Guardar límite'] }
+    const want_ = { 'en-US': ['Targets: approval limits', 'Most allowed', '500 people', 'Raise the limit for Student?', 'Save limit'], 'es-US': ['Destinatarios: límites de aprobación', 'Máximo permitido', '500 personas', '¿Aumentar el límite de Student?', 'Guardar límite'] }
     for (const [language, dir, textSize] of [['en-US', 'ltr', 1], ['es-US', 'ltr', 2], ['es-US', 'rtl', 2], ['en-US', 'rtl', 2]]) {
       store.setPreferences({ language, locale: language, dir, textSize }); await frame()
       const label = `${language}/${dir}/${textSize}`

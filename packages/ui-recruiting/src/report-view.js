@@ -24,7 +24,6 @@ export const renderGovernanceReport = (state) => {
   const exported = state.reportExport
   return html`<section aria-labelledby="report-h" data-governance-report>
     <h2 id="report-h">${T(state, 'rep.title')}</h2>
-    <p class="small muted">${T(state, 'rep.intro')}</p>
     <form class="card" data-form="report-filter">
       <div class="fields">
         ${select('channel', T(state, 'clone.channel'), CAMPAIGN_CHANNELS.map((channel) => [channel, channelOf(state, channel)]))}

@@ -1,6 +1,5 @@
 import { html, statusPill, button } from '@highered/shared-ui'
 import { bar } from '@highered/ui-kernel'
-import { POOLS } from '@highered/recruiting'
 import { BAND_BELOW } from './pipeline-copy.js'
 import { audienceOf, pipelineOf } from './data.js'
 import { CAMPAIGN_MESSAGES, campaignText, codeText, listOf, numberOf } from './campaign-copy.js'
@@ -30,12 +29,6 @@ const tabs = (state) => html`<nav class="row" aria-label="${campaignText(state, 
   ${state.targetKinds.map((kind) => button({ label: kind.label, kind: kind.id === state.activeKindId ? 'primary' : 'quiet', data: { action: 'select-target', id: kind.id }, attributes: { 'aria-pressed': String(kind.id === state.activeKindId) } }))}
 </nav>`
 
-const approvalLine = (state, kind, audience) => {
-  const values = { role: campaignText(state, `role.${audience.approval.approverRole}`), size: numberOf(state, audience.size), limit: numberOf(state, audience.approval.threshold) }
-  if (audience.approval.required) return campaignText(state, audience.approval.threshold === 0 ? 'approval.always' : 'approval.needed', values)
-  return campaignText(state, 'approval.recruiter', values)
-}
-
 const channelCard = (state, kind, channel, canStart) => {
   const say = (id, values) => campaignText(state, id, values), name = codeText(state, 'channel', channel)
   const audience = audienceOf(kind, channel)
@@ -43,44 +36,35 @@ const channelCard = (state, kind, channel, canStart) => {
     <h3 id="aud-${channel}">${say('audience.title', { channel: name })}</h3>
     <dl class="impact">
       <div><dt>${say('audience.matched')}</dt><dd>${countText(state, audience.matched)}</dd></div>
-      <div><dt>${say('audience.duplicates')}</dt><dd>${countText(state, audience.excludedDuplicates)}</dd></div>
-      <div><dt>${say('audience.noConsent', { channel: name })}</dt><dd>${countText(state, audience.excludedNoConsent)}</dd></div>
       <div><dt>${say('audience.size')}</dt><dd>${countText(state, audience.size)}</dd></div>
     </dl>
-    <p class="small muted">${say('audience.sizeHelp', { channel: name })}</p>
-    <p>${statusPill({ label: say(audience.approval.required ? 'approval.chipNeeded' : 'approval.chipRecruiter'), tone: audience.approval.required ? 'warn' : 'ok' })} <span class="small">${approvalLine(state, kind, audience)}</span></p>
+    <p>${statusPill({ label: say(audience.approval.required ? 'approval.chipNeeded' : 'approval.chipRecruiter'), tone: audience.approval.required ? 'warn' : 'ok' })}</p>
     ${canStart && html`${button({ label: say('pipe.start', { channel: name }), kind: 'primary', data: { action: 'start-campaign', id: kind.id, channel: channel } })}`}
   </section>`
 }
 
+/**
+ * The cut Pipeline (step 8.2.40): the funnel, each channel's audience and Start a campaign. The explanations that used to sit on the
+ * screen (where the counts come from, how the funnel is counted, what each stage means, who is left out, how approval is decided)
+ * are the page explanation and the assistant's answers, reached by About this page and by asking.
+ */
 export const renderPipelineScreen = (state, { canStart = true } = {}) => {
   const say = (id, values) => campaignText(state, id, values)
   const kind = activeKind(state), pipeline = pipelineOf(kind), peak = Math.max(1, ...pipeline.stages.map((stage) => stage.count))
-  const first = audienceOf(kind, kind.channels[0])
   return html`<section aria-labelledby="pipeline-h" data-pipeline>
     <h1 id="pipeline-h">${say('pipe.title')}</h1>
-    <p class="muted">${say('pipe.intro')}</p>
     ${tabs(state)}
     <div class="card">
       <h2>${kind.label}</h2>
       <p class="muted">${kind.summary}</p>
-      <p class="small">${say('pipe.pool', { pool: POOLS[kind.pool].label })} · ${say('pipe.filter', { filter: filterText(state, kind) })}</p>
       <p class="chips">${kind.privacy.regimes.map((regime) => statusPill({ label: regime, tone: 'info' }))}</p>
-      <p class="small muted">${kind.privacy.note}</p>
     </div>
     <section class="card" aria-labelledby="funnel-h" data-funnel>
       <h2 id="funnel-h">${say('funnel.title')} <span class="count">${countText(state, pipeline.total)}</span></h2>
       <ul class="plain" aria-label="${say('funnel.rows')}">
         ${pipeline.stages.map((stage) => html`<li class="bar-row" data-stage="${stage.id}"><span>${stageName(state, stage)}</span>${bar(stage.count, peak)}<span class="num">${countText(state, stage.count)}</span></li>`)}
       </ul>
-      <p data-funnel-reconcile>${say('funnel.reconcile', { total: countText(state, pipeline.total), matched: numberOf(state, first.matched), duplicates: first.excludedDuplicates })}</p>
-      <p class="small muted">${say('funnel.notCumulative')}</p>
-      <p class="small muted">${say('count.bandNote', { limit: numberOf(state, BAND_BELOW) })}</p>
-      <p class="small muted">${say('funnel.trend')}</p>
-      <h3>${say('funnel.stages')}</h3>
-      <dl data-stage-definitions>${pipeline.stages.map((stage) => html`<div><dt>${stageName(state, stage)}</dt><dd>${hasMessage(`stage.${stage.id}.def`) ? say(`stage.${stage.id}.def`) : ''}</dd></div>`)}</dl>
     </section>
     ${kind.channels.map((channel) => channelCard(state, kind, channel, canStart))}
-    <p class="small muted">${say('pipe.source')}</p>
   </section>`
 }

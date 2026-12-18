@@ -1,4 +1,4 @@
-import { html, raw, button } from '@highered/shared-ui'
+import { html, raw, button, statusPill } from '@highered/shared-ui'
 import { pausedNote } from '@highered/ui-kernel'
 import { approvalFor } from '@highered/recruiting'
 import { audienceOf } from './data.js'
@@ -49,7 +49,6 @@ const whatIf = (state, kind, value) => {
   const outcome = (required) => say(required ? 'whatif.needs' : 'whatif.sends')
   return html`<section class="card" aria-labelledby="whatif-h" data-limit-whatif>
     <h2 id="whatif-h">${say('whatif.title')}</h2>
-    ${value === null && html`<p class="muted">${say('whatif.intro')}</p>`}
     <div class="table-wrap" role="region" tabindex="0" aria-label="${say('whatif.caption')}"><table class="data">
       <caption class="sr-only">${say('whatif.caption')}</caption>
       <thead><tr><th scope="col" style="text-align:start">${say('whatif.channel')}</th><th scope="col" style="text-align:start">${say('whatif.size')}</th><th scope="col" style="text-align:start">${say('whatif.now')}</th>${value !== null && html`<th scope="col" style="text-align:start">${say('whatif.next', { value: numberOf(state, value) })}</th>`}</tr></thead>
@@ -72,32 +71,21 @@ const confirmation = (state, kind, pending) => {
 
 const limitForm = (state, kind) => {
   const say = (id, values) => campaignText(state, id, values)
-  const max = kind.limits.autoSendBelow, changes = limitChangesOf(state, kind.id)
-  const last = changes[0], counts = campaignCounts(state, kind), suggestion = suggestedLimit(state, kind)
+  const max = kind.limits.autoSendBelow
   const shown = state.limitPreview?.kindId === kind.id ? state.limitPreview.value : kind.autoSendBelow
+  // The limit's history, the assistant's suggestion and the rule in words are the page explanation and the assistant's answers (step 8.2.40).
   return html`<form class="card" data-form="target-configure" data-id="${kind.id}" data-scope="limit" data-limit-form>
     <h2>${say('limit.title', { kind: kind.label })}</h2>
     <p class="muted">${kind.summary}</p>
     <dl class="impact">
       <div><dt>${say('limit.current')}</dt><dd>${kind.autoSendBelow === 0 ? say('limit.currentAlways') : say('limit.currentValue', { count: kind.autoSendBelow })}</dd></div>
-      <div><dt>${say('limit.lastChange')}</dt><dd>${last ? say('limits.change.line', { from: numberOf(state, last.from), to: numberOf(state, last.to), who: last.by, date: dateOf(state, last.at) }) : say('limits.change.none')}</dd></div>
+      <div><dt>${say('limit.mostLabel')}</dt><dd>${limitText(state, max)}</dd></div>
     </dl>
     <div class="fields"><div class="field">
       <label for="t-limit">${say('limit.label')}</label>
-      <input id="t-limit" name="autoSendBelow" type="number" inputmode="numeric" min="0" max="${max}" step="1" value="${shown}" aria-describedby="t-limit-help" ${max === 0 ? raw('disabled') : ''} />
+      <input id="t-limit" name="autoSendBelow" type="number" inputmode="numeric" min="0" max="${max}" step="1" value="${shown}" ${max === 0 ? raw('disabled') : ''} />
     </div></div>
-    <p class="small muted" id="t-limit-help">${say('limit.unit')} ${say(max === 0 ? 'limit.maxZero' : 'limit.rule')} ${max > 0 ? say('limit.max', { max: numberOf(state, max) }) : ''}</p>
     ${max > 0 && html`<div class="row">${button({ label: say('limit.save'), kind: 'primary', type: 'submit', name: 'intent', value: 'save' })}${button({ label: say('limit.preview'), kind: 'quiet', type: 'submit', name: 'intent', value: 'preview', attributes: { formnovalidate: '' } })}</div>`}
-    <section aria-labelledby="history-h" data-limit-history>
-      <h3 id="history-h">${say('history.title')}</h3>
-      <p>${say('history.below', { count: counts.below })} ${say('history.above', { count: counts.above })}</p>
-      <p class="small muted">${say('history.note')}</p>
-      ${changes.length ? html`<h4>${say('history.changes')}</h4><ul class="plain">${changes.map((item) => html`<li>${say('history.changeLine', { from: numberOf(state, item.from), to: numberOf(state, item.to), who: item.by, date: dateOf(state, item.at) })}</li>`)}</ul>` : html`<p class="small muted">${say('history.noChanges')}</p>`}
-    </section>
-    ${max > 0 && html`<section aria-labelledby="suggest-h" data-limit-suggestion>
-      <h3 id="suggest-h">${say('suggest.title')}</h3><p class="small muted">${say('suggest.note')}</p>
-      ${suggestion?.useful ? html`<p>${say('suggest.value', { size: numberOf(state, suggestion.size), count: suggestion.count, value: numberOf(state, suggestion.value) })}</p><p>${say('suggest.reason', { from: numberOf(state, kind.autoSendBelow), to: numberOf(state, suggestion.value), count: suggestion.count, size: numberOf(state, suggestion.size) })}</p>${suggestion.capped && html`<p class="small muted">${say('suggest.cap', { max: numberOf(state, max) })}</p>`}` : html`<p>${say('suggest.none')}</p>`}
-    </section>`}
   </form>`
 }
 
@@ -105,10 +93,10 @@ const table = (state) => {
   const say = (id, values) => campaignText(state, id, values)
   return html`<section class="card" aria-labelledby="limits-all-h" data-limit-table>
     <h2 id="limits-all-h">${say('limits.table.caption')}</h2>
-    <div class="table-wrap" role="region" tabindex="0" aria-label="${say('limits.table.caption')}"><table class="data" style="min-inline-size:40rem">
+    <div class="table-wrap" role="region" tabindex="0" aria-label="${say('limits.table.caption')}"><table class="data">
       <caption class="sr-only">${say('limits.table.caption')}</caption>
-      <thead><tr><th scope="col" style="text-align:start">${say('limits.table.kind')}</th><th scope="col" style="text-align:start">${say('limits.table.limit')}</th><th scope="col" style="text-align:start">${say('limits.table.max')}</th><th scope="col" style="text-align:start">${say('limits.table.approver')}</th><th scope="col" style="text-align:start">${say('limits.table.change')}</th></tr></thead>
-      <tbody>${state.targetKinds.map((kind) => { const last = limitChangesOf(state, kind.id)[0]; return html`<tr data-kind="${kind.id}"><th scope="row" style="text-align:start">${kind.approverRole === state.role ? say('limits.table.you', { kind: kind.label }) : kind.label}</th><td style="text-align:start">${limitText(state, kind.autoSendBelow)}</td><td style="text-align:start">${limitText(state, kind.limits.autoSendBelow)}</td><td style="text-align:start">${say(`role.${kind.approverRole}`)}</td><td style="text-align:start">${last ? say('limits.change.line', { from: numberOf(state, last.from), to: numberOf(state, last.to), who: last.by, date: dateOf(state, last.at) }) : say('limits.change.none')}</td></tr>` })}</tbody>
+      <thead><tr><th scope="col" style="text-align:start">${say('limits.table.kind')}</th><th scope="col" style="text-align:start">${say('limits.table.limit')}</th></tr></thead>
+      <tbody>${state.targetKinds.map((kind) => html`<tr data-kind="${kind.id}"><th scope="row" style="text-align:start">${kind.label}${kind.approverRole === state.role && html` ${statusPill({ label: say('limits.table.mine'), tone: 'info' })}`}</th><td style="text-align:start">${limitText(state, kind.autoSendBelow)}</td></tr>`)}</tbody>
     </table></div>
   </section>`
 }
@@ -120,7 +108,6 @@ export const renderApprovalLimits = (state) => {
   const preview = state.limitPreview?.kindId === kind.id ? state.limitPreview.value : null
   return html`<section aria-labelledby="targets-h" data-approval-limits>
     <h1 id="targets-h">${say('limits.title')}</h1>
-    <p class="muted">${say('limits.intro')}</p>
     ${pausedNote(state)}
     ${tabs(state)}
     ${state.targetErrors.length > 0 && html`<div class="notice notice--warn" role="alert"><ul class="plain">${state.targetErrors.map((item) => html`<li>${errorText(state, item, kind)}</li>`)}</ul></div>`}

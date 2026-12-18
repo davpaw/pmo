@@ -13,7 +13,7 @@ const probe = async () => {
     await store.ready
     mountHost({ root: document.querySelector('#app'), store })
     store.navigate('pipeline'); await frame()
-    const want_ = { 'en-US': ['Pipeline', 'What each stage means', 'so it is 441', 'Audience by Email', 'Start a campaign by Email for this audience', 'Approval needed'], 'es-US': ['Embudo', 'Qué significa cada etapa', 'por eso es 441', 'Audiencia por Correo electrónico', 'Iniciar una campaña por Correo electrónico', 'Necesita aprobación'] }
+    const want_ = { 'en-US': ['Pipeline', 'Funnel', 'Can be contacted', 'Audience by Email', 'Start Email campaign', 'Approval needed'], 'es-US': ['Embudo', 'Embudo', 'Se puede contactar', 'Audiencia por Correo electrónico', 'Iniciar Correo electrónico', 'Necesita aprobación'] }
     for (const [language, dir, textSize] of [['en-US', 'ltr', 1], ['es-US', 'ltr', 2], ['es-US', 'rtl', 2], ['en-US', 'rtl', 2]]) {
       store.setPreferences({ language, locale: language, dir, textSize }); await frame()
       const label = `${language}/${dir}/${textSize}`

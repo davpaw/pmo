@@ -79,7 +79,9 @@ test('comma lists are replaced by values chosen from the platform lists, and not
 
 test('Check the audience shows who the edited settings reach and who is left out, before anything is saved', () => {
   const store = demo('targets')
-  assert.match(screen(store, 'data-targets'), /Choose Check the audience to see who the settings would reach before you save/)
+  assert.doesNotMatch(screen(store, 'data-targets'), /Choose Check the audience to see who the settings would reach before you save/, 'the hint is the page explanation now')
+  store.ask('About this page')
+  assert.match(page(store), /Choose Check the audience to see who the settings would reach, and who is left out for consent, before you save/)
   const patch = patchOf(store, { filter: { excludeTerritory: ['International'], source: 'Campus visit' } })
   const result = store.previewTarget('student', patch)
   assert.equal(result.ok, true)
@@ -148,7 +150,8 @@ test('Spanish shows both screens in Spanish with no English labels', () => {
   const store = demo('targets', 'es-US')
   store.previewTarget('student', patchOf(store, { filter: { excludeTerritory: ['International'], source: 'Campus visit' } }))
   const out = screen(store, 'data-targets')
-  assert.match(out, /Destinatarios/); assert.match(out, /Student: ajustes del tipo/); assert.match(out, /Comprobar la audiencia/)
+  assert.match(out, /Destinatarios/); assert.match(out, /Student: ajustes del tipo/)
+  store.ask('Acerca de esta página'); assert.match(page(store), /Elija Comprobar la audiencia/)
   const spanishWizard = wizardDriver(store, 'target:student'); spanishWizard.edit('filter-excludeTerritory')
   assert.match(spanishWizard.html(), /Territorios excluidos/); spanishWizard.toReview()
   assert.match(spanishWizard.html(), /Comprobar la audiencia/); assert.match(spanishWizard.html(), /Guardar ajustes/)

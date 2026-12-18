@@ -49,9 +49,11 @@ test('the Campaigns page changes language and shows Spanish words, with no Engli
   const host = createHost({ modules: [recruitingModule, enrollmentManagerModule, talentLeadModule], clock: () => new Date('2026-10-18T14:00:00Z') })
   host.setRole('recruiter'); host.navigate('campaigns')
   const page = (preferences) => { const state = host.getState(); return renderAppHtml({ ...state, preferences }, host.meta) }
-  const english = page({ language: 'en-US', locale: 'en-US' })
+  // The Campaigns screen shows one pane at a time (step 8.2.40): Build, Library or Report.
+  const pane = (name, preferences) => { host.campaignPane(name); return page(preferences) }
+  const english = pane('build', { language: 'en-US', locale: 'en-US' }) + pane('report', { language: 'en-US', locale: 'en-US' }) + pane('library', { language: 'en-US', locale: 'en-US' })
   assert.match(english, /Governed package/); assert.match(english, /Campaign governance report/); assert.match(english, /Package library/)
-  const spanish = page({ language: 'es-US', locale: 'es-US' })
-  for (const word of ['Paquete regulado', 'Informe de gobernanza de campañas', 'Biblioteca de paquetes', '¿Para qué cohorte publicada es este paquete?', 'Correo electrónico']) assert.match(spanish, new RegExp(word))
+  const spanish = pane('build', { language: 'es-US', locale: 'es-US' }) + pane('report', { language: 'es-US', locale: 'es-US' }) + pane('library', { language: 'es-US', locale: 'es-US' })
+  for (const word of ['Paquete regulado', 'Informe de gobernanza de campañas', 'Biblioteca de paquetes', '¿Para qué cohorte publicada es este paquete?', 'Correo electrónico', 'Crear', 'Biblioteca', 'Informe']) assert.match(spanish, new RegExp(word))
   for (const word of ['Governed package', 'Campaign governance report', 'Package library', 'Freeze package']) assert.doesNotMatch(spanish, new RegExp(word))
 })

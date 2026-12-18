@@ -1,6 +1,6 @@
 import { decisionCard, html, raw, statusPill } from '@highered/shared-ui'
 import { checkDraft, DEFAULT_TARGET_KINDS } from '@highered/recruiting'
-import { campaignText, codeText, dateOf, listOf, numberOf } from './campaign-copy.js'
+import { campaignText, codeText, dateOf, dayOf, listOf, numberOf } from './campaign-copy.js'
 
 /**
  * The approver's Decisions screen: each request as a row (campaign, requester, channel, audience against the
@@ -27,11 +27,13 @@ const queueItem = (state, proposal, selected) => {
   const decided = proposal.status !== 'pending'
   const outcome = proposal.status === 'approved' ? 'row.outcomeApproved' : proposal.status === 'rejected' ? 'row.outcomeRejected' : 'row.outcomeOther'
   const tone = proposal.status === 'approved' ? 'ok' : proposal.status === 'rejected' ? 'danger' : 'neutral'
+  // The button holds the campaign name only; who asked, the channel and the audience against the limit sit beside it (the 8.2.40 text budget).
   return html`<li><button type="button" class="queue-item" data-action="select-proposal" data-id="${proposal.id}" ${selected ? raw('aria-current="true"') : ''}>
-    <span><strong>${c.name}</strong><small>${campaignText(state, 'row.meta', { requester: c.requester, channel: channelName(state, c.channel), size: numberOf(state, c.audienceSize), limit: c.limit === 0 ? numberOf(state, 0) : numberOf(state, c.limit) })}</small></span>
-    ${decided ? statusPill({ label: campaignText(state, outcome), tone }) : statusPill({ label: campaignText(state, 'row.due', { date: when(state, c.dueAt) }), tone: 'warn' })}
+    <span><strong>${c.name}</strong></span>
+    ${decided ? statusPill({ label: campaignText(state, outcome), tone }) : statusPill({ label: campaignText(state, 'row.dueDay', { date: dayOf(state, c.dueAt) }), tone: 'warn' })}
     ${c.sample && statusPill({ label: campaignText(state, 'inbox.sample'), tone: 'info' })}
-  </button></li>`
+  </button>
+  <small class="muted" data-queue-meta>${campaignText(state, 'row.meta', { requester: c.requester, channel: channelName(state, c.channel), size: numberOf(state, c.audienceSize), limit: c.limit === 0 ? numberOf(state, 0) : numberOf(state, c.limit) })}</small></li>`
 }
 
 const fact = (label, value) => html`<div><dt>${label}</dt><dd>${value}</dd></div>`
@@ -87,5 +89,5 @@ export const renderCampaignDecisions = (state) => {
       ${decided.length > 0 && html`<h2 class="small">${say('inbox.decidedTitle')}</h2><ul class="plain">${decided.map((proposal) => queueItem(state, proposal, proposal.id === state.selectedProposalId))}</ul>`}
     </section>
     <section class="detail" aria-label="${say('inbox.detailLabel')}">${selected ? detail(state, selected) : html`<div class="card"><p class="muted">${say('inbox.select')}</p></div>`}</section>
-  </div><p class="muted" data-campaign-footer>${say('inbox.footer')}</p></div>`
+  </div></div>`
 }

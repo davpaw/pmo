@@ -7,7 +7,8 @@ import { enrollmentManagerModule, recruitingModule, talentLeadModule } from './i
 let current = Date.parse('2026-10-18T14:00:00Z')
 const clock = () => new Date(current)
 const host = () => { current = Date.parse('2026-10-18T14:00:00Z'); return createHost({ modules: [recruitingModule, enrollmentManagerModule, talentLeadModule], clock }) }
-const page = (store) => renderAppHtml(store.getState(), store.meta)
+// The Campaigns screen shows one pane at a time (step 8.2.40); this reads all three so each assertion still proves its content is on the screen.
+const page = (store) => { const keep = store.getState().campaignPane; const all = ['build', 'library', 'report'].map((pane) => { store.campaignPane(pane); return renderAppHtml(store.getState(), store.meta) }).join('\n'); store.campaignPane(keep); return all }
 const as = (store, role) => { assert.equal(store.setRole(role).ok, true); return store }
 const frozen = (store, over = {}) => {
   as(store, 'recruiter')

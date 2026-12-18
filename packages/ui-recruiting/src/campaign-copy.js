@@ -2,6 +2,7 @@ import { createMessages, toHtml } from '@highered/shared-ui'
 import { APPROVER_MESSAGES } from './approver-copy.js'
 import { LIMITS_MESSAGES } from './limits-copy.js'
 import { PIPELINE_MESSAGES } from './pipeline-copy.js'
+import { ASK_MESSAGES } from './ask-copy.js'
 import { TARGETS_MESSAGES } from './targets-copy.js'
 import { CONNECTED_COHORTS_MESSAGES } from './connected-cohorts-copy.js'
 import { WIZARD_MESSAGES_RECRUITING } from './wizard-copy.js'
@@ -34,6 +35,12 @@ export const CODE_GROUPS = Object.freeze({
 
 export const CAMPAIGN_MESSAGES = {
   'en-US': {
+    'camp.title': 'Campaigns',
+    'pane.label': 'Campaign views',
+    'pane.build': 'Build',
+    'pane.library': 'Library',
+    'pane.report': 'Report',
+    'camp.explain': 'Build a campaign for a target kind, or a message package from approved sections and media for a published cohort. Nothing is typed in freely and nothing is sent from here without its approval. The Library holds approved or sent packages you can copy; a copy needs its own review. The Report lists every package version, what was approved, by whom and what was done with it.',
     'problem.ORG_UNKNOWN': 'Your organization is not known.',
     'problem.AUTHOR_REQUIRED': 'The package needs an author.',
     'problem.CHANNEL_INVALID': 'Choose at least one channel from email, text message or Instagram.',
@@ -259,6 +266,12 @@ export const CAMPAIGN_MESSAGES = {
     'rep.download': 'Download the file',
   },
   'es-US': {
+    'camp.title': 'Campañas',
+    'pane.label': 'Vistas de campañas',
+    'pane.build': 'Crear',
+    'pane.library': 'Biblioteca',
+    'pane.report': 'Informe',
+    'camp.explain': 'Cree una campaña para un tipo de destinatario o un paquete de mensaje con secciones y archivos aprobados para una cohorte publicada. Nada se escribe libremente y nada se envía desde aquí sin su aprobación. La biblioteca guarda paquetes aprobados o enviados que puede copiar; una copia necesita su propia revisión. El informe lista cada versión de paquete, qué se aprobó, quién lo aprobó y qué se hizo con ella.',
     'problem.ORG_UNKNOWN': 'No se reconoce su organización.',
     'problem.AUTHOR_REQUIRED': 'El paquete necesita un autor.',
     'problem.CHANNEL_INVALID': 'Elija al menos un canal: correo electrónico, mensaje de texto o Instagram.',
@@ -485,7 +498,7 @@ export const CAMPAIGN_MESSAGES = {
   },
 }
 
-for (const language of Object.keys(CAMPAIGN_MESSAGES)) Object.assign(CAMPAIGN_MESSAGES[language], APPROVER_MESSAGES[language], LIMITS_MESSAGES[language], PIPELINE_MESSAGES[language], TARGETS_MESSAGES[language], CONNECTED_COHORTS_MESSAGES[language], WIZARD_MESSAGES_RECRUITING[language])
+for (const language of Object.keys(CAMPAIGN_MESSAGES)) Object.assign(CAMPAIGN_MESSAGES[language], APPROVER_MESSAGES[language], LIMITS_MESSAGES[language], PIPELINE_MESSAGES[language], ASK_MESSAGES[language], TARGETS_MESSAGES[language], CONNECTED_COHORTS_MESSAGES[language], WIZARD_MESSAGES_RECRUITING[language])
 
 const cache = new Map()
 const messagesFor = (state) => {
@@ -506,4 +519,6 @@ export const campaignLocale = (state) => state?.preferences?.locale || state?.pr
 export const listOf = (state, items) => new Intl.ListFormat(campaignLocale(state), { style: 'long', type: 'conjunction' }).format(items)
 export const numberOf = (state, value) => new Intl.NumberFormat(campaignLocale(state)).format(value)
 /** A timestamp in the user's locale. Times are shown in UTC so the same record reads the same for everyone. */
+/** A day in the user's locale, with no time (UTC like dateOf). */
+export const dayOf = (state, iso) => new Intl.DateTimeFormat(campaignLocale(state), { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(iso))
 export const dateOf = (state, iso) => new Intl.DateTimeFormat(campaignLocale(state), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(iso))

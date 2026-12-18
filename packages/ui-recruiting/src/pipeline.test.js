@@ -15,6 +15,8 @@ const demo = (language = 'en-US') => { const store = createHost({ modules, clock
 const page = (store) => { const out = renderAppHtml(store.getState(), store.meta); const from = out.indexOf('data-pipeline'); return out.slice(from, out.indexOf('</section>', out.lastIndexOf('data-audience')) + 10) }
 const kindOf = (store, id = 'student') => store.getState().targetKinds.find((kind) => kind.id === id)
 const ask = (store, text) => { store.ask(text); return store.getState().answer }
+// What the screen no longer carries (stage meanings, who is left out, who approves) is asked for (step 8.2.40).
+const said = (store, text) => { const a = ask(store, text); return [a.title, ...(a.lines ?? [])].join('\n') }
 
 test('both languages have the same pipeline messages, merged into the campaign catalogue, and every stage has words and a meaning', () => {
   assert.deepEqual(Object.keys(PIPELINE_MESSAGES['es-US']).sort(), Object.keys(PIPELINE_MESSAGES['en-US']).sort())
@@ -27,22 +29,23 @@ test('both languages have the same pipeline messages, merged into the campaign c
   for (const key of ['territory', 'excludeTerritory', 'majorAny', 'source', 'track', 'roleFamily']) assert.ok(PIPELINE_MESSAGES['es-US'][`filter.${key}`])
 })
 
-test('stage definitions are visible and the funnel total is reconciled with Match the filter', () => {
+test('stage definitions are answered and the funnel total is reconciled with Match the filter', () => {
   const store = demo()
   const out = page(store)
   const student = kindOf(store), audience = audienceOf(student, 'email'), funnel = pipelineOf(student)
   assert.equal(funnel.total, audience.matched - audience.excludedDuplicates)
-  assert.match(out, /data-stage-definitions/)
-  for (const text of ['Asked for information', 'Has visited, replied or attended', 'Has an application on file']) assert.match(out, new RegExp(text))
-  assert.match(out, new RegExp(`so it is ${funnel.total}: the ${audience.matched} who match the filter, less ${audience.excludedDuplicates} duplicate records`))
-  assert.match(out, /a later stage can be larger than an earlier one/)
-  assert.match(out, /Change since the last period is not shown/)
+  assert.doesNotMatch(out, /data-stage-definitions/, 'the meanings are an answer now, not text on the screen')
+  const out2 = said(store, 'What does each stage mean?')
+  for (const text of ['Asked for information', 'Has visited, replied or attended', 'Has an application on file']) assert.match(out2, new RegExp(text))
+  assert.match(out2, new RegExp(`so it is ${funnel.total}: the ${audience.matched} who match the filter, less ${audience.excludedDuplicates} duplicate records`))
+  assert.match(out2, /a later stage can be larger than an earlier one/)
+  assert.match(out2, /Change since the last period is not shown/)
 })
 
 test('professors get their own stage names and meanings', () => {
   const store = demo(); store.selectTarget('professor')
   const out = page(store)
-  assert.match(out, /Interview/); assert.match(out, /Invited to or has completed an interview/)
+  assert.match(out, /Interview/); assert.match(said(store, 'What does each stage mean?'), /Invited to or has completed an interview/)
   assert.doesNotMatch(out, /Inquiry/)
 })
 
@@ -53,7 +56,7 @@ test('counts follow the locale and a count under ten is shown as a band', () => 
   assert.equal(countText({ preferences: { language: 'en-US', locale: 'de-DE' } }, 12345), '12.345')
   const store = demo(); store.selectTarget('medical')
   const out = page(store)
-  assert.match(out, /count-note|A number under 10 is shown as a band/)
+  assert.match(said(store, 'What does each stage mean?'), /A number under 10 is shown as a band/)
 })
 
 test('Start a campaign carries the kind and channel into the campaign form', () => {
@@ -88,11 +91,12 @@ test('the audience cards say who approves and why, in words', () => {
   const store = demo()
   const out = page(store)
   assert.match(out, /Approval needed/); assert.match(out, /Recruiter may send/)
-  assert.match(out, /needs approval from the Enrollment manager: 356 is at or above the limit of 200/)
-  assert.match(out, /The recruiter may send: 161 is below the limit of 200/)
-  assert.match(out, /Can be contacted/); assert.match(out, /have agreed to Email/)
+  const reach = said(store, 'Who approves a campaign?')
+  assert.match(reach, /needs approval from the Enrollment manager: 356 is at or above the limit of 200/)
+  assert.match(reach, /The recruiter may send: 161 is below the limit of 200/)
+  assert.match(out, /Can be contacted/); assert.match(said(store, 'Who is left out of the audience?'), /356 can be contacted/)
   store.selectTarget('staff')
-  assert.match(page(store), /Every campaign of this kind needs approval from the Talent acquisition lead/)
+  assert.match(said(store, 'Who approves a campaign?'), /Every campaign of this kind needs approval from the Talent acquisition lead/)
 })
 
 test('plain-language questions about the funnel answer with the service figures, the source and a goal the recruiter confirms', () => {
@@ -120,9 +124,9 @@ test('plain-language questions about the funnel answer with the service figures,
 test('Spanish shows the pipeline and its answers in Spanish', () => {
   const store = demo('es-US')
   const out = page(store)
-  assert.match(out, /Embudo/); assert.match(out, /Qué significa cada etapa/); assert.match(out, /Pidió información/)
-  assert.match(out, /Audiencia por Correo electrónico/); assert.match(out, /Iniciar una campaña por Correo electrónico/)
-  assert.match(out, /Territorios excluidos: International/); assert.match(out, /Necesita aprobación/)
+  assert.match(out, /Embudo/); assert.match(said(store, '¿Qué significa cada etapa?'), /Qué significa cada etapa/); assert.match(said(store, '¿Qué significa cada etapa?'), /Pidió información/)
+  assert.match(out, /Audiencia por Correo electrónico/); assert.match(out, /Iniciar Correo electrónico/)
+  assert.match(said(store, '¿Quién aprueba una campaña?'), /Territorios excluidos: International/); assert.match(out, /Necesita aprobación/)
   assert.doesNotMatch(out, /Match the filter|Start a|Funnel|Can be contacted|Approval needed/)
   assert.match(ask(store, 'cuántos hay en el embudo').lines.join(' '), /Fuente: el servicio de reclutamiento, cifras al 18 oct 2026/)
   assert.match(ask(store, 'quién está atascado entre consulta y solicitud').lines.join(' '), /sin solicitar|no han solicitado admisión/)

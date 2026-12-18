@@ -261,7 +261,7 @@ test('each role sees its own screen: the recruiter edits settings, an approver e
   assert.doesNotMatch(page(store), /name="label"/)
   store.selectTarget('staff')
   assert.doesNotMatch(page(store), /name="autoSendBelow"/, 'a kind decided by someone else is read-only')
-  assert.match(page(as(store, 'talent-lead').navigate('targets') && store), /always needs approval/)
+  assert.match(page(as(store, 'talent-lead').navigate('targets') && store), /Every campaign needs approval/)
 })
 
 test('changes are paused while the audit record is unverified, and nothing is lost', () => {

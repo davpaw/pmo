@@ -34,10 +34,15 @@ const probe = async () => {
     store.replaySend(pkg.id); store.exportGovernance('csv'); await frame()
     for (const [language, dir, textSize] of [['en-US', 'ltr', 1], ['es-US', 'ltr', 2], ['es-US', 'rtl', 2]]) {
       store.setPreferences({ language, locale: language, dir, textSize }); await frame()
-      const label = `${language}/${dir}/${textSize}`
-      check(document.querySelector('[data-governance-report]') && document.querySelector('[data-replay]') && document.querySelector('[data-package-library]'), `${label}: a campaign section is missing`)
-          fits(label)
-      for (const control of document.querySelectorAll('[data-governance-report] button, [data-governance-report] select, [data-package-library] button')) check(control.labels?.length || control.textContent.trim(), `${label}: a control has no name`)
+      // The screen shows one pane at a time (step 8.2.40): Build, Library or Report; each one is checked.
+      for (const [pane, section] of [['build', '[data-package-composer]'], ['library', '[data-package-library]'], ['report', '[data-governance-report]']]) {
+        store.campaignPane(pane); await frame()
+        const label = `${language}/${dir}/${textSize}/${pane}`
+        check(document.querySelector(section) && (pane !== 'report' || document.querySelector('[data-replay]')), `${label}: a campaign section is missing`)
+        check(document.querySelectorAll('[data-campaign-panes] button').length === 3, `${label}: the pane buttons are missing`)
+        fits(label)
+        for (const control of document.querySelectorAll('[data-governance-report] button, [data-governance-report] select, [data-package-library] button, [data-campaign-panes] button')) check(control.labels?.length || control.textContent.trim(), `${label}: a control has no name`)
+      }
     }
     result({ ok: true, width: innerWidth })
   } catch (error) { result({ error: error.stack }) }

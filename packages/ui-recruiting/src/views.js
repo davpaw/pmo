@@ -61,6 +61,10 @@ const campaignCard = (state, campaign) => {
   </article>`
 }
 
+/** The Campaigns screen shows one pane at a time (step 8.2.40): Build (campaigns and packages), Library or Report. */
+export const CAMPAIGN_PANES = ['build', 'library', 'report']
+const PANES = CAMPAIGN_PANES
+
 export const renderCampaigns = (state) => {
   const kind = activeKind(state)
   const draft = state.campaignDraft?.kindId === kind.id && kind.channels.includes(state.campaignDraft.channel) ? state.campaignDraft : null
@@ -69,9 +73,16 @@ export const renderCampaigns = (state) => {
   const picked = state.wizards?.[key]?.answers?.channel
   const channel = kind.channels.includes(picked) ? picked : draft?.channel ?? kind.channels[0]
   const { audience, text } = audienceLine(state, kind, channel)
+  const pane = PANES.includes(state.campaignPane) ? state.campaignPane : 'build'
+  const panes = html`<nav class="row" aria-label="${campaignText(state, 'pane.label')}" data-campaign-panes>
+    ${PANES.map((id) => button({ label: campaignText(state, `pane.${id}`), kind: id === pane ? 'primary' : 'quiet', data: { action: 'campaign-pane', pane: id }, attributes: { 'aria-pressed': String(id === pane) } }))}
+  </nav>`
+  if (pane === 'library') return html`<section aria-labelledby="campaigns-h"><h2 id="campaigns-h">${campaignText(state, 'camp.title')}</h2>${pausedNote(state)}${panes}</section>${renderPackageLibrary(state)}`
+  if (pane === 'report') return html`<section aria-labelledby="campaigns-h"><h2 id="campaigns-h">${campaignText(state, 'camp.title')}</h2>${pausedNote(state)}${panes}</section>${renderGovernanceReport(state)}`
   return html`<section aria-labelledby="campaigns-h">
-    <h2 id="campaigns-h">Campaigns</h2>
+    <h2 id="campaigns-h">${campaignText(state, 'camp.title')}</h2>
     ${pausedNote(state)}
+    ${panes}
     ${kindTabs(state)}
     <div class="split">
       <div class="stack" data-campaign-wizard data-id="${kind.id}">
@@ -87,9 +98,7 @@ export const renderCampaigns = (state) => {
       </div>
     </div>
   </section>
-  ${renderPackageComposer(state)}
-  ${renderPackageLibrary(state)}
-  ${renderGovernanceReport(state)}`
+  ${renderPackageComposer(state)}`
 }
 
 export const renderTargets = (state) => (state.role === 'recruiter' ? renderRecruiterTargets(state) : renderApprovalLimits(state))

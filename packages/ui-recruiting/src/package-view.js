@@ -135,7 +135,6 @@ export const renderPackageLibrary = (state) => {
   const select = (name, label, options) => html`<div class="field" style="min-inline-size:0"><label for="lib-${name}">${label}</label><select id="lib-${name}" name="${name}" style="inline-size:100%;min-inline-size:0"><option value="">${T(state, 'clone.any')}</option>${options.map(([value, text]) => html`<option value="${value}" ${filter[name] === value ? 'selected' : ''}>${text}</option>`)}</select></div>`
   return html`<section aria-labelledby="library-h" data-package-library>
     <h2 id="library-h">${T(state, 'clone.title')}</h2>
-    <p class="small muted">${T(state, 'clone.intro')}</p>
     <form class="card" data-form="library-filter">
       <div class="fields">
         ${select('channel', T(state, 'clone.channel'), CAMPAIGN_CHANNELS.map((channel) => [channel, channelOf(state, channel)]))}
@@ -171,7 +170,6 @@ const CLONE_CODES = Object.freeze({ CLONE_SOURCE_NOT_REUSABLE: 1, CLONE_FREEFORM
 
 export const renderPackageComposer = (state) => html`<section aria-labelledby="package-h" data-package-composer>
   <h2 id="package-h">${T(state, 'pkg.title')}</h2>
-  <p class="small muted">${T(state, 'pkg.intro')}</p>
   <div class="split">
     <div class="stack" data-package-compose>
       ${renderFormWizard(state, wizardKey.package, { heading: T(state, 'pkg.title'), submit: T(state, 'pkg.freeze'), reviewNote: html`<p class="ds-wizard__note" data-wizard-note>${T(state, 'wz.package.review')} ${T(state, 'pkg.optOut')}</p>` })}

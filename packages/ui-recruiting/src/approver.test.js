@@ -55,8 +55,11 @@ test('one name is used for the queue and the footer is about campaigns, not a st
   const out = page(store)
   assert.match(out, /<h1[^>]*>Decisions/)
   assert.doesNotMatch(out, /Needs your decision|student’s plan|student's plan/)
-  assert.match(out, /Opening a campaign request is recorded in the audit trail/)
+  assert.doesNotMatch(out, /Opening a campaign request is recorded in the audit trail/)
   assert.match(out, /Select a campaign to review it/)
+  // The footer sentence moved to the page explanation (step 8.2.40), which About this page returns.
+  store.ask('About this page')
+  assert.match(page(store), /Opening a request is recorded in the audit trail/)
 })
 
 test('Approve and Reject need a reason and each decision is in the audit trail with it', () => {
@@ -100,7 +103,8 @@ test('Spanish shows the same screen in Spanish with no English labels', () => {
   const out = page(store)
   assert.match(out, /<h1[^>]*>Decisiones/); assert.match(out, /Aprobar solicitud/); assert.match(out, /Rechazar solicitud/)
   assert.match(out, /Correo electrónico/); assert.match(out, /356 de 200/); assert.match(out, /Vence 19 oct 2026/)
-  assert.match(out, /Abrir una solicitud de campaña/)
+  store.ask('Acerca de esta página')
+  assert.match(page(store), /Abrir una solicitud queda en el historial de auditoría/)
   // The navigation entry is the kernel's route label, which the kernel does not translate; the screen itself is.
   const screen = out.slice(out.indexOf('data-campaign-decisions'))
   assert.doesNotMatch(screen, /Approve request|Reject request|Select a campaign|Message preview/)

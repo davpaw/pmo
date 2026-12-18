@@ -1,6 +1,6 @@
 import { html } from '@highered/shared-ui'
 import { definePart, defineModule, personOf, roleOf, routeAssistant } from '@highered/ui-kernel'
-import { decisionQueueIntent, requestsPart } from '@highered/ui-requests'
+import { requestsPart } from '@highered/ui-requests'
 import {
   DEFAULT_TARGET_KINDS, addTargetKind, applyKindChange, campaignReport, checkDraft, clonePackage, composePackage, decidePackage, dispatchPackage, exportReport, removeTargetKind, revisePackage, routeApproval, sendGate,
 } from '@highered/recruiting'
@@ -9,10 +9,11 @@ import { renderCampaignDecisions } from './approver-view.js'
 import { APPROVER_ORGS, PACKAGE_ORG, REGISTRY } from './campaign-fixtures.js'
 import { renderPackageReview } from './package-view.js'
 import { renderApprovalLimits } from './limits-view.js'
-import { funnelIntent, stuckIntent, widenIntent } from './pipeline-assistant.js'
+import { funnelIntent, leftOutIntent, reachIntent, stagesIntent, stuckIntent, widenIntent } from './pipeline-assistant.js'
+import { approverAsks, approverExplain, campaignStatusIntent, limitDetailIntent, publishedCohortsIntent, queueIntent, recruiterAsks, recruiterExplain, settingsIntent } from './recruiting-asks.js'
 import { campaignText } from './campaign-copy.js'
 import { WIZARD_ACTIONS, WIZARD_PREVIEW, WIZARD_SUBMIT, campaignInput, focusAfterStep, nextFormWizard, packageInput, parseKey, submitFormWizard, targetFields, wizardEventOf, wizardIdOf } from './recruiting-wizards.js'
-import { patchFromFields, renderCampaigns, renderCohorts, renderPipeline, renderTargets } from './views.js'
+import { CAMPAIGN_PANES, patchFromFields, renderCampaigns, renderCohorts, renderPipeline, renderTargets } from './views.js'
 import { recruitingApi, recruitingCohortRead, recruitingResources } from './api.js'
 
 export * from './data.js'
@@ -54,6 +55,7 @@ export const recruitingPart = definePart({
     submittedPackages: [],
     packageDecisions: [],
     deliveries: [],
+    campaignPane: 'build',
     libraryFilter: {},
     reportFilter: {},
     reportReplay: null,
@@ -109,6 +111,13 @@ export const recruitingPart = definePart({
     }
 
     return {
+      /** Which part of the Campaigns screen is shown: Build, Library or Report. Display only. */
+      campaignPane(pane) {
+        if (!CAMPAIGN_PANES.includes(pane)) return { ok: false, code: 'NOT_FOUND' }
+        ctx.set({ campaignPane: pane })
+        return { ok: true }
+      },
+
       selectTarget(id) {
         if (!kindOf(id)) return { ok: false, code: 'NOT_FOUND' }
         ctx.set({ activeKindId: id, draftProblems: [], targetErrors: [], campaignDraft: null, targetPreview: null })
@@ -121,7 +130,7 @@ export const recruitingPart = definePart({
         const kind = kindOf(kindId)
         if (!kind) return { ok: false, code: 'NOT_FOUND' }
         if (!kind.channels.includes(channel)) return ctx.refuse('CHANNEL_NOT_ALLOWED')
-        ctx.set({ activeKindId: kindId, campaignDraft: { kindId, channel }, wizards: withoutWizard(ctx.get().wizards, `campaign:${kindId}`), draftProblems: [], targetErrors: [], route: 'campaigns', hostView: null, drawer: null })
+        ctx.set({ activeKindId: kindId, campaignDraft: { kindId, channel }, wizards: withoutWizard(ctx.get().wizards, `campaign:${kindId}`), draftProblems: [], targetErrors: [], route: 'campaigns', campaignPane: 'build', hostView: null, drawer: null })
         return { ok: true }
       },
 
@@ -386,7 +395,7 @@ export const recruitingPart = definePart({
       filterReport(filter = {}) {
         if (!canReport()) return ctx.denied()
         const pick = (key) => String(filter[key] ?? '').slice(0, 40)
-        ctx.set({ now: ctx.nowIso(), reportFilter: { channel: pick('channel'), ownerOrg: pick('ownerOrg'), peopleType: pick('peopleType'), approval: pick('approval'), execution: pick('execution') }, reportExport: null })
+        ctx.set({ now: ctx.nowIso(), campaignPane: 'report', reportFilter: { channel: pick('channel'), ownerOrg: pick('ownerOrg'), peopleType: pick('peopleType'), approval: pick('approval'), execution: pick('execution') }, reportExport: null })
         return { ok: true }
       },
 
@@ -394,7 +403,7 @@ export const recruitingPart = definePart({
       replaySend(id) {
         if (!canReport()) return ctx.denied()
         if (id && !ctx.get().packages.some((item) => item.id === id)) return { ok: false, code: 'NOT_FOUND' }
-        ctx.set({ now: ctx.nowIso(), reportReplay: id || null })
+        ctx.set({ now: ctx.nowIso(), campaignPane: 'report', reportReplay: id || null })
         return { ok: true }
       },
 
@@ -405,14 +414,14 @@ export const recruitingPart = definePart({
         const state = ctx.get()
         const report = campaignReport({ packages: state.packages, decisions: state.packageDecisions, deliveries: state.deliveries, now: Date.parse(ctx.nowIso()) }, Object.fromEntries(Object.entries(state.reportFilter ?? {}).filter(([, value]) => value)))
         const text = exportReport(report, format)
-        ctx.set({ now: ctx.nowIso(), reportExport: { format, text, rows: report.rows.length }, ...ctx.record('campaign.report.exported', 'report', `Exported ${report.rows.length} package versions as ${format.toUpperCase()}`) })
+        ctx.set({ now: ctx.nowIso(), campaignPane: 'report', reportExport: { format, text, rows: report.rows.length }, ...ctx.record('campaign.report.exported', 'report', `Exported ${report.rows.length} package versions as ${format.toUpperCase()}`) })
         return { ok: true, format, rows: report.rows.length, text }
       },
 
       /** Which prior packages the library shows. Only what the filter allows; nothing here changes a package. */
       filterLibrary(filter = {}) {
         const pick = (key) => String(filter[key] ?? '').slice(0, 40)
-        ctx.set({ now: ctx.nowIso(), libraryFilter: { channel: pick('channel'), ownerOrg: pick('ownerOrg'), peopleType: pick('peopleType'), state: pick('state'), query: pick('query') } })
+        ctx.set({ now: ctx.nowIso(), campaignPane: 'library', libraryFilter: { channel: pick('channel'), ownerOrg: pick('ownerOrg'), peopleType: pick('peopleType'), state: pick('state'), query: pick('query') } })
         return { ok: true }
       },
 
@@ -500,6 +509,7 @@ export const recruitingPart = definePart({
       ...Object.fromEntries(WIZARD_ACTIONS.map((action) => [action, (store, el, ui) => { const { key, event } = wizardEventOf(el); focusAfterStep(ui, wizardIdOf(key), event); return store.formWizard(key, event) }])),
       [WIZARD_SUBMIT]: (store, el, ui) => runWizard(store, el, ui, false),
       [WIZARD_PREVIEW]: (store, el, ui) => runWizard(store, el, ui, true),
+      'campaign-pane': (store, el) => store.campaignPane(el.dataset.pane),
       'select-target': (store, el) => store.selectTarget(el.dataset.id),
       'start-campaign': (store, el) => store.startCampaign(el.dataset.id, el.dataset.channel),
       'send-campaign': (store, el) => store.sendCampaign(el.dataset.id),
@@ -557,10 +567,10 @@ const runWizard = (store, el, ui, preview) => {
 }
 
 const ROUTES = Object.freeze({
-  pipeline: Object.freeze({ id: 'pipeline', label: 'Pipeline', icon: '▤' }),
-  campaigns: Object.freeze({ id: 'campaigns', label: 'Campaigns', icon: '✉' }),
-  targets: Object.freeze({ id: 'targets', label: 'Targets', icon: '◎' }),
-  cohorts: Object.freeze({ id: 'cohorts', label: 'Cohorts', icon: '◉' }),
+  pipeline: Object.freeze({ id: 'pipeline', label: 'Pipeline', icon: '▤', explain: recruiterExplain.pipeline }),
+  campaigns: Object.freeze({ id: 'campaigns', label: 'Campaigns', icon: '✉', explain: recruiterExplain.campaigns }),
+  targets: Object.freeze({ id: 'targets', label: 'Targets', icon: '◎', explain: recruiterExplain.targets }),
+  cohorts: Object.freeze({ id: 'cohorts', label: 'Cohorts', icon: '◉', explain: recruiterExplain.cohorts }),
 })
 
 const targetsIntent = { id: 'targets', match: /target|setting|configure|limit|kind|filter|channel|threshold/, route: 'targets' }
@@ -580,14 +590,21 @@ export const recruitingModule = defineModule({
     placeholder: 'Ask, e.g. “Show the pipeline for professors”',
     hint: 'For example: show the pipeline, build a campaign, or change a target setting.',
     intents: [
+      stagesIntent,
+      leftOutIntent,
+      reachIntent,
       stuckIntent,
       widenIntent,
       funnelIntent,
-      { id: 'campaigns', match: /campaign|send|message|outreach|approval|approve/, route: 'campaigns' },
+      campaignStatusIntent,
+      { id: 'campaigns', match: /campaign|campa[nñ]a|send|message|outreach|approval|approve/, route: 'campaigns' },
+      publishedCohortsIntent,
       { id: 'cohorts', match: /cohort|target\s+subset|segment|publish\s+cohort|map\s+targets/, route: 'cohorts' },
+      settingsIntent,
       targetsIntent,
     ],
   }),
+  asks: recruiterAsks,
   tour: [
     'Pick a target kind. International, medical, staff and professor each have their own audience, channels and rules.',
     'Build a campaign. People who have not agreed to the channel, and duplicates, are left out and counted.',
@@ -595,7 +612,8 @@ export const recruitingModule = defineModule({
   ],
 })
 
-const DECISIONS_ROUTE = Object.freeze({ id: 'inbox', label: 'Decisions', icon: '✓' })
+const DECISIONS_ROUTE = Object.freeze({ id: 'inbox', label: 'Decisions', icon: '✓', explain: approverExplain.inbox })
+const LIMITS_ROUTE = Object.freeze({ ...ROUTES.targets, explain: approverExplain.targets })
 
 const approverModule = (id, role, route, who) => defineModule({
   headerLayout: 'rail',
@@ -603,14 +621,15 @@ const approverModule = (id, role, route, who) => defineModule({
   platform: { roles: [role], routes: recruitingResources[role], domain: recruitingApi },
   requires: [recruitingPart],
   role: roleOf(role, route),
-  routes: [DECISIONS_ROUTE, ROUTES.targets],
+  routes: [DECISIONS_ROUTE, LIMITS_ROUTE],
   views: { inbox: (state) => html`${renderCampaignDecisions(state)}${renderPackageReview(state)}`, targets: renderTargets },
   grants: ['target.limits', 'package.review'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “What needs my decision?”',
     hint: 'For example: what needs my decision, or change an approval limit.',
-    intents: [decisionQueueIntent, targetsIntent],
+    intents: [queueIntent, limitDetailIntent, targetsIntent],
   }),
+  asks: approverAsks,
   tour: [`Approve or decline ${who}’s campaigns with a reason. The recruiter sees it, and nothing sends before you decide.`, 'Set the approval limit for the kinds you approve. Zero means every campaign needs you.'],
 })
 
