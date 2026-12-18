@@ -33,6 +33,7 @@ export const PRIVATE_ESCAPE_ALLOWLIST = Object.freeze({
   'packages/platform-server/src/lti-link-pages.js': SERVER_PAGE,
   'packages/platform-server/src/simulated-lti-platform.js': SERVER_PAGE,
   'packages/platform-server/src/stub-idp.js': SERVER_PAGE,
+  'packages/platform-server/src/login-page.js': SERVER_PAGE,
   'packages/catalog/src/certificate-document-template.js': 'Trims the value before escaping, so output differs from shared escapeHtml; the certificate template is also versioned and never edited after publication.',
 })
 
