@@ -3912,7 +3912,7 @@
             {
               "id": "6.1.96", "title": "Untrack the committed .env file and ignore it", "summary": "A .env file has been tracked since 2026-08-26 (commit c0b9bbbe), against the rule that .env never enters the repository. Today it holds only VITE_ flags and an empty VITE_AIROUTER_API_TOKEN (checked by name and emptiness, values not printed), so nothing needs rotating, but it is not ignored and a real value could be committed into it. Remove it from the index with git rm --cached (the local file stays), add .env to .gitignore, and update the beta manifest, whose removed entry for .env would otherwise match nothing and fail the manifest check. The .env freeze stays; step 6.1.95 adds the deletion-only exemption this removal needs, and this step turns it on for .env in packages/pmo/data/project.json with deleteUnlessExtra: true.",
               "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.95"],
-              "scope": { "extra": [".env", ".gitignore", "docs/beta-core-manifest.json", "docs/beta-extraction.md", "packages/pmo/data/project.json"] },
+              "scope": { "extra": [".env", ".gitignore", "docs/beta-core-manifest.json", "docs/beta-extraction.md", "packages/pmo/data/project.json", "scripts/validate-beta-manifest.test.js"] },
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Index-only removal; the checked-in values are flags and one empty token. History still holds the old file; it carries no secret, so no rewrite is proposed. Anyone with a local .env keeps it." },
               "value": { "score": 3, "why": "Closes a rule violation found while extracting the beta and stops a future secret being committed into .env." },
