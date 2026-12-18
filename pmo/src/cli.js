@@ -17,7 +17,7 @@ import { isOpen, validateGuardrails, validatePlan } from './schema.js'
 import { pendingPackageNotes } from './pending-packages.js'
 import { resolvePlanRenames, validateModuleRenames } from './renames.js'
 import { buildCatalog } from './node/catalog-build.js'
-import { addedLines, baseRef, changedFiles, claimsFor, currentBranch, git, hasRef, mergeBase, showAt } from './node/git.js'
+import { addedLines, baseRef, changedFiles, claimsFor, currentBranch, deletedFiles, git, hasRef, mergeBase, showAt } from './node/git.js'
 import { buildLive } from './node/live.js'
 import { gatherFacts } from './node/preflight.js'
 import { commandAgent } from './node/agent-setup.js'
@@ -128,8 +128,10 @@ export const evaluate = ({ root, data, branchName, base, staged = false, forPr =
 
   let files
   let added
+  let deleted
   if (staged) {
     files = git(root, ['diff', '--cached', '--name-only', '--no-renames']).split('\n').filter(Boolean)
+    deleted = git(root, ['diff', '--cached', '--name-only', '--no-renames', '--diff-filter=D']).split('\n').filter(Boolean)
     added = []
     let file = null
     for (const line of git(root, ['diff', '--cached', '-U0', '--no-color', '--no-renames']).split('\n')) {
@@ -139,12 +141,13 @@ export const evaluate = ({ root, data, branchName, base, staged = false, forPr =
     }
   } else {
     files = changedFiles(root, baseName)
+    deleted = deletedFiles(root, baseName)
     added = addedLines(root, baseName, (f) => (existsSync(join(root, f)) ? readFileSync(join(root, f), 'utf8') : ''))
   }
   const modules = Object.fromEntries(data.catalog.modules.map((m) => [m.id, m]))
   notes.push(`${scopeFor(branch, step, project, modules).note}; ${files.length} changed file(s)`)
 
-  for (const v of checkChangedFiles(files, branch, step, project, modules)) add(v.rule, `${v.file}: ${v.reason}`)
+  for (const v of checkChangedFiles(files, branch, step, project, modules, { deleted })) add(v.rule, `${v.file}: ${v.reason}`)
   if (branch.kind === 'release') {
     const manifests = files.filter(f => /(^|\/)package(?:-lock)?\.json$/.test(f)).map(file => ({ file, before: showAt(root, staged ? 'HEAD' : since, file), after: staged ? showAt(root, '', file) : existsSync(join(root, file)) ? readFileSync(join(root, file), 'utf8') : null }))
     for (const message of releaseManifestProblems(manifests)) add('manifest', message)

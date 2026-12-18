@@ -4,6 +4,8 @@
  */
 
 import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 
 export const git = (cwd, args, { allowFail = false } = {}) => {
   try {
@@ -66,6 +68,20 @@ export const changedFiles = (cwd, base) => {
   const working = lines(git(cwd, ['diff', '--name-only', '--no-renames', 'HEAD']))
   const untracked = lines(git(cwd, ['ls-files', '--others', '--exclude-standard']))
   return [...new Set([...committed, ...working, ...untracked])].sort()
+}
+
+/**
+ * Paths this branch deletes: removed since it left base or from the working tree, net of anything present again (in the index and on disk, or untracked and not ignored)
+ * (a file removed from the index with `git rm --cached` counts as deleted while the copy on disk is ignored).
+ */
+export const deletedFiles = (cwd, base) => {
+  const since = mergeBase(cwd, base)
+  const removed = [
+    ...lines(git(cwd, ['diff', '--name-only', '--no-renames', '--diff-filter=D', `${since}...HEAD`])),
+    ...lines(git(cwd, ['diff', '--name-only', '--no-renames', '--diff-filter=D', 'HEAD'])),
+  ]
+  const present = new Set([...lines(git(cwd, ['ls-files'])).filter((file) => existsSync(join(cwd, file))), ...lines(git(cwd, ['ls-files', '--others', '--exclude-standard']))])
+  return [...new Set(removed)].filter((file) => !present.has(file)).sort()
 }
 
 /** Added lines (with file) since the merge base, plus uncommitted work. Untracked files are read whole. */
