@@ -12401,6 +12401,16 @@
               "tags": ["tests", "reliability"],
               "acceptance": ["The cause is reproduced or ruled out, and the step notes state it.", "The wait for the probe result requires the result element to exist and to hold a value other than PENDING.", "No assertion is removed or loosened.", "The test passes in ten consecutive CI runs on the first attempt, with run links in the step notes."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.80.11", "title": "Stop the Atlas browser test from failing with Atlas browser did not settle", "summary": "The Module Atlas browser test Atlas challenges directly, protects the credential and restores its destination with secure cookies (packages/module-atlas/src/browser.test.js) fails about half the time with Atlas browser did not settle: one of its until() waits (400 polls of 50 ms, about 20 s) never sees its condition. It fails on main and on pull requests alike. Measured on 2026-12-18 on a quiet local machine: 3 of 6 runs failed on origin/main and 3 of 6 on the 8.2.38 merge result, so it is not caused by any one change. It also failed in CI on main (run 50143319228, commit 9bdc2c3d) and on the 8.2.38 pull request (run 50143078977), both before the billing problem started, and it failed twice in a row in one full local e2e group run. Step 8.80.8 fixed a different failure of the same test (Inspected target navigated or closed), so this is a separate cause. Find which wait never settles and why (for example the page is replaced by the credential challenge after the wait starts, a cookie or storage state is not yet visible, or the Chrome target changes), reproduce it by running the test repeatedly, then fix the wait so it requires the condition it needs, without removing or loosening any assertion. Keep 8.80.8's profile-removal retry.",
+              "status": "roadmap", "kind": "build", "modules": ["module-atlas"], "dependsOn": ["8.80.8"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Test-only change to wait conditions in one browser test; every assertion stays. The risk is a wait that hides a real product timing bug, so the cause must be stated in the step notes." },
+              "value": { "score": 3, "why": "A test that fails half the time turns the e2e group red on main and on every pull request and trains people to ignore a red check." },
+              "tags": ["tests", "flaky", "e2e", "atlas"],
+              "acceptance": ["The cause of Atlas browser did not settle is found by reproducing it, and the step notes state which wait failed and why.", "The test passes in twenty consecutive local runs on the first attempt, with no retry.", "No assertion is removed or loosened: the credential is still protected and the destination restored with secure cookies."],
+              "onboarding": "none"
             }
           ]
         },
