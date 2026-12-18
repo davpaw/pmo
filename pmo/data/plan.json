@@ -951,7 +951,7 @@
             },
             {
               "id": "6.1.29", "title": "Add the frozen-path deletion cases that 6.1.28 described but did not include", "summary": "Step 6.1.28 added deleteUnlessExtra and tested deletedFiles against a real git repository, but its unit cases for checkChangedFiles were not committed: its PR described them and its acceptance requires them. Add src/isolation-delete.test.js: a deleted frozen path named in scope.extra passes when its entry opts in; the same deletion not named is frozen; an added or modified path (no deletion information, or not in the deleted list) stays frozen even when named; an entry that does not opt in stays frozen when deleted; unlessExtra still works as before.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.28"],
+              "status": "complete", "completedAt": "2026-12-18", "evidence": ["pmo/src/isolation-delete.test.js"], "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.28"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Test only; no source change." },
               "value": { "score": 2, "why": "Closes the gap between what 6.1.28 claimed and what it tested, so the freeze cannot be loosened for edits unnoticed." },
