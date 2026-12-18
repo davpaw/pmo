@@ -27,13 +27,16 @@ export const eventRow = (state, event, past) => html`<li data-event="${event.id}
   ${!past && event.route ? html`<p>${button({ label: t(state)(`registration.next.${event.route}`), data: { action: 'navigate', route: event.route } })}</p>` : ''}
 </li>`
 
+/** How many coming dates the screen shows before the student asks for all of them. */
+export const DATES_SHOWN = 1
 const dates = (state) => {
-  const { upcoming, past } = datesOf(state), say = t(state)
+  const { upcoming, past } = datesOf(state), say = t(state), all = registrationUiOf(state).dates
+  const shown = all ? upcoming : upcoming.slice(0, DATES_SHOWN), more = all || upcoming.length > DATES_SHOWN || past.length > 0
   return html`<section class="card" aria-labelledby="registration-events" data-registration-dates>
     <h2 id="registration-events">${say('registration.upcoming')}</h2>
-    ${upcoming.length ? html`<ul class="plain stack">${upcoming.map((event) => eventRow(state, event, false))}</ul>` : html`<p class="muted">${say('registration.noUpcoming')}</p>`}
-    ${past.length ? html`<details data-registration-past><summary>${say('registration.pastTitle', { count: past.length })}</summary><ul class="plain stack">${past.map((event) => eventRow(state, event, true))}</ul></details>` : ''}
-    <p>${button({ label: say('registration.viewSchedule'), data: { action: 'navigate', route: 'schedule' } })}</p>
+    ${shown.length ? html`<ul class="plain stack">${shown.map((event) => eventRow(state, event, false))}</ul>` : html`<p class="muted">${say('registration.noUpcoming')}</p>`}
+    ${all && past.length ? html`<details data-registration-past><summary>${say('registration.pastTitle', { count: past.length })}</summary><ul class="plain stack">${past.map((event) => eventRow(state, event, true))}</ul></details>` : ''}
+    <div class="row">${more ? button({ label: say(all ? 'registration.fewerDates' : 'registration.allDates'), data: { action: 'registration-dates' }, attributes: { 'aria-expanded': String(all) } }) : ''}${button({ label: say('registration.viewSchedule'), data: { action: 'navigate', route: 'schedule' } })}</div>
   </section>`
 }
 
@@ -42,7 +45,16 @@ const metCell = (state, rule) => (rule ? html`<td style="text-align:start">${chi
 const checkLine = (state, item) => html`<li>${chip(t(state)(`registration.check.${item.outcome}`), item.outcome === 'pass' ? 'ok' : 'info')} ${t(state)(`registration.check.${item.id}`)}${item.seats && html` <small>${t(state)('registration.check.seatsLeft', item.seats)}</small>`}</li>`
 
 /** The comparison table, for the demonstration's options or the college's (`held` names and rule words are shown as written). */
-export const compare = (state, group, selected, { savedKey = 'registration.saved', captionKey = 'registration.compareCaption' } = {}) => {
+export const compare = (state, group, selected, keys = {}) => {
+  const say = t(state), savedKey = keys.savedKey ?? 'registration.saved', open = registrationUiOf(state).compare
+  const toggle = button({ label: say(open ? 'registration.hideCompare' : 'registration.compareOptions'), data: { action: 'registration-compare' }, attributes: { 'aria-expanded': String(open) } })
+  if (open) return html`<div class="stack">${toggle}${compareTable(state, group, selected, keys)}</div>`
+  return html`<div class="stack"><ul class="plain stack" data-registration-options-list>${group.options.map((option) => html`<li data-option="${option.id}"><div class="row row--between">
+    <span><strong>${say('registration.optionHead', { id: option.id, name: option.held ? option.name : say(`registration.name.${option.id}`) })}</strong> ${option.credits === null ? '' : say('registration.creditsShort', { count: option.credits })}</span>
+    <button type="button" class="ds-button ds-button--${selected === option.id ? 'primary' : 'secondary'}" data-action="registration-pick" data-option="${option.id}" aria-pressed="${String(selected === option.id)}">${say(selected === option.id ? savedKey : 'registration.use', { id: option.id })}</button></div></li>`)}</ul>${toggle}</div>`
+}
+
+const compareTable = (state, group, selected, { savedKey = 'registration.saved', captionKey = 'registration.compareCaption' } = {}) => {
   const say = t(state), options = group.options, span = options.length + 1, traced = options.some((option) => option.trace.length)
   const section = (level, title) => ruleIds(options, level).length ? html`<tbody data-rules="${level}"><tr><th colspan="${span}" style="text-align:start">${say(title)}</th></tr>
     ${ruleIds(options, level).map((id) => html`<tr data-rule="${id}"><th scope="row" style="text-align:start">${ruleText(state, ruleOf(options.find((option) => ruleOf(option, id)), id))}</th>${options.map((option) => metCell(state, ruleOf(option, id)))}</tr>`)}</tbody>` : ''
@@ -77,11 +89,11 @@ const confirm = (state, group, pending) => {
 export const renderRegistrationFull = (state) => {
   const say = t(state), group = scheduleGroupFor(state), selected = selectedOptionFor(state), ui = registrationUiOf(state)
   return html`<div class="stack" data-registration="full">
-    <header><h1 id="registration-title">${say('registration.title')}</h1><p class="muted">${say('registration.intro')}</p></header>
+    <header><h1 id="registration-title">${say('registration.title')}</h1></header>
     ${state.acceptance ? html`<section class="card" aria-labelledby="due-title">${renderDueNotices(state)}</section>` : ''}
     ${dates(state)}
     ${registrationOpen(state) ? html`<section class="stack" aria-labelledby="registration-options">
-      <h2 id="registration-options">${say(`registration.group.${group.id}.title`)}</h2><p class="muted">${say(`registration.group.${group.id}.intro`)}</p>
+      <h2 id="registration-options">${say(`registration.group.${group.id}.title`)}</h2>
       ${group.generated && html`<p>${chip(say('registration.generated'), 'ok')}</p>`}
       ${confirm(state, group, ui.pending)}
       ${compare(state, group, selected)}

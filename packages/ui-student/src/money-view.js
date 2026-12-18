@@ -91,11 +91,8 @@ export const renderMoney = (state) => {
   const credits = model.credits
   const differs = model.aidOffice && model.aidOffice.disbursedCents !== model.aidCents
   const waiting = model.aidOffice && !differs && model.aidOffice.receivedCents > model.aidOffice.disbursedCents
-  const how = model.otherCreditsCents > 0
-    ? m(state, 'money.howOther', { charges: amount(model.chargesCents), aid: amount(model.aidCents), paid: amount(model.paidCents), other: amount(model.otherCreditsCents), balance: amount(model.balanceCents) })
-    : m(state, 'money.how', { charges: amount(model.chargesCents), aid: amount(model.aidCents), paid: amount(model.paidCents), balance: amount(model.balanceCents) })
   return html`<div class="stack" data-money data-money-source="${model.source}">
-    <header>${eyebrow({ text: text(state, 'money.title') })}<h1>${m(state, 'money.title')}</h1><p class="muted">${model.term ? m(state, 'money.intro', { term: model.term }) : m(state, 'money.introNoTerm')}</p></header>
+    <header>${eyebrow({ text: text(state, 'money.title') })}<h1>${m(state, 'money.title')}</h1></header>
     ${notice(state, ui)}
     <section class="card" aria-labelledby="owe-title">
       <h2 id="owe-title">${m(state, 'money.owe')}</h2>
@@ -105,7 +102,6 @@ export const renderMoney = (state) => {
         <div class="stat stat--ok" data-money-stat="aid"><dt>${m(state, 'money.aid')}</dt><dd>${amount(model.aidCents)}</dd><small>${m(state, 'money.awards', { count: model.aidCount })}</small></div>
         <div class="stat" data-money-stat="paid"><dt>${m(state, 'money.paid')}</dt><dd>${amount(model.paidCents)}</dd></div>
       </dl>
-      <p class="muted" data-money-how>${how}</p>
       ${model.balanceCents === 0 ? html`<p>${m(state, 'money.zero')}</p>` : ''}
       ${model.balanceCents < 0 ? html`<p>${m(state, 'money.credit', { amount: amount(-model.balanceCents) })}</p>` : ''}
       ${differs ? html`<p class="notice" data-money-aid-note="differs">${m(state, 'money.aidDiffers', { office: amount(model.aidOffice.disbursedCents), bill: amount(model.aidCents) })}</p>` : ''}

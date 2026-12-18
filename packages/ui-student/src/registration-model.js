@@ -6,7 +6,7 @@ import { scheduleMessage } from './schedule-copy.js'
  * next place to go), and the rules of all schedule options lined up so they can be compared on one table.
  */
 export const CURRENT_CREDITS = 15
-export const emptyRegistrationUi = () => ({ pending: null, sent: null, notice: null })
+export const emptyRegistrationUi = () => ({ pending: null, sent: null, notice: null, compare: false, dates: false })
 
 /** The registration schedule read the connected screen draws; its `registration` field is the college's dated window and options. */
 export const SCHEDULE_UNIT = 'highered.registration.schedule'

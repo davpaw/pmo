@@ -10,7 +10,7 @@ import { studentModule } from './index.js'
 
 // Step 8.27.15: every option on one table, rules in plain words, dates apart from past ones, and a confirmed pick.
 const clock = () => new Date('2026-12-08T14:00:00Z')
-const demo = (language = 'en-US') => { const store = createHost({ modules: [studentModule], clock, preferences: { language, locale: language, timeZone: 'America/New_York' } }); store.navigate('registration'); return store }
+const demo = (language = 'en-US') => { const store = createHost({ modules: [studentModule], clock, preferences: { language, locale: language, timeZone: 'America/New_York' } }); store.navigate('registration'); store.setRegistrationUi({ pending: null, sent: null, notice: null, compare: true, dates: true }); return store }
 const page = (store) => renderAppHtml(store.getState(), store.meta)
 const press = (store, id, option) => registrationBindings.click[id](store, { dataset: { option } })
 

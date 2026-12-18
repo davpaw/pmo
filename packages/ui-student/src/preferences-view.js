@@ -1,6 +1,8 @@
+import { THEME_OPTIONS } from '@highered/shared-personalization'
 import { button, html, imageFileToDataUrl, preferencesFeedback, preferencesPanel, preferencesFromForm, checkPreferences, zoneForSearch } from '@highered/shared-ui'
 import { GLOBAL_THEME_STORAGE_KEY, PREFERENCES_STORAGE_KEY, applyPreferences, preferenceStorage, readPreferences, storePreferences } from '@highered/shared-personalization'
 import { pronounSummary } from './profile.js'
+import { discloseBindings, isOpen } from './disclose.js'
 import { acceptanceText, acceptanceView } from './acceptance-copy.js'
 import { NEED_MAX, deviceRegion, needChanges, regionExample, zoneCity } from './preferences-need.js'
 import { OFFER_UNIT, dataOf } from './connected-actions.js'
@@ -21,7 +23,33 @@ const connectedView = state => {
   return { ...state, acceptance: acceptanceFromRead(dataOf(state, OFFER_UNIT)), acceptanceConnected: true, prefsStatus: saved.prefsStatus, prefsIssues: saved.prefsIssues, prefsStored: saved.prefsStored, prefsNotify: saved.prefsNotify, prefsOnAccount: saved.prefsOnAccount }
 }
 
-export const renderPreferences = shown => { const state = connectedView(shown); return html`<div class="stack"><section class="card">${preferencesPanel({
+/**
+ * The Preferences screen opens on a short summary of what is set: one line for each choice and two buttons. Change preferences
+ * opens the whole form, unchanged, with the need box, the region example and the text reminders under it; Done closes it. The
+ * text of the form is the shared panel's, so nothing about saving, previewing or resetting differs once it is open.
+ */
+const summaryRows = (state) => {
+  const prefs = prefsOf(state), say = (id) => acceptanceText(state, id), locale = prefs.locale ?? 'en-US'
+  const theme = THEME_OPTIONS.find((item) => item.id === prefs.theme)?.label ?? String(prefs.theme ?? '')
+  const language = (() => { try { return new Intl.DisplayNames([prefs.language ?? 'en-US'], { type: 'language' }).of(prefs.language ?? 'en-US') } catch { return String(prefs.language ?? '') } })()
+  return [
+    [say('prefs.sum.theme'), theme],
+    [say('prefs.sum.language'), language],
+    [say('prefs.sum.text'), new Intl.NumberFormat(locale, { style: 'percent' }).format((prefs.textSize ?? 100) / 100)],
+    [say('prefs.sum.zone'), zoneCity(prefs.timeZone)],
+    [say('prefs.sum.motion'), say(prefs.reducedMotion ? 'prefs.sum.yes' : 'prefs.sum.no')],
+    [say('prefs.sum.density'), say(`prefs.sum.density.${prefs.density === 'compact' ? 'compact' : 'comfortable'}`)],
+  ]
+}
+const renderSummary = (state) => html`<div class="stack" data-prefs-summary><section class="card stack">
+  <h1>${view(state, 'prefs.sum.title')}</h1>
+  <dl class="stats">${summaryRows(state).map(([label, value]) => html`<div class="stat"><dt>${label}</dt><dd>${value}</dd></div>`)}</dl>
+  <div class="row">${button({ label: acceptanceText(state, 'prefs.sum.change'), kind: 'primary', data: { action: 'disclose', card: 'prefs' } })}${button({ label: acceptanceText(state, 'prefs.sum.reset'), kind: 'quiet', data: { action: 'preferences-reset' } })}</div>
+</section></div>`
+
+export const renderPreferences = shown => { const state = connectedView(shown); return isOpen(state, 'prefs') ? renderPreferencesForm(state) : renderSummary(state) }
+
+const renderPreferencesForm = state => html`<div class="stack"><section class="card">${preferencesPanel({
   preferences: state.preferences ?? readPreferences(),
   issues: state.prefsIssues ?? [],
   status: state.prefsStatus ?? '',
@@ -32,7 +60,7 @@ export const renderPreferences = shown => { const state = connectedView(shown); 
   accountAvailable: accountHandler !== null,
   onAccount: state.prefsOnAccount === true,
   pronouns: { summary: pronounSummary(state), route: 'profile' },
-})}</section>${renderNeed(state)}${renderRegion(state)}${renderReminderSettings(state)}</div>` }
+})}</section>${renderNeed(state)}${renderRegion(state)}${renderReminderSettings(state)}<p>${button({ label: acceptanceText(state, 'prefs.sum.done'), data: { action: 'preferences-close' } })}</p></div>`
 
 const view = (state, id, values) => acceptanceView(state, id, values)
 const prefsOf = (state) => state.preferences ?? readPreferences()
@@ -217,6 +245,8 @@ export const preferencesBindings = {
       setStatus(el, acceptanceText(stateWith(store, panel), 'prefs.region.deviceApplied'), 'prefs-region-status')
       return { ok: true }
     },
+    // Done closes the form. A preview that was not saved is dropped by drawing the saved choices again.
+    'preferences-close': (store) => { applyPreferences(store.getState().preferences ?? readPreferences()); return discloseBindings.click.disclose(store, { dataset: { card: 'prefs' } }) },
     'preferences-reset-colors': (store, el) => { const form = el.closest('form'); form.elements.namedItem('customOn').checked = false; preview(store, form) },
     'preferences-remove-image': (store, el) => {
       const form = el.closest('form'); form.elements.namedItem('backgroundImage').value = ''

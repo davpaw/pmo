@@ -9,7 +9,7 @@ import { regionLines } from './preferences-view.js'
 
 // Step 8.27.12: the need box proposes settings the form previews; the region helper shows examples. Neither saves anything.
 const now = { theme: 'daylight', textSize: 1, reducedMotion: false, density: 'comfortable', language: 'en-US' }
-const demo = (language = 'en-US') => { const store = createHost({ modules: [studentModule], clock: () => new Date('2026-12-08T14:00:00Z'), preferences: { language, locale: language, timeZone: 'America/New_York' } }); store.navigate('preferences'); return store }
+const demo = (language = 'en-US') => { const store = createHost({ modules: [studentModule], clock: () => new Date('2026-12-08T14:00:00Z'), preferences: { language, locale: language, timeZone: 'America/New_York' } }); store.navigate('preferences'); store.toggleHomeCard('prefs'); return store }
 
 test('a need becomes settings: larger text and less color, motion, spacing, theme and language, in both languages', () => {
   assert.deepEqual(needChanges('I need larger text and less color', now), [{ field: 'textSize', value: 1.25 }, { field: 'theme', value: 'access' }])

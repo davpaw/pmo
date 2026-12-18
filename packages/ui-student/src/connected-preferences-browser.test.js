@@ -24,6 +24,7 @@ const probe = async () => {
     mountHost({ root: document.querySelector('#app'), store })
     check(store.getState().remote === true, 'The host is not connected')
     store.navigate('preferences')
+    store.setViewState({ open: { prefs: true } }) // the form opens on request (8.2.38)
     await until(() => document.querySelector('#preferences-form') && document.querySelector('#reminders-title'))
     const text = () => document.querySelector('#main').textContent
     check(!/not yet connected to a service/.test(text()), 'The not-connected line is shown on Preferences')

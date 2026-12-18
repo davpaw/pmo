@@ -34,7 +34,6 @@ const form = (state, ui) => html`<form data-form="support-request" class="stack"
     <ul class="plain grid">${SUPPORT_TYPES.map((type) => html`<li class="card" data-support-type="${type}">
       <label><input type="radio" name="type" value="${type}" ${ui.type === type ? raw('checked') : ''} /> <strong>${m(state, `support.type.${type}`)}</strong></label>
       <p>${m(state, `support.type.${type}.desc`)}</p>
-      <p class="muted">${m(state, 'support.who', { who: text(state, `support.type.${type}.who`) })}</p>
     </li>`)}</ul>
   </fieldset>
   <section class="stack" aria-labelledby="support-say-title">
@@ -88,7 +87,7 @@ const cases = (state) => {
 export const renderAcademicSupport = (state) => {
   const ui = supportUiOf(state)
   return html`<div class="stack" data-support>
-    <header>${eyebrow({ text: text(state, 'support.eyebrow') })}<h1>${m(state, 'support.title')}</h1><p>${m(state, 'support.intro')}</p></header>
+    <header>${eyebrow({ text: text(state, 'support.eyebrow') })}<h1>${m(state, 'support.title')}</h1></header>
     ${notice(state, ui)}
     ${renderSupportBooking(state)}
     ${ui.confirm && ui.type ? review(state, ui) : form(state, ui)}

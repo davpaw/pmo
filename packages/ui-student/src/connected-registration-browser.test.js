@@ -26,7 +26,7 @@ const probe = async () => {
       await store.ready
       mountHost({ root: document.querySelector('#app'), store })
       check(store.getState().remote === true, 'The host is not connected')
-      store.navigate('registration')
+      store.navigate('registration'); store.setViewState({ registrationUi: { pending: null, sent: null, notice: null, compare: true, dates: true } })
       await until(() => document.querySelector('[data-registration=server]') && document.querySelector('[data-registration-status]').dataset.registrationStatus !== 'loading')
       const text = document.querySelector('#main').textContent
       check(!/not yet connected to a service|no se ha conectado|todavía no está conectad/i.test(text), `${language}: the not-connected line is shown on Registration`)

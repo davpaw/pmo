@@ -62,7 +62,7 @@ const REGISTRATION = {
     { id: 'B', name: 'Afternoons', credits: null, courses: [{ sectionId: 'F26-CS101-02', courseId: 'CS101', number: '02', days: ['M', 'W', 'F'], start: '13:00', end: '13:50', modality: 'In person' }], rules: [{ id: 'credits', level: 'must', met: false, label: '12 to 18 credits' }] },
   ],
 }
-const dated = (extra = {}, language = 'en-US', ui) => ({ ...state({ status: 'loaded', data: { data: { ...DATA, registration: { ...REGISTRATION, ...extra } } } }, language), scheduleNow: '2026-11-10T15:00:00Z', ...(ui ? { viewState: { registrationUi: ui } } : {}) })
+const dated = (extra = {}, language = 'en-US', ui) => ({ ...state({ status: 'loaded', data: { data: { ...DATA, registration: { ...REGISTRATION, ...extra } } } }, language), scheduleNow: '2026-11-10T15:00:00Z', viewState: { registrationUi: { compare: true, dates: true, ...ui } } })
 
 test('the college\'s dates are listed in date order with past dates apart, a days-left count and a next step on each', () => {
   const out = html(dated())
@@ -133,7 +133,7 @@ test('with no dates or options from the college it says so and shows no demonstr
 })
 
 test('a student with no classes on file still sees the college\'s dates and options', () => {
-  const out = html({ ...state({ status: 'loaded', data: { data: { found: false, registration: REGISTRATION } } }), scheduleNow: '2026-11-10T15:00:00Z' })
+  const out = html({ ...state({ status: 'loaded', data: { data: { found: false, registration: REGISTRATION } } }), scheduleNow: '2026-11-10T15:00:00Z', viewState: { registrationUi: { compare: true, dates: true } } })
   assert.match(out, /data-registration-status="none"/); assert.match(out, /data-registration-dates="server"/); assert.match(out, /data-registration-compare/)
 })
 

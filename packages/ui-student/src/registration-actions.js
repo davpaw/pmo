@@ -20,7 +20,10 @@ export const registrationBindings = {
       if (!options.some((option) => option.id === el.dataset.option)) return { ok: false, code: 'UNKNOWN_OPTION' }
       return keep(store, { ...registrationUiOf(state), pending: el.dataset.option, notice: null })
     },
-    'registration-cancel': (store) => keep(store, { ...emptyRegistrationUi(), sent: registrationUiOf(store.getState()).sent }),
+    'registration-cancel': (store) => { const ui = registrationUiOf(store.getState()); return keep(store, { ...emptyRegistrationUi(), sent: ui.sent, compare: ui.compare, dates: ui.dates }) },
+    // Show or hide the side-by-side table and the full list of dates. They change only what is shown.
+    'registration-compare': (store) => { const ui = registrationUiOf(store.getState()); return keep(store, { ...ui, compare: !ui.compare }) },
+    'registration-dates': (store) => { const ui = registrationUiOf(store.getState()); return keep(store, { ...ui, dates: !ui.dates }) },
     'registration-plan-send': async (store, el) => {
       const state = store.getState(), ui = registrationUiOf(state), registration = registrationOf(state)
       const option = connectedOptions(state).find((item) => item.id === el.dataset.option)

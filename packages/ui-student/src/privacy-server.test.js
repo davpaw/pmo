@@ -43,6 +43,8 @@ const connect = async (server, language = 'en-US') => {
   const store = createHost({ modules: [studentModule], preferences: { language, locale: language, timeZone: 'America/New_York' }, platform: { url: 'https://college.example', fetchImpl: server.fetchImpl, now: () => '2026-12-10T15:00:00Z' } })
   await store.ready
   store.navigate('trust'); await store.load()
+  // The details under each permission show on request (8.2.38); these tests read them.
+  store.setViewState({ privacyUi: { reporting: null, details: true } })
   return store
 }
 const page = (store) => renderAppHtml(store.getState(), store.meta)
@@ -96,7 +98,7 @@ test('each access entry shows who, what, why and when, as the server holds it, a
   assert.match(html, /data-log-entry="acc-7"/); assert.match(html, /advisor-1/); assert.match(html, /Annual advising review for this student/); assert.match(html, /<time datetime="2026-12-08T14:00:00.000Z"/)
   assert.match(html, /Opened by someone you authorized/); assert.match(html, /Help me check my balance/)
   assert.ok(html.indexOf('acc-9') < html.indexOf('acc-7'), 'newest first')
-  assert.match(html, /Report this access by advisor-1/)
+  assert.match(html, /aria-label="Report this access: advisor-1"/)
   await click(store, 'privacy-report-open', { entry: 'acc-7' })
   assert.match(page(store), /data-form="privacy-report-server" data-entry="acc-7"/)
   await click(store, 'privacy-report-cancel')
@@ -107,8 +109,8 @@ test('each access entry shows who, what, why and when, as the server holds it, a
   assert.deepEqual(server.calls.find(([method, path]) => method === 'POST' && path === '/v1/platform/access-reports'), ['POST', '/v1/platform/access-reports', { entryId: 'acc-7', note: 'I did not expect this' }])
   html = page(store)
   assert.match(html, /data-reported="acc-7" data-report-status="waiting"[^>]*>You reported this on [^<]*The privacy office has not decided yet/)
-  assert.match(html, /data-privacy-notice="reportSent"/); assert.doesNotMatch(html, /Report this access by advisor-1/)
-  assert.match(html, /Report this access by proxy-1/)
+  assert.match(html, /data-privacy-notice="reportSent"/); assert.doesNotMatch(html, /aria-label="Report this access: advisor-1"/)
+  assert.match(html, /aria-label="Report this access: proxy-1"/)
   assert.doesNotMatch(html, /data-form="privacy-report-server"/)
 })
 
@@ -159,7 +161,7 @@ test('missing reads say so and never read as an empty or switched-off state', as
 test('Spanish shows the connected screen in Spanish', async () => {
   const store = await connect(platform(), 'es-US')
   const html = page(store)
-  assert.match(html, /<h1[^>]*>Privacidad y permisos</); assert.match(html, /id="privacy-state-financial">Desactivado</); assert.match(html, /Reportar este acceso de advisor-1/)
+  assert.match(html, /<h1[^>]*>Privacidad y permisos</); assert.match(html, /id="privacy-state-financial">Desactivado</); assert.match(html, /aria-label="Reportar este acceso: advisor-1"/)
   assert.match(html, /Abierto por alguien que usted autorizó/); assert.match(html, /Annual advising review for this student/)
   await click(store, 'privacy-toggle', { scope: 'ai-context:financial' })
   assert.match(page(store), /Finanzas está activado y guardado/); assert.match(page(store), /Historial de permisos \(1\)/)

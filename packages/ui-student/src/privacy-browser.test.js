@@ -25,11 +25,11 @@ const probe = async () => {
     const W = innerWidth
     const fits = label => check(document.documentElement.scrollWidth <= W + 1, `${label}: horizontal overflow at ${W}px (content ${document.documentElement.scrollWidth})`)
     const named = label => { for (const control of document.querySelectorAll('#app input:not([type=hidden]), #app textarea, #app select, #app button')) check(control.labels?.length || control.textContent.trim() || control.getAttribute('aria-label'), `${label}: a control has no name`) }
-    for (const [language, dir, textSize, title, report] of [['en-US', 'ltr', 2, 'Privacy and permissions', /Report this access by/], ['es-US', 'ltr', 2, 'Privacidad y permisos', /Reportar este acceso de/], ['es-US', 'rtl', 2, 'Privacidad y permisos', /Reportar este acceso de/], ['en-US', 'rtl', 2, 'Privacy and permissions', /Report this access by/]]) {
+    for (const [language, dir, textSize, title, report] of [['en-US', 'ltr', 2, 'Privacy and permissions', /Report this access/], ['es-US', 'ltr', 2, 'Privacidad y permisos', /Reportar este acceso/], ['es-US', 'rtl', 2, 'Privacidad y permisos', /Reportar este acceso/], ['en-US', 'rtl', 2, 'Privacy and permissions', /Report this access/]]) {
       const label = `${language}/${dir}/${textSize}`
       document.documentElement.dir = dir
       store.setPreferences({ language, locale: language, dir, textSize })
-      store.navigate('home'); store.navigate('trust')
+      store.navigate('home'); store.navigate('trust'); store.setPrivacyUi({ reporting: null, details: true })
       await until(() => document.querySelector('[data-privacy]') && document.querySelector('h1')?.textContent === title, `${label}: the screen did not draw`)
       check(document.querySelectorAll('#app h1').length === 1, `${label}: not one h1`)
       const switches = [...document.querySelectorAll('[data-scope-row] [role=switch]')]
@@ -54,6 +54,8 @@ const probe = async () => {
       await until(() => document.querySelector('[data-reported]'), `${label}: the report was not recorded`)
       // A suggestion points here and waits for the switch.
       store.navigate('home')
+      store.ask('What do I owe?') // a refused question offers the permission (the Home question list became the asks, 8.2.38)
+      await until(() => document.querySelector('[data-action=grant-and-ask]'), `${label}: the refused question does not offer the permission`)
       document.querySelector('[data-action=grant-and-ask]').click()
       await until(() => document.querySelector('[data-privacy-suggestion]'), `${label}: the suggestion did not open Privacy`)
       check(document.querySelector('[data-privacy-suggestion]').dataset.privacySuggestionOn === 'false' && store.getState().consent['ai-context:financial'] === false, `${label}: the suggestion changed the permission`)

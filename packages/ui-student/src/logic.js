@@ -52,6 +52,8 @@ export const interpret = (text) => {
   if (/where.*request|request.*status|status of/.test(t)) return 'status'
   if (/left|remain|still need|graduat/.test(t)) return 'left'
   // Spanish questions the mobile home suggests (8.27.28), read without accents like the schedule questions above.
+  if (/\bciencias de la computacion\b|\bcambiar (de|mi) (programa|carrera)\b/.test(es)) return 'program-change'
+  if (/\bpreferencias de (vivienda|alojamiento)\b|\bmi (vivienda|alojamiento)\b/.test(es)) return 'dorm'
   if (/\bmi oferta\b|\bmi admision\b/.test(es)) return 'offer'
   if (/\b(cuanto debo|lo que debo|mi saldo|saldo pendiente|mi factura)\b/.test(es)) return 'owe'
   if (/\bmi solicitud\b|\bmis solicitudes\b|\bestado de (mi|la) solicitud\b/.test(es)) return 'status'

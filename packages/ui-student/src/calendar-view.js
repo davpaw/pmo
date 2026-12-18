@@ -1,5 +1,4 @@
 import { button, html } from '@highered/shared-ui'
-import { CAMPUS_TIME_ZONE } from './data.js'
 import { scheduleMessage } from './schedule-copy.js'
 import { buildServerCalendar } from './calendar-server.js'
 import { campusZoneOf } from './schedule-server-detail.js'
@@ -13,7 +12,6 @@ export const renderCalendarExport = (state) => {
   const status = done?.status === 'done' ? t('calendar.done', { count: done.count, filename: done.filename }) : done?.status === 'failed' ? t('calendar.failed') : ''
   return html`<section class="card" aria-labelledby="calendar-title" data-calendar-export>
     <h2 id="calendar-title">${t('calendar.title')}</h2>
-    <p class="muted">${t('calendar.note', { zone: CAMPUS_TIME_ZONE })}</p>
     <p>${button({ label: t('calendar.button'), data: { action: 'schedule-calendar' } })}</p>
     <p role="status" data-calendar-status data-state="${done?.status ?? 'idle'}">${status}</p>
   </section>`

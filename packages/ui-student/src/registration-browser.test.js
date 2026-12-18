@@ -30,7 +30,7 @@ const probe = async () => {
       const label = `${language}/${dir}/${textSize}`
       document.documentElement.dir = dir
       store.setPreferences({ language, locale: language, dir, textSize })
-      store.navigate('home'); store.navigate('registration')
+      store.navigate('home'); store.navigate('registration'); store.setRegistrationUi({ pending: null, sent: null, notice: null, compare: true, dates: true })
       await until(() => document.querySelector('[data-registration=full]') && document.querySelector('h1')?.textContent === title, `${label}: the screen did not draw`)
       check(document.querySelectorAll('#app h1').length === 1, `${label}: not one h1`)
       const table = document.querySelector('[data-registration-compare]')

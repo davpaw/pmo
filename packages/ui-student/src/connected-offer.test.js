@@ -66,7 +66,7 @@ test('the card follows the language and locale', () => {
 
 test('connected Preferences shows the reminder status and STOP wording in English and Spanish', () => {
   for (const [state, on, stop] of [[EN, /Text reminders are on\. Reply STOP to a message to end them\./, /Turn off text reminders/], [ES, /Los recordatorios por texto están activados\. Responda STOP a un mensaje para cancelarlos\./, /Desactivar los recordatorios por texto/]]) {
-    const out = toHtml(renderPreferences({ ...state, acceptance: acceptanceFromRead(ACCEPTED), acceptanceConnected: true }))
+    const out = toHtml(renderPreferences({ ...state, homeOpen: { prefs: true }, viewState: { open: { prefs: true } }, acceptance: acceptanceFromRead(ACCEPTED), acceptanceConnected: true }))
     assert.match(out, on); assert.match(out, stop)
   }
 })

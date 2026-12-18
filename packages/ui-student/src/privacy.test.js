@@ -9,7 +9,7 @@ import { scopeKey } from './privacy-view.js'
 
 // Step 8.27.17: named switches, what stops when one is off, a reportable access log, and suggestions that only point to the switch.
 const clock = () => new Date('2026-12-08T14:00:00Z')
-const demo = (language = 'en-US') => { const store = createHost({ modules: [studentModule], clock, preferences: { language, locale: language, timeZone: 'America/New_York' } }); store.navigate('trust'); return store }
+const demo = (language = 'en-US') => { const store = createHost({ modules: [studentModule], clock, preferences: { language, locale: language, timeZone: 'America/New_York' } }); store.navigate('trust'); store.setPrivacyUi({ reporting: null, details: true }); return store }
 const page = (store) => renderAppHtml(store.getState(), store.meta)
 const click = (store, id, dataset = {}) => privacyBindings.click[id](store, { dataset })
 
@@ -46,14 +46,14 @@ test('staff access is its own section, apart from the assistant list', () => {
   const html = page(demo())
   const assistant = html.slice(html.indexOf('id="consent-title"'), html.indexOf('id="staff-title"')), staff = html.slice(html.indexOf('id="staff-title"'), html.indexOf('id="saw-title"'))
   assert.doesNotMatch(assistant, /data-scope="records-release"/); assert.match(staff, /data-scope="records-release"/)
-  assert.match(staff, /different kind of choice/)
+  assert.match(staff, /Turning this off stops your advisor/)
 })
 
 test('an access entry shows who, what, why and when, and can be reported once', () => {
   const store = demo()
   const html = page(store)
   assert.match(html, /data-log-entry="log-seed-2"/); assert.match(html, /Financial aid office/); assert.match(html, /Aid summary/); assert.match(html, /Annual aid review/); assert.match(html, /<time datetime=/); assert.match(html, />Allowed</)
-  assert.match(html, /Report this access by Financial aid office/)
+  assert.match(html, /aria-label="Report this access: Financial aid office"/)
   click(store, 'privacy-report-open', { entry: 'log-seed-2' })
   assert.match(page(store), /data-form="privacy-report" data-entry="log-seed-2"/)
   click(store, 'privacy-report-cancel')
@@ -67,7 +67,7 @@ test('an access entry shows who, what, why and when, and can be reported once', 
   assert.doesNotMatch(page(store), /Report this access by Financial aid office/)
   assert.equal(privacyBindings.submit['privacy-report'](store, form).code, 'NOT_REPORTABLE')
   assert.equal(store.reportAccess('nope', '').code, 'NOT_REPORTABLE')
-  assert.match(page(demo('es-US')), /Reportar este acceso de Financial aid office/)
+  assert.match(page(demo('es-US')), /aria-label="Reportar este acceso: Financial aid office"/)
 })
 
 test('an assistant suggestion only points to the switch; the permission changes when the student turns it', () => {
@@ -92,5 +92,5 @@ test('an assistant suggestion only points to the switch; the permission changes 
 
 test('the labels on Home and Money no longer promise a change they do not make', () => {
   const store = demo(); store.navigate('home')
-  assert.doesNotMatch(page(store), /Turn on Financial and ask/); assert.match(page(store), /Choose whether to turn on Financial/)
+  assert.doesNotMatch(page(store), /Turn on Financial and ask/); store.navigate('money'); assert.match(page(store), /Review Financial permission/)
 })

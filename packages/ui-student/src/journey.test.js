@@ -116,7 +116,7 @@ test('the Home card replaces the bullet list with the journey and keeps the sect
   const before = renderAppHtml(store.getState(), store.meta)
   assert.doesNotMatch(before, /<ul class="plain"><li>Pay your enrollment deposit/)
   assert.match(before, /data-journey="preview"/)
-  assert.match(before, /Your next steps are listed below/)
+  assert.doesNotMatch(before, /Your next steps are listed below/, 'the hint is in the page explanation (8.2.38); the preview lists the steps by name')
   store.offerAsk({ decision: 'accept', smsOn: false, smsNumber: '' }); store.offerConfirm()
   const out = renderAppHtml(store.getState(), store.meta)
   assert.match(out, /data-journey="active"/)

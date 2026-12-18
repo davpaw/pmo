@@ -114,7 +114,7 @@ test('a bad number is shown on the field and nothing is confirmed; saving with a
   assert.equal(refused.ok, false)
   assert.doesNotMatch(page(store), /Accepting tells the college/)
   // The number field lives on Preferences since 8.27.19; the refusal is shown there.
-  store.navigate('preferences')
+  store.navigate('preferences'); store.toggleHomeCard('prefs')
   const prefs = page(store)
   assert.match(prefs, /aria-invalid="true" aria-describedby="sms-number-preferences-error"/)
   assert.match(prefs, /id="sms-number-preferences-error" role="alert"/)

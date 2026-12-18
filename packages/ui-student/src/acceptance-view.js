@@ -6,7 +6,7 @@ import { PLAN_CATALOG, daysUntil, offerState, tasksView } from './acceptance-mod
 import { STUDENT } from './data.js'
 import { formattersFor } from './schedule-model.js'
 import { plainOf } from './schedule-copy.js'
-import { renderJourney } from './journey-view.js'
+import { renderJourney, renderJourneyPreview } from './journey-view.js'
 
 /**
  * The acceptance journey on Home: the offer, a confirmation that says what accepting does, the housing-preferences form and
@@ -40,16 +40,14 @@ const confirmPanel = (state, ui, acc) => {
   </div>`
 }
 
-const openOffer = (state, acc, ui) => {
+const openOffer = (state, acc, ui, steps) => {
   const m = t(state), now = nowMs(state)
   return html`<form data-form="offer" class="stack" novalidate>
-    <section class="card" aria-label="${m('offer.composedLabel')}" data-composed-offer>
+    ${steps ? html`<section class="card" aria-label="${m('offer.composedLabel')}" data-composed-offer>
       <p><strong>${m('offer.congrats')}</strong></p>
       <p><strong>${m('offer.school')}</strong> · ${m('offer.attendance')}</p>
-      <p>${m('offer.leadership')}</p>
-      <p class="muted">${m('journey.offerHint')}</p>
-    </section>
-    <p>${m('offer.open', { deadline: dateText(state, acc.deadline), deposit: moneyText(state, acc.depositCents) })}
+    </section>` : ''}
+    <p>${m('offer.openShort', { deadline: dateText(state, acc.deadline), deposit: moneyText(state, acc.depositCents) })}
       ${statusPill({ label: m('offer.daysLeft', { count: Math.max(0, daysUntil(acc.deadline, now)) }), tone: daysUntil(acc.deadline, now) <= 3 ? 'warn' : 'info' })}</p>
     ${ui.confirm ? confirmPanel(state, ui, acc) : html`<div class="row">
       ${button({ label: m('offer.accept'), kind: 'primary', data: { action: 'offer-ask', decision: 'accept' } })}
@@ -131,15 +129,15 @@ const taskList = (state, acc, ui) => {
 }
 
 /** The acceptance card, or nothing when the student has no offer. */
-export const renderAcceptance = (state) => {
+export const renderAcceptance = (state, { steps = false } = {}) => {
   const acc = state.acceptance
   if (!acc) return html``
   const m = t(state), ui = uiOf(state), status = offerState(acc, nowMs(state))
-  const body = status === 'open' ? html`${openOffer(state, acc, ui)}${renderJourney(state, acc, ui)}`
+  const body = status === 'open' ? html`${openOffer(state, acc, ui, steps)}${steps ? renderJourneyPreview(state, acc) : ''}`
     : status === 'accepted' ? html`<p>${m('offer.acceptedIntro', { deadline: dateText(state, acc.deadline) })}</p>${taskList(state, acc, ui)}`
     : html`<p>${m(status === 'declined' ? 'offer.declined' : 'offer.expired', { deadline: dateText(state, acc.deadline) })}</p>`
   return html`<section class="card" aria-labelledby="offer-title" data-acceptance="${status}">
-    ${eyebrow({ text: acceptanceText(state, 'offer.eyebrow') })}
+    ${status === 'open' && !steps ? '' : eyebrow({ text: acceptanceText(state, 'offer.eyebrow') })}
     <h2 id="offer-title">${status === 'accepted' ? m('offer.accepted') : m('offer.title')}</h2>
     ${body}
   </section>`

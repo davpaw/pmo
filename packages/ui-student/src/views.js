@@ -1,10 +1,9 @@
-import { button, html, statusPill } from '@highered/shared-ui'
+import { button, html } from '@highered/shared-ui'
 import { renderTimeline } from '@highered/ui-kernel'
 import {
-  REQUEST_ERRORS, consentChip, renderImpact, scopeLabel, statusChip, statusLine,
+  REQUEST_ERRORS, consentChip, renderImpact, statusChip, statusLine,
 } from '@highered/ui-requests'
 import { scheduleMessage } from './schedule-copy.js'
-import { QUESTIONS } from './data.js'
 import { nextMoveFor } from './logic.js'
 import { renderRegistrationConnected } from './registration-server-view.js'
 import { renderPrivacy } from './privacy-view.js'
@@ -34,14 +33,6 @@ const collapsible = (state, id, title, card, urgent = false) => {
   return html`<div id="home-card-${id}" data-home-card="${id}" data-open="${String(open)}">${open ? html`${card}${urgent ? '' : toggle(acceptanceView(state, 'home.hide', { title }))}` : toggle(acceptanceView(state, 'home.show', { title }))}</div>`
 }
 
-const question = (state, item) => {
-  const lacks = !state.consent[item.needs] && item.needs !== 'ai-context:guidance'
-  const scope = scopeLabel(item.needs)
-  return html`<li><button type="button" class="question" data-action="ask-preset" data-text="${item.text}">${item.text}</button>
-    ${lacks && html`${statusPill({ label: acceptanceView(state, 'home.needsPermission', { scope }), tone: 'warn' })}
-      ${button({ label: html`${acceptanceView(state, 'home.turnOnAndAsk', { scope })}`, kind: 'quiet', data: { action: 'grant-and-ask', scope: item.needs, text: item.text } })}`}</li>`
-}
-
 export const renderHome = (state) => {
   const move = nextMoveFor(state)
   const mine = state.proposals.filter((p) => p.subjectIsYou)
@@ -65,14 +56,10 @@ export const renderHome = (state) => {
       </div>
     </section>
     ${renderDueBanner(state)}
-    ${state.acceptance && collapsible(state, 'offer', acceptanceText(state, 'offer.title'), renderAcceptance(state), urgentOffer)}
+    ${state.acceptance && collapsible(state, 'offer', acceptanceText(state, 'offer.short'), renderAcceptance(state, { steps: true }), urgentOffer)}
     <div class="grid">
-      <section class="card" aria-labelledby="q-title">
-        <h2 id="q-title">${acceptanceView(state, 'home.askTitle')}</h2>
-        <ul class="questions">${QUESTIONS.map((item) => question(state, item))}</ul>
-      </section>
       ${collapsible(state, 'today', scheduleMessage(state, 'home.today'), renderTodayCard(state))}
-      ${collapsible(state, 'events', scheduleMessage(state, 'registration.title'), renderRegistration(state, { compact: true }))}
+      ${collapsible(state, 'events', acceptanceText(state, 'registration.short'), renderRegistration(state, { compact: true }))}
     </div>
     ${collapsible(state, 'requests', acceptanceText(state, 'home.requests'), requests)}
   </div>`
@@ -81,7 +68,7 @@ export const renderHome = (state) => {
 export const renderRequests = (state) => {
   const mine = state.proposals.filter((p) => p.subjectIsYou).slice().reverse()
   return html`<div class="stack">
-    <header><h1>Your requests</h1><p class="muted">Anything that needs a person to approve appears here, with the reason and the effect.</p></header>
+    <header><h1>Your requests</h1></header>
     ${mine.length ? mine.map((p) => html`<article class="card" aria-labelledby="req-${p.id}">
       <div class="row row--between"><h2 id="req-${p.id}">${p.title}</h2>${statusChip(p)}</div>
       <p>${statusLine(p)}</p>
@@ -90,10 +77,10 @@ export const renderRequests = (state) => {
       <h3>Effect</h3>${renderImpact(p.impact)}
       <h3>Timeline</h3>${renderTimeline(p.timeline)}
       <div class="row">
-        ${button({ label: 'Why does this need approval?', data: { action: 'open-drawer', topic: 'proposal', ref: p.id } })}
+        ${button({ label: 'Why this approval?', data: { action: 'open-drawer', topic: 'proposal', ref: p.id } })}
         ${p.status === 'pending' && html`${button({ label: 'Withdraw request', kind: 'quiet', data: { action: 'withdraw', id: p.id } })}`}
       </div>
     </article>`) : html`<section class="card"><p>No requests yet.</p>
-      ${button({ label: 'Try: switch to computer science', kind: 'primary', data: { action: 'ask-preset', text: 'Switch me to computer science and graduate by May 2029' } })}</section>`}
+      ${button({ label: 'Switch programs', kind: 'primary', data: { action: 'ask-preset', text: 'Switch me to computer science and graduate by May 2029' } })}</section>`}
   </div>`
 }

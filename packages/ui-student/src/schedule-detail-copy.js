@@ -14,8 +14,8 @@ export const SCHEDULE_DETAIL_MESSAGES = {
     'schedule.conflict': 'Overlaps with {title}',
     'schedule.backToBack': 'Starts right after {title} in a different place',
     'schedule.conflictCount': '{count, plural, one {# overlap to sort out} other {# overlaps to sort out}}',
-    'schedule.zoneNote': 'Times are shown in your time zone, {zone}. The campus is in {campus}.',
-    'schedule.toRegistration': 'See registration dates and options',
+    'schedule.zoneNote': 'Times in {zone}. Campus: {campus}.',
+    'schedule.toRegistration': 'Registration dates',
     'schedule.server.conflict': 'Overlaps with {title}',
   },
   'es-US': {
@@ -28,8 +28,8 @@ export const SCHEDULE_DETAIL_MESSAGES = {
     'schedule.conflict': 'Se superpone con {title}',
     'schedule.backToBack': 'Empieza justo después de {title}, en otro lugar',
     'schedule.conflictCount': '{count, plural, one {# superposición por resolver} other {# superposiciones por resolver}}',
-    'schedule.zoneNote': 'Las horas se muestran en su zona horaria, {zone}. El campus está en {campus}.',
-    'schedule.toRegistration': 'Ver fechas y opciones de inscripción',
+    'schedule.zoneNote': 'Horas en {zone}. Campus: {campus}.',
+    'schedule.toRegistration': 'Fechas de inscripción',
     'schedule.server.conflict': 'Se superpone con {title}',
   },
 }

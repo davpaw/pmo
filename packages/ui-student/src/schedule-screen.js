@@ -79,7 +79,7 @@ export const renderSchedule = (state) => {
     ? t('schedule.weekOf', { start: plainDayText(state, days[0], { month: 'long', day: 'numeric' }), end: plainDayText(state, days[6], { month: 'long', day: 'numeric', year: 'numeric' }) })
     : dayText(state, key, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
   return html`<div class="stack" data-schedule-view="${view}">
-    <header>${eyebrow({ text: termLabel(state, key) })}<h1>${t('schedule.title')}</h1><p class="muted">${t('schedule.intro')}</p>${sameZone(state) ? '' : html`<p class="muted" data-zone-note>${t('schedule.zoneNote', { zone: formattersFor(state).timeZone, campus: CAMPUS_TIME_ZONE })}</p>`}</header>
+    <header>${eyebrow({ text: termLabel(state, key) })}<h1>${t('schedule.title')}</h1>${sameZone(state) ? '' : html`<p class="muted" data-zone-note>${t('schedule.zoneNote', { zone: formattersFor(state).timeZone, campus: CAMPUS_TIME_ZONE })}</p>`}</header>
     <div class="row row--between">${toggle(state, view)}${moves(state, view)}</div>
     <h2 id="schedule-range" aria-live="polite">${range}</h2>
     ${overlapNote(state, view === 'week' ? days : [key], events)}

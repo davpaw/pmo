@@ -21,8 +21,8 @@ const probe = async () => {
     const { createHost } = await import('@highered/ui-kernel')
     const { mountHost } = await import('@highered/ui-kernel/bootstrap')
     const LANGUAGES = {
-      'en-US': { title: 'Privacy and permissions', off: 'Off', on: 'On', saved: /Registration is off and saved/, report: /Report this access by advisor-1/, sent: /The privacy office has not decided yet/, history: /Permission history \(1\)/ },
-      'es-US': { title: 'Privacidad y permisos', off: 'Desactivado', on: 'Activado', saved: /Inscripción está desactivado y guardado/, report: /Reportar este acceso de advisor-1/, sent: /La oficina de privacidad aún no lo ha decidido/, history: /Historial de permisos \(1\)/ },
+      'en-US': { title: 'Privacy and permissions', off: 'Off', on: 'On', saved: /Registration is off and saved/, report: /Report this access/, sent: /The privacy office has not decided yet/, history: /Permission history \(1\)/ },
+      'es-US': { title: 'Privacidad y permisos', off: 'Desactivado', on: 'Activado', saved: /Inscripción está desactivado y guardado/, report: /Reportar este acceso/, sent: /La oficina de privacidad aún no lo ha decidido/, history: /Historial de permisos \(1\)/ },
     }
     for (const [language, dir] of [['en-US', 'ltr'], ['es-US', 'rtl'], ['es-US', 'ltr'], ['en-US', 'rtl']]) {
       const words = LANGUAGES[language], label = `${language}/${dir}`
@@ -35,7 +35,7 @@ const probe = async () => {
       const fits = step => check(document.documentElement.scrollWidth <= innerWidth + 1, `${label} ${step}: horizontal overflow (${document.documentElement.scrollWidth} > ${innerWidth})`)
       const named = step => { for (const control of document.querySelectorAll('#app input:not([type=hidden]), #app textarea, #app select, #app button')) check(control.labels?.length || control.textContent.trim() || control.getAttribute('aria-label'), `${label} ${step}: a control has no name`) }
       window.privacyStore = store
-      store.navigate('trust')
+      store.navigate('trust'); store.setViewState({ privacyUi: { reporting: null, details: true } })
       await until(() => document.querySelector('[data-privacy=server]') && document.querySelectorAll('[data-log-entry]').length === 2, 'screen')
       const main = () => document.querySelector('#main')
       check(document.querySelectorAll('#app h1').length === 1 && document.querySelector('h1').textContent === words.title, `${label}: not one h1 with the title`)

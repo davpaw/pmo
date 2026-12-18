@@ -81,7 +81,7 @@ const probe = async () => {
     for (const [language, dir] of [['es-US', 'ltr'], ['en-US', 'rtl'], ['es-US', 'rtl']]) {
       store.setPreferences({ language, dir, textSize: 2 }); await frame()
       fits(`${language}/${dir}/large`); named(`${language}/${dir}`)
-      store.navigate('registration'); await frame()
+      store.navigate('registration'); store.setRegistrationUi({ pending: null, sent: null, notice: null, compare: true, dates: true }); await frame()
       fits(`${language}/${dir}/large/registration`)
       check([...document.querySelectorAll('[data-registration-compare] .ds-pill')].length > 0, 'The registration options show no chips to check')
       check([...document.querySelectorAll('.table-wrap')].every(el => { const box = el.getBoundingClientRect(); return box.left >= -1 && box.right <= innerWidth + 1 }), `${language}/${dir}/large: the options table leaves the viewport`)

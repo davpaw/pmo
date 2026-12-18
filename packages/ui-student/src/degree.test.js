@@ -32,9 +32,9 @@ test('connected: each group shows its own unit, completed and left, from the aud
   assert.deepEqual(model.groups.map((group) => [group.id, group.unit, group.done, group.total]), [['core', 'courses', 4, 12], ['credits', 'credits', 22, 120]])
   assert.match(out, /4 of 12 courses done, 8 left/); assert.match(out, /22 of 120 credits done, 98 left/)
   assert.match(out, /2 required courses and 98 credits left to graduate/)
-  assert.match(out, /Courses you are taking now are not counted yet/)
+  assert.doesNotMatch(out, /Courses you are taking now are not counted yet/, 'that line is in the page explanation (8.2.38)')
   assert.doesNotMatch(out, /\.\./); assert.doesNotMatch(out, /BA\.\./)
-  assert.match(out, /Finish: May 2030/); assert.match(out, /an estimate at your current pace, not an official date/)
+  assert.match(out, /Finish: May 2030/); assert.match(out, /An estimate, not official/)
   assert.doesNotMatch(out, /Alex Rivera|Biology/)
 })
 

@@ -5,6 +5,9 @@ import { defineModule, readGate, roleOf } from '@highered/ui-kernel'
 import { consentChip, fieldChips, minimizationFor, requestsPart, scopeLabel } from '@highered/ui-requests'
 import { STUDENT, STUDENT_AID_DISBURSEMENT_READ, scheduleGroupFor } from './data.js'
 import { nextMoveFor, studentAssistant } from './logic.js'
+import { STUDENT_ASKS } from './asks.js'
+import { discloseBindings } from './disclose.js'
+import { STUDENT_EXPLAIN } from './explain.js'
 import { renderHome, renderPrivacyRoute, renderRegistrationRoute, renderRequests, renderSchedule } from './views.js'
 import { addDays, shownDay } from './schedule-model.js'
 import { scheduleMessage } from './schedule-copy.js'
@@ -48,17 +51,17 @@ export { DESIGN_WIDGET_IDS } from './widget-vocabulary.js'
 export { setAccountPreferences } from './preferences-view.js'
 
 export const STUDENT_ROUTES = Object.freeze([
-  { id: 'home', label: 'Home', icon: '⌂' },
-  { id: 'schedule', label: 'Schedule', icon: '▦' },
-  { id: 'housing', label: 'Housing', icon: '▥' },
-  { id: 'registration', label: 'Registration and events', icon: '▤' },
-  { id: 'requests', label: 'Requests', icon: '⇄' },
-  { id: 'progress', label: 'Degree progress', icon: '◔' },
-  { id: 'money', label: 'Money', icon: '$' },
-  { id: 'academic-support', label: 'Support', icon: '+' },
-  { id: 'trust', label: 'Privacy', icon: '◐' },
-  { id: 'profile', label: 'My profile', icon: '◉' },
-  { id: 'preferences', label: 'Preferences', icon: '⚙' },
+  { id: 'home', label: 'Home', icon: '⌂', explain: STUDENT_EXPLAIN['home'] },
+  { id: 'schedule', label: 'Schedule', icon: '▦', explain: STUDENT_EXPLAIN['schedule'] },
+  { id: 'housing', label: 'Housing', icon: '▥', explain: STUDENT_EXPLAIN['housing'] },
+  { id: 'registration', label: 'Registration and events', icon: '▤', explain: STUDENT_EXPLAIN['registration'] },
+  { id: 'requests', label: 'Requests', icon: '⇄', explain: STUDENT_EXPLAIN['requests'] },
+  { id: 'progress', label: 'Degree progress', icon: '◔', explain: STUDENT_EXPLAIN['progress'] },
+  { id: 'money', label: 'Money', icon: '$', explain: STUDENT_EXPLAIN['money'] },
+  { id: 'academic-support', label: 'Support', icon: '+', explain: STUDENT_EXPLAIN['academic-support'] },
+  { id: 'trust', label: 'Privacy', icon: '◐', explain: STUDENT_EXPLAIN['trust'] },
+  { id: 'profile', label: 'My profile', icon: '◉', explain: STUDENT_EXPLAIN['profile'] },
+  { id: 'preferences', label: 'Preferences', icon: '⚙', explain: STUDENT_EXPLAIN['preferences'] },
 ])
 
 /** Buttons the student sees on an answer: open the request, turn on a missing permission, see what was sent. */
@@ -150,7 +153,7 @@ const connectedDomain = Object.freeze({
   // The open times are read for the kind of support the student is looking at (8.27.30).
   readPath: (resource, state) => (resource.id === slotsResource.id ? slotsPathFor(bookingUiOf(state).type) : null),
   bindings: {
-    click: { ...studentProfileDomain.bindings.click, ...preferencesBindings.click, ...supportBindings.click, ...supportBookingBindings.click, ...moneyBindings.click, ...degreeBindings.click, ...registrationBindings.click, ...privacyBindings.click, ...serverCalendarBindings.click },
+    click: { ...studentProfileDomain.bindings.click, ...discloseBindings.click, ...preferencesBindings.click, ...supportBindings.click, ...supportBookingBindings.click, ...moneyBindings.click, ...degreeBindings.click, ...registrationBindings.click, ...privacyBindings.click, ...serverCalendarBindings.click },
     submit: { ...studentProfileDomain.bindings.submit, ...preferencesBindings.submit, ...supportBindings.submit, ...degreeBindings.submit, ...privacyBindings.submit },
     change: { ...studentProfileDomain.bindings.change, ...preferencesBindings.change },
   },
@@ -206,6 +209,7 @@ export const studentModule = defineModule({
   // The mobile home (8.27.28): four summary cards plus the AI section, below 768px, in place of the compact header on Home.
   mobile: studentMobile({ ...STUDENT_READS, offer: 'highered.enrollment.offer' }, 'highered.registration.schedule'),
   assistant: studentAssistant,
+  asks: STUDENT_ASKS,
   answerExtras,
   drawers,
   // scheduleNow is the clock when the screen last showed today; scheduleDate is the day the student moved to (null: today).
@@ -255,7 +259,7 @@ export const studentModule = defineModule({
     },
     // Opens or closes a secondary Home card. It only changes what is shown.
     toggleHomeCard(card) {
-      if (!['offer', 'today', 'events', 'requests'].includes(card)) return { ok: false, code: 'UNKNOWN_CARD' }
+      if (!['offer', 'today', 'events', 'requests', 'preview', 'prefs'].includes(card)) return { ok: false, code: 'UNKNOWN_CARD' }
       const open = ctx.get().homeOpen ?? {}
       ctx.set({ homeOpen: { ...open, [card]: !open[card] } })
       return { ok: true }
@@ -381,6 +385,7 @@ export const studentModule = defineModule({
       ...profileBindings.click,
       ...preferencesBindings.click, ...supportBindings.click, ...degreeBindings.click, ...registrationBindings.click, ...privacyBindings.click,
       'home-toggle': (store, el) => store.toggleHomeCard(el.dataset.card),
+      ...discloseBindings.click,
       'choose-option': (store, el) => store.chooseOption(el.dataset.option),
       'offer-ask': (store, el) => store.offerAsk({ decision: el.dataset.decision, ...smsOf(el.closest('form')) }),
       'offer-confirm': (store) => store.offerConfirm(),

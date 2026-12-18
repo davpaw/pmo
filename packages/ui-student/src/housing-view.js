@@ -23,7 +23,6 @@ const compare = (state, ranks) => {
   const m = t(state), residences = residencesOf(state)
   return html`<section class="stack" aria-labelledby="dorms-compare-title" data-dorms-compare>
     <h3 id="dorms-compare-title">${m('dorms.compare')}</h3>
-    <p class="muted">${m('dorms.compareNote')}</p>
     ${state.resources ? '' : html`<p class="muted">${m('dorms.fixture')}</p>`}
     ${residences.length === 0 ? html`<p>${m('dorms.none')}</p>` : html`<ul class="plain grid" aria-label="${acceptanceText(state, 'dorms.compare')}">${residences.map((residence) => {
       const rank = rankOf(ranks, residence.id)

@@ -89,13 +89,12 @@ export const renderProgress = (state) => {
   const summary = model.courseCount === null ? m(state, 'degree.summary', { program: model.program, credits: model.creditsLeft }) : m(state, 'degree.summaryCourses', { program: model.program, courses: model.courseCount, credits: model.creditsLeft })
   return html`<div class="stack" data-degree data-degree-source="${model.source}">
     <header>${eyebrow({ text: text(state, 'degree.title') })}<h1>${m(state, 'degree.title')}</h1>
-      <p class="muted">${summary}</p><p class="muted">${m(state, 'degree.inProgress')}</p>
+      <p class="muted">${summary}</p>
       <p data-degree-finish>${m(state, 'degree.finish', { date: monthYear(state, model.baseFinish) })} <span class="muted">${m(state, 'degree.finishNote')}</span></p>
       ${model.changed ? html`<p>${chip(text(state, 'degree.changed'), 'ok')}</p>` : ''}</header>
     ${notice(state, ui)}
     <section class="card" aria-labelledby="done-title">
       <h2 id="done-title">${m(state, 'degree.percent', { percent: plainOf(formattersFor(state).number(percent / 100, { style: 'percent' })) })}</h2>
-      <p class="muted">${m(state, 'degree.credits', { done: n(model.earned), total: n(model.required), left: n(model.creditsLeft) })}</p>
       <h3>${m(state, 'degree.groups')}</h3>
       <ul class="bars">${model.groups.map((group) => groupRow(state, group))}</ul>
     </section>

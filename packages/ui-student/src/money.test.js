@@ -46,7 +46,7 @@ test('demo: the due date is the date the Registration and events list shows, and
   assert.ok(out.includes(`Due ${written}`), 'the balance names the same day as the events list')
   assert.match(out, /data-money-late/); assert.ok(out.includes(`after ${written}`))
   assert.match(out, /\$1,240\.00/); assert.match(out, /2 awards applied/)
-  assert.match(out, /charges \$11,640\.00 minus aid \$7,900\.00 minus payments \$2,500\.00 equals \$1,240\.00/)
+  assert.doesNotMatch(out, /minus aid/, 'how the balance is worked out is in the page explanation (8.2.38)')
   assert.doesNotMatch(out, /data-money-actions/, 'the demonstration offers no pay or plan')
   assert.equal((out.match(/<h1/g) ?? []).length, 1)
 })
@@ -64,7 +64,7 @@ test('the English and Spanish catalogs have the same keys and are in the shared 
 
 test('without Financial permission the assistant button explains how to allow it; with it, it asks', () => {
   const off = page(demo())
-  assert.match(off, /data-money-assistant="off"/); assert.match(off, /allow Financial/); assert.match(off, /data-action="grant-and-ask"/); assert.match(off, /data-route="trust"/)
+  assert.match(off, /data-money-assistant="off"/); assert.match(off, /Review Financial permission/); assert.match(off, /data-action="grant-and-ask"/); assert.match(off, /data-route="trust"/)
   const store = demo(); store.toggleConsent('ai-context:financial')
   const on = page(store)
   assert.match(on, /data-money-assistant="on"/); assert.match(on, /data-action="ask-preset"/); assert.doesNotMatch(on, /cannot see your bill/)

@@ -47,7 +47,7 @@ test('private defaults, native labelled controls, localized copy, escaped values
   assert.equal(createHost({ modules: [studentModule] }).getState().localProfile.profile.names.chosen, undefined)
   const invalid = toHtml(renderProfile({ profile: { ...profile, names: { legal: { full: '<img onerror=alert(1)>' } } }, version: 0 }, state))
   assert.doesNotMatch(invalid, /<img/); assert.match(invalid, /unavailable/)
-  assert.match(toHtml(renderProfile({ profile, version: 0 }, { ...state, preferences: { language: 'es-US' } })), /Mi perfil|Revisar/)
+  assert.match(toHtml(renderProfile({ profile, version: 0 }, { ...state, preferences: { language: 'es-US' } })), /Nombre legal registrado|Editar mi perfil/)
   assert.match(toHtml(renderProfileAccess({ accesses: [{ byActorId: '<script>', workUnitId: 'records.transcript', at: '2026-12-05T12:00:00Z', reason: '<b>Private</b>' }] }, state)), /&lt;script&gt;/)
   assert.match(toHtml(renderProfileAccess({ accesses: [] }, state)), /No access entries were returned/)
 })

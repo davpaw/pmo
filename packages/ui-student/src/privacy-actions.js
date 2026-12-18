@@ -10,6 +10,7 @@ import { ACCESS_REPORTS_PATH, CONSENT_PATH, bodyOf, privacyShown } from './priva
 const SUGGESTION_MAX = 280
 const known = (scope) => CONSENT_SCOPES.some((item) => item.id === scope)
 const savable = (scope) => CONNECTED_SCOPES.some((item) => item.id === scope)
+const uiOf = (store) => { const state = store.getState(); return { ...emptyPrivacyUi(), ...(state.remote ? state.viewState?.privacyUi : state.privacyUi) } }
 const notify = (store, notice) => store.setViewState({ privacyNotice: notice })
 
 export const privacyBindings = {
@@ -30,8 +31,10 @@ export const privacyBindings = {
       return store.ask(item.text)
     },
     'privacy-dismiss': (store) => (store.getState().remote ? store.setViewState({ privacySuggestion: null }) : store.dismissSuggestion()),
-    'privacy-report-open': (store, el) => (store.getState().remote ? store.setViewState({ privacyUi: { reporting: el.dataset.entry }, privacyNotice: null }) : store.setPrivacyUi({ reporting: el.dataset.entry })),
-    'privacy-report-cancel': (store) => (store.getState().remote ? store.setViewState({ privacyUi: emptyPrivacyUi() }) : store.setPrivacyUi(emptyPrivacyUi())),
+    'privacy-report-open': (store, el) => (store.getState().remote ? store.setViewState({ privacyUi: { ...uiOf(store), reporting: el.dataset.entry }, privacyNotice: null }) : store.setPrivacyUi({ ...uiOf(store), reporting: el.dataset.entry })),
+    'privacy-report-cancel': (store) => (store.getState().remote ? store.setViewState({ privacyUi: { ...uiOf(store), reporting: null } }) : store.setPrivacyUi({ ...uiOf(store), reporting: null })),
+    // Show or hide what each permission releases and holds back. It changes only what is shown.
+    'privacy-details': (store) => { const ui = { ...uiOf(store), details: !uiOf(store).details }; return store.getState().remote ? store.setViewState({ privacyUi: ui }) : store.setPrivacyUi(ui) },
     // Connected: one switch. The server replaces the person's scopes, so the held scopes the screen does not list are kept.
     'privacy-toggle': async (store, el) => {
       const scope = el.dataset.scope, state = store.getState(), consent = bodyOf(state.resources?.consent)

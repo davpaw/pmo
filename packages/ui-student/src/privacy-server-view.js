@@ -2,7 +2,7 @@ import { button, html, statusPill } from '@highered/shared-ui'
 import { CONSENT_SCOPES, requestResources } from '@highered/ui-requests'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { plainOf } from './schedule-copy.js'
-import { CONNECTED_SCOPES, SUPPORT_SCOPE, emptyPrivacyUi, scopeName, suggestion, switchRow, text, when } from './privacy-view.js'
+import { CONNECTED_SCOPES, SUPPORT_SCOPE, detailsToggle, emptyPrivacyUi, scopeName, suggestion, switchRow, text, when } from './privacy-view.js'
 
 /**
  * The connected Privacy screen (8.27.33). It draws only what the platform returns: the person's permissions and their
@@ -58,7 +58,7 @@ const entry = (state, item, ui, reports) => {
           <p class="muted" id="report-note-help-${item.id}">${text(state, 'privacy.server.reportNote')}</p>
           <div class="row">${button({ label: text(state, 'privacy.report.send'), kind: 'primary', type: 'submit' })}${button({ label: text(state, 'privacy.report.cancel'), data: { action: 'privacy-report-cancel' } })}</div>
         </form>`
-      : html`<p>${button({ label: text(state, 'privacy.report.open', { actor: item.byActorId }), data: { action: 'privacy-report-open', entry: item.id } })}</p>`}
+      : html`<p>${button({ label: text(state, 'privacy.report.open'), data: { action: 'privacy-report-open', entry: item.id }, attributes: { 'aria-label': `${text(state, 'privacy.report.open')}: ${item.byActorId}` } })}</p>`}
   </li>`
 }
 
@@ -72,7 +72,7 @@ const noticeOf = (state, notice) => {
 export const renderPrivacyConnected = (state) => {
   const shown = privacyShown(state), ui = shown.privacyUi
   const consentCode = codeOf(held(state, 'consent')), logCode = codeOf(held(state, 'access')), reportsCode = codeOf(held(state, 'access-reports'))
-  const head = html`<header><h1 id="privacy-title">${text(state, 'privacy.title')}</h1><p class="muted">${text(state, 'privacy.server.intro')}</p></header>`
+  const head = html`<header><h1 id="privacy-title">${text(state, 'privacy.title')}</h1>${detailsToggle(state, ui)}</header>`
   if (consentCode === 'loading' && logCode === 'loading') return html`<div class="stack" data-privacy="server" data-privacy-status="loading">${head}<p role="status">${text(state, 'privacy.server.loading')}</p></div>`
   const assistant = CONSENT_SCOPES.filter((scope) => scope.id !== 'records-release'), staff = CONSENT_SCOPES.find((scope) => scope.id === 'records-release')
   const reports = reportsCode === 'ready' ? (bodyOf(held(state, 'access-reports'))?.reports ?? []) : []
@@ -83,19 +83,19 @@ export const renderPrivacyConnected = (state) => {
     ${noticeOf(state, state.viewState?.privacyNotice)}
     ${consentCode === 'ready' ? suggestion(shown) : ''}
     ${consentCode === 'ready' ? html`<section class="card" aria-labelledby="consent-title">
-      <h2 id="consent-title">${text(state, 'privacy.assistant.title')}</h2><p class="muted">${text(state, 'privacy.assistant.intro')}</p>
+      <h2 id="consent-title">${text(state, 'privacy.assistant.title')}</h2>
       <ul class="plain consent-list">${assistant.map((scope) => switchRow(shown, scope, 'privacy-toggle'))}</ul>
       ${history.length ? html`<details><summary>${text(state, 'privacy.history.title', { count: history.length })}</summary>
         <ul class="plain">${history.map((item) => html`<li>${when(state, item.at)} · ${text(state, item.enabled ? 'privacy.history.on' : 'privacy.history.off', { scope: scopeName(state, item.scope) })}</li>`)}</ul></details>` : ''}
     </section>
     <section class="card" aria-labelledby="staff-title">
-      <h2 id="staff-title">${text(state, 'privacy.staff.title')}</h2><p class="muted">${text(state, 'privacy.staff.intro')}</p>
+      <h2 id="staff-title">${text(state, 'privacy.staff.title')}</h2>
       <ul class="plain consent-list">${staff ? switchRow(shown, staff, 'privacy-toggle') : ''}${switchRow(shown, SUPPORT_SCOPE, 'privacy-toggle')}</ul>
-      <p class="notice">${text(state, 'privacy.staff.note')}</p>
+      ${ui.details ? html`<p class="notice">${text(state, 'privacy.staff.note')}</p>` : ''}
     </section>` : html`<section class="card" aria-labelledby="consent-title"><h2 id="consent-title">${text(state, 'privacy.assistant.title')}</h2><p role="status" data-privacy-consent="${consentCode}">${text(state, consentCode === 'loading' ? 'privacy.server.loading' : 'privacy.server.consentUnavailable')}</p></section>`}
     <section class="card" aria-labelledby="log-title">
       <h2 id="log-title">${text(state, 'privacy.log.title')}</h2>
-      ${logCode === 'ready' ? html`<p class="muted">${text(state, 'privacy.server.logNote')}</p>${entries.length ? html`<ol class="log stack">${entries.map((item) => entry(state, item, ui, reports))}</ol>` : html`<p class="muted">${text(state, 'privacy.log.empty')}</p>`}`
+      ${logCode === 'ready' ? html`${entries.length ? html`<ol class="log stack">${entries.map((item) => entry(state, item, ui, reports))}</ol>` : html`<p class="muted">${text(state, 'privacy.log.empty')}</p>`}`
         : html`<p role="status" data-privacy-log="${logCode}">${text(state, logCode === 'loading' ? 'privacy.server.loading' : 'privacy.server.logUnavailable')}</p>`}
       <p class="notice">${text(state, 'privacy.health')}</p>
     </section>

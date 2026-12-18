@@ -42,6 +42,21 @@ const stopView = (state, acc, stop, finish) => {
   </li>`
 }
 
+const stopName = (state, acc, stop) => {
+  const m = (id, values) => acceptanceView(state, id, values)
+  return stop.id === 'deposit' ? m(NAME.deposit, { deposit: plainOf(formattersFor(state).currency(acc.depositCents / 100)) }) : m(NAME[stop.id])
+}
+
+/** The steps that open once the student accepts, as names only: the short preview on an open offer (8.2.38). Why each matters is in the page explanation. */
+export const renderJourneyPreview = (state, acc) => {
+  const model = journeyModel(acc, nowMs(state))
+  if (!model?.preview) return html``
+  return html`<section class="stack" aria-labelledby="journey-title" data-journey="preview">
+    <h3 id="journey-title">${acceptanceView(state, 'journey.title')}</h3>
+    <ol class="plain" data-journey-list>${model.stops.map((stop) => html`<li data-stop="${stop.id}" data-state="${stop.state}">${stopName(state, acc, stop)}</li>`)}</ol>
+  </section>`
+}
+
 /**
  * `details` maps a stop with its own section (housing, meal-plan, student-id) to a function that renders that section, and
  * `finish` renders the connected screen's extra "finish this task" note for a stop. Both come from acceptance-view.js, which

@@ -26,6 +26,7 @@ const probe = async () => {
     const named = label => { for (const control of document.querySelectorAll('#app input:not([type=hidden]), #app textarea, #app select, #app button')) check(control.labels?.length || control.textContent.trim() || control.getAttribute('aria-label'), `${label}: a control has no name`) }
     const fire = (el, type = 'change') => el.dispatchEvent(new Event(type, { bubbles: true }))
     store.navigate('preferences')
+    store.toggleHomeCard('prefs') // the form opens on request (8.2.38)
     await until(() => document.querySelector('#preferences-form') && document.querySelector('[data-prefs-need]'), 'The screen did not draw')
     const panel = () => document.querySelector('#preferences-form'), field = name => panel().elements.namedItem(name), root = document.documentElement
     const say = text => { document.querySelector('#prefs-need-input').value = text; document.querySelector('[data-form=preferences-need] button[type=submit]').click() }

@@ -17,22 +17,26 @@ export const SUPPORT_SCOPE = Object.freeze({ id: SUPPORT_APPOINTMENT_CONSENT_SCO
 /** Every switch the connected Privacy screen can save: the shared scopes and the support appointment scope. */
 export const CONNECTED_SCOPES = Object.freeze([...CONSENT_SCOPES, SUPPORT_SCOPE])
 export const scopeKey = (id) => (id === 'records-release' ? 'records' : id === SUPPORT_APPOINTMENT_CONSENT_SCOPE ? 'support' : String(id).replace('ai-context:', ''))
-export const emptyPrivacyUi = () => ({ reporting: null })
+export const emptyPrivacyUi = () => ({ reporting: null, details: false })
 export const privacyUiOf = (state) => ({ ...emptyPrivacyUi(), ...state.privacyUi })
 export const scopeName = (state, id) => text(state, `privacy.scope.${scopeKey(id)}.label`)
 export const when = (state, at) => formattersFor(state).dateTime(at)
 
-export const switchRow = (state, scope, action = 'toggle-consent') => {
+/** Each switch shows its name and state; what it releases, what stays hidden and what stops working show under Show details. */
+export const switchRow = (state, scope, action = 'toggle-consent', details = privacyUiOf(state).details) => {
   const key = scopeKey(scope.id), on = Boolean(state.consent[scope.id])
   return html`<li class="consent" data-scope-row="${scope.id}">
     <div><strong id="privacy-label-${key}">${scopeName(state, scope.id)}</strong>
-      <p>${text(state, `privacy.scope.${key}.releases`)}</p>
+      ${details ? html`<p>${text(state, `privacy.scope.${key}.releases`)}</p>
       <p class="muted">${text(state, 'privacy.hidden', { what: text(state, `privacy.scope.${key}.hidden`) })}</p>
-      ${on ? '' : html`<p data-stops="${key}" role="note">${text(state, 'privacy.stops', { what: text(state, `privacy.scope.${key}.stops`) })}</p>`}</div>
+      ${on ? '' : html`<p data-stops="${key}" role="note">${text(state, 'privacy.stops', { what: text(state, `privacy.scope.${key}.stops`) })}</p>`}` : ''}</div>
     <button type="button" class="switch" role="switch" aria-checked="${String(on)}" aria-labelledby="privacy-label-${key} privacy-state-${key}" data-action="${action}" data-scope="${scope.id}">
       <span class="switch-text" id="privacy-state-${key}">${text(state, on ? 'privacy.on' : 'privacy.off')}</span></button>
   </li>`
 }
+
+/** Show or hide the detail under each permission and the note about who can open the record. */
+export const detailsToggle = (state, ui) => html`<p>${button({ label: text(state, ui.details ? 'privacy.details.hide' : 'privacy.details.show'), kind: 'quiet', data: { action: 'privacy-details' }, attributes: { 'aria-expanded': String(Boolean(ui.details)) } })}</p>`
 
 export const suggestion = (state) => {
   const item = state.privacySuggestion
@@ -62,7 +66,7 @@ const entry = (state, item, ui, reports) => {
           <p class="muted" id="report-demo-${item.id}">${text(state, 'privacy.report.demo')}</p>
           <div class="row">${button({ label: text(state, 'privacy.report.send'), kind: 'primary', type: 'submit' })}${button({ label: text(state, 'privacy.report.cancel'), data: { action: 'privacy-report-cancel' } })}</div>
         </form>`
-      : html`<p>${button({ label: text(state, 'privacy.report.open', { actor: item.actor }), data: { action: 'privacy-report-open', entry: item.id } })}</p>`}
+      : html`<p>${button({ label: text(state, 'privacy.report.open'), data: { action: 'privacy-report-open', entry: item.id }, attributes: { 'aria-label': `${text(state, 'privacy.report.open')}: ${item.actor}` } })}</p>`}
   </li>`
 }
 
@@ -70,18 +74,18 @@ export const renderPrivacy = (state) => {
   const ui = privacyUiOf(state), reports = state.accessReports ?? [], assistant = CONSENT_SCOPES.filter((scope) => scope.id !== 'records-release'), staff = CONSENT_SCOPES.find((scope) => scope.id === 'records-release')
   const history = state.consentHistory ?? []
   return html`<div class="stack" data-privacy>
-    <header><h1>${text(state, 'privacy.title')}</h1><p class="muted">${text(state, 'privacy.intro')}</p></header>
+    <header><h1>${text(state, 'privacy.title')}</h1>${detailsToggle(state, ui)}</header>
     ${suggestion(state)}
     <section class="card" aria-labelledby="consent-title">
-      <h2 id="consent-title">${text(state, 'privacy.assistant.title')}</h2><p class="muted">${text(state, 'privacy.assistant.intro')}</p>
+      <h2 id="consent-title">${text(state, 'privacy.assistant.title')}</h2>
       <ul class="plain consent-list">${assistant.map((scope) => switchRow(state, scope))}</ul>
       ${history.length ? html`<details><summary>${text(state, 'privacy.history.title', { count: history.length })}</summary>
         <ul class="plain">${history.map((item) => html`<li>${when(state, item.at)} · ${text(state, item.enabled ? 'privacy.history.on' : 'privacy.history.off', { scope: scopeName(state, item.scope) })}</li>`)}</ul></details>` : ''}
     </section>
     <section class="card" aria-labelledby="staff-title">
-      <h2 id="staff-title">${text(state, 'privacy.staff.title')}</h2><p class="muted">${text(state, 'privacy.staff.intro')}</p>
+      <h2 id="staff-title">${text(state, 'privacy.staff.title')}</h2>
       <ul class="plain consent-list">${staff ? switchRow(state, staff) : ''}</ul>
-      <p class="notice">${text(state, 'privacy.staff.note')}</p>
+      ${ui.details ? html`<p class="notice">${text(state, 'privacy.staff.note')}</p>` : ''}
     </section>
     <section class="card" aria-labelledby="saw-title">
       <h2 id="saw-title">${text(state, 'privacy.saw.title')}</h2>

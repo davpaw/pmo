@@ -6,6 +6,7 @@ import { apiRequests } from '@highered/ui-requests'
 import { DEFAULT_VISIBILITY, LIMITS, NAME_USE_RULES, PERSON_VOCABULARIES, VISIBILITY_LEVELS, mayView, validatePersonProfile } from '../../../src/contracts/person-profile.js'
 import { resolveDisplayName } from '../../../src/contracts/person-display-name.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
+import { isOpen } from './disclose.js'
 import { profileMessage as t } from './profile-copy.js'
 import { PROFILE_NAMESPACE, PROFILE_WIZARD_ACTIONS, PROFILE_WIZARD_ID, buildProfileWizard, helpKeyOf, keptWizard, nextProfileWizard, submitProfileWizard, valuesFromAnswers } from './profile-wizard.js'
 
@@ -62,17 +63,23 @@ const wizardPage = (record, state, stored) => {
   return wizardView({ wizard, locale, messages, heading: t(state, 'title'), error: stored.error, help, id: PROFILE_WIZARD_ID, headingLevel: 2, reviewNote })
 }
 
+/** Where the saved details may appear: one button opens the preview table, so the screen stays short until it is wanted. */
+const savedPreview = (profile, state) => {
+  const open = isOpen(state, 'preview')
+  return html`<div data-profile-saved-preview data-open="${String(open)}"><p><button type="button" class="ds-button ds-button--quiet" data-action="disclose" data-card="preview" aria-expanded="${String(open)}">${t(state, open ? 'previewHide' : 'previewShow')}</button></p>${open ? previewTable(profile, state) : ''}</div>`
+}
+
 export const renderProfile = (record, state) => {
   if (!record?.profile || !Number.isSafeInteger(record.version) || !validatePersonProfile(record.profile).ok) return html`<p role="status">${t(state, 'unavailable')}</p>`
   const { profile } = record
   const disabled = !editable(state)
   const notice = state.remote ? state.viewState?.profileNotice : null
   const stored = keptWizard(record, storedWizard(state))
-  return html`<div class="stack" data-profile-wizard data-version="${record.version}" style="overflow-wrap:anywhere;--space-5:var(--space-2)">${notice ? html`<p role="${notice === 'saved' ? 'status' : 'alert'}" data-profile-notice="${notice}"><strong>${t(state, notice === 'stale' ? 'noticeStale' : notice === 'saved' ? 'noticeSaved' : 'noticeFailed')}</strong></p>` : ''}<p>${t(state, 'intro')}</p>${!state.remote ? html`<p class="notice">${t(state, 'demo')}</p>` : ''}
-    <p>${t(state, 'legal')}: <strong>${profile.names.legal.full}</strong></p><p>${t(state, 'version')}</p>
+  return html`<div class="stack" data-profile-wizard data-version="${record.version}" style="overflow-wrap:anywhere;--space-5:var(--space-2)">${notice ? html`<p role="${notice === 'saved' ? 'status' : 'alert'}" data-profile-notice="${notice}"><strong>${t(state, notice === 'stale' ? 'noticeStale' : notice === 'saved' ? 'noticeSaved' : 'noticeFailed')}</strong></p>` : ''}${!state.remote ? html`<p class="notice">${t(state, 'demo')}</p>` : ''}
+    <p>${t(state, 'legal')}: <strong>${profile.names.legal.full}</strong></p>
     ${disabled ? html`<p role="status">${t(state, 'readOnly')}</p>` : ''}
     ${disabled ? '' : stored?.open ? html`<div data-profile-wizard-open>${wizardPage(record, state, stored)}</div>` : savedSummary(record, state, stored)}
-    <details data-profile-saved-preview><summary>${t(state, 'savedPreview')}</summary>${previewTable(profile, state)}</details></div>`
+    ${savedPreview(profile, state)}</div>`
 }
 
 export const renderProfileAccess = (data, state) => {

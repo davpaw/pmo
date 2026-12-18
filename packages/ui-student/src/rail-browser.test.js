@@ -48,8 +48,8 @@ const probe = async () => {
       }
       if (want === 'wide') {
         store.navigate('home'); await frame()
-        const eyebrow = document.querySelector('.eyebrow').getBoundingClientRect(), title = document.querySelector('#next-title').getBoundingClientRect(), questions = document.querySelector('#q-title').getBoundingClientRect()
-        check(eyebrow.top < title.top && title.top < questions.top, `${language}: the home is not eyebrow, title, questions in order`)
+        const eyebrow = document.querySelector('.card--hero .eyebrow').getBoundingClientRect(), title = document.querySelector('#next-title').getBoundingClientRect(), questions = document.querySelector('[data-container=ask-first]').getBoundingClientRect()
+        check(questions.top < eyebrow.top && eyebrow.top < title.top, `${language}: the home is not asks and boxes, eyebrow, title in order`)
         // 8.2.20: the ask box left the rail and opens the main column; it submits the same way the header does.
         check(document.querySelector('#main #ask-first-input') && !document.querySelector('.ds-rail .ds-ask'), `${language}: the ask box is not at the top of the main column`)
         const label = document.querySelector('label[for=ask-first-input]'); check(label, `${language}: the ask box has no label`)
