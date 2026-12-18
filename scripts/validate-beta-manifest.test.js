@@ -127,5 +127,7 @@ test('the real manifest covers every tracked file and no core file reaches an al
   const classOf = (file) => entryFor(manifest.entries, file)?.class
   for (const file of ['packages/platform-server/src/login-page.js', 'packages/ui-kernel/src/shell.js', 'packages/ui-registrar/package.json', 'packages/admissions/package.json', 'packages/setup-orchestrator/src/main.js', 'src/contracts/data-dictionary.js']) assert.equal(classOf(file), 'core', file)
   for (const file of ['index.html', 'features.html', 'ai.html', 'packages/ui-prototype/package.json', 'packages/suite-showcase/package.json', 'packages/student-portal/package.json', 'packages/module-launcher/package.json']) assert.equal(classOf(file), 'alpha-only', file)
-  for (const file of ['.env', 'integrity.lock.json']) assert.equal(classOf(file), 'removed', file)
+  assert.equal(classOf('integrity.lock.json'), 'removed')
+  // a tracked .env was untracked in step 6.1.96, so the manifest has no entry for it (an entry must match a tracked file)
+  assert.equal(classOf('.env'), undefined)
 })

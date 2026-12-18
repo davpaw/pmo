@@ -14,6 +14,11 @@ dist-ssr
 packages/pmo/public/data/live.json
 *.local
 
+# Local configuration and secrets. Only .env.example (names, no values) is tracked.
+.env
+.env.*
+!.env.example
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

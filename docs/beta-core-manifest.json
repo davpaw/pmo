@@ -422,11 +422,6 @@
    "reason": "Domain module experience; comes over as a module."
   },
   {
-   "path": ".env",
-   "class": "removed",
-   "reason": "A tracked .env is prohibited by the alpha rules; it never comes over."
-  },
-  {
    "path": ".run",
    "class": "removed",
    "reason": "Process ids and stamps from running alpha locally."

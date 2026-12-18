@@ -41,7 +41,7 @@ against the real manifest, so a new package or file in alpha needs an entry in t
   (`src`, except `src/contracts`, `src/integrations`, `src/portal-data*` and the dining catalog service that core imports), `ui-prototype`,
   `suite-showcase`, `student-portal`, `student-shell`, `module-launcher`, the alpha plans, audits, reports and prototypes under `docs`,
   the alpha agent prompts and student-lifecycle notes under `.github`, the alpha launcher scripts, and the demo and mockup validators.
-- Removed: a tracked `.env` (prohibited by the alpha rules; it must also leave alpha's index), `.run` and `integrity.lock.json`.
+- Removed: `.run` and `integrity.lock.json`. A tracked `.env` used to be listed here; step 6.1.96 took it out of alpha's index and ignores it, and the extractor still refuses any `.env` in its output.
 - The PMO comes with a new, trimmed `plan.json` that holds only beta steps.
 - `synthetic-data` and `simulation` stay core because `platform-server`, `agent-runtime` and every domain service read them.
 
@@ -119,5 +119,4 @@ listed with reasons in the manifest.
 - **Catalog reads a file outside the repository.** `packages/catalog/server/pitt-catalog-api.js` loads a data file from a sibling project
   (`../../../../projects/query/...`). Its test is left out of the beta; that server cannot run for a person who clones the beta.
 
-- A `.env` file is tracked in this repository. The alpha rules prohibit it. Remove it from the index on its own step and rotate anything it
-  held; the manifest keeps it out of beta either way.
+- Done in step 6.1.96: the `.env` file that was tracked here held only `VITE_` flags and an empty `VITE_AIROUTER_API_TOKEN`, so nothing needed rotating. It is out of the index and ignored; its history stays.
