@@ -110,12 +110,16 @@ export const scopeFor = (branch, step, project, modules = {}) => {
  * Compare changed files with the branch scope and the frozen list.
  *
  * @param {string[]} files repo-relative posix paths
+ * A frozen entry with `deleteUnlessExtra: true` lets a step that names the path in scope.extra delete it (`deleted` lists the paths the
+ * branch deletes); adding or editing it stays frozen.
+ *
  * @returns {{ file: string, rule: 'out-of-scope'|'frozen', reason: string }[]}
  */
-export const checkChangedFiles = (files, branch, step, project, modules = {}, { workspaceLockOnly = false } = {}) => {
+export const checkChangedFiles = (files, branch, step, project, modules = {}, { workspaceLockOnly = false, deleted = [] } = {}) => {
   const { allow } = scopeFor(branch, step, project, modules)
   const extra = step?.scope?.extra ?? []
   const violations = []
+  const removed = new Set(deleted)
   for (const file of files) {
     if (workspaceLockOnly && branch.kind === 'step' && file === 'package-lock.json') continue
     const frozen = (project.frozenPaths ?? []).find((entry) => globToRegExp(entry.glob).test(file))
@@ -123,7 +127,8 @@ export const checkChangedFiles = (files, branch, step, project, modules = {}, { 
       const lifted =
         (frozen.unlessModule && (step?.modules ?? []).includes(frozen.unlessModule)) ||
         (frozen.allowOnBranchKind && frozen.allowOnBranchKind === branch.kind) ||
-        (frozen.unlessExtra && matchesAny(file, extra))
+        (frozen.unlessExtra && matchesAny(file, extra)) ||
+        (frozen.deleteUnlessExtra && removed.has(file) && matchesAny(file, extra))
       if (!lifted) {
         violations.push({ file, rule: 'frozen', reason: frozen.reason })
         continue

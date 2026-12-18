@@ -17,7 +17,7 @@ import { isOpen, validateGuardrails, validateJira, validatePlan } from './schema
 import { pendingPackageNotes } from './pending-packages.js'
 import { resolvePlanRenames, validateModuleRenames } from './renames.js'
 import { buildCatalog } from './node/catalog-build.js'
-import { addedLines, baseRef, changedFiles, claimsFor, currentBranch, git, hasRef, mergeBase, showAt } from './node/git.js'
+import { addedLines, baseRef, changedFiles, claimsFor, currentBranch, deletedFiles, git, hasRef, mergeBase, showAt } from './node/git.js'
 import { buildLive } from './node/live.js'
 import { moduleGaps } from './module-gaps.js'
 import { gatherFacts } from './node/preflight.js'
@@ -133,8 +133,10 @@ export const evaluate = ({ root, data, branchName, base, staged = false, forPr =
 
   let files
   let added
+  let deleted
   if (staged) {
     files = git(root, ['diff', '--cached', '--name-only', '--no-renames']).split('\n').filter(Boolean)
+    deleted = git(root, ['diff', '--cached', '--name-only', '--no-renames', '--diff-filter=D']).split('\n').filter(Boolean)
     added = []
     let file = null
     for (const line of git(root, ['diff', '--cached', '-U0', '--no-color', '--no-renames']).split('\n')) {
@@ -144,6 +146,7 @@ export const evaluate = ({ root, data, branchName, base, staged = false, forPr =
     }
   } else {
     files = changedFiles(root, baseName)
+    deleted = deletedFiles(root, baseName)
     added = addedLines(root, baseName, (f) => (existsSync(join(root, f)) ? readFileSync(join(root, f), 'utf8') : ''))
   }
   const modules = Object.fromEntries(data.catalog.modules.map((m) => [m.id, m]))
@@ -152,7 +155,7 @@ export const evaluate = ({ root, data, branchName, base, staged = false, forPr =
   const currentText = (file) => staged ? showAt(root, '', file) : existsSync(join(root, file)) ? readFileSync(join(root, file), 'utf8') : null
   const manifestChanges = files.filter((f) => /(^|\/)package(?:-lock)?\.json$/.test(f)).map((file) => ({ file, before: showAt(root, staged ? 'HEAD' : since, file), after: currentText(file) }))
   const workspaceLockOnly = isNewWorkspaceLinkOnly(manifestChanges, step?.scope?.extra ?? [])
-  for (const v of checkChangedFiles(files, branch, step, project, modules, { workspaceLockOnly })) add(v.rule, `${v.file}: ${v.reason}`)
+  for (const v of checkChangedFiles(files, branch, step, project, modules, { workspaceLockOnly, deleted })) add(v.rule, `${v.file}: ${v.reason}`)
   const importChanges = added.filter((a) => a.file.endsWith('/package.json'))
   for (const file of files.filter((f) => /\.(js|mjs|cjs|jsx|ts|tsx)$/.test(f))) {
     const previous = new Set(importSpecifiers(showAt(root, staged ? 'HEAD' : since, file) ?? ''))

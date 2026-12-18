@@ -1281,6 +1281,51 @@
           "sha256": "071226987b2e25f98fac9037dbe30211367efca51e6c004fcbb4f1de0fea6520"
         }
       ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 77,
+        "commit": "d148f9bcfd1deff2dd24fb47965f8b7c08750f98"
+      },
+      "files": [
+        {
+          "path": "src/cli.js",
+          "sha256": "f867a2f038c47321febfcf2200e8fa0f7fd67db78763735476746e6cea464eaf",
+          "upstreamPath": "pmo/src/cli.js"
+        },
+        {
+          "path": "src/isolation.js",
+          "sha256": "127e713e501fe85fab8454088c173eed69a94fa0f4535081b09120b51394148d",
+          "upstreamPath": "pmo/src/isolation.js"
+        },
+        {
+          "path": "src/node/git-deleted.test.js",
+          "sha256": "dd7f55dc2346886cee16397b164de774a5c2efa6a310c4633edd201c3c42b478",
+          "upstreamPath": "pmo/src/node/git-deleted.test.js"
+        },
+        {
+          "path": "src/node/git.js",
+          "sha256": "ede54373ca78ba00192dfdb62921642ed36f4eb332c2ed409c9020f1b0517236",
+          "upstreamPath": "pmo/src/node/git.js"
+        }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 79,
+        "commit": "3c42a2aa1cab273d5c3640764b6248686a14b280"
+      },
+      "files": [
+        {
+          "path": "src/isolation-delete.test.js",
+          "sha256": "3e4c76abf89f44a12dab742d8a618f1dc899321321674a28e4542d9f0be431c5",
+          "upstreamPath": "pmo/src/isolation-delete.test.js"
+        }
+      ]
     }
   ],
   "inventory": {
