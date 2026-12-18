@@ -195,13 +195,20 @@ export const ALPHA_TOOLING = Object.freeze(['scripts/extract-beta.mjs', 'scripts
 /** Files that belong to the beta only: installed at the root of the output, not copied as scripts/beta-template. */
 export const BETA_TEMPLATE = 'scripts/beta-template'
 export const BETA_ROOT_FILES = Object.freeze(['start.sh', 'stop.sh'])
+/** Every file the beta writes itself: output path -> template in scripts/beta-template. They replace any alpha file at that path. */
+export const BETA_FILES = Object.freeze({
+  'start.sh': 'start.sh', 'stop.sh': 'stop.sh', 'README.md': 'README.md', LICENSE: 'LICENSE', NOTICE: 'NOTICE', 'CONTRIBUTING.md': 'CONTRIBUTING.md',
+  'SECURITY.md': 'SECURITY.md', 'AGENTS.md': 'AGENTS.md', 'docs/ARCHITECTURE.md': 'ARCHITECTURE.md', '.github/workflows/ci.yml': 'ci.yml',
+})
+/** Alpha files the beta does not keep: the alpha review rules, the upstream receipts and the alpha release flow. */
+export const BETA_DROPPED = Object.freeze(['.github/CODEOWNERS', '.github/workflows/pmo-guard.yml', '.github/workflows/pmo-upstream.yml', '.github/workflows/release.yml'])
 
 /** Which files come over: core, not excluded, not alpha tooling. */
 export const planFiles = ({ manifest, files }) => {
   const entries = manifest.entries
   const classOf = (file) => { let best = null; for (const e of entries) if ((file === e.path || file.startsWith(`${e.path}/`)) && (!best || e.path.length > best.path.length)) best = e; return best }
   const excluded = (file) => entries.some((e) => (e.exclude ?? []).some((x) => file === x || file.startsWith(`${x}/`)))
-  return files.filter((file) => classOf(file)?.class === 'core' && !excluded(file) && !ALPHA_TOOLING.includes(file) && !file.startsWith(`${BETA_TEMPLATE}/`))
+  return files.filter((file) => classOf(file)?.class === 'core' && !excluded(file) && !ALPHA_TOOLING.includes(file) && !BETA_DROPPED.includes(file) && !file.startsWith(`${BETA_TEMPLATE}/`))
 }
 
 export const extractBeta = ({ root = ROOT, out, install = false, test = false, log = () => {}, runner = spawnSync } = {}) => {
@@ -237,18 +244,20 @@ export const extractBeta = ({ root = ROOT, out, install = false, test = false, l
     if (file === 'package.json') {
       const json = JSON.parse(text)
       dropAlphaDeps(json, keepPackages)
+      json.license = 'Apache-2.0'
       json.scripts = { start: './start.sh', stop: './stop.sh', ...keptScripts }
       delete json.allowScripts?.['@highered/student-shell']
       text = `${JSON.stringify(json, null, 2)}\n`
     } else if (/(^|\/)package\.json$/.test(file) && file.startsWith('packages/')) {
       const json = JSON.parse(text)
       dropAlphaDeps(json, keepPackages)
+      if ('license' in json) json.license = 'Apache-2.0'
       text = `${JSON.stringify(json, null, 2)}\n`
     }
     written.set(outPath, renameText(text))
   }
   written.delete('package-lock.json')
-  for (const name of BETA_ROOT_FILES) written.set(name, fs.readFileSync(path.join(root, BETA_TEMPLATE, name)))
+  for (const [dest, template] of Object.entries(BETA_FILES)) written.set(dest, fs.readFileSync(path.join(root, BETA_TEMPLATE, template)))
   const ignore = String(written.get('.gitignore') ?? '')
   if (!/^\/?\.run\/?$/m.test(ignore)) written.set('.gitignore', `${ignore.replace(/\n*$/, '\n')}.run\n`)
   written.set('packages/pmo/data/plan.json', `${JSON.stringify(minimalPlan(sourceCommit), null, 2)}\n`)
@@ -268,27 +277,25 @@ export const extractBeta = ({ root = ROOT, out, install = false, test = false, l
     const dest = path.join(target, file)
     fs.mkdirSync(path.dirname(dest), { recursive: true })
     fs.writeFileSync(dest, content)
-    const source = BETA_ROOT_FILES.includes(file) ? path.join(BETA_TEMPLATE, file) : [...include].find((f) => renamePath(f) === file) ?? file
+    const source = file in BETA_FILES ? path.join(BETA_TEMPLATE, BETA_FILES[file]) : [...include].find((f) => renamePath(f) === file) ?? file
     const mode = fs.statSync(path.join(root, source), { throwIfNoEntry: false })?.mode
     if (mode && mode & 0o111) fs.chmodSync(dest, mode & 0o777)
   }
   log(`wrote ${written.size} files to ${target}`)
 
   git(target, ['init', '-q', '-b', 'main'])
-  // The PMO catalog is generated from the beta packages, so it describes the beta and nothing from alpha.
-  // It needs the workspace packages to resolve, so they are linked for the moment and the links removed again (npm install makes the real ones).
-  const links = path.join(target, 'node_modules')
-  fs.mkdirSync(path.join(links, '@highered'), { recursive: true })
-  for (const name of keepPackages) {
-    const dir = renamePath(`packages/${[...include].map((f) => f.match(/^packages\/([^/]+)\/package\.json$/)).filter(Boolean).find((m) => JSON.parse(readSource(m[0])).name === name)[1]}`)
-    fs.symlinkSync(path.join('..', '..', dir), path.join(links, name))
-  }
+  // The PMO catalog is generated from the beta packages, so it describes the beta and nothing from alpha. Some packages read their
+  // module description from code that imports third-party packages, so the catalog is built in an installed tree (no lock file is
+  // written, so the output stays the same every time); the installed tree is removed again unless --install or --test asked for it.
+  const modules = path.join(target, 'node_modules')
+  const installed = runner('npm', ['install', '--no-audit', '--no-fund', '--package-lock=false', '--ignore-scripts'], { cwd: target, encoding: 'utf8' })
+  if (installed.status !== 0) throw new Error(`npm install failed in the output: ${`${installed.stdout ?? ''}${installed.stderr ?? ''}`.split('\n').filter(Boolean).slice(-4).join(' | ').slice(0, 600)}`)
   try {
     for (const args of [['build'], ['validate']]) {
       const done = runner('node', ['packages/pmo/scripts/pmo.mjs', ...args], { cwd: target, encoding: 'utf8' })
       if (done.status !== 0) throw new Error(`pmo ${args[0]} failed in the output: ${`${done.stdout ?? ''}${done.stderr ?? ''}`.split('\n').filter(Boolean).slice(-4).join(' | ').slice(0, 600)}`)
     }
-  } finally { fs.rmSync(links, { recursive: true, force: true }) }
+  } finally { if (!install && !test) fs.rmSync(modules, { recursive: true, force: true }) }
   const date = git(root, ['log', '-1', '--format=%cI', 'HEAD'])
   const identity = { GIT_AUTHOR_NAME: 'HigherEd', GIT_AUTHOR_EMAIL: 'beta@highered.invalid', GIT_COMMITTER_NAME: 'HigherEd', GIT_COMMITTER_EMAIL: 'beta@highered.invalid', GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date }
   git(target, ['add', '-A'])
@@ -300,7 +307,6 @@ export const extractBeta = ({ root = ROOT, out, install = false, test = false, l
     const done = runner(command, args, { cwd: target, stdio: 'inherit', env: { ...process.env, VITE_PLATFORM_API_URL: '' } })
     if (done.status !== 0) throw Object.assign(new Error(`${label} failed in ${target}`), { result })
   }
-  if (install || test) run('npm', ['install', '--no-audit', '--no-fund'], 'npm install')
   if (test) run('node', ['scripts/test-groups.mjs', 'run', 'all'], 'beta tests')
   return result
 }

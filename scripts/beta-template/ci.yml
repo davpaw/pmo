@@ -1,0 +1,107 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+# One job per test group (scripts/test-groups.mjs), so a failure can be re-run alone. `ci` is the single check to require.
+jobs:
+  test:
+    name: tests (${{ matrix.group }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [root, pmo-entity, release-tools, pmo, platform-server, ui, domain]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+          cache: npm
+      - run: npm install
+      - name: Tests (${{ matrix.group }})
+        run: node scripts/test-groups.mjs run ${{ matrix.group }}
+  e2e:
+    name: tests (e2e)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16.15-bookworm
+        env:
+          POSTGRES_USER: highered_test
+          POSTGRES_DB: highered_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U highered_test -d highered_test" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Disposable runner service only. Real addresses and credentials are never used by CI.
+      HIGHERED_TEST_DATABASE_URL: postgresql://highered_test@127.0.0.1:5432/highered_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+          cache: npm
+      - run: npm install
+      - name: Verify Chrome is available for browser tests
+        run: command -v google-chrome
+      - name: Tests (e2e)
+        run: node scripts/test-groups.mjs run e2e
+  verify:
+    name: build and validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+          cache: npm
+      - run: npm install
+      - name: Test coverage and groups
+        run: |
+          npm run check:test-coverage
+          node scripts/test-groups.mjs check
+      - name: Build
+        run: npm --workspace @highered/ui-suite run build
+      - name: Plan and catalog
+        run: npm run pmo:validate
+  start-stop:
+    name: start and stop
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+          cache: npm
+      - run: npm install
+      - name: Start, fetch the login page, stop
+        env:
+          BETA_WEB: off
+        run: |
+          ./start.sh | tee start.out
+          curl --fail --silent "$(grep -o 'http://[^ ]*sign-in' start.out)" > /dev/null
+          ./stop.sh
+          ./stop.sh
+  ci:
+    name: ci
+    if: always()
+    needs: [test, e2e, verify, start-stop]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every group and job to pass
+        env:
+          TESTS: ${{ needs.test.result }}
+          E2E: ${{ needs.e2e.result }}
+          VERIFY: ${{ needs.verify.result }}
+          START_STOP: ${{ needs.start-stop.result }}
+        run: test "$TESTS" = success && test "$E2E" = success && test "$VERIFY" = success && test "$START_STOP" = success

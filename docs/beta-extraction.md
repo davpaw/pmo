@@ -90,12 +90,23 @@ It never pushes. Step by step:
    `PATCHES` in the script; each must apply, so a change in alpha is noticed). Tests that guard against the word *pilot* keep their guard: the
    word in their patterns is written `p[i]lot`.
 5. Cuts the PMO's data to the beta: `project.json`, `modules.json` and `guardrails.json` lose what points at alpha-only packages and scripts (a
-   guardrail whose test did not come over becomes a manual rule), and the plan is a new one with two beta steps. It then runs `pmo build` and
-   `pmo validate` in the output (with the workspace packages linked for the moment), so the PMO catalog describes the beta only.
+   guardrail whose test did not come over becomes a manual rule), and the plan is a new one with two beta steps. It then installs the
+   packages (no lock file is written) and runs `pmo build` and `pmo validate` in the output, so the PMO catalog describes the beta only; some
+   packages describe themselves from code that imports third-party packages, so a catalog built without an install is stale.
 6. Refuses the tree if any path or file still says pilot, if a file that must not be published is present (`.env`, `dist`,
    `integrity.lock.json`), or if the secrets scan finds a private key (with a body), cloud or GitHub token. It uses Gitleaks-style patterns built
    in, because Gitleaks is not required to be installed. It names the file and kind, never the value.
-7. With `--install` it runs `npm install` in the output; with `--test` it also runs every beta test group there.
+7. Writes the beta's own files from `scripts/beta-template/` (7.11.4), replacing any alpha file at the same path: `README.md`, `LICENSE`
+   (Apache-2.0, chosen by the owner) and `NOTICE`, `CONTRIBUTING.md`, `SECURITY.md`, `AGENTS.md`, `docs/ARCHITECTURE.md`, `start.sh`, `stop.sh` (7.11.3) and
+   `.github/workflows/ci.yml`. The alpha `CODEOWNERS` and the PMO guard, upstream and release workflows stay in alpha; the secret scan
+   workflow comes over. `.env.example` lists names only, and a test fails if a key, token, secret or password name has a value.
+8. With `--install` or `--test` it keeps the installed packages; with `--test` it also runs every beta test group there.
+
+## Publishing the private repository (7.11.4)
+
+The extractor never pushes. The owner confirms the repository name, and that it is private, before anything is created. The steps are:
+extract into an empty directory, read the secrets-scan result, then `gh repo create <owner>/<name> --private --source <dir> --push`. Making it
+public is a separate decision. Alpha records the address and the alpha commit it was extracted from in the plan step that did the publishing.
 
 What was left out of the beta because it only makes sense in alpha: the PMO tests that assert alpha plan content, the alpha plan history,
 the root tests of the demo app, and the tests that read `docs/plans`, alpha rollout plans, the suite showcase or the alpha plan commands. All are

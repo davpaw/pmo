@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import net from 'node:net'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { ALPHA_TOOLING, BETA_ROOT_FILES, BETA_TEMPLATE, ROOT, extractBeta, keepScript, leftoverPilot, planFiles, renamePath, renameText, scanForSecrets } from './extract-beta.mjs'
+import { ALPHA_TOOLING, BETA_DROPPED, BETA_FILES, BETA_ROOT_FILES, BETA_TEMPLATE, ROOT, extractBeta, keepScript, leftoverPilot, planFiles, renamePath, renameText, scanForSecrets } from './extract-beta.mjs'
 
 const temp = (name) => fs.mkdtempSync(path.join(os.tmpdir(), `extract-beta-${name}-`))
 const listing = (dir) => execFileSync('git', ['ls-files', '-z'], { cwd: dir, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean)
@@ -104,6 +104,21 @@ test('the real extraction is clean, whole and the same every time', { timeout: 9
     assert.ok(fs.statSync(path.join(one, name)).mode & 0o100, `${name} is executable`)
   }
   assert.ok(!files.some((f) => f.startsWith(`${BETA_TEMPLATE}/`)), 'the templates are installed at the root, not copied as they are')
+  // the open-source files are the beta's own, not alpha's
+  for (const dest of Object.keys(BETA_FILES)) assert.ok(files.includes(dest), `${dest} is written`)
+  for (const dest of BETA_DROPPED) assert.ok(!files.includes(dest), `${dest} stays in alpha`)
+  const readme = fs.readFileSync(path.join(one, 'README.md'), 'utf8')
+  assert.match(readme, /\.\/start\.sh/)
+  assert.match(readme, /v1\/platform\/auth\/sign-in/)
+  assert.ok(!/HigherEd Portal|alpha/i.test(readme), 'the README describes the beta')
+  assert.match(fs.readFileSync(path.join(one, 'LICENSE'), 'utf8'), /Apache License\s+Version 2\.0/)
+  assert.match(fs.readFileSync(path.join(one, 'NOTICE'), 'utf8'), /Apache License, Version 2\.0/)
+  for (const link of readme.matchAll(/`((?:docs|packages|src|scripts)\/[\w./<>-]+)`/g)) if (!/[<>]/.test(link[1])) assert.ok(files.some((f) => f === link[1] || f.startsWith(`${link[1]}/`)), `the README names ${link[1]}, which is not in the tree`)
+  const ci = fs.readFileSync(path.join(one, '.github/workflows/ci.yml'), 'utf8')
+  assert.match(ci, /test-groups\.mjs run/)
+  assert.ok(files.includes('.github/workflows/secret-scan.yml'))
+  for (const line of fs.readFileSync(path.join(one, '.env.example'), 'utf8').split('\n')) assert.ok(!/(KEY|TOKEN|SECRET|PASSWORD)=\S/.test(line), '.env.example holds names, not values')
+  for (const f of files.filter((x) => /(^|\/)package\.json$/.test(x) && !x.includes('node_modules'))) assert.notEqual(JSON.parse(fs.readFileSync(path.join(one, f), 'utf8')).license, 'UNLICENSED', `${f} carries the beta licence`)
   assert.equal(root.scripts.start, './start.sh')
   assert.equal(root.scripts.stop, './stop.sh')
   assert.match(fs.readFileSync(path.join(one, '.gitignore'), 'utf8'), /^\.run$/m)
