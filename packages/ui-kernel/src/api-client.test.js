@@ -18,7 +18,7 @@ test('origin and platform-endpoint settings resolve session and sign-in routes e
     assert.equal(requested, `${root}/v1/platform/auth/session`)
     assert.equal(response.status, 401)
     const login = new URL(client.loginUrl)
-    assert.equal(`${login.origin}${login.pathname}`, `${root}/v1/platform/auth/login`)
+    assert.equal(`${login.origin}${login.pathname}`, `${root}/v1/platform/auth/sign-in`)
     assert.equal(login.searchParams.get('returnTo'), '/#/atlas')
   }
 })

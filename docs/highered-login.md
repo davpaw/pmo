@@ -11,6 +11,26 @@ receives, stores or logs a face image, a template or a measurement. For each pas
 the signature counter, the transports, a label, when it was made and last used, and the identity it signs in as (person id,
 institution subject, email and the provider group names the role map turns into roles).
 
+## The front door page
+
+`GET /v1/platform/auth/sign-in?returnTo=…` is the page a person signs in from (the web app's sign-in link goes here). It is served whenever
+browser sign-in is configured, in English or Spanish (the browser's language, or `?lang=`).
+
+- **First visit:** one button, *Use your college login*, which works with no script.
+- **Straight after the college login** (when passkeys are on) the person lands on `?offer=1`: *Turn on face unlock for this device?* They can
+  accept (the device's own prompt appears), or choose *Not now*, which is remembered on that device until the person asks again from
+  Preferences. The session is the same either way.
+- **Return visits on a device with a passkey:** *Sign in with face unlock* leads and *Use your college login* is always beside it. On a device
+  with no passkey support or no screen lock, after a cancel, or after a refusal, the college login is the way on, with a plain reason.
+- **The animated face is decoration.** It is `aria-hidden`, plays only while the device prompt is open, stops under reduced motion, and the
+  page never uses the camera (`Permissions-Policy: camera=()`).
+- **Content-Security-Policy:** `default-src 'none'; script-src 'nonce-…'; style-src 'nonce-…'; connect-src 'self'; form-action 'none';
+  base-uri 'none'; frame-ancestors 'none'`. The nonce is new for every response and covers the page's one script and one style.
+- The device keeps only the hint `highered.faceUnlock` (`enrolled` or `declined`) in `localStorage`. It decides which button leads and proves
+  nothing; the server decides who signs in.
+- **Preferences > Face unlock** (ui-kernel) lists the person's devices with their last use, removes one, and offers *Turn on face unlock on this
+  device* (the college login first, then the offer).
+
 ## Routes (on when `PLATFORM_PASSKEY_RP_ID` is set)
 
 | Route | Who | What |
@@ -37,7 +57,7 @@ A refusal carries `error.details.reason`, a short code naming the check that fai
 | `PLATFORM_PASSKEY_RELOGIN_DAYS` | days before the standard login is needed again (1 to 365) | 30 |
 
 A passkey has no shared secret to rotate. Remove it (the person, or an administrator revoking the person), or change the
-relying-party id, which makes every enrolled passkey unusable until people enroll again. Setup coverage is step 3.4.10.
+relying-party id, which makes every enrolled passkey unusable until people enroll again. Setup coverage is step 3.4.10 (`passkeys` in setup-orchestrator).
 
 ## Revocation
 

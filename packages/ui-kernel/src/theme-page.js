@@ -2,6 +2,7 @@ import { html, toHtml, createFormatters, PRESETS, RADII, THEME_DENSITIES, SCALE_
 import { shellMessage as t, shellPreferences } from './shell-copy.js'
 import { renderPreferenceControls, renderThemeControl } from './preferences.js'
 import './theme-copy.js'
+import { renderFaceUnlockSection } from './face-unlock.js'
 
 /**
  * The Preferences page (8.2.18): theme presets, the token editor with live preview, Get lucky, undo and reset, and the contrast check.
@@ -71,6 +72,7 @@ export const renderPreferencesPage = (state, view) => {
     <h2 id="display-h" class="eyebrow">${t(state, 'prefs.display')}</h2>
     <div class="prefs-display">${renderThemeControl(state, 'page-')}${renderPreferenceControls(state, 'page-')}</div>
   </section>
+  ${renderFaceUnlockSection(state)}
 </section>`
 }
 

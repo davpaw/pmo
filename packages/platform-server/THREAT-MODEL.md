@@ -88,6 +88,15 @@ receives, stores or logs a face image, a template or a measurement. Defences:
 
 Tests: `passkeys.test.js`.
 
+
+**The front door page (step 3.4.11).** `login-page.js` serves `/v1/platform/auth/sign-in`. Its header allows exactly one script and one
+style, both under a per-response nonce, plus `connect-src 'self'` for the passkey routes; `form-action 'none'`, `base-uri 'none'`,
+`frame-ancestors 'none'`, and `camera=()`. The page contains no user input except the return address, which is reduced to a local path
+(`safeReturnTo`) and escaped. A hostile return address cannot add a script (tested). The college login is a plain link on every state.
+The page's `localStorage` hint (`enrolled` or `declined`) can be edited by the person or a script on that origin, and only changes which
+button leads; a wrong hint ends in a refused sign-in and the college login. After a college login the server detours to the offer only for
+return paths that are not API paths, so LMS linking and the Preferences link are not re-routed.
+
 ## 4. Step-up (recent MFA)
 
 `auth-context.js` `hasRecentStepUp`: only a verified provider's `amr` containing `mfa` plus an `auth_time` within 5 minutes

@@ -1,3 +1,4 @@
+import { LOGIN_PAGE_PATH, loginPage, loginPageHeaders, newNonce, pickLanguage } from './login-page.js'
 import { createAtlasKeys } from './atlas-keys.js'
 import { ATLAS_SESSION_PATH, ATLAS_ADMIN_ROLE, atlasKeyHeader } from '../../../src/contracts/atlas-access.js'
 import {createInstitutionAccess} from './institution-access.js'
@@ -685,6 +686,7 @@ export const createPlatformApi = ({
 
   // Set once passkeys are built below: a standard login refreshes the identity and login time saved with a person's passkeys.
   let onStandardLogin = null
+  let offerFaceUnlock = false
   // ---- sign-in ----------------------------------------------------------------
   // Neither a token nor a code is ever put in a response body, a log line or the ledger; the ledger records
   // who signed in and, for a refusal, only the name of the check that failed.
@@ -713,7 +715,9 @@ export const createPlatformApi = ({
       }
       auditEvent('platform.sign_in', result.actor, [{ type: 'person', id: result.actor.id }], { roles: result.actor.roles })
       onStandardLogin?.({ personId: browserActor.id, subject: result.actor.provider?.subject, email: result.actor.provider?.email ?? null, groups: result.groups })
-      return redirect(result.returnTo, result.cookies)
+      // With face unlock on, the next page offers it on this device. A return to an API path (an LMS link, the sign-in page itself) goes straight there.
+      const offer = offerFaceUnlock && !result.returnTo.startsWith('/v1/') ? `${LOGIN_PAGE_PATH}?${new URLSearchParams({ offer: '1', returnTo: result.returnTo })}` : result.returnTo
+      return redirect(offer, result.cookies)
     }, { public: true })
     route('POST', '/v1/platform/auth/logout', anyone, ({ actor, headers }) => {
       const { cookies } = signIn.end(headers)
@@ -730,6 +734,7 @@ export const createPlatformApi = ({
     ? createPasskeys({ storage: storage.records, now, ...passkeySettings, onEvent: (type, personId, payload) => auditEvent(type, { kind: 'person', id: personId }, [{ type: 'person', id: personId }], payload) })
     : null
   if (passkeys) {
+    offerFaceUnlock = true
     onStandardLogin = ({ personId, subject, email, groups }) => { if (subject) passkeys.refreshIdentity(personId, { subject, email, groups }) }
     const passkeyAttempts = new Map()
     const noStore = { 'cache-control': 'no-store' }
@@ -798,6 +803,15 @@ export const createPlatformApi = ({
       }
       auditEvent('platform.sign_in', browserActor, [{ type: 'person', id: browserActor.id }], { roles: browserActor.roles, via: 'passkey' })
       return respond(200, { authenticated: true }, { ...noStore, 'set-cookie': cookies })
+    }, { public: true })
+  }
+  // The front door page (3.4.11). The college login on it always works; face unlock is offered only where passkeys are set up.
+  if (signIn) {
+    route('GET', LOGIN_PAGE_PATH, null, ({ query, headers }) => {
+      const nonce = newNonce()
+      const q = isPlain(query) ? query : {}
+      const page = loginPage({ returnTo: q.returnTo, passkeys: Boolean(passkeys), mode: q.offer === '1' ? 'offer' : 'signin', ask: q.ask === '1', language: pickLanguage({ lang: q.lang, acceptLanguage: headers['accept-language'] }), nonce })
+      return respond(200, page, loginPageHeaders(nonce))
     }, { public: true })
   }
   const atlasChallenge = () => failure(401, 'ATLAS_KEY_REQUIRED', 'Enter an administrator secret key to open Atlas.', undefined, { 'www-authenticate': 'Bearer realm="Atlas"' })

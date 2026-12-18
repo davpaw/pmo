@@ -178,7 +178,7 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     'atlas-auth-retry': s => s.requestAtlasKey(),
     'atlas-auth-cancel': s => { focusAfter = '[data-action="atlas-auth-retry"]'; s.cancelAtlasKey() },
     navigate: (s, el) => { const wasOpen = prefsOpen; prefsOpen = false; s.navigate(el.dataset.route); if (wasOpen) { focusMainIfLost = true; render() } },
-    'open-preferences': (s) => { prefsOpen = true; prefsViewKey = viewKeyOf(s.getState()); window.scrollTo(0, 0); focusAfter = '#prefs-h'; render() },
+    'open-preferences': (s) => { s.loadFaceUnlock?.(); prefsOpen = true; prefsViewKey = viewKeyOf(s.getState()); window.scrollTo(0, 0); focusAfter = '#prefs-h'; render() },
     'theme-preset': (_s, el) => { focusAfter = selectorFor(el); editor.choosePreset(el.dataset.id); render() },
     'theme-lucky': (_s, el) => { focusAfter = selectorFor(el); editor.lucky(); render() },
     'theme-undo': (_s, el) => { focusAfter = selectorFor(el); editor.undo(); render() },

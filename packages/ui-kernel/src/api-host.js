@@ -20,6 +20,14 @@ export const AGENT_SERVICES = Object.freeze({ '/v1/schedule-optimizer/scenario-a
 export const createApiHost = ({ modules = [], platform, theme = 'daylight', preferences, hostViews = [] }) => {
   const client = createApiClient({ ...platform, ...(!modules.length && hostViews.some(view => view.keyChallenge) ? { devToken: undefined } : {}) })
   const listeners = new Set()
+  // The link that turns face unlock on for this device: the college login, then the offer page that ignores an earlier "Not now" (3.4.11).
+  const turnOnUrl = (() => {
+    const url = new URL(client.loginUrl)
+    const page = `/v1/platform/auth/sign-in?${new URLSearchParams({ offer: '1', ask: '1', returnTo: url.searchParams.get('returnTo') || '/' })}`
+    url.pathname = '/v1/platform/auth/login'
+    url.search = new URLSearchParams({ returnTo: page }).toString()
+    return url.href
+  })()
   const eligible = modules.filter((module) => module.role)
   const first = eligible[0]
   let epoch = 0
@@ -343,6 +351,24 @@ export const createApiHost = ({ modules = [], platform, theme = 'daylight', pref
         emit({ actor: null, hostView: null, atlasAuthenticated: false, atlasChallenge: { id, open: true, status: 'idle', error: response.status === 401 ? 'expired' : response.status === 403 ? 'invalid' : 'unavailable' } })
       }
     },
+    // The Face unlock section of Preferences (3.4.11). A platform without passkeys answers 404, which hides the section.
+    async loadFaceUnlock() {
+      emit({ faceUnlock: { status: 'loading', passkeys: state.faceUnlock?.passkeys ?? [], notice: null, turnOnUrl } })
+      const generation = epoch
+      const response = await request('/v1/platform/auth/passkeys')
+      if (generation !== epoch) return
+      if (response.status === 404) return emit({ faceUnlock: { status: 'disabled', passkeys: [], notice: null } })
+      if (response.status !== 200 || !Array.isArray(response.body?.passkeys)) return emit({ faceUnlock: { status: 'failed', passkeys: [], notice: null, turnOnUrl } })
+      emit({ faceUnlock: { status: 'ready', passkeys: response.body.passkeys, notice: null, turnOnUrl } })
+    },
+    async removeFaceUnlock(id) {
+      if (typeof id !== 'string' || !id) return { ok: false }
+      const response = await request('/v1/platform/auth/passkeys/remove', { method: 'POST', body: { id } })
+      if (response.status !== 200) { emit({ faceUnlock: { ...state.faceUnlock, notice: 'removeFailed' } }); return { ok: false } }
+      await store.loadFaceUnlock()
+      emit({ faceUnlock: { ...state.faceUnlock, notice: 'removed' } })
+      return { ok: true }
+    },
     requestAtlasKey() { if (!wantedView) wantedView = hostViews.find(view => view.keyChallenge)?.id; return store.refresh() },
     cancelAtlasKey() { ++epoch; emit({ atlasChallenge: state.atlasChallenge ? { ...state.atlasChallenge, open: false, status: 'idle', error: null } : null, actor: null, hostView: null, atlasAuthenticated: false }); return { ok: true } },
     async signInAtlasKey(key) {
@@ -368,6 +394,8 @@ export const createApiHost = ({ modules = [], platform, theme = 'daylight', pref
     'api-refresh': () => store.refresh(),
     'api-reconcile': () => store.reconcileConnection(),
     'api-submit': () => store.submitSuggestion(),
+    'face-unlock-load': () => store.loadFaceUnlock(),
+    'face-unlock-remove': (_store, el) => store.removeFaceUnlock(el.dataset.id),
   }
   meta.bindings.submit['read-inputs'] = (_store, form) => store.submitSuggestion(Object.fromEntries([...new FormData(form).entries()].filter(([, value]) => typeof value === 'string')))
   for (const module of eligible) {

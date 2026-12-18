@@ -7,7 +7,7 @@ export const createApiClient = ({ url, development = false, devToken, fetchImpl 
   // Configuration may name the server origin or its platform endpoint. All request paths already include /v1.
   const root = base.href.replace(/\/+$/, '').replace(/\/v1\/platform$/, '')
   return Object.freeze({
-    loginUrl: `${root}/v1/platform/auth/login?${new URLSearchParams({ returnTo: returnPath })}`,
+    loginUrl: `${root}/v1/platform/auth/sign-in?${new URLSearchParams({ returnTo: returnPath })}`,
     async request(path, { method = 'GET', body, bearer, sessionOnly = false } = {}) {
       if (!path.startsWith('/v1/') || path.includes('..') || path.includes('\\') || path.startsWith('//')) throw new Error('Only platform API paths are allowed.')
       const controller = new AbortController()
