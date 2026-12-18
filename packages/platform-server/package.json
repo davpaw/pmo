@@ -27,6 +27,7 @@
     "@highered/policy-engine": "file:../policy-engine",
     "@highered/proposals": "file:../proposals",
     "@highered/synthetic-data": "file:../synthetic-data",
+    "@simplewebauthn/server": "^14.2.1",
     "pg": "^8.23.1"
   },
   "devDependencies": {

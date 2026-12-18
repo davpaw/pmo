@@ -67,6 +67,27 @@ inside an LMS frame use `SameSite=None; Partitioned` and rely on the same JSON a
 revocation cutoff all survive a restart. Every request is checked before its route runs (`api.js` `handle`). Tests:
 `access-sessions.test.js`.
 
+## 3a. Passkeys (step 3.4.9)
+
+`passkeys.js` and the `/v1/platform/auth/passkey/*` routes (on only when `PLATFORM_PASSKEY_RP_ID` is set). A person signs in
+with the device's own face, fingerprint or PIN; the device keeps the biometric and returns a signature, so the platform never
+receives, stores or logs a face image, a template or a measurement. Defences:
+
+- Enrollment needs a session the institution's own login (OIDC) created within the recent-login window (default 10 minutes);
+  LMS and Atlas sessions and passkey sessions cannot enroll one. The enrolling challenge is bound to that person.
+- Challenges are single-use and expire in 5 minutes. Origin, relying-party id and the user-verification flag are checked by
+  `@simplewebauthn/server`; the signature counter must not go backwards; attestation is "none" and user verification is required.
+- A passkey sign-in refuses a revoked or deprovisioned person (removal on revoke, plus `accessSessions.revokedSince` at sign-in),
+  a removed credential, a standard login older than the re-login window (default 30 days), and a person whose provider groups no
+  longer map to a role. Roles are the saved provider groups run through today's role map; a group change at the provider takes
+  effect at the next standard login. A passkey session carries no step-up time, so actions that need recent MFA still need it.
+- The stored record is the credential id, public key, counter, transports, label, times, and the identity it signs in as (person
+  id, subject, email, provider group names). A test inspects the record and the ledger. Refusals are audited by reason name only.
+- Residual risk: a stolen unlocked device can sign in until the passkey is removed or the person is revoked; the re-login window
+  bounds how long a passkey works without the institution's assertion.
+
+Tests: `passkeys.test.js`.
+
 ## 4. Step-up (recent MFA)
 
 `auth-context.js` `hasRecentStepUp`: only a verified provider's `amr` containing `mfa` plus an `auth_time` within 5 minutes

@@ -203,8 +203,8 @@ export const createSignIn = ({
 
       bounded(sessions, MAX_SESSIONS)
       const id = randomBytes(32).toString('base64url')
-      sessions.set(sha256(id).toString('hex'), { actor: verdict.actor, createdAt: now(), expiresAt: at() + sessionTtlSeconds * 1000 })
-      return { ok: true, actor: verdict.actor, returnTo: attempt.returnTo, cookies: [cookieHeader(SESSION_COOKIE, `${id}.${sign(id)}`, sessionTtlSeconds), clearLogin] }
+      sessions.set(sha256(id).toString('hex'), { actor: verdict.actor, createdAt: now(), expiresAt: at() + sessionTtlSeconds * 1000, method: 'oidc', standardLoginAt: at(), groups: Array.isArray(verdict.groupNames) ? [...verdict.groupNames] : [] })
+      return { ok: true, actor: verdict.actor, groups: Array.isArray(verdict.groupNames) ? verdict.groupNames : [], returnTo: attempt.returnTo, cookies: [cookieHeader(SESSION_COOKIE, `${id}.${sign(id)}`, sessionTtlSeconds), clearLogin] }
     },
 
     /**
@@ -212,18 +212,21 @@ export const createSignIn = ({
      * decided who the person is and what roles they hold; this only keeps the session, the same way `complete` does.
      * @returns {{ cookies: string[] }}
      */
-    issueSession({ actor, embedded = false, atlasCredential = null } = {}) {
+    issueSession({ actor, embedded = false, atlasCredential = null, method = 'other', standardLoginAt = null } = {}) {
       if (!actor || typeof actor.id !== 'string' || !Array.isArray(actor.roles)) throw new TypeError('A session needs an actor with an id and roles.')
       bounded(sessions, MAX_SESSIONS)
       const id = randomBytes(32).toString('base64url')
       const sourceExpiry = atlasCredential?.expiresAt == null ? Infinity : Date.parse(atlasCredential.expiresAt)
       const expiresAt = Math.min(at() + sessionTtlSeconds * 1000, sourceExpiry)
       if (!Number.isFinite(expiresAt) || expiresAt <= at()) throw new TypeError('The credential is expired.')
-      sessions.set(sha256(id).toString('hex'), { actor, createdAt: now(), expiresAt, ...(atlasCredential ? { atlasCredential: { ...atlasCredential, registry: atlasCredential.atlasRegistry === true, actor: { id: actor.id, roles: [...actor.roles] } } } : {}) })
+      sessions.set(sha256(id).toString('hex'), { actor, createdAt: now(), expiresAt, method, standardLoginAt: Number.isFinite(standardLoginAt) ? standardLoginAt : null, ...(atlasCredential ? { atlasCredential: { ...atlasCredential, registry: atlasCredential.atlasRegistry === true, actor: { id: actor.id, roles: [...actor.roles] } } } : {}) })
       return { cookies: [cookieHeader(SESSION_COOKIE, `${id}.${sign(id)}`, Math.max(1, Math.floor((expiresAt - at()) / 1000)), { embedded })] }
     },
 
     setAtlasCredentialVerifier(verify) { atlasCredentialVerifier = verify },
+
+    /** The roles today's role map gives provider group names (used when a passkey, not the provider, signs a person in). */
+    rolesFor: (groupNames) => (typeof authenticator.rolesFor === 'function' ? authenticator.rolesFor(groupNames) : []),
 
     /** The origin this platform is served from, as its registered return address says. */
     origin: new URL(redirectUri).origin,
@@ -236,6 +239,18 @@ export const createSignIn = ({
       if (session.atlasCredential && !atlasCredentialVerifier(session.atlasCredential)) { sessions.delete(key); return null }
       if (session.expiresAt <= at()) { sessions.delete(key); return null }
       return withAuthContext({ id: session.actor.id, kind: 'person', roles: [...session.actor.roles], ...(session.actor.provider ? { provider: { ...session.actor.provider } } : {}), ...(session.actor.lti ? { lti: session.actor.lti } : {}) }, { key: credentialHash('cookie', readCookie(headers, SESSION_COOKIE)), kind: 'session', atlasKey: Boolean(session.atlasCredential), stepUpAt: session.actor[AUTH_CONTEXT]?.stepUpAt ?? null, issuedAt: session.createdAt, expiresAt: new Date(session.expiresAt).toISOString() })
+    },
+
+    /**
+     * How the session the request carries began, and when the person last signed in with the institution's own login.
+     * `method` is 'oidc' for the standard login, 'passkey' for a passkey sign-in, and 'other' for an LMS launch or an Atlas key.
+     * @returns {{ method: string, standardLoginAt: number | null, createdAt: string } | null}
+     */
+    sessionInfo(headers = {}) {
+      const key = sessionKey(headers)
+      const session = key ? sessions.get(key) : undefined
+      if (!session || session.expiresAt <= at()) return null
+      return { method: session.method ?? 'other', standardLoginAt: session.standardLoginAt ?? null, createdAt: session.createdAt, groups: [...(session.groups ?? [])] }
     },
 
     /** Ends the session the request carries, if any. */

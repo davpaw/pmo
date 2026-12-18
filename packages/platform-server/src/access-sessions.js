@@ -86,6 +86,17 @@ export const createAccessSessions = ({ storage, audit, now = () => new Date().to
         return { allowed: true }
       })
     },
+    /**
+     * Whether this person, or the institution identity they sign in as, was revoked at or after `since` (milliseconds).
+     * A passkey sign-in asks this, because it creates a fresh session that no earlier cutoff would catch.
+     */
+    revokedSince(personId, subject, since) {
+      return locked(() => {
+        const state = load()
+        const cutoff = Math.max(Object.hasOwn(state.revoked, personId) ? state.revoked[personId].at : -Infinity, state.principals[credentialHash('principal', subject)] ?? -Infinity)
+        return Number.isFinite(cutoff) && cutoff >= since
+      })
+    },
     revoke(personId, { actorId, reason } = {}) {
       if (typeof personId !== 'string' || !/^[A-Za-z0-9_.:|+-]{1,200}$/.test(personId) || !REVOCATION_REASONS.includes(reason)) throw new TypeError('Revocation requires a person id and an approved reason code.')
       return locked(() => {

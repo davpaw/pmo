@@ -4,6 +4,7 @@ import path from 'node:path'
 import { randomBytes } from 'node:crypto'
 import { idpProfile } from './idp-profiles.js'
 import { createOidcAuthenticator } from './oidc.js'
+import { passkeySettingsFromEnvironment } from './passkeys.js'
 import { SignInConfigError, createSignIn, discoverEndpoints } from './sign-in.js'
 import { GOOGLE_ISSUER, createStubIdentityProvider } from './stub-idp.js'
 import { GOOGLE_ROLE_MAP, GOOGLE_SEED_PEOPLE } from './simulated-google.js'
@@ -103,6 +104,7 @@ export const signInFromEnvironment = async ({
       fetchImpl: stub.fetch,
       allowLoopbackHttp: true,
     })
+    signIn.passkeySettings = passkeySettingsFromEnvironment(env, { origin: signIn.origin })
     return { mode: 'stub', bearer: null, signIn, stub }
   }
 
@@ -155,5 +157,7 @@ export const signInFromEnvironment = async ({
     sessionSecret: read(env, 'PLATFORM_SESSION_SECRET'),
     fetchImpl,
   })
+  // Passkeys are on only when PLATFORM_PASSKEY_RP_ID is set; they follow the standard login, so they need this browser sign-in.
+  signIn.passkeySettings = passkeySettingsFromEnvironment(env, { origin: signIn.origin })
   return { mode: 'provider', bearer, signIn, stub: null }
 }

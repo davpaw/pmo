@@ -11,6 +11,7 @@ import { createPersonProfileStore, ProfileError } from './person-profile-store.j
 import { AUTH_CONTEXT, withAuthContext, hasRecentStepUp } from './auth-context.js'
 import { HEALTH_READ_CONSENT } from '../../../src/contracts/services-policies.js'
 import { createAccessSessions, sessionLimitsFromEnvironment, REVOCATION_REASONS } from './access-sessions.js'
+import { createPasskeys } from './passkeys.js'
 import { createApprovedDelivery } from './approved-delivery.js'
 import { createServiceEventDispatcher } from './service-events.js'
 import { createActionOutbox, OUTBOX_PROPOSAL_STATUSES } from './action-outbox.js'
@@ -207,6 +208,8 @@ export const createPlatformApi = ({
   reportHost = null,
   /** Browser sign-in with the college's provider (sign-in.js). Without one there are no sign-in routes. */
   signIn = null,
+  /** Passkey settings (see passkeys.js). Defaults to what the sign-in setup read from the environment; null leaves passkeys off. */
+  passkeys: passkeySettings = signIn?.passkeySettings ?? null,
   /** Inbound text replies (sms-inbound.js): { authentic(token), handle({ from, text }) }. Without one the route does not exist. */
   inboundSms = null,
   /** The local stand-in provider (stub-idp.js); its authorize and key routes are mounted only when given. */
@@ -680,6 +683,8 @@ export const createPlatformApi = ({
     }, { public: true })
   }
 
+  // Set once passkeys are built below: a standard login refreshes the identity and login time saved with a person's passkeys.
+  let onStandardLogin = null
   // ---- sign-in ----------------------------------------------------------------
   // Neither a token nor a code is ever put in a response body, a log line or the ledger; the ledger records
   // who signed in and, for a refusal, only the name of the check that failed.
@@ -707,6 +712,7 @@ export const createPlatformApi = ({
         return failure(401, 'SIGN_IN_REFUSED', 'Sign-in could not be completed. Start again from the sign-in page.')
       }
       auditEvent('platform.sign_in', result.actor, [{ type: 'person', id: result.actor.id }], { roles: result.actor.roles })
+      onStandardLogin?.({ personId: browserActor.id, subject: result.actor.provider?.subject, email: result.actor.provider?.email ?? null, groups: result.groups })
       return redirect(result.returnTo, result.cookies)
     }, { public: true })
     route('POST', '/v1/platform/auth/logout', anyone, ({ actor, headers }) => {
@@ -714,6 +720,85 @@ export const createPlatformApi = ({
       auditEvent('platform.sign_out', actor, [{ type: 'person', id: actor.id }], {})
       return respond(200, { signedOut: true }, { 'set-cookie': cookies })
     }, { lti: { action: 'self' } })
+  }
+
+  // ---- passkeys (the front door) ----------------------------------------------
+  // A passkey follows the standard login: it is enrolled only from a session the institution's login created a short time ago, and a
+  // passkey sign-in starts the same kind of session. The device keeps the face, fingerprint or PIN; only a public key and a signature
+  // reach this server. A refusal names only the check that failed.
+  const passkeys = signIn && passkeySettings
+    ? createPasskeys({ storage: storage.records, now, ...passkeySettings, onEvent: (type, personId, payload) => auditEvent(type, { kind: 'person', id: personId }, [{ type: 'person', id: personId }], payload) })
+    : null
+  if (passkeys) {
+    onStandardLogin = ({ personId, subject, email, groups }) => { if (subject) passkeys.refreshIdentity(personId, { subject, email, groups }) }
+    const passkeyAttempts = new Map()
+    const noStore = { 'cache-control': 'no-store' }
+    const REFUSED = { standard_login_required: 'Sign in with your college login, then turn on face unlock.', recent_login_required: 'Sign in with your college login again, then turn on face unlock.', too_many: 'This account already has the most face unlock devices. Remove one first.' }
+    const unavailable = () => failure(503, 'STORAGE_UNAVAILABLE', 'Face unlock is paused because the record store or audit ledger is not available.')
+    const tooMany = (ip) => overLimit(passkeyAttempts, ip, limits.limit, limits.windowMs)
+    // Refusals are audited, so one address cannot fill the ledger with them: past the failed-attempt limit it is answered 429 and nothing is recorded.
+    const tooManyFailures = (ip, add = 0) => overLimit(failedAuth, ip, limits.failedAuthLimit, limits.windowMs, add)
+    const jsonBody = (body) => (isPlain(body) ? body : {})
+    route('GET', '/v1/platform/auth/passkeys', anyone, ({ actor }) => respond(200, { enabled: true, passkeys: passkeys.list(actor.id) }, noStore), { lti: { action: 'self' } })
+    route('POST', '/v1/platform/auth/passkey/register/options', anyone, async ({ actor, headers, ip }) => {
+      if (storage.failed() || !ledgerIntact) return unavailable()
+      if (tooMany(ip)) return failure(429, 'RATE_LIMITED', 'Too many attempts. Try again later.', undefined, { 'retry-after': '60' })
+      const identity = signIn.authenticate(headers)
+      const info = signIn.sessionInfo(headers)
+      if (!identity?.provider?.subject || actor.lti) return failure(403, 'PASSKEY_REFUSED', 'Face unlock can be turned on only after you sign in with your college login.', { reason: 'standard_login_required' })
+      const result = await passkeys.beginRegistration({ identity: { personId: actor.id, subject: identity.provider.subject, email: identity.provider.email ?? null, groups: info?.groups ?? [] }, session: info })
+      if (!result.ok) return failure(403, 'PASSKEY_REFUSED', REFUSED[result.reason] ?? 'Face unlock could not be turned on.', { reason: result.reason }, noStore)
+      return respond(200, { challengeId: result.challengeId, options: result.options }, noStore)
+    }, { writes: true, lti: { action: 'self' } })
+    route('POST', '/v1/platform/auth/passkey/register/verify', anyone, async ({ actor, body, ip }) => {
+      if (storage.failed() || !ledgerIntact) return unavailable()
+      if (tooMany(ip)) return failure(429, 'RATE_LIMITED', 'Too many attempts. Try again later.', undefined, { 'retry-after': '60' })
+      const input = jsonBody(body)
+      const result = await passkeys.finishRegistration({ challengeId: input.challengeId, personId: actor.id, response: input.response, label: input.label })
+      if (!result.ok) return failure(400, 'PASSKEY_REFUSED', 'Face unlock could not be turned on. Try again.', { reason: result.reason }, noStore)
+      if (storage.failed()) return unavailable()
+      return respond(201, { passkey: result.passkey }, noStore)
+    }, { writes: true, lti: { action: 'self' } })
+    route('POST', '/v1/platform/auth/passkeys/remove', anyone, ({ actor, body }) => {
+      const input = jsonBody(body)
+      if (!passkeys.remove(actor.id, input.id)) return failure(404, 'PASSKEY_NOT_FOUND', 'That face unlock device was not found.')
+      return respond(200, { removed: true }, noStore)
+    }, { writes: true, lti: { action: 'self' } })
+    route('POST', '/v1/platform/auth/passkey/login/options', null, async ({ ip }) => {
+      if (tooMany(ip)) return failure(429, 'RATE_LIMITED', 'Too many attempts. Try again later.', undefined, { 'retry-after': '60' })
+      const result = await passkeys.beginAuthentication()
+      return respond(200, { challengeId: result.challengeId, options: result.options }, noStore)
+    }, { public: true })
+    route('POST', '/v1/platform/auth/passkey/login/verify', null, async ({ body, ip }) => {
+      if (storage.failed() || !ledgerIntact) return unavailable()
+      if (tooMany(ip)) return failure(429, 'RATE_LIMITED', 'Too many attempts. Try again later.', undefined, { 'retry-after': '60' })
+      if (tooManyFailures(ip)) return failure(429, 'RATE_LIMITED', 'Too many failed attempts.', undefined, { 'retry-after': '60' })
+      const input = jsonBody(body)
+      const refused = (reason) => { tooManyFailures(ip, 1); return failure(401, 'PASSKEY_SIGN_IN_REFUSED', 'Face unlock could not sign you in. Use your college login.', { reason }, noStore) }
+      const result = await passkeys.finishAuthentication({ challengeId: input.challengeId, response: input.response })
+      if (!result.ok) return refused(result.reason)
+      const { identity } = result
+      // A revocation after this passkey was made ends it, even though a new session would be newer than any cutoff.
+      if (accessSessions.revokedSince(identity.personId, identity.subject, passkeys.enrolledAt(result.credentialId) ?? 0)) {
+        passkeys.removeAll(identity.personId, { reason: 'revoked' })
+        auditEvent('platform.passkey_sign_in_refused', { kind: 'person', id: identity.personId }, [{ type: 'person', id: identity.personId }], { reason: 'revoked' })
+        return refused('revoked')
+      }
+      // The role map as it is today, over the provider groups saved at the last standard login.
+      const roles = signIn.rolesFor(identity.groups)
+      const refuse = (reason) => { auditEvent('platform.passkey_sign_in_refused', { kind: 'person', id: identity.personId }, [{ type: 'person', id: identity.personId }], { reason }); return refused(reason) }
+      if (!roles.length) return refuse('no_mapped_group')
+      const { cookies } = signIn.issueSession({ actor: { id: identity.subject, kind: 'person', roles, provider: { subject: identity.subject, email: identity.email ?? null } }, method: 'passkey', standardLoginAt: identity.standardLoginAt })
+      const cookie = cookies.map((value) => value.split(';')[0]).join('; ')
+      const browserIdentity = signIn.authenticate({ cookie })
+      const browserActor = browserIdentity ? resolvePerson(browserIdentity) : null
+      if (!browserActor || browserActor.id !== identity.personId || !accessSessions.check(browserActor, browserIdentity).allowed || storage.failed()) {
+        signIn.end({ cookie })
+        return refuse(browserActor && browserActor.id !== identity.personId ? 'identity_changed' : 'session')
+      }
+      auditEvent('platform.sign_in', browserActor, [{ type: 'person', id: browserActor.id }], { roles: browserActor.roles, via: 'passkey' })
+      return respond(200, { authenticated: true }, { ...noStore, 'set-cookie': cookies })
+    }, { public: true })
   }
   const atlasChallenge = () => failure(401, 'ATLAS_KEY_REQUIRED', 'Enter an administrator secret key to open Atlas.', undefined, { 'www-authenticate': 'Bearer realm="Atlas"' })
   route('POST', ATLAS_SESSION_PATH, null, ({ headers, ip }) => {
@@ -887,6 +972,7 @@ export const createPlatformApi = ({
     const link = ltiLinks.revoke({ subject: body.subject, reason: body.reason, actorId: actor.id })
     auditEvent('platform.lti_link_revoked', actor, [{ type: 'person', id: link.id }], { kind: link.kind, reason: link.revokedReason })
     accessSessions.revoke(link.id, { actorId: actor.id, reason: 'compromised-account' })
+    passkeys?.removeAll(link.id, { reason: 'compromised-account' })
     return respond(200, { link })
   }), { writes: true })
   route('PUT', '/v1/platform/lti/registrations/email-trust', requireRole(PLATFORM_ROLES.ADMIN), ({ actor, body }) => linkAdmin(() => {
@@ -897,7 +983,9 @@ export const createPlatformApi = ({
 
   route('POST', '/v1/platform/auth/revoke', requireRole(PLATFORM_ROLES.ADMIN), ({ actor, body }) => {
     if (typeof body.personId !== 'string' || !/^[A-Za-z0-9_.:|+-]{1,200}$/.test(body.personId) || !REVOCATION_REASONS.includes(body.reason)) return failure(400, 'REVOCATION_INVALID', 'Use a person id and offboarding, lost-device, compromised-account or credential-rotation as the reason.')
-    return respond(200, { revocation: accessSessions.revoke(body.personId, { actorId: actor.id, reason: body.reason }) })
+    const revocation = accessSessions.revoke(body.personId, { actorId: actor.id, reason: body.reason })
+    passkeys?.removeAll(body.personId, { reason: body.reason })
+    return respond(200, { revocation })
   }, { writes: true })
 
   // After a transient write failure: confirm every directory is writable, save what memory holds, and resume.

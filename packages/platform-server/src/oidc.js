@@ -149,6 +149,9 @@ export const createOidcAuthenticator = ({
     setKeys: (next) => { keys = usableKeys(next) },
     keyCount: () => keys.length,
 
+    /** The roles the current role map gives these provider groups. A passkey sign-in has no fresh token, so it maps the groups saved at the last standard login through today's map. */
+    rolesFor: (groupNames) => [...new Set((Array.isArray(groupNames) ? groupNames : []).filter((group) => typeof group === 'string').flatMap((group) => table.get(group) || []))],
+
     /**
      * Why a request was or was not accepted, for the person setting up sign-in. The reason names the
      * check that failed and never carries a value from the token; the API itself only ever sees
@@ -206,7 +209,7 @@ export const createOidcAuthenticator = ({
       const groups = groupsOf(claims)
       const roles = [...new Set(groups.flatMap((group) => table.get(group) || []))]
       if (!roles.length) return refused('no_mapped_group')
-      return { ok: true, actor: withAuthContext({ id: claims.sub, kind: 'person', roles, provider: { subject: claims.sub, email: verifiedEmail(claims) } }, { key: credentialHash('bearer', match[1]), kind: 'oidc', stepUpAt: Array.isArray(claims.amr) && claims.amr.includes('mfa') && Number.isFinite(claims.auth_time) && claims.auth_time > 0 && claims.auth_time <= at ? new Date(claims.auth_time * 1000).toISOString() : null, issuedAt: Number.isFinite(claims.iat) ? new Date(claims.iat * 1000).toISOString() : null, expiresAt: new Date(claims.exp * 1000).toISOString() }), groups: groups.length }
+      return { ok: true, actor: withAuthContext({ id: claims.sub, kind: 'person', roles, provider: { subject: claims.sub, email: verifiedEmail(claims) } }, { key: credentialHash('bearer', match[1]), kind: 'oidc', stepUpAt: Array.isArray(claims.amr) && claims.amr.includes('mfa') && Number.isFinite(claims.auth_time) && claims.auth_time > 0 && claims.auth_time <= at ? new Date(claims.auth_time * 1000).toISOString() : null, issuedAt: Number.isFinite(claims.iat) ? new Date(claims.iat * 1000).toISOString() : null, expiresAt: new Date(claims.exp * 1000).toISOString() }), groups: groups.length, groupNames: groups }
     },
   }
   /** @returns {{ id: string, kind: 'person', roles: string[] } | null} */
