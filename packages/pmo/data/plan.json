@@ -3841,6 +3841,17 @@
               "tags": ["tests", "flaky", "e2e"],
               "acceptance": ["No test file under packages/*/src calls rmSync(profile, { recursive: true, force: true }) without maxRetries and retryDelay.", "A listing of the changed files is in the pull request, and the e2e group passes locally with VITE_PLATFORM_API_URL emptied.", "Each changed package's browser tests pass locally on the first attempt, with no retry."],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.94", "title": "Upstream PMO: retry the Chrome profile cleanup in the two PMO browser tests", "summary": "Steps 6.1.92 and 6.1.93 added maxRetries and retryDelay to the Chrome profile cleanup in the host browser tests, because Chrome's helper processes can still be writing when rmSync runs (ENOTEMPTY). Two tests in packages/pmo have the same unretried call: src/node/refresh-browser.test.js and src/node/entity-physical-browser.test.js (rmSync(profile, { recursive: true, force: true })). packages/pmo is an attached copy of https://github.com/davpaw/pmo (G-033), so the change is made upstream: add a scoped product step in the PMO plan, change the two tests there (rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })), merge the PMO PR to PMO main, then record a content-bound contribution receipt here in packages/pmo/data/upstream.json and bring the two files in. Do not edit the two files here first. Step 6.1.69 already tracks a separate upstream browser flakiness diagnosis; keep this one limited to the cleanup call.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.93"],
+              "scope": { "extra": ["packages/pmo/data/upstream.json"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Test-only, one option change in two files, but it crosses into the upstream repository, so it needs a merged PMO PR and a matching receipt before the host change." },
+              "value": { "score": 2, "why": "Removes the last two known copies of the flaky Chrome profile cleanup so the e2e group passes on the first attempt." },
+              "tags": ["tests", "flaky", "e2e", "upstream"],
+              "acceptance": ["A scoped product step in the PMO plan changes the two browser tests, and its PR is merged to PMO main.", "packages/pmo/data/upstream.json carries a content-bound receipt for refresh-browser.test.js and entity-physical-browser.test.js, and npm run pmo -- upstream check --verify-remote passes.", "Neither test file calls rmSync on the Chrome profile without maxRetries and retryDelay, and both pass locally on the first attempt with no retry."],
+              "onboarding": "none"
             }
           ]
         },
