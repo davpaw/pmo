@@ -42,7 +42,7 @@ test('physical ER and security layers render declared keys, owners and unknowns 
       res.setHeader('Content-Type', 'text/html');res.end(await vite.transformIndexHtml('/physical-probe',html))
     })
   } }] })
-  t.after(async () => { await server.close(); rmSync(profile, { recursive: true, force: true }) })
+  t.after(async () => { await server.close(); rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }) })
   await server.listen()
   const port = server.httpServer.address().port
   const { stdout } = await promisify(execFile)(chrome, [`--user-data-dir=${profile}`, '--headless=new', '--no-sandbox', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--window-size=1200,1000', ...(process.env.PMO_PHYSICAL_SCREENSHOT ? [`--screenshot=${process.env.PMO_PHYSICAL_SCREENSHOT}`] : []), '--virtual-time-budget=12000', '--dump-dom', `http://127.0.0.1:${port}/physical-probe`], { timeout: 35000, maxBuffer: 3 * 1024 * 1024 })

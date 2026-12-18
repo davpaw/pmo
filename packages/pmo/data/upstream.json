@@ -4,7 +4,7 @@
   "mainBranch": "main",
   "packagePath": "packages/pmo",
   "sourcePath": "pmo",
-  "revision": "6c78beb124d2fd59c43d28d1c26e814746060215",
+  "revision": "0eb7c72383e900c808a7c3042da86e36ba2534a0",
   "contributions": [
     {
       "kind": "generic",
@@ -1245,6 +1245,26 @@
           "path": "src/node/snapshot-http.js",
           "sha256": "9fe24e1de5726fa523d6a9a92cfff45ef53c95775da8d793b9d51ede0b0a1643",
           "upstreamPath": "pmo/src/node/snapshot-http.js"
+        }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 75,
+        "commit": "0eb7c72383e900c808a7c3042da86e36ba2534a0"
+      },
+      "files": [
+        {
+          "path": "src/node/entity-physical-browser.test.js",
+          "sha256": "dfba1cf3aae208f90a8cd4b2497832eb2ef998ef1dd8b6d24abcd31310d29c62",
+          "upstreamPath": "pmo/src/node/entity-physical-browser.test.js"
+        },
+        {
+          "path": "src/node/refresh-browser.test.js",
+          "sha256": "986decc06ee387dce937037fee539f5b805a69ece6407f55096b91b7e40a7ffe",
+          "upstreamPath": "pmo/src/node/refresh-browser.test.js"
         }
       ]
     },
