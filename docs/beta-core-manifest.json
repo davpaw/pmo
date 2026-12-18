@@ -1,0 +1,745 @@
+{
+ "schema": 1,
+ "summary": "Beta core manifest (step 7.11.1). Every tracked path is core (comes into the beta repository), alpha-only (stays in alpha) or removed (never published). The most specific path wins. A core path may not import an alpha-only or removed path.",
+ "classes": {
+  "core": "Comes into the beta repository.",
+  "alpha-only": "Stays in this repository.",
+  "removed": "Never published: generated, private or obsolete."
+ },
+ "entries": [
+  {
+   "path": "packages/admissions",
+   "class": "core",
+   "reason": "Domain module service."
+  },
+  {
+   "path": "packages/agent-runtime",
+   "class": "core",
+   "reason": "Registered agents, work-unit tool binding and the workflow executor."
+  },
+  {
+   "path": "packages/aid-eligibility",
+   "class": "core",
+   "reason": "Domain module service."
+  },
+  {
+   "path": "packages/business-operations",
+   "class": "core",
+   "reason": "Domain module service."
+  },
+  {
+   "path": "packages/campus-life",
+   "class": "core",
+   "reason": "Domain module service."
+  },
+  {
+   "path": "packages/catalog",
+   "class": "core",
+   "reason": "Domain module service."
+  },
+  {
+   "path": "packages/compliance",
+   "class": "core",
+   "reason": "Domain module service."
+  },
+  {
+   "path": "packages/customer-onboarding",
+   "class": "core",
+   "reason": "Onboarding plan and setup coverage the platform and setup-orchestrator use."
+  },
+  {
+   "path": "packages/demo-state",
+   "class": "core",
+   "reason": "Seeded, resettable state that modules read until a real data plane replaces it."
+  },
+  {
+   "path": "packages/dorms",
+   "class": "core",
+   "reason": "Domain module service."
+  },
+  {
+   "path": "packages/enrollment",
+   "class": "core",
+   "reason": "Domain module service."
+  },
+  {
+   "path": "packages/feedback",
+   "class": "core",
+   "reason": "Screen feedback overlay and gateway that the PMO app depends on."
+  },
+  {
+   "path": "packages/file-ingestion-manager",
+   "class": "core",
+   "reason": "Staged file intake and validation console (data plane)."
+  },
+  {
+   "path": "packages/finance-operations",
+   "class": "core",
+   "reason": "Domain module service."
+  },
+  {
+   "path": "packages/flow-designer",
+   "class": "core",
+   "reason": "Workflow contract used by platform-server, catalog, schedule-optimizer and ui-workflow."
+  },
+  {
+   "path": "packages/food-plans",
+   "class": "core",
+   "reason": "Domain module service."
+  },
+  {
+   "path": "packages/institution-twin",
+   "class": "core",
+   "reason": "Event-folded model of the institution that agent-runtime and simulation use."
+  },
+  {
+   "path": "packages/intent-experience",
+   "class": "core",
+   "reason": "Intent-first approver inbox and SMS or voice approvals; agent-runtime and ui packages depend on it."
+  },
+  {
+   "path": "packages/map-views",
+   "class": "core",
+   "reason": "Provider-neutral map layers platform-server and catalog use."
+  },
+  {
+   "path": "packages/model-gateway",
+   "class": "core",
+   "reason": "Server-side AI model gateway; keys stay on the server."
+  },
+  {
+   "path": "packages/module-atlas",
+   "class": "core",
+   "reason": "Role and module matrix the suite embeds."
+  },
+  {
+   "path": "packages/module-launcher",
+   "class": "alpha-only",
+   "reason": "Localhost icon launcher; beta has one start script and one stop script."
+  },
+  {
+   "path": "packages/parking",
+   "class": "core",
+   "reason": "Domain module service."
+  },
+  {
+   "path": "packages/people",
+   "class": "core",
+   "reason": "Domain module service."
+  },
+  {
+   "path": "packages/platform-server",
+   "class": "core",
+   "reason": "Platform API: stores, sign-in, passkeys, front door login page, policy, consent, audit."
+  },
+  {
+   "path": "packages/pmo",
+   "class": "core",
+   "reason": "Plan, module catalog and guardrails. Comes over with a new plan.json that holds only beta steps (written by the extractor).",
+   "exclude": [
+    "packages/pmo/data/plan.json",
+    "packages/pmo/data/archive",
+    "packages/pmo/data/recovery",
+    "packages/pmo/data/decisions",
+    "packages/pmo/data/consolidation-2026-11-03.json",
+    "packages/pmo/data/governance-review.json",
+    "packages/pmo/data/catalog.generated.json",
+    "packages/pmo/src/isolation.test.js"
+   ],
+   "generated": [
+    "packages/pmo/data/plan.json",
+    "packages/pmo/data/catalog.generated.json"
+   ]
+  },
+  {
+   "path": "packages/policy-engine",
+   "class": "core",
+   "reason": "The single policy decision point."
+  },
+  {
+   "path": "packages/programs",
+   "class": "core",
+   "reason": "Domain module service."
+  },
+  {
+   "path": "packages/proposals",
+   "class": "core",
+   "reason": "Proposal lifecycle, approval queue and the single execution gate."
+  },
+  {
+   "path": "packages/recruiting",
+   "class": "core",
+   "reason": "Domain module service."
+  },
+  {
+   "path": "packages/reports",
+   "class": "core",
+   "reason": "Domain module service."
+  },
+  {
+   "path": "packages/review-workspace",
+   "class": "core",
+   "reason": "Review dockets and cases shared by admissions, programs and policy."
+  },
+  {
+   "path": "packages/safety",
+   "class": "core",
+   "reason": "Domain module service."
+  },
+  {
+   "path": "packages/schedule-optimizer",
+   "class": "core",
+   "reason": "Governed schedule optimization that platform-server and catalog use."
+  },
+  {
+   "path": "packages/setup-orchestrator",
+   "class": "core",
+   "reason": "Institution setup runs and module configuration (G-031)."
+  },
+  {
+   "path": "packages/shared-personalization",
+   "class": "core",
+   "reason": "Themes, accessibility and personalization defaults, including tokens.css."
+  },
+  {
+   "path": "packages/shared-ui",
+   "class": "core",
+   "reason": "DOM-safe render primitives and patterns every web surface uses."
+  },
+  {
+   "path": "packages/simulation",
+   "class": "core",
+   "reason": "Cohort and proposal simulation that agent-runtime and intent-experience use."
+  },
+  {
+   "path": "packages/student-academics",
+   "class": "core",
+   "reason": "Domain module service."
+  },
+  {
+   "path": "packages/student-aid",
+   "class": "core",
+   "reason": "Domain module service."
+  },
+  {
+   "path": "packages/student-health",
+   "class": "core",
+   "reason": "Domain module service."
+  },
+  {
+   "path": "packages/student-id",
+   "class": "core",
+   "reason": "Domain module service."
+  },
+  {
+   "path": "packages/student-portal",
+   "class": "alpha-only",
+   "reason": "Prototype student portal, replaced by ui-student."
+  },
+  {
+   "path": "packages/student-records",
+   "class": "core",
+   "reason": "Domain module service."
+  },
+  {
+   "path": "packages/student-registration",
+   "class": "core",
+   "reason": "Domain module service."
+  },
+  {
+   "path": "packages/student-shell",
+   "class": "alpha-only",
+   "reason": "Student-facing shell nothing else imports; replaced by ui-student on ui-kernel."
+  },
+  {
+   "path": "packages/student-support",
+   "class": "core",
+   "reason": "Domain module service."
+  },
+  {
+   "path": "packages/suite-showcase",
+   "class": "alpha-only",
+   "reason": "Sales and solution showcase; marketing work."
+  },
+  {
+   "path": "packages/synthetic-data",
+   "class": "core",
+   "reason": "Seeded synthetic institution every domain service reads for development data."
+  },
+  {
+   "path": "packages/ui-admissions",
+   "class": "core",
+   "reason": "Domain module experience; comes over as a module."
+  },
+  {
+   "path": "packages/ui-advisor",
+   "class": "core",
+   "reason": "Domain module experience; comes over as a module."
+  },
+  {
+   "path": "packages/ui-aid",
+   "class": "core",
+   "reason": "Domain module experience; comes over as a module."
+  },
+  {
+   "path": "packages/ui-applicant",
+   "class": "core",
+   "reason": "Domain module experience; comes over as a module."
+  },
+  {
+   "path": "packages/ui-auditor",
+   "class": "core",
+   "reason": "Domain module experience; comes over as a module."
+  },
+  {
+   "path": "packages/ui-campus",
+   "class": "core",
+   "reason": "Domain module experience; comes over as a module."
+  },
+  {
+   "path": "packages/ui-catalog",
+   "class": "core",
+   "reason": "Domain module experience; comes over as a module."
+  },
+  {
+   "path": "packages/ui-educator",
+   "class": "core",
+   "reason": "Domain module experience; comes over as a module."
+  },
+  {
+   "path": "packages/ui-executive",
+   "class": "core",
+   "reason": "Domain module experience; comes over as a module."
+  },
+  {
+   "path": "packages/ui-governance",
+   "class": "core",
+   "reason": "Domain module experience; comes over as a module."
+  },
+  {
+   "path": "packages/ui-health",
+   "class": "core",
+   "reason": "Domain module experience; comes over as a module."
+  },
+  {
+   "path": "packages/ui-kernel",
+   "class": "core",
+   "reason": "The shell, store composition, audit ledger and degraded mode every module uses."
+  },
+  {
+   "path": "packages/ui-lifecycle",
+   "class": "core",
+   "reason": "Domain module experience; comes over as a module."
+  },
+  {
+   "path": "packages/ui-money",
+   "class": "core",
+   "reason": "Domain module experience; comes over as a module."
+  },
+  {
+   "path": "packages/ui-operations",
+   "class": "core",
+   "reason": "Domain module experience; comes over as a module."
+  },
+  {
+   "path": "packages/ui-policy",
+   "class": "core",
+   "reason": "Domain module experience; comes over as a module."
+  },
+  {
+   "path": "packages/ui-programs",
+   "class": "core",
+   "reason": "Domain module experience; comes over as a module."
+  },
+  {
+   "path": "packages/ui-prototype",
+   "class": "alpha-only",
+   "reason": "The clickable pilot-shell prototype; the beta shell is ui-kernel and ui-suite."
+  },
+  {
+   "path": "packages/ui-recruiting",
+   "class": "core",
+   "reason": "Domain module experience; comes over as a module."
+  },
+  {
+   "path": "packages/ui-registrar",
+   "class": "core",
+   "reason": "Domain module experience; comes over as a module."
+  },
+  {
+   "path": "packages/ui-reports",
+   "class": "core",
+   "reason": "Domain module experience; comes over as a module."
+  },
+  {
+   "path": "packages/ui-requests",
+   "class": "core",
+   "reason": "Domain module experience; comes over as a module."
+  },
+  {
+   "path": "packages/ui-review",
+   "class": "core",
+   "reason": "Domain module experience; comes over as a module."
+  },
+  {
+   "path": "packages/ui-scheduler",
+   "class": "core",
+   "reason": "Domain module experience; comes over as a module."
+  },
+  {
+   "path": "packages/ui-services",
+   "class": "core",
+   "reason": "Domain module experience; comes over as a module."
+  },
+  {
+   "path": "packages/ui-student",
+   "class": "core",
+   "reason": "Domain module experience; comes over as a module."
+  },
+  {
+   "path": "packages/ui-suite",
+   "class": "core",
+   "reason": "The composition shell: the one front door web app that loads every module."
+  },
+  {
+   "path": "packages/ui-workflow",
+   "class": "core",
+   "reason": "Domain module experience; comes over as a module."
+  },
+  {
+   "path": ".env",
+   "class": "removed",
+   "reason": "A tracked .env is prohibited by the alpha rules; it never comes over."
+  },
+  {
+   "path": ".run",
+   "class": "removed",
+   "reason": "Process ids and stamps from running alpha locally."
+  },
+  {
+   "path": "integrity.lock.json",
+   "class": "removed",
+   "reason": "Release-only hash file of alpha packages; beta writes its own at release."
+  },
+  {
+   "path": "package-lock.json",
+   "class": "core",
+   "reason": "Regenerated by the extractor for the beta workspace."
+  },
+  {
+   "path": "package.json",
+   "class": "core",
+   "reason": "Rewritten by the extractor: beta scripts, no alpha-only workspaces."
+  },
+  {
+   "path": "README.md",
+   "class": "core",
+   "reason": "Rewritten for beta by step 7.11.4."
+  },
+  {
+   "path": "AGENTS.md",
+   "class": "core",
+   "reason": "Trimmed for beta by the extractor: the PMO protocol without alpha history."
+  },
+  {
+   "path": ".rules",
+   "class": "core",
+   "reason": "Workspace rules."
+  },
+  {
+   "path": ".rules.md",
+   "class": "core",
+   "reason": "Workspace rules, visible copy."
+  },
+  {
+   "path": ".nvmrc",
+   "class": "core",
+   "reason": "Node version pin."
+  },
+  {
+   "path": ".gitignore",
+   "class": "core",
+   "reason": "Ignore rules."
+  },
+  {
+   "path": ".dockerignore",
+   "class": "core",
+   "reason": "Image build ignore rules."
+  },
+  {
+   "path": ".env.example",
+   "class": "core",
+   "reason": "Names only; the extractor trims it to beta settings."
+  },
+  {
+   "path": ".gitleaks.toml",
+   "class": "core",
+   "reason": "Secrets scan rules."
+  },
+  {
+   "path": ".gitleaksignore",
+   "class": "core",
+   "reason": "Secrets scan allowlist; the extractor drops entries for alpha-only files."
+  },
+  {
+   "path": "Dockerfile",
+   "class": "core",
+   "reason": "Image of the platform server."
+  },
+  {
+   "path": "vite.config.js",
+   "class": "alpha-only",
+   "reason": "Config of the alpha monolithic demo app (index.html and src)."
+  },
+  {
+   "path": "index.html",
+   "class": "alpha-only",
+   "reason": "Alpha marketing and demo entry."
+  },
+  {
+   "path": "demo.html",
+   "class": "alpha-only",
+   "reason": "Alpha demo page."
+  },
+  {
+   "path": "ai.html",
+   "class": "alpha-only",
+   "reason": "Marketing page."
+  },
+  {
+   "path": "features.html",
+   "class": "alpha-only",
+   "reason": "Marketing page."
+  },
+  {
+   "path": "integration.html",
+   "class": "alpha-only",
+   "reason": "Marketing page."
+  },
+  {
+   "path": "platform.html",
+   "class": "alpha-only",
+   "reason": "Marketing page."
+  },
+  {
+   "path": "policy.html",
+   "class": "alpha-only",
+   "reason": "Marketing page."
+  },
+  {
+   "path": "workflow.html",
+   "class": "alpha-only",
+   "reason": "Marketing page."
+  },
+  {
+   "path": "public",
+   "class": "alpha-only",
+   "reason": "Static assets of the alpha demo app."
+  },
+  {
+   "path": "src",
+   "class": "alpha-only",
+   "reason": "The alpha monolithic demo app; the beta app is ui-suite."
+  },
+  {
+   "path": "src/contracts",
+   "class": "core",
+   "reason": "Shared contracts every package may import (G-001)."
+  },
+  {
+   "path": "src/integrations",
+   "class": "core",
+   "reason": "Provider clients (AI router, aid provider) the platform uses; confirm no demo import."
+  },
+  {
+   "path": "test",
+   "class": "alpha-only",
+   "reason": "Root tests of the alpha demo app and PMO entity browser."
+  },
+  {
+   "path": "deploy",
+   "class": "core",
+   "reason": "Container and identity-provider deployment files."
+  },
+  {
+   "path": ".github/CODEOWNERS",
+   "class": "core",
+   "reason": "Code owners."
+  },
+  {
+   "path": ".github/workflows",
+   "class": "core",
+   "reason": "CI; the extractor trims it to beta checks."
+  },
+  {
+   "path": ".github/agents",
+   "class": "alpha-only",
+   "reason": "Alpha agent role prompts for demo and portal work."
+  },
+  {
+   "path": ".github/contracts",
+   "class": "alpha-only",
+   "reason": "Student-lifecycle contracts for the alpha demo."
+  },
+  {
+   "path": ".github/lifecycle",
+   "class": "alpha-only",
+   "reason": "Student-lifecycle notes for the alpha demo."
+  },
+  {
+   "path": ".githooks",
+   "class": "core",
+   "reason": "Commit hooks."
+  },
+  {
+   "path": "scripts/agent-ask.test.mjs",
+   "class": "alpha-only",
+   "reason": "Tests the alpha agent recordings."
+  },
+  {
+   "path": "scripts/agent-recordings.mjs",
+   "class": "alpha-only",
+   "reason": "Records agent fixtures for the alpha demo."
+  },
+  {
+   "path": "scripts/build-module-atlas.mjs",
+   "class": "alpha-only",
+   "reason": "Builds the alpha atlas page."
+  },
+  {
+   "path": "scripts/demo-suite.mjs",
+   "class": "alpha-only",
+   "reason": "Alpha demo suite runner."
+  },
+  {
+   "path": "scripts/demo-suite.vite.config.mjs",
+   "class": "alpha-only",
+   "reason": "Alpha demo suite config."
+  },
+  {
+   "path": "scripts/serve-demo.mjs",
+   "class": "alpha-only",
+   "reason": "Serves the alpha demo."
+  },
+  {
+   "path": "scripts/start.sh",
+   "class": "alpha-only",
+   "reason": "Alpha launcher start; beta has its own start script (7.11.3)."
+  },
+  {
+   "path": "scripts/stop.sh",
+   "class": "alpha-only",
+   "reason": "Alpha launcher stop; beta has its own stop script (7.11.3)."
+  },
+  {
+   "path": "scripts",
+   "class": "core",
+   "reason": "Tooling: server start, validators, test groups."
+  },
+  {
+   "path": "docs",
+   "class": "alpha-only",
+   "reason": "Alpha plans, audits, reports, prototypes and demo notes."
+  },
+  {
+   "path": "docs/highered-login.md",
+   "class": "core",
+   "reason": "Login and passkey guide."
+  },
+  {
+   "path": "docs/PREFERENCES.md",
+   "class": "core",
+   "reason": "Preferences design."
+  },
+  {
+   "path": "docs/EVENT-STORE-PLAN.md",
+   "class": "core",
+   "reason": "Event store design."
+  },
+  {
+   "path": "docs/GW-MCP-INTERFACE-BRIDGE.md",
+   "class": "core",
+   "reason": "Gateway interface design."
+  },
+  {
+   "path": "docs/DINING-IMPORT-SCHEMAS.md",
+   "class": "core",
+   "reason": "Import schemas."
+  },
+  {
+   "path": "docs/UI-RUNTIME-ENTRYPOINTS.md",
+   "class": "core",
+   "reason": "Runtime entry points; rewritten for beta."
+  },
+  {
+   "path": "src/portal-data-ai.js",
+   "class": "core",
+   "reason": "Shared sample data that institution-twin and the platform tools read."
+  },
+  {
+   "path": "src/portal-data-core.js",
+   "class": "core",
+   "reason": "Shared sample data that institution-twin and the platform tools read."
+  },
+  {
+   "path": "src/portal-data-platform.js",
+   "class": "core",
+   "reason": "Shared sample data that institution-twin and the platform tools read."
+  },
+  {
+   "path": "src/portal-data-registration.js",
+   "class": "core",
+   "reason": "Shared sample data that institution-twin and the platform tools read."
+  },
+  {
+   "path": "src/portal-data.js",
+   "class": "core",
+   "reason": "Shared sample data that institution-twin and the platform tools read."
+  },
+  {
+   "path": "src/portal-data.test.js",
+   "class": "core",
+   "reason": "Shared sample data that institution-twin and the platform tools read."
+  },
+  {
+   "path": "src/services/dining-catalog-service.js",
+   "class": "core",
+   "reason": "Dining catalog service the dining contract test imports."
+  },
+  {
+   "path": "src/services/dining-catalog-service.test.js",
+   "class": "core",
+   "reason": "Test of the dining catalog service."
+  },
+  {
+   "path": "src/contracts/student-portal-sources.js",
+   "class": "alpha-only",
+   "reason": "Describes what the alpha student portal reads; stays with it."
+  },
+  {
+   "path": "scripts/validate-workspace-studios.mjs",
+   "class": "alpha-only",
+   "reason": "Validates the alpha screen mockups."
+  },
+  {
+   "path": "scripts/validate-module-designs.mjs",
+   "class": "alpha-only",
+   "reason": "Validates the alpha module design mockups and widget registry."
+  },
+  {
+   "path": "src/contracts/student-portal-sources.test.js",
+   "class": "alpha-only",
+   "reason": "Test of the alpha student portal sources contract."
+  }
+ ],
+ "rewrites": [
+  {
+   "path": "packages/shared-ui/package.json",
+   "reason": "Drops the dependency on the alpha-only student-portal; shared-ui must not depend on a prototype."
+  },
+  {
+   "path": "packages/shared-ui/src/render-safety.test.js",
+   "reason": "Its surface list names student-portal and ui-prototype; the beta list names only beta packages."
+  }
+ ]
+}
