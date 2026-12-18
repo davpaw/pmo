@@ -32,6 +32,7 @@ import * as adapter26 from '../src/reminders-adapter.js'
 import * as adapter27 from '../src/lms-grades-adapter.js'
 import * as adapter28 from '../src/campus-time-zone-adapter.js'
 import * as adapter29 from '../src/registration-calendar-adapter.js'
+import * as adapter30 from '../src/passkey-adapter.js'
 import { readdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
@@ -70,6 +71,7 @@ const ADAPTER_MODULES = {
   'model-agreements-adapter.js': adapter25,
   'lms-grades-adapter.js': adapter27,
   'registration-calendar-adapter.js': adapter29,
+  'passkey-adapter.js': adapter30,
 }
 
 // Execute local adapters only. No installs, validation, network calls or secret values.

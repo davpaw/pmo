@@ -5,6 +5,11 @@ export const SETUP_COVERAGE = {
     environment: [],
     step: 'identity.idp',
   },
+  passkeys: {
+    prompts: ['passkey_enabled', 'passkey_existing', 'passkey_origins', 'passkey_previous_rp_id', 'passkey_recent_login_seconds', 'passkey_relogin_days', 'passkey_rp_id', 'passkey_rp_id_change_confirmed', 'passkey_rp_name'],
+    environment: ['PLATFORM_PASSKEY_ORIGINS', 'PLATFORM_PASSKEY_RECENT_LOGIN_SECONDS', 'PLATFORM_PASSKEY_RELOGIN_DAYS', 'PLATFORM_PASSKEY_RP_ID', 'PLATFORM_PASSKEY_RP_NAME'],
+    step: 'identity.idp',
+  },
   'access-policy':{prompts:['access_policy_json','access_policy_identity_review','access_policy_independent_review'],environment:[],step:'deploy.platform'},
   'registration-calendar': { prompts: ['registration_calendar_owner', 'registration_calendar_confirmed'], environment: ['REGISTRATION_CALENDAR_JSON'], step: 'deploy.platform' },
   institution: { prompts: ['institution_id', 'institution_display_name', 'institution_store_review'], environment: ['HIGHERED_INSTITUTION_ID', 'HIGHERED_INSTITUTION_NAME', 'PLATFORM_OIDC_ROLE_MAP_JSON'], step: 'deploy.institution' },
