@@ -938,6 +938,16 @@
               "tags": ["tests", "flaky"],
               "acceptance": ["Both refresh-browser.test.js and entity-physical-browser.test.js call rmSync on the Chrome profile with maxRetries and retryDelay.", "npm test passes."],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.28", "title": "Let a frozen path be deleted, never edited, when the step's scope.extra names it", "summary": "A frozen path blocks every change to it, including taking it out of the repository. A host that tracked a frozen file by mistake (for example a local-configuration file) then cannot remove it through a step. unlessExtra would lift the freeze for edits too. Add a deletion-only exemption: a frozenPaths entry may carry deleteUnlessExtra: true, and a path that the branch deletes (git reports D, net of re-adds and untracked files) passes the frozen check when the step's scope.extra names it; an added or modified path stays frozen. Changes: checkChangedFiles in src/isolation.js takes an optional deleted list, src/node/git.js gains deletedFiles(cwd, base), and src/cli.js passes it for both the branch check and the staged (pre-commit) check. Off by default, so existing rules do not change.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Touches the isolation check that guards every step. The exemption only applies to deletions and only where a frozen entry opts in; tests prove an added or modified frozen file stays blocked." },
+              "value": { "score": 3, "why": "Lets a mistakenly tracked frozen file be removed on purpose without weakening the freeze against edits." },
+              "tags": ["isolation", "guardrail"],
+              "acceptance": ["A deleted frozen path named in scope.extra passes when its entry sets deleteUnlessExtra.", "The same path not named in scope.extra is reported frozen.", "An added or modified frozen path named in scope.extra is still reported frozen, and so is a deleted path whose entry does not set deleteUnlessExtra.", "The branch check and the staged check both see deletions (tested against a real temporary git repository)."],
+              "onboarding": "none"
             }
           ]
         }
