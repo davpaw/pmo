@@ -65,7 +65,7 @@ test('browser crops screenshots, excludes private subtrees, confirms unmarked pa
   server.listen(0, '127.0.0.1'); await once(server, 'listening')
   const profile = mkdtempSync(join(tmpdir(), 'feedback-browser-'))
   let child, socket
-  t.after(async () => { socket?.close(); if (child && child.exitCode === null && child.signalCode === null) { const stopped = once(child, 'exit'); child.kill(); await stopped } server.close(); rmSync(profile, { recursive: true, force: true }) })
+  t.after(async () => { socket?.close(); if (child && child.exitCode === null && child.signalCode === null) { const stopped = once(child, 'exit'); child.kill(); await stopped } server.close(); rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }) })
   child = spawn(chrome, [`--user-data-dir=${profile}`, '--headless=new', '--no-sandbox', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', 'about:blank'], { stdio: 'ignore' })
   const until = async fn => { for (let n = 0; n < 300; n++) { const value = await fn(); if (value) return value; await new Promise(resolve => setTimeout(resolve, 50)) } throw Error('Browser probe timed out') }
   const port = await until(() => { try { return readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0] } catch { return null } })

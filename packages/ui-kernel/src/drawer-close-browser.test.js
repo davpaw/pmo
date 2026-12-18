@@ -49,7 +49,7 @@ test('the drawer close button is the shared button, keeps its id and name in en-
   t.after(async () => {
     socket?.close()
     if (child && child.exitCode === null && child.signalCode === null) { const stopped = new Promise(resolve => child.once('exit', resolve)); child.kill(); await stopped }
-    await server.close(); rmSync(profile, { recursive: true, force: true })
+    await server.close(); rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
   })
   await server.listen(); const port = server.httpServer.address().port
   child = spawn(chrome, [`--user-data-dir=${profile}`, '--headless=new', '--no-sandbox', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--window-size=500,1200', '--remote-debugging-port=0', 'about:blank'], { stdio: 'ignore' })

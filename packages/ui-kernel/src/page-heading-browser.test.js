@@ -50,7 +50,7 @@ test('every connected route has one page h1 at 320 and 1024px, en/es, ltr/rtl an
   t.after(async () => {
     socket?.close()
     if (child && child.exitCode === null && child.signalCode === null) { const stopped = new Promise((resolve) => child.once('exit', resolve)); child.kill(); await stopped }
-    await server.close(); rmSync(profile, { recursive: true, force: true })
+    await server.close(); rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
   })
   await server.listen(); const port = server.httpServer.address().port
   child = spawn(chrome, [`--user-data-dir=${profile}`, '--headless=new', '--no-sandbox', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', 'about:blank'], { stdio: 'ignore' })

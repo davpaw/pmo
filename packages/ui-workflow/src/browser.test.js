@@ -47,7 +47,7 @@ test('browser mounts the real configured workflow, delegates native forms and re
       res.setHeader('Content-Type', 'text/html'); res.end(await s.transformIndexHtml(url.pathname, html))
     })
   } }] })
-  t.after(async () => { await server.close(); rmSync(dir, { recursive: true, force: true }); rmSync(profile, { recursive: true, force: true }) })
+  t.after(async () => { await server.close(); rmSync(dir, { recursive: true, force: true }); rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }) })
   await server.listen()
   const address = server.httpServer.address()
   const { stdout } = await promisify(execFile)(chrome, [`--user-data-dir=${profile}`, '--headless=new', '--no-sandbox', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--window-size=390,844', '--virtual-time-budget=15000', '--dump-dom', `http://127.0.0.1:${address.port}/workflow-probe`], { timeout: 45000, maxBuffer: 2 * 1024 * 1024 })

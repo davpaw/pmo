@@ -12,7 +12,7 @@ const chrome = [process.env.CHROME_PATH, '/Applications/Google Chrome.app/Conten
 test('pilot and demo mount feedback with both launch methods; marketing and production stay disabled', { skip: !chrome, timeout: 60000 }, async t => {
   const servers = [], profile = mkdtempSync(join(tmpdir(), 'feedback-surfaces-'))
   let child, socket
-  t.after(async () => { socket?.close(); if (child && child.exitCode === null && child.signalCode === null) { const stopped = new Promise(resolve => child.once('exit', resolve)); child.kill(); await stopped } await Promise.all(servers.map(server => server.close())); rmSync(profile, { recursive: true, force: true }) })
+  t.after(async () => { socket?.close(); if (child && child.exitCode === null && child.signalCode === null) { const stopped = new Promise(resolve => child.once('exit', resolve)); child.kill(); await stopped } await Promise.all(servers.map(server => server.close())); rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }) })
   const until = async fn => { for (let n = 0; n < 400; n++) { const value = await fn(); if (value) return value; await new Promise(resolve => setTimeout(resolve, 50)) } throw Error('Surface did not settle') }
   child = spawn(chrome, [`--user-data-dir=${profile}`, '--headless=new', '--no-sandbox', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', 'about:blank'], { stdio: 'ignore' })
   const port = await until(() => { try { return readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0] } catch { return null } })

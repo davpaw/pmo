@@ -18,7 +18,7 @@ const browser = async (t) => {
   const profile = mkdtempSync(join(tmpdir(), 'highered-mobile-chrome-'))
   const child = spawn(chrome, [`--user-data-dir=${profile}`, '--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', 'about:blank'], { stdio: 'ignore' })
   let socket
-  t.after(async () => { socket?.close(); child.kill(); await Promise.race([new Promise((resolve) => child.once('exit', resolve)), delay(2000)]); rmSync(profile, { recursive: true, force: true }) })
+  t.after(async () => { socket?.close(); child.kill(); await Promise.race([new Promise((resolve) => child.once('exit', resolve)), delay(2000)]); rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }) })
   const port = await until(() => { try { const value = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]; return /^\d+$/.test(value) ? value : false } catch { return false } })
   const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()
   socket = new WebSocket(pages.find((p) => p.type === 'page').webSocketDebuggerUrl)
