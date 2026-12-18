@@ -834,6 +834,17 @@
               "tags": ["identity", "passkey", "login", "ui", "i18n"],
               "acceptance": ["After a successful standard login the page offers to turn on face unlock; skipping it does not affect the session, and the offer is not repeated on that device until the person asks.", "On a device with a passkey the primary button signs in through the device prompt, and Use your college login is on screen in every state.", "With no passkey support, no biometric, a cancelled prompt or a refused assertion, the page shows the standard login and a plain reason, and the person can continue.", "The face animation is decorative: aria-hidden, stopped under prefers-reduced-motion, and the page uses no camera (Permissions-Policy camera=()).", "The Content-Security-Policy allows only the single nonce script and nothing else new, and a test checks the header.", "The Face unlock section on Preferences lists the person's passkeys and removes one; the removed passkey can no longer sign in.", "Every string is in the dictionary in en-US and es-US; the page holds at 320px, 200% text and rtl in a real browser test, with keyboard-only use and a visible focus."],
               "onboarding": "none"
+            },
+            {
+              "id": "3.4.12", "title": "Allow the front door page its server-side escape function in the escape guard, so the shared-ui test passes again (G-010)", "summary": "Step 3.4.11 added packages/platform-server/src/login-page.js with a private escape function, and packages/shared-ui/src/escape-guard.test.js fails on main because of it (G-010). The step 3.4.11 checks ran only the packages it changed, so the shared-ui guard was not run. The guard already allows server-side HTML pages to keep a private copy (the SERVER_PAGE reason: a server package should not import the shared-ui UI package for one function), as api.js, lti-link-pages.js and stub-idp.js do. Add login-page.js to that allowlist with the same reason, and run the shared-ui tests as part of the check.",
+              "status": "roadmap", "kind": "build", "modules": ["shared-ui"], "dependsOn": ["3.4.9"],
+              "scope": { "onboardingReason": "No new configuration; a test allowlist entry." },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "One allowlist entry in a test. The page's behaviour does not change, and login-page.test.js pins its escaping." },
+              "value": { "score": 3, "why": "Main has a failing test today, and the beta extraction runs every test group." },
+              "tags": ["beta", "identity"],
+              "acceptance": ["packages/shared-ui/src/escape-guard.test.js lists packages/platform-server/src/login-page.js under the server page reason, and passes.", "login-page.test.js, login-page-browser.test.js and passkeys.test.js still pass.", "The pull request records that the shared-ui group was run, not only the changed packages."],
+              "onboarding": "none"
             }
           ]
         },
@@ -5697,7 +5708,7 @@
             {
               "id": "7.11.2", "title": "Beta extractor: build the clean tree from the manifest with fresh git history", "summary": "A repeatable script that reads the manifest and writes the beta tree to a new directory outside this repository, with one initial commit. It copies only core files, renames every pilot module to a module (ids, folders, package descriptions, tests, copy and dictionary keys), drops integrity.lock.json, dist folders, .env files and plan history, and installs and runs the beta tests inside the output so a broken extraction is caught before anything is published.",
               "status": "roadmap", "kind": "build", "modules": ["module-launcher"], "dependsOn": ["7.11.1"],
-              "scope": { "extra": ["scripts/extract-beta.mjs", "scripts/extract-beta.test.js", "docs/beta-extraction.md"], "onboardingReason": "The beta repository is a new tree; its own setup is carried over from setup-orchestrator unchanged, and nothing new needs configuration here." },
+              "scope": { "extra": ["scripts/extract-beta.mjs", "scripts/extract-beta.test.js", "docs/beta-extraction.md", "docs/beta-core-manifest.json"], "onboardingReason": "The beta repository is a new tree; its own setup is carried over from setup-orchestrator unchanged, and nothing new needs configuration here." },
               "effort": { "size": "XL" },
               "risk": { "level": "high", "notes": "A rename across many packages can break imports, dictionary keys, storage keys or tests; the extractor must run the beta test suite in the output and refuse a tree with a failing test, an alpha-only import, a leftover pilot name or a file that looks like a secret." },
               "value": { "score": 4, "why": "Makes the beta repository reproducible instead of hand-copied." },
