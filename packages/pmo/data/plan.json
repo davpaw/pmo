@@ -3827,6 +3827,17 @@
               "tags": ["tests", "flaky", "e2e"],
               "acceptance": ["ui-kernel theme-editor-browser.test.js and ui-student mobile-home-browser.test.js no longer throw ENOTEMPTY when removing the Chrome profile: the test waits for Chrome to exit and removes the directory with retries.", "shared-ui mobile-patterns-browser.test.js has a recorded cause for the one 120 s timeout, and either a fix or a documented reason it was a one-off.", "Ten consecutive runs of the three test files pass on their first attempt, with no retry.", "A follow-up plan step lists the remaining browser tests that use the same rmSync pattern."],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.93", "title": "Apply the Chrome profile cleanup retry to the remaining browser tests", "summary": "Step 6.1.92 fixed the ENOTEMPTY race when a browser test removes its Chrome profile directory in three files.       90 other test files across 24 packages still call rmSync(profile, { recursive: true, force: true }) with no retries, so each can turn the e2e group red the same way. Replace each call with the same options used in 6.1.92 (maxRetries: 10, retryDelay: 200). Change only that call; no other test or product code. Prefer one mechanical sweep with a script that reports every file it changed. packages/pmo is an attached copy of the upstream PMO source (G-033); its two browser tests (refresh-browser, entity-physical-browser) are left out and need an upstream contribution as a separate step.",
+              "status": "roadmap", "kind": "build", "modules": ["feedback", "shared-ui", "ui-admissions", "ui-advisor", "ui-applicant", "ui-auditor", "ui-campus", "ui-catalog", "ui-educator", "ui-executive", "ui-kernel", "ui-lifecycle", "ui-money", "ui-programs", "ui-prototype", "ui-recruiting", "ui-registrar", "ui-reports", "ui-requests", "ui-review", "ui-scheduler", "ui-student", "ui-suite", "ui-workflow"], "dependsOn": ["6.1.92"],
+              "scope": { "crossModuleReason": "One mechanical edit, the same rmSync options, in the browser test files of each listed package; it changes no product code and no other test logic." },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Test-only, one identical option change per file. A wrong replacement would show up as a failing test file." },
+              "value": { "score": 2, "why": "Removes the same flaky cleanup failure from the remaining browser tests so a first-attempt pass is reliable and the e2e group stays green." },
+              "tags": ["tests", "flaky", "e2e"],
+              "acceptance": ["No test file under packages/*/src calls rmSync(profile, { recursive: true, force: true }) without maxRetries and retryDelay.", "A listing of the changed files is in the pull request, and the e2e group passes locally with VITE_PLATFORM_API_URL emptied.", "Each changed package's browser tests pass locally on the first attempt, with no retry."],
+              "onboarding": "none"
             }
           ]
         },
