@@ -928,6 +928,16 @@
               "tasks": ["Build a tested refresh lifecycle/client model and non-blocking server PR sync", "Refresh public context with explicit local/canonical provenance and one decision model", "Apply the requested Roadmap simplification without disturbing consumer filters", "Verify real controls and complete the upstream step/PR before host adoption"],
               "acceptance": ["Refresh controls immediately show accessible loading and a visible success/check time or error; forced refresh is not lost behind a background GET", "PR sync is bounded and asynchronous to the HTTP event loop with duplicate syncs coalesced; other facts endpoints stay responsive", "Overview/Decisions recompute from current approved plan/PR state, remove resolved items and label stale or unavailable discovery", "Roadmap Status offers Completed and Roadmap, defaults to Roadmap, and consumer module/workstream filters remain usable without an all-module jump row", "Lifecycle, HTTP responsiveness, pure-view and real-browser regressions pass; npm test and scope checks pass"],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.27", "title": "Retry the Chrome profile cleanup in the PMO browser tests", "summary": "refresh-browser.test.js and entity-physical-browser.test.js remove their Chrome profile directory with rmSync(profile, { recursive: true, force: true }). Chrome's helper processes can still be writing into it when the main process has exited, so the call can throw ENOTEMPTY and fail a test that then passes on retry. Pass maxRetries: 10 and retryDelay: 200 in both calls. Change nothing else. Requested by the HigherEd host (its step 6.1.94), which carries a copy of these files.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Test-only: one option change in two files." },
+              "value": { "score": 2, "why": "Stops a temp-directory race from failing a browser test on its first attempt." },
+              "tags": ["tests", "flaky"],
+              "acceptance": ["Both refresh-browser.test.js and entity-physical-browser.test.js call rmSync on the Chrome profile with maxRetries and retryDelay.", "npm test passes."],
+              "onboarding": "none"
             }
           ]
         }
