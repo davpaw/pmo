@@ -1,6 +1,6 @@
 # Academic catalog browse: evaluation and proposed design
 
-Status: planning proposal; product implementation and prototype approval are pending.
+Status: plan merged in PR #1333; owner approved prototype revision 2 on 2026-12-17. Product implementation remains in the scoped delivery steps.
 Owner requests: a separate catalog browse UI package, AI help, better filtering/search, Markdown class descriptions, available class schedules, and conversational commands such as “only in my major,” “in the afternoon,” “only electives,” and “taught by …”.
 
 ## Decision
@@ -47,6 +47,14 @@ No claim is made that phone widths, assistive technology, translation or every c
 It contains six authored sample courses, a fictional learner and degree plan, matching static Markdown previews, sample section schedules/instructors, search, query controls, query-refinement proposals and a three-course comparison. Markdown source and rich preview are paired fixtures, not a production parser. AI is visibly simulated; its finite example-command handling is not the proposed production language engine. All instructor names and personal plan classifications are fictional. No model, account, network API or publication operation is invoked.
 
 Review controls offer 320/390px **container frames**, text size, direction, shared themes and empty/unavailable states. A frame is not real-device validation. This prototype is English only; production requires complete en-US/es-US coverage. The student path is illustrated; advisor/guest policy and unavailable-context variants still require prototype review before those variants are built. Approval is not inferred from opening the prototype or merging a plan PR.
+
+## Owner approval — 2026-12-17
+
+The repository owner (DP) explicitly approved the presented prototype in this conversation: **“Prototype approved”**, following the merge of PR #1333. This records approval of revision 2 of `docs/prototypes/academic-catalog-browse.html` as committed in `3277a4a0205ce6e97a692235c4fb04dd6dea45f7` and delivered by merge `c7bc69b256da6a2b71ae6d7a688f41a7513178ea` (SHA-256 `dae2731cb33bc1aba31dd3d1c37b879ced436b2569242b312ee706bbcb742935`). The artifact is unchanged by this approval record.
+
+Approved design: separate read-only catalog browsing, guided search/filtering, explicit Apply for AI query proposals, full Markdown course reading, available section schedules/instructors and three-course comparison. The reviewed artifact includes the wide desktop layout and 320/390px container previews, themes, text-size and direction controls. The illustrated role is a student; the accepted first-delivery access boundary remains existing authorized students/advisors, with explicit authorized learner context for advisors. No anonymous access or new role is approved.
+
+Approval records the presented fixture design, not evidence of production AI, a production Markdown parser, real-device validation, translation or completed advisor/context variants. Those limits remain explicit: affected advisor/context/localized variants and visible deviations must be shown for approval before they are implemented; the production browser/accessibility/authorization matrix remains required by steps 8.83.4–8.83.6. No new visible UI is introduced by this decision record.
 
 ## Interaction design
 
@@ -145,7 +153,7 @@ PMO epic **8.83** is the implementation queue. Each item is its own step branch 
 5. **8.83.5** — Add governed conversational query patches and source-grounded contextual AI, including personal major/elective context and instructor resolution.
 6. **8.83.6** — Compose approved role entrypoints, register the package and verify the full design/accessibility/authorization matrix.
 
-The first step remains a pending decision. This planning task adds documentation and a fixture prototype only; it creates no product package and grants no production access.
+The owner approval for step 8.83.1 is recorded above. The approval record creates no product package or production access; subsequent steps retain their own scope, verification and review gates.
 
 ## Planning verification
 
