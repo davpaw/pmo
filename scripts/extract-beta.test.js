@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { execFileSync } from 'node:child_process'
-import { ALPHA_TOOLING, ROOT, extractBeta, keepScript, leftoverPilot, planFiles, renamePath, renameText, scanForSecrets } from './extract-beta.mjs'
+import net from 'node:net'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { ALPHA_TOOLING, BETA_ROOT_FILES, BETA_TEMPLATE, ROOT, extractBeta, keepScript, leftoverPilot, planFiles, renamePath, renameText, scanForSecrets } from './extract-beta.mjs'
 
 const temp = (name) => fs.mkdtempSync(path.join(os.tmpdir(), `extract-beta-${name}-`))
 const listing = (dir) => execFileSync('git', ['ls-files', '-z'], { cwd: dir, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean)
@@ -98,5 +99,59 @@ test('the real extraction is clean, whole and the same every time', { timeout: 9
   for (const rule of guardrails) if (rule.enforcement?.ref) assert.ok(present.has(rule.enforcement.ref) || files.some((f) => f.startsWith(`${rule.enforcement.ref}/`)), `${rule.id} is enforced by ${rule.enforcement.ref}, which did not come over`)
   const catalog = JSON.parse(fs.readFileSync(path.join(one, 'packages/pmo/data/catalog.generated.json'), 'utf8'))
   assert.ok(!JSON.stringify(catalog).includes('student-portal'), 'the catalog describes the beta only')
+  for (const name of BETA_ROOT_FILES) {
+    assert.ok(files.includes(name), `${name} is installed at the root`)
+    assert.ok(fs.statSync(path.join(one, name)).mode & 0o100, `${name} is executable`)
+  }
+  assert.ok(!files.some((f) => f.startsWith(`${BETA_TEMPLATE}/`)), 'the templates are installed at the root, not copied as they are')
+  assert.equal(root.scripts.start, './start.sh')
+  assert.equal(root.scripts.stop, './stop.sh')
+  assert.match(fs.readFileSync(path.join(one, '.gitignore'), 'utf8'), /^\.run$/m)
   assert.match(execFileSync('git', ['log', '-1', '--format=%an %ae'], { cwd: one, encoding: 'utf8' }), /HigherEd beta@highered\.invalid/)
+})
+
+const freePort = () => new Promise((resolve) => { const server = net.createServer(); server.listen(0, '127.0.0.1', () => { const { port } = server.address(); server.close(() => resolve(port)) }) })
+const alive = (pid) => { try { process.kill(pid, 0); return true } catch { return false } }
+
+test('start.sh serves the login page and stop.sh ends only what start recorded, twice over', { timeout: 180000 }, async (t) => {
+  const dir = temp('run')
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  for (const name of BETA_ROOT_FILES) { fs.copyFileSync(path.join(ROOT, BETA_TEMPLATE, name), path.join(dir, name)); fs.chmodSync(path.join(dir, name), 0o755) }
+  for (const name of ['scripts', 'packages', 'src', 'node_modules']) fs.symlinkSync(path.join(ROOT, name), path.join(dir, name))
+  const port = await freePort()
+  const env = { ...process.env, PLATFORM_PORT: String(port), PLATFORM_DATA_DIR: path.join(dir, 'data'), BETA_WEB: 'off' }
+  delete env.PLATFORM_OIDC_ISSUER
+  const run = (script) => spawnSync(path.join(dir, script), { cwd: dir, env, encoding: 'utf8' })
+  // a process the scripts did not start, which stop must never touch
+  const bystander = spawnSync('node', ['-e', 'const c=require("child_process").spawn("sleep",["60"],{detached:true,stdio:"ignore"});c.unref();console.log(c.pid)'], { encoding: 'utf8' })
+  const bystanderPid = Number(bystander.stdout.trim())
+  t.after(() => { try { process.kill(bystanderPid) } catch {} ; run('stop.sh') })
+
+  const started = run('start.sh')
+  assert.equal(started.status, 0, started.stderr + started.stdout)
+  const url = `http://127.0.0.1:${port}/v1/platform/auth/sign-in`
+  assert.ok(started.stdout.includes(url), 'it prints the login page address')
+  const page = await fetch(url)
+  assert.equal(page.status, 200)
+  assert.match(await page.text(), /<html/i)
+  const recorded = fs.readFileSync(path.join(dir, '.run', 'beta.pids'), 'utf8').trim().split('\n').map((line) => Number(line.split('|')[0]))
+  assert.equal(recorded.length, 1)
+  assert.ok(alive(recorded[0]))
+  assert.notEqual(run('start.sh').status, 0, 'a second start refuses while the first runs')
+
+  const stopped = run('stop.sh')
+  assert.equal(stopped.status, 0, stopped.stderr)
+  assert.match(stopped.stdout, /platform API \(pid \d+\): stopped/)
+  assert.ok(!alive(recorded[0]))
+  assert.ok(!fs.existsSync(path.join(dir, '.run', 'beta.pids')))
+  await assert.rejects(fetch(url), 'the port is free again')
+  assert.match(run('stop.sh').stdout, /Nothing to stop/)
+  assert.equal(run('stop.sh').status, 0, 'safe to run twice')
+  assert.ok(alive(bystanderPid), 'a process it did not start is left alone')
+
+  // a recorded pid that now belongs to another program is not killed
+  fs.mkdirSync(path.join(dir, '.run'), { recursive: true })
+  fs.writeFileSync(path.join(dir, '.run', 'beta.pids'), `${bystanderPid}|platform API|Thu Jan  1 00:00:00 1970\n`)
+  assert.match(run('stop.sh').stdout, /left alone/)
+  assert.ok(alive(bystanderPid))
 })

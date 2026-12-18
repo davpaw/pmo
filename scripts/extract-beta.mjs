@@ -192,12 +192,16 @@ const isInside = (child, parent) => { const rel = path.relative(parent, child); 
 /** Alpha tooling that reads the manifest: the manifest is alpha-only, so these stay behind with it. */
 export const ALPHA_TOOLING = Object.freeze(['scripts/extract-beta.mjs', 'scripts/extract-beta.test.js', 'scripts/validate-beta-manifest.mjs', 'scripts/validate-beta-manifest.test.js'])
 
+/** Files that belong to the beta only: installed at the root of the output, not copied as scripts/beta-template. */
+export const BETA_TEMPLATE = 'scripts/beta-template'
+export const BETA_ROOT_FILES = Object.freeze(['start.sh', 'stop.sh'])
+
 /** Which files come over: core, not excluded, not alpha tooling. */
 export const planFiles = ({ manifest, files }) => {
   const entries = manifest.entries
   const classOf = (file) => { let best = null; for (const e of entries) if ((file === e.path || file.startsWith(`${e.path}/`)) && (!best || e.path.length > best.path.length)) best = e; return best }
   const excluded = (file) => entries.some((e) => (e.exclude ?? []).some((x) => file === x || file.startsWith(`${x}/`)))
-  return files.filter((file) => classOf(file)?.class === 'core' && !excluded(file) && !ALPHA_TOOLING.includes(file))
+  return files.filter((file) => classOf(file)?.class === 'core' && !excluded(file) && !ALPHA_TOOLING.includes(file) && !file.startsWith(`${BETA_TEMPLATE}/`))
 }
 
 export const extractBeta = ({ root = ROOT, out, install = false, test = false, log = () => {}, runner = spawnSync } = {}) => {
@@ -233,7 +237,7 @@ export const extractBeta = ({ root = ROOT, out, install = false, test = false, l
     if (file === 'package.json') {
       const json = JSON.parse(text)
       dropAlphaDeps(json, keepPackages)
-      json.scripts = keptScripts
+      json.scripts = { start: './start.sh', stop: './stop.sh', ...keptScripts }
       delete json.allowScripts?.['@highered/student-shell']
       text = `${JSON.stringify(json, null, 2)}\n`
     } else if (/(^|\/)package\.json$/.test(file) && file.startsWith('packages/')) {
@@ -244,6 +248,9 @@ export const extractBeta = ({ root = ROOT, out, install = false, test = false, l
     written.set(outPath, renameText(text))
   }
   written.delete('package-lock.json')
+  for (const name of BETA_ROOT_FILES) written.set(name, fs.readFileSync(path.join(root, BETA_TEMPLATE, name)))
+  const ignore = String(written.get('.gitignore') ?? '')
+  if (!/^\/?\.run\/?$/m.test(ignore)) written.set('.gitignore', `${ignore.replace(/\n*$/, '\n')}.run\n`)
   written.set('packages/pmo/data/plan.json', `${JSON.stringify(minimalPlan(sourceCommit), null, 2)}\n`)
 
   // the tree must be clean before it is written
@@ -261,7 +268,8 @@ export const extractBeta = ({ root = ROOT, out, install = false, test = false, l
     const dest = path.join(target, file)
     fs.mkdirSync(path.dirname(dest), { recursive: true })
     fs.writeFileSync(dest, content)
-    const mode = fs.statSync(path.join(root, [...include].find((f) => renamePath(f) === file) ?? file), { throwIfNoEntry: false })?.mode
+    const source = BETA_ROOT_FILES.includes(file) ? path.join(BETA_TEMPLATE, file) : [...include].find((f) => renamePath(f) === file) ?? file
+    const mode = fs.statSync(path.join(root, source), { throwIfNoEntry: false })?.mode
     if (mode && mode & 0o111) fs.chmodSync(dest, mode & 0o777)
   }
   log(`wrote ${written.size} files to ${target}`)
