@@ -35,7 +35,10 @@
   {
    "path": "packages/catalog",
    "class": "core",
-   "reason": "Domain module service."
+   "reason": "Domain module service.",
+   "exclude": [
+    "packages/catalog/src/pitt-catalog-api.test.js"
+   ]
   },
   {
    "path": "packages/compliance",
@@ -144,7 +147,19 @@
     "packages/pmo/data/consolidation-2026-11-03.json",
     "packages/pmo/data/governance-review.json",
     "packages/pmo/data/catalog.generated.json",
-    "packages/pmo/src/isolation.test.js"
+    "packages/pmo/src/isolation.test.js",
+    "packages/pmo/src/node/changes.test.js",
+    "packages/pmo/src/node/refresh-browser.test.js",
+    "packages/pmo/src/plan-edit.test.js",
+    "packages/pmo/src/views.test.js",
+    "packages/pmo/src/node/catalog.test.js",
+    "packages/pmo/src/agent/agent.test.js",
+    "packages/pmo/src/briefing.test.js",
+    "packages/pmo/src/node/cli.test.js",
+    "packages/pmo/src/node/plan-command.test.js",
+    "packages/pmo/src/plan-browser.test.js",
+    "packages/pmo/src/pull-requests.test.js",
+    "packages/pmo/src/schema.test.js"
    ],
    "generated": [
     "packages/pmo/data/plan.json",
@@ -553,8 +568,8 @@
   },
   {
    "path": "test",
-   "class": "alpha-only",
-   "reason": "Root tests of the alpha demo app and PMO entity browser."
+   "class": "core",
+   "reason": "Root tests: guardrail enforcement and cross-package checks. Files that read alpha-only work are listed individually as alpha-only."
   },
   {
    "path": "deploy",
@@ -730,6 +745,131 @@
    "path": "src/contracts/student-portal-sources.test.js",
    "class": "alpha-only",
    "reason": "Test of the alpha student portal sources contract."
+  },
+  {
+   "path": ".github/agents/highered-pmo.agent.md",
+   "class": "core",
+   "reason": "The PMO agent prompt the PMO package reads."
+  },
+  {
+   "path": "packages/platform-server/src/demo-suite.test.js",
+   "class": "alpha-only",
+   "reason": "Tests the alpha suite showcase launcher."
+  },
+  {
+   "path": "packages/ui-suite/src/atlas.test.js",
+   "class": "alpha-only",
+   "reason": "Runs the alpha plan commands against the alpha plan."
+  },
+  {
+   "path": "packages/ui-suite/src/rollout.test.js",
+   "class": "alpha-only",
+   "reason": "Reads alpha rollout plans under docs/plans."
+  },
+  {
+   "path": "packages/admissions/src/review.test.js",
+   "class": "alpha-only",
+   "reason": "Checks findings against steps in the alpha plan."
+  },
+  {
+   "path": "packages/compliance/src/review.test.js",
+   "class": "alpha-only",
+   "reason": "Checks findings against steps in the alpha plan."
+  },
+  {
+   "path": "packages/programs/src/review.test.js",
+   "class": "alpha-only",
+   "reason": "Checks findings against steps in the alpha plan."
+  },
+  {
+   "path": "packages/platform-server/src/dictionary-conformance.test.js",
+   "class": "alpha-only",
+   "reason": "Checks follow-up steps in the alpha plan."
+  },
+  {
+   "path": "test/gradebook-controller.test.js",
+   "class": "alpha-only",
+   "reason": "Tests alpha root app code that does not come over."
+  },
+  {
+   "path": "test/gradebook-demo.test.js",
+   "class": "alpha-only",
+   "reason": "Tests alpha root app code that does not come over."
+  },
+  {
+   "path": "test/module-screen-mockups.test.js",
+   "class": "alpha-only",
+   "reason": "Tests alpha root app code that does not come over."
+  },
+  {
+   "path": "test/registration-workspace-composition.test.js",
+   "class": "alpha-only",
+   "reason": "Tests alpha root app code that does not come over."
+  },
+  {
+   "path": "test/narrative-b-headless.test.js",
+   "class": "alpha-only",
+   "reason": "Tests alpha root app code that does not come over."
+  },
+  {
+   "path": "test/module-atlas.test.js",
+   "class": "alpha-only",
+   "reason": "Tests the alpha atlas page builder."
+  },
+  {
+   "path": "test/smoke.test.js",
+   "class": "alpha-only",
+   "reason": "Smoke test of the alpha demo app."
+  },
+  {
+   "path": "test/smoke",
+   "class": "alpha-only",
+   "reason": "Smoke runner pages of the alpha demo app."
+  },
+  {
+   "path": "test/fixtures",
+   "class": "alpha-only",
+   "reason": "Fixtures of the alpha PMO entity browser tests."
+  },
+  {
+   "path": "test/pmo-entity-agent.test.mjs",
+   "class": "alpha-only",
+   "reason": "Tests the PMO entity browser against the alpha plan."
+  },
+  {
+   "path": "test/pmo-entity-browser.test.mjs",
+   "class": "alpha-only",
+   "reason": "Tests the PMO entity browser against the alpha plan."
+  },
+  {
+   "path": "test/pmo-entity-evaluation.test.mjs",
+   "class": "alpha-only",
+   "reason": "Tests the PMO entity browser against the alpha plan."
+  },
+  {
+   "path": "test/pmo-persistence-agent.test.mjs",
+   "class": "alpha-only",
+   "reason": "Tests the PMO entity browser against the alpha plan."
+  },
+  {
+   "path": "test/pmo-persistence-browser.test.mjs",
+   "class": "alpha-only",
+   "reason": "Tests the PMO entity browser against the alpha plan."
+  },
+  {
+   "path": "test/pmo-persistence-metadata.test.mjs",
+   "class": "alpha-only",
+   "reason": "Tests the PMO entity browser against the alpha plan."
+  },
+  {
+   "path": "test/lifecycle-simulation.test.js",
+   "class": "alpha-only",
+   "reason": "Reads the alpha root app source."
+  },
+  {
+   "path": "test/style-tokens.test.js",
+   "class": "alpha-only",
+   "reason": "Checks the alpha root app stylesheet and main.js."
   }
  ],
  "rewrites": [

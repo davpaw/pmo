@@ -68,7 +68,45 @@ The beta has modules, not pilot modules. The check counts about 1,100 uses of th
 Run `node scripts/validate-beta-manifest.mjs --pilot` for the file list. Renaming a stored id or a dictionary key can break saved data and
 tests, so step 7.11.2 renames with the beta test suite running in the output.
 
+## The extractor
+
+```
+node scripts/extract-beta.mjs <empty-output-dir> [--install] [--test]
+```
+
+It reads the manifest and writes the beta tree to a new directory outside this repository (it refuses an output inside it, or one that is
+not empty), then makes one commit with a fixed author and the date of the alpha commit, so the same alpha commit always gives the same tree.
+It never pushes. Step by step:
+
+1. Runs the manifest check and stops if it fails.
+2. Copies the core files, minus each entry's `exclude`, minus its own tooling (`scripts/extract-beta.mjs`, `scripts/validate-beta-manifest.mjs`
+   and their tests, which read the alpha-only manifest). Drops `package-lock.json` (npm writes the beta's).
+3. Renames **pilot to module** in every path and every text file. A short table of specific names comes first (`pilot-grade` becomes
+   `beta-grade`, `pilotPackage` becomes `uiPackage`, `pilotPages` becomes `uiPages`, "Pilot module: " becomes "Module: "), then the general
+   rule: `Pilot`, `PILOT` and a lower-case `pilot` that starts a word (so `copilots` is left alone).
+4. Rewrites what must change beyond the rename: the root `package.json` (drops scripts whose command runs something that did not come over,
+   and the dependency on `student-shell`), every package's alpha-only workspace dependencies, `.gitleaksignore` (drops entries for files that
+   did not come over), the module registry (drops the student portal and shell), and a few tests that read alpha-only files (listed in
+   `PATCHES` in the script; each must apply, so a change in alpha is noticed). Tests that guard against the word *pilot* keep their guard: the
+   word in their patterns is written `p[i]lot`.
+5. Cuts the PMO's data to the beta: `project.json`, `modules.json` and `guardrails.json` lose what points at alpha-only packages and scripts (a
+   guardrail whose test did not come over becomes a manual rule), and the plan is a new one with two beta steps. It then runs `pmo build` and
+   `pmo validate` in the output (with the workspace packages linked for the moment), so the PMO catalog describes the beta only.
+6. Refuses the tree if any path or file still says pilot, if a file that must not be published is present (`.env`, `dist`,
+   `integrity.lock.json`), or if the secrets scan finds a private key (with a body), cloud or GitHub token. It uses Gitleaks-style patterns built
+   in, because Gitleaks is not required to be installed. It names the file and kind, never the value.
+7. With `--install` it runs `npm install` in the output; with `--test` it also runs every beta test group there.
+
+What was left out of the beta because it only makes sense in alpha: the PMO tests that assert alpha plan content, the alpha plan history,
+the root tests of the demo app, and the tests that read `docs/plans`, alpha rollout plans, the suite showcase or the alpha plan commands. All are
+listed with reasons in the manifest.
+
 ## Findings to act on in alpha
+
+- **A failing test on main.** `packages/shared-ui/src/escape-guard.test.js` fails since step 3.4.11: the front door page has a private escape
+  function (G-010). The 3.4.11 checks ran only the packages it changed. Step 3.4.12 fixes it; the beta test run is clean only after that merges.
+- **Catalog reads a file outside the repository.** `packages/catalog/server/pitt-catalog-api.js` loads a data file from a sibling project
+  (`../../../../projects/query/...`). Its test is left out of the beta; that server cannot run for a person who clones the beta.
 
 - A `.env` file is tracked in this repository. The alpha rules prohibit it. Remove it from the index on its own step and rotate anything it
   held; the manifest keeps it out of beta either way.
