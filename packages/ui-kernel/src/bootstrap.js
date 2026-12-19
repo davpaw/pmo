@@ -1,3 +1,4 @@
+import { browserSignInRedirect } from './sign-in-redirect.js'
 import '@highered/shared-ui/patterns.css'
 import '@highered/shared-ui/preferences-panel.css'
 import '@highered/shared-ui/theme-menu.css'
@@ -401,7 +402,7 @@ export const KERNEL_DEFAULT_THEME = 'midnight'
 export const bootstrap = ({ modules, tour, hostViews = [], institutionPreferences: institution = {}, platformUrl = import.meta.env.VITE_PLATFORM_API_URL, root = document.querySelector('#app') }) => {
   const institutionPreferences = { theme: KERNEL_DEFAULT_THEME, ...institution }
   const preferences = readPreferences({ institution: institutionPreferences })
-  const store = createHost({ modules, tour, hostViews, theme: preferences.theme, preferences, platform: { displayProfile: true, online: navigator.onLine !== false, locale: preferences.locale, url: platformUrl, returnPath: location.pathname + location.hash, development: import.meta.env.DEV, devToken: import.meta.env.DEV ? import.meta.env.VITE_PLATFORM_DEV_TOKEN : undefined } })
+  const store = createHost({ modules, tour, hostViews, theme: preferences.theme, preferences, platform: { displayProfile: true, signInRedirect: browserSignInRedirect(), online: navigator.onLine !== false, locale: preferences.locale, url: platformUrl, returnPath: location.pathname + location.hash, development: import.meta.env.DEV, devToken: import.meta.env.DEV ? import.meta.env.VITE_PLATFORM_DEV_TOKEN : undefined } })
   mountHost({ root, store, institutionPreferences })
   return store
 }

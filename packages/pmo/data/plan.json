@@ -859,7 +859,7 @@
             },
             {
               "id": "3.4.14", "title": "Signed-out app screens go straight to the login page", "summary": "When the app loads with no session (the platform answers the session call with 401), remove the amber 'needs you to sign in again' card and the 'Sign in with your college' link from packages/ui-kernel's api-view, and send the browser to the platform's login page (client.loginUrl, with returnTo) once, automatically. Guards: redirect only for a signed-out answer, not for a connection failure; remember in session storage that an automatic redirect just happened and, if the app is signed out again within a short time (for example a browser that refuses the sign-in cookie), show the existing card instead of redirecting again, so there is never a loop. A session that ends while a person is working keeps the current card, because it protects what they were writing.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["6.1.101"],
+              "status": "complete", "completedAt": "2026-12-19", "evidence": ["packages/ui-kernel/src/sign-in-redirect.js", "packages/ui-kernel/src/sign-in-redirect.test.js", "packages/ui-kernel/src/api-host.js"], "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["6.1.101"],
               "scope": { "onboardingReason": "No new key, URL or location; it uses the existing login address." },
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "An automatic redirect can loop if the sign-in cookie is not kept; the once-only guard prevents that. Mid-session expiry must still keep unsaved writing, so it is left unchanged." },

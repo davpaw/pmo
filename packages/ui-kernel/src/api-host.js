@@ -89,6 +89,11 @@ export const createApiHost = ({ modules = [], platform, theme = 'daylight', pref
     if (response.status === 401 && generation === epoch) {
       ++epoch
       emit({ viewState: {}, actor: null, hostView: null, drawer: null, identity: record(response), atlasAuthenticated: false, ...(wantedView && hostViews.find(view => view.id === wantedView)?.keyChallenge ? { atlasChallenge: { id: wantedView, open: true, status: 'idle', error: state.atlasAuthenticated ? 'expired' : null } } : {}), resources: {}, detail: null, answer: null, submission: null, suggestion: null, flash: null })
+      // Nobody has signed in on this page yet, so go straight to the login page, once (sign-in-redirect.js). A session that ends
+      // while a person is working (someone was signed in on this page) keeps its notice, which protects what they were writing.
+      const redirect = platform.signInRedirect
+      const keyChallenge = wantedView && hostViews.find(view => view.id === wantedView)?.keyChallenge
+      if (redirect && !lastActorId && !keyChallenge && !redirect.recentlyRedirected()) { redirect.mark(); emit({ identity: { status: 'signing-in' } }); redirect.navigate(client.loginUrl) }
     }
     return response
   }
@@ -167,6 +172,7 @@ export const createApiHost = ({ modules = [], platform, theme = 'daylight', pref
       }
       if (lastActorId && lastActorId !== actor.id) emit({ connection: { ...state.connection, uncertain: false, needsRefresh: true } })
       lastActorId = actor.id
+      platform.signInRedirect?.clear()
       emit({ actor, identity })
       if (platform.displayProfile) loadDisplay(actor.id).catch(() => sync('local'))
       const allowed = eligible.filter(permitted)
