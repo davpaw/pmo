@@ -3950,6 +3950,17 @@
               "tags": ["tests", "flaky", "e2e"],
               "acceptance": ["The wait in profile-review-browser.test.js passes only once #result exists and is not PENDING.", "grep finds no other browser test that waits with ?.textContent !== PENDING.", "The test passes five times in a row from a clean checkout, and the e2e group passes on its first attempt."],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.100", "title": "Start and stop scripts for the real app with sign-in as the entry", "summary": "Add npm run start:app and stop:app (scripts/start-app.sh, scripts/stop-app.sh). Start runs the platform API with the local simulated sign-in and demonstration data, plus the ui-suite front end pointed at it, so opening the app address asks the person to sign in. Stop ends only the processes the start script recorded. Local only; nothing is deployed.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-suite"],
+              "scope": { "extra": ["scripts/start-app.sh", "scripts/stop-app.sh", "package.json", ".gitignore"], "docs": ["AGENTS.md", "README.md"], "onboardingReason": "The scripts use only local simulated-sign-in settings already documented in scripts/serve-platform.mjs; they add no new key, URL or location." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Local only. Simulated sign-in is refused off loopback and in production by the platform server; the scripts bind to localhost and refuse to start when a port is taken, and stop kills only recorded process ids." },
+              "value": { "score": 3, "why": "The existing start script serves only the marketing site and demo; this gives a one-command way to run the real app behind sign-in for manual testing." },
+              "tags": ["local-dev"],
+              "acceptance": ["npm run start:app starts the platform API and the ui-suite and prints the app address; opening it asks the person to sign in", "Simulated sign-in works for a student, advisor and registrar on this machine", "start:app refuses to start, with a clear message, when its ports are taken, and does not touch processes it did not start", "npm run stop:app stops both processes and frees both ports; running it when nothing is running exits cleanly"],
+              "onboarding": "none"
             }
           ]
         },
