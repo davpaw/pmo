@@ -1,3 +1,4 @@
+import { SIGNED_OUT_PATH, signedOutHeaders, signedOutPage } from './signed-out-page.js'
 import { LOGIN_PAGE_PATH, loginPage, loginPageHeaders, newNonce, pickLanguage } from './login-page.js'
 import { createAtlasKeys } from './atlas-keys.js'
 import { ATLAS_SESSION_PATH, ATLAS_ADMIN_ROLE, atlasKeyHeader } from '../../../src/contracts/atlas-access.js'
@@ -807,6 +808,14 @@ export const createPlatformApi = ({
   }
   // The front door page (3.4.11). The college login on it always works; face unlock is offered only where passkeys are set up.
   if (signIn) {
+    // The default landing after logging out (3.4.16): public, needs no session, and reveals nothing about the previous person.
+    route('GET', SIGNED_OUT_PATH, null, ({ query, headers }) => {
+      const nonce = newNonce()
+      const q = isPlain(query) ? query : {}
+      const settings = signIn.signOut ?? {}
+      const language = pickLanguage({ lang: q.lang, acceptLanguage: headers['accept-language'] })
+      return respond(200, signedOutPage({ language, schoolName: settings.schoolName, mascotUrl: settings.mascotUrl, mascotAlt: settings.mascotAlt, nonce }), signedOutHeaders(nonce, settings.mascotUrl))
+    }, { public: true })
     route('GET', LOGIN_PAGE_PATH, null, ({ query, headers }) => {
       const nonce = newNonce()
       const q = isPlain(query) ? query : {}

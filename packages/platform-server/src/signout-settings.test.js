@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { SIGNOUT_ENV, SIGNED_OUT_PATH, signOutFromEnvironment } from './signout-settings.js'
 
 test('blank settings send people to the platform sign-out page', () => {
-  assert.deepEqual(signOutFromEnvironment({}), { redirectUrl: null, mascotUrl: null, mascotAlt: null, next: SIGNED_OUT_PATH })
+  assert.deepEqual(signOutFromEnvironment({}), { schoolName: null, redirectUrl: null, mascotUrl: null, mascotAlt: null, next: SIGNED_OUT_PATH })
 })
 
 test('valid settings are used, with the configured address as next', () => {

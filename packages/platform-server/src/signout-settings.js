@@ -6,7 +6,9 @@
 import { SignInConfigError } from './sign-in.js'
 
 export const SIGNOUT_ENV = Object.freeze({ redirect: 'HIGHERED_SIGNOUT_REDIRECT_URL', mascot: 'HIGHERED_INSTITUTION_MASCOT_URL', mascotAlt: 'HIGHERED_INSTITUTION_MASCOT_ALT' })
-export const SIGNED_OUT_PATH = '/v1/platform/auth/signed-out'
+const SCHOOL_NAME_ENV = 'HIGHERED_INSTITUTION_NAME'
+export { SIGNED_OUT_PATH } from './signed-out-page.js'
+import { SIGNED_OUT_PATH } from './signed-out-page.js'
 const MAX_URL = 2048
 const MAX_ALT = 200
 
@@ -22,11 +24,12 @@ const httpsAddress = (name, raw) => {
   return url.toString()
 }
 
-/** @returns {{ redirectUrl: string | null, mascotUrl: string | null, mascotAlt: string | null, next: string }} */
+/** @returns {{ schoolName: string | null, redirectUrl: string | null, mascotUrl: string | null, mascotAlt: string | null, next: string }} */
 export const signOutFromEnvironment = (env = process.env) => {
   const redirectUrl = httpsAddress(SIGNOUT_ENV.redirect, env[SIGNOUT_ENV.redirect])
   const mascotUrl = httpsAddress(SIGNOUT_ENV.mascot, env[SIGNOUT_ENV.mascot])
   const alt = String(env[SIGNOUT_ENV.mascotAlt] ?? '').trim()
   if (alt.length > MAX_ALT || /[\r\n]/.test(alt)) throw new SignInConfigError(`${SIGNOUT_ENV.mascotAlt} must be one line of at most ${MAX_ALT} characters.`)
-  return { redirectUrl, mascotUrl, mascotAlt: alt || null, next: redirectUrl ?? SIGNED_OUT_PATH }
+  const schoolName = String(env[SCHOOL_NAME_ENV] ?? '').trim().slice(0, 120).replace(/[\r\n]+/g, ' ')
+  return { redirectUrl, mascotUrl, mascotAlt: alt || null, schoolName: schoolName || null, next: redirectUrl ?? SIGNED_OUT_PATH }
 }

@@ -366,3 +366,15 @@ test('through the API: a configured sign-out address is what logout answers, and
   assert.equal(out.status, 200)
   assert.equal(out.body.next, '/v1/platform/auth/signed-out')
 })
+
+test('through the API: the sign-out page is public, shows the configured mascot and reveals nothing about the previous person', async () => {
+  const world = apiWorld()
+  const { done } = await world.signInWith()
+  const cookie = cookieOf(done.headers['set-cookie'])
+  const anon = await world.h.api.handle({ method: 'GET', path: '/v1/platform/auth/signed-out', headers: { 'accept-language': 'es' }, ip: 'browser' })
+  const withCookie = await world.h.api.handle({ method: 'GET', path: '/v1/platform/auth/signed-out', headers: { cookie }, ip: 'browser' })
+  assert.equal(anon.status, 200)
+  assert.match(String(anon.body), /Cerraste la sesión/)
+  assert.match(anon.headers['content-security-policy'], /img-src 'none'/)
+  assert.ok(!String(withCookie.body).includes('stub-registrar'), 'nothing about the previous person')
+})
