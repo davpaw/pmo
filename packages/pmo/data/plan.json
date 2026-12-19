@@ -3953,7 +3953,7 @@
             },
             {
               "id": "6.1.100", "title": "Start and stop scripts for the real app with sign-in as the entry", "summary": "Add npm run start:app and stop:app (scripts/start-app.sh, scripts/stop-app.sh). Start runs the platform API with the local simulated sign-in and demonstration data, plus the ui-suite front end pointed at it, so opening the app address asks the person to sign in. Stop ends only the processes the start script recorded. Local only; nothing is deployed.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-suite"],
+              "status": "complete", "completedAt": "2026-12-18", "evidence": ["scripts/start-app.sh", "scripts/stop-app.sh"], "kind": "build", "modules": ["ui-suite"],
               "scope": { "extra": ["scripts/start-app.sh", "scripts/stop-app.sh", "package.json", ".gitignore"], "docs": ["AGENTS.md", "README.md"], "onboardingReason": "The scripts use only local simulated-sign-in settings already documented in scripts/serve-platform.mjs; they add no new key, URL or location." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Local only. Simulated sign-in is refused off loopback and in production by the platform server; the scripts bind to localhost and refuse to start when a port is taken, and stop kills only recorded process ids." },

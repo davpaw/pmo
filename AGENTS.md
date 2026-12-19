@@ -62,6 +62,7 @@ Node 24 is the minimum: `.nvmrc` pins it, CI runs only Node 24, and `pmo start` 
 | `npm run pmo -- plan remove <id> [--dry-run]` | Remove a roadmap step that nothing depends on |
 | `npm run pmo -- plan epic --workstream <id> (--file epic.json \| --json '{...}') [--dry-run]` | Add an epic with its first step |
 | `npm run pmo -- plan workstream (--file workstream.json \| --json '{...}') [--dry-run]` | Add a workstream with its first epic and step |
+| `npm run start:app` / `npm run stop:app` | Run or stop the real app with sign-in as the entry: platform API (local simulated sign-in, demonstration data) on 8787 and the ui-suite on 5181; open `http://localhost:5181/` |
 | `npm run pmo:validate` | Plan, guardrails and catalog freshness |
 | `npm run pmo -- agent setup` | Save the key for the Ask the PMO Agent window to `.env.local` (also `agent status`, `agent prompt`) |
 | `npm run pmo -- changes sync` | Read Jira feedback that a product owner approved into the local inbox (also `list`, `show <KEY>`, `handoff <KEY> --step <id>`) |

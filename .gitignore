@@ -36,3 +36,6 @@ packages/pmo/public/data/live.json
 
 # Spreadsheets dropped in by other processes (test datasets). A spreadsheet that belongs here is added with git add -f.
 *.xlsx
+
+# Local app (scripts/start-app.sh): process ids, logs and the install stamp
+.run/app-*

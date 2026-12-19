@@ -185,6 +185,18 @@ Optional overrides:
 HOST=0.0.0.0 PORT=4174 npm run start:local
 ```
 
+## Run the real app (sign-in is the entry)
+
+```bash
+npm run start:app
+npm run stop:app
+```
+
+- Starts the platform API (simulated sign-in and demonstration data, this machine only) on `http://localhost:8787` and the ui-suite on `http://localhost:5181`. Open `http://localhost:5181/` and you are asked to sign in.
+- To pick a person, open `http://localhost:8787/v1/platform/auth/login`, or add `?login_hint=student` (also `advisor`, `registrar`, `bursar`, `admin`, `auditor`).
+- Refuses to start when a port is already in use. `stop:app` ends only the processes `start:app` recorded in `.run/app-*.pid`; logs are in `.run/app-api.log` and `.run/app-ui.log`.
+- Change ports with `APP_PORT` and `API_PORT`.
+
 ## Build
 
 ```bash

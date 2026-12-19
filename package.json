@@ -8,6 +8,8 @@
   ],
   "scripts": {
     "start:launcher": "./scripts/start.sh",
+    "start:app": "./scripts/start-app.sh",
+    "stop:app": "./scripts/stop-app.sh",
     "stop:launcher": "./scripts/stop.sh",
     "start:local": "./scripts/start.sh",
     "stop:local": "./scripts/stop.sh",
