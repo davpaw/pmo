@@ -895,6 +895,16 @@
               "tags": ["sign-in"],
               "acceptance": ["A prototype was shown to the owner and approved, and the approval is recorded in the step notes before implementation", "The page shows the mascot centred with the school's name beneath, a logged-out line and a Sign in again button, in English and Spanish", "With no mascot set it shows the name and a monogram with no broken image; a mascot that fails to load falls back to the same", "The content policy allows an image only from the mascot's own https origin and no script runs; the layout holds at 320px, 200% text and right to left", "The page needs no session and reveals nothing about the previous person; tests cover with-mascot, without, and the policy header"],
               "onboarding": "none"
+            },
+            {
+              "id": "3.4.17", "title": "Use the front door page's HTML escape in the sign-out page, not a second private copy", "summary": "Step 3.4.16 added a private HTML-escape function to platform-server/src/signed-out-page.js, which fails shared-ui's escape guard (G-010) and the root test run on main. The platform server's pages already share one allowlisted escape in login-page.js. Export that one function and import it in the sign-out page, delete the new private copy, and keep the page's output unchanged. No allowlist entry is added and no new dependency is declared.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.4.16"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Output of the sign-out page must stay byte-identical for escaped values; the existing page tests pin it." },
+              "value": { "score": 3, "why": "Restores a green escape guard and the root test run on main, and keeps one escape per server package." },
+              "tags": ["g-010", "escape", "test-fix"],
+              "acceptance": ["signed-out-page.js defines no escape function of its own and imports the one login-page.js already uses; the sign-out page tests pass unchanged", "shared-ui's escape-guard test passes with no new allowlist entry", "The full platform-server suite passes"],
+              "onboarding": "none"
             }
           ]
         },
