@@ -867,6 +867,28 @@
               "tags": ["sign-in"],
               "acceptance": ["Loading the app signed out redirects to the platform login page without showing the amber card, and signing in returns to the app signed in", "A connection failure still shows the connection notice and does not redirect", "If the app is signed out again right after an automatic redirect, it shows the existing sign-in card and does not redirect again", "A session that expires while a person is working still shows the existing notice and keeps what they were writing", "Copy keys that are no longer used are removed or still used elsewhere; tests cover each case"],
               "onboarding": "none"
+            },
+            {
+              "id": "3.4.15", "title": "Institution sign-out settings: where people go after logging out, and the school's mascot", "summary": "Let each college say where a person is sent after logging out and what mascot the default sign-out page shows. Two optional public settings, recorded through the setup orchestrator (G-031) and read by the platform server at start: HIGHERED_SIGNOUT_REDIRECT_URL (an https address, or empty for the platform's own sign-out page) and HIGHERED_INSTITUTION_MASCOT_URL (an https address of the mascot image the college supplies) with HIGHERED_INSTITUTION_MASCOT_ALT (its description, in the college's language). Neither is a credential, so there is nothing to rotate; setup says so. The server validates both (https only, no credentials in the address, no fragments, bounded length) and refuses to start on an invalid value. POST /v1/platform/auth/logout then answers { signedOut: true, next } where next is the configured address, or the platform's sign-out page path when none is set. The demonstration institution sets the mascot to the Pitt panther image address already named in packages/student-portal/src/portal-branding.json; no mascot image is added to this repository.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "setup-orchestrator", "customer-onboarding"],
+              "scope": { "crossModuleReason": "The platform server reads and validates the settings, the setup orchestrator asks for and records them, and customer onboarding lists them in the per-college checklist." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "A configurable redirect is an open-redirect risk: it is set only by the college's administrator at setup, never taken from a request, and must be https. The mascot is an image the college has the right to use; the repository does not ship one." },
+              "value": { "score": 4, "why": "Each college decides where its people land after logging out, and the default page can show its own mascot." },
+              "tags": ["sign-in"],
+              "acceptance": ["Setup asks for the sign-out address and the mascot address and description, accepts blank for each, records them as public settings and states that they are not credentials", "The platform server starts with both blank (default sign-out page, no mascot) and refuses to start on an address that is not https, carries credentials or a fragment, or is too long, naming the setting", "POST /v1/platform/auth/logout answers next as the configured sign-out address, or the platform's sign-out page path when none is set; the address is never taken from the request", "The setup guide and the per-college checklist list the three settings; tests cover valid, blank and invalid values"],
+              "onboarding": "config"
+            },
+            {
+              "id": "3.4.16", "title": "Default sign-out page with the school's mascot in the centre", "summary": "A public page at /v1/platform/auth/signed-out, the platform's own landing after logging out when the college sets no sign-out address. The school's mascot (from step 3.4.15) is centred on the page with the school's name beneath it, a short 'You have been logged out' line and a 'Sign in again' button to the front door. With no mascot configured it shows the school's name and a neutral monogram, so the page is never empty and never shows a broken image. Built like the front door page: nonce'd inline style, no script, English and Spanish, the theme's tokens, readable at 320px and 200% text, and a content policy that allows images only from the configured mascot's own https origin. G-039: a prototype of this page is shown to the owner, and the approval is recorded in the step notes, before it is built.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.4.15"],
+              "scope": { "onboardingReason": "The mascot and name settings are added by step 3.4.15; this step only reads them." },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "A public page that loads one image from an address the administrator configured; the policy limits images to that origin." },
+              "value": { "score": 4, "why": "A clear, branded end to a session instead of an abrupt return to a sign-in form." },
+              "tags": ["sign-in"],
+              "acceptance": ["A prototype was shown to the owner and approved, and the approval is recorded in the step notes before implementation", "The page shows the mascot centred with the school's name beneath, a logged-out line and a Sign in again button, in English and Spanish", "With no mascot set it shows the name and a monogram with no broken image; a mascot that fails to load falls back to the same", "The content policy allows an image only from the mascot's own https origin and no script runs; the layout holds at 320px, 200% text and right to left", "The page needs no session and reveals nothing about the previous person; tests cover with-mascot, without, and the policy header"],
+              "onboarding": "none"
             }
           ]
         },
@@ -6918,6 +6940,17 @@
               "value": { "score": 4, "why": "One place to say what you want instead of a separate form below the fold." },
               "tags": ["student-ui"],
               "acceptance": ["Home has no 'Your requests' section; Ask your college drafts a request from typed text and shows the same confirm step", "Requests waiting on a decision, with who decides and when, are shown from the Ask panel; the Requests screen still lists the full history", "'Start another request' cards appear in the Ask panel using the restyled cards", "Draft, confirm, decision and error states, and the audit entries, are unchanged; English and Spanish copy; tests cover the draft-to-decision path from Ask"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.65", "title": "Log out goes to the college's sign-out destination", "summary": "Step 8.2.61 sends a person who logs out to the login page. Use the destination the platform returns instead: the logout answer's next value (the college's configured sign-out address, or the platform's sign-out page). Keep the failure behaviour, the cleared page state and the once-only sign-in redirect guard unchanged; the signed-out page's Sign in again button is the way back in, and a signed-out tab that is reloaded still goes straight to the login page as 3.4.14 does.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["8.2.61", "3.4.16"],
+              "scope": { "onboardingReason": "Uses the platform's answer; no new key, URL or location." },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Navigation target only; the value comes from the platform, never from the page's address." },
+              "value": { "score": 4, "why": "Makes the configured destination take effect." },
+              "tags": ["sign-in"],
+              "acceptance": ["After a successful logout the browser goes to next from the logout answer: the configured address, or the platform's sign-out page", "If the answer has no next, the browser goes to the login page as before", "Only an https address or a path on the platform's own origin is followed; anything else falls back to the login page", "Failure, cleared state and the redirect guard are unchanged; tests cover each case"],
               "onboarding": "none"
             }
           ]
