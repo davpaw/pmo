@@ -394,10 +394,28 @@ export const createApiHost = ({ modules = [], platform, theme = 'daylight', pref
     closeDrawer() { emit({ drawer: null }) },
     reset() { return store.refresh() },
     resumeSession() { return store.refresh() },
+    /**
+     * Ends the session on the server (POST /v1/platform/auth/logout), forgets what this page holds about the person, and goes to the
+     * login page (8.2.61). If the server cannot be reached the person stays signed in and is told so. An answer of 401 means the
+     * session had already ended, which is the state they asked for.
+     */
+    async logOut() {
+      if (!state.actor?.id) return { ok: false, code: 'NOT_SIGNED_IN' }
+      // The route insists on a JSON content type even though it takes no input, so send an empty object.
+      const response = await client.request('/v1/platform/auth/logout', { method: 'POST', body: {} })
+      const ended = (response.status >= 200 && response.status < 300) || response.status === 401
+      if (!ended) { emit({ flash: { tone: 'warn', text: mobileMessage('logOutFailed', state.preferences.language) } }); return { ok: false, code: 'LOGOUT_FAILED' } }
+      ++epoch
+      lastActorId = null
+      platform.signInRedirect?.clear()
+      emit({ actor: null, identity: { status: 'signing-in' }, resources: {}, detail: null, answer: null, submission: null, suggestion: null, viewState: {}, drawer: null, hostView: null, atlasAuthenticated: false, flash: null, connection: { ...state.connection, needsRefresh: false, uncertain: false } })
+      return { ok: true, loginUrl: client.loginUrl }
+    },
     can: () => false,
   }
   meta.bindings.click = {
     'api-refresh': () => store.refresh(),
+    'log-out': async () => { const result = await store.logOut(); if (result.ok) (platform.signInRedirect?.navigate || ((url) => globalThis.location?.replace(url)))(result.loginUrl) },
     'api-reconcile': () => store.reconcileConnection(),
     'api-submit': () => store.submitSuggestion(),
     'face-unlock-load': () => store.loadFaceUnlock(),

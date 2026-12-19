@@ -142,5 +142,6 @@ test('Spanish: whole translated copy and the same mobile message keys as English
 test('G-037: the shell adds no action of its own in the connected host', async () => {
   const { store } = await rig(withCards())
   const actions = [...page(store).matchAll(/data-action="([a-z-]+)"/g)].map((m) => m[1])
-  assert.deepEqual([...new Set(actions)].sort(), ['api-refresh', 'ask-preset', 'navigate', 'open-preferences', 'toggle-menu'])
+  // Log out (8.2.61) is the one action the shell adds here, on the owner's direction; the others are unchanged.
+  assert.deepEqual([...new Set(actions)].sort(), ['api-refresh', 'ask-preset', 'log-out', 'navigate', 'open-preferences', 'toggle-menu'])
 })

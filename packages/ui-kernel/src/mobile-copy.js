@@ -4,6 +4,7 @@ export const MOBILE_MESSAGES = Object.freeze({
   en: {
     offline: 'You are offline. Previously shown records may be stale. No new request or decision can be sent.',
     refreshNeeded: 'The connection changed. Refresh your session and records before sending a request or decision.',
+    logOutFailed: 'You could not be logged out. Check your connection and try again; you are still signed in.',
     uncertain: 'The connection was interrupted. The last submission may have reached the college. Check the current request before deciding again.',
     reconcile: 'I checked the current request',
     refreshed: 'Last checked: {time}',
@@ -20,6 +21,7 @@ export const MOBILE_MESSAGES = Object.freeze({
   es: {
     offline: 'No tienes conexión. Los registros mostrados pueden estar desactualizados. No se pueden enviar solicitudes ni decisiones nuevas.',
     refreshNeeded: 'La conexión cambió. Actualiza la sesión y los registros antes de enviar una solicitud o decisión.',
+    logOutFailed: 'No se pudo cerrar la sesión. Comprueba la conexión e inténtalo de nuevo; sigues con la sesión iniciada.',
     uncertain: 'Se interrumpió la conexión. El último envío puede haber llegado a la institución. Comprueba la solicitud actual antes de decidir de nuevo.',
     reconcile: 'He comprobado la solicitud actual',
     refreshed: 'Última comprobación: {time}',

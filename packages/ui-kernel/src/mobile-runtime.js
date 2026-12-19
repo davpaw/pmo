@@ -12,7 +12,8 @@ export const createMobileController = ({ store, onChange, windowObject = globalT
   const update = (patch) => { Object.assign(state, patch); onChange() }
   const connection = () => { const online = navigator.onLine !== false; state.online = online; store.setConnection?.(online); onChange() }
   // Authentication recovers access; stale record and decision guards must not disable its own controls.
-  const authAction = element => ['atlas-auth-cancel', 'atlas-auth-retry'].includes(element.closest?.('[data-action]')?.dataset.action)
+  // Log out is one of them (8.2.61): a person on a stale or offline page must still be able to try it, and is told if it fails.
+  const authAction = element => ['atlas-auth-cancel', 'atlas-auth-retry', 'log-out'].includes(element.closest?.('[data-action]')?.dataset.action)
   const authForm = (element, current) => current.atlasChallenge?.open && element.closest?.('form[data-form="atlas-key"]')
   return {
     state,

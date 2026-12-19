@@ -3,6 +3,7 @@ import { button, demoBar, html, linkButton, raw, railLayout, createFormatters, l
 import { renderCompactHeader, hasMobileShell } from './compact-header.js'
 import { renderDisplayMenu, renderDisplayControls } from './preferences.js'
 import { renderPreferencesLink, renderPreferencesPage } from './theme-page.js'
+import { renderLogOutLink, renderLogOutMenuItem } from './log-out.js'
 import { renderBrandBar, renderPortalCard, renderPersonCard } from './rail-shell.js'
 import { shellMessage as t } from './shell-copy.js'
 import { renderConnectionStatus } from './mobile-runtime.js'
@@ -181,6 +182,7 @@ const renderApiMobileHome = (state, meta, tools, { menuOpen = false } = {}) => {
     ${shouldShowWorkspaceSwitch(state, meta, allowed, views) ? html`<label>${t(state, 'workspace')} <select id="role-select" data-change="role">${views.map((view) => html`<option value="view:${view.id}">${hostViewEntryText(state, view)}</option>`)}${allowed.map((item) => html`<option value="${item.id}" ${state.role === item.id ? raw('selected') : ''}>${roleEntryText(state, meta, item)}</option>`)}</select></label>` : ''}
     <div class="rail">${(meta.routes[state.role] || []).map((route) => html`<button type="button" class="rail-item" data-action="navigate" data-route="${route.id}" ${route.id === state.route ? raw('aria-current="page"') : ''}>${routeLabelText(route.label, state)}</button>`)}</div>
     ${button({ label: t(state, 'refresh'), data: { action: 'api-refresh' } })}
+    ${renderLogOutMenuItem(state, meta)}
     <div class="compact-menu-settings">${renderDisplayControls(state)}</div>
     <p class="muted">${t(state, 'connectedFooter')}</p>`
   const about = state.answer?.about && cards.find((card) => card.id === state.answer.about.card)
@@ -227,6 +229,7 @@ export const renderApiApp = (state, meta, tools = '', options = {}) => {
         ${workspace()}
         ${navigation}
         ${button({ label: t(state, 'refresh'), data: { action: 'api-refresh' } })}
+        ${renderLogOutMenuItem(state, meta)}
         <div class="compact-menu-settings">${renderDisplayControls(state)}</div>
         ${renderConnectionStatus(state)}${tools}`,
     }) : html`<header class="${hostView ? 'topbar topbar--host' : 'topbar'}"><div class="brand"><span>HigherEd</span>${renderStateLabel(state, stateLabel)}</div><p>${state.actor?.id || t(state, 'signInContinue')}</p>
@@ -238,7 +241,7 @@ export const renderApiApp = (state, meta, tools = '', options = {}) => {
   const rail = html`${renderPortalCard(state)}${renderPersonCard(state.actor?.id || t(state, 'signInContinue'), ready && !hostView ? activeRole?.label : '', true)}
     ${requestBlocked ? html`<p class="muted" role="status">${requestBlocked}</p>` : ''}
     ${hostView ? '' : navigation}
-    ${renderPreferencesLink(state, { open: options.preferences?.open })}
+    ${renderPreferencesLink(state, { open: options.preferences?.open })}${renderLogOutLink(state, meta)}
     ${demoBar({ label: t(state, 'prototype'), regionLabel: t(state, 'rail.session'), controls: [workspace('rail-'), button({ label: t(state, 'refresh'), data: { action: 'api-refresh' } })], note: renderStateLabel(state, stateLabel) })}
     ${renderConnectionStatus(state)}${tools}`
   const content = options.preferences?.open ? renderPreferencesPage(state, options.preferences.view) : hostView ? hostView.view(state, meta) : html`
