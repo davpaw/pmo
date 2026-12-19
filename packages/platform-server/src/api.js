@@ -40,6 +40,7 @@ import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-un
 import { getAgentForWorkUnit } from '../../../src/contracts/agent.js'
 import { minimizeAIRouterRequest } from '../../../src/contracts/ai-context.js'
 import { createMaskingRulesProvider } from './masking-rules.js'
+import { EXPLAIN_FACTS, factsFrom } from './explain-facts.js'
 import { createEvent, validateEvent } from '../../../src/contracts/event.js'
 import { createIntent } from '../../../src/contracts/intent.js'
 import { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, hasRole, KNOWN_PLATFORM_ROLES, READ_ONLY_ROLES, NON_PROXY_WORKSPACES } from './auth.js'
@@ -1165,7 +1166,7 @@ export const createPlatformApi = ({
   }, { writes: true })
 
   // Explain this screen (step 8.2.66). The sources are the read services this person's role may reach, chosen here and never by the page;
-  // the model sees only the screen name and those labels, writes a short explanation and names the sources it used. It changes nothing.
+  // the model sees only the screen name, those labels and the closed list of the person's own facts (explain-facts.js), writes a short explanation and names the sources it used. It changes nothing.
   // Like routing, it needs the caller's ai-context:guidance consent. Who asked, which screen and which sources are audited, not the text.
   route('POST', '/v1/platform/ai/explain', anyone, async ({ actor, body, channel }) => {
     if (!consent.scopesFor(actor.id).includes('ai-context:guidance')) {
@@ -1174,13 +1175,28 @@ export const createPlatformApi = ({
     const screenId = typeof body?.route === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(body.route) ? body.route : null
     const screen = typeof body?.screen === 'string' ? body.screen.trim().slice(0, 80) : ''
     if (!screenId || !screen) return failure(400, 'AI_INPUT_INVALID', 'Send the screen id and its name.')
-    const sources = workUnits.filter((unit) => unit.effect === 'read' && gatewayCheck(actor, unit, channel).allowed).map((unit) => ({ id: unit.id, label: unit.label }))
+    const readable = workUnits.filter((unit) => unit.effect === 'read' && gatewayCheck(actor, unit, channel).allowed)
+    // The units that can give values come first, so the model's short list of sources always includes them.
+    const sources = [...readable].sort((a, b) => Number(Object.hasOwn(EXPLAIN_FACTS, b.id)) - Number(Object.hasOwn(EXPLAIN_FACTS, a.id))).map((unit) => ({ id: unit.id, label: unit.label }))
     if (!sources.length) return failure(409, 'EXPLAIN_NO_SOURCES', 'There is nothing this role may read to explain the screen from.')
-    const done = await modelGateway.explain({ screen, sources, language: body.language === 'es-US' ? 'es-US' : 'en-US' })
+    // The person's own values: each listed read goes through the same governed read as the person's own request (role, subject, consent
+    // and policy), and only the closed list of facts in explain-facts.js is taken from it, and only with the person's own consent.
+    // A read that is refused, missing or empty adds no facts, and the source is still named.
+    const held = consent.scopesFor(actor.id)
+    const facts = [], factNames = [], withheldFacts = []
+    for (const unit of readable.filter((item) => Object.hasOwn(EXPLAIN_FACTS, item.id))) {
+      let response
+      try { response = await performRead(unit, { actor, channel, query: {}, body: {} }) } catch { response = null }
+      if (response?.status !== 200) continue
+      const taken = factsFrom(unit.id, response.body?.data, held)
+      if (taken.withheld) withheldFacts.push(unit.id)
+      for (const fact of taken.facts) { facts.push({ source: unit.id, label: fact.label, value: fact.value }); factNames.push(`${unit.id}#${fact.name}`) }
+    }
+    const done = await modelGateway.explain({ screen, sources, facts, language: body.language === 'es-US' ? 'es-US' : 'en-US' })
     if (!done.ok) return failure(done.code === 'AI_INPUT_INVALID' ? 400 : done.code === 'AI_NOT_CONFIGURED' ? 501 : 503, done.code, 'The explanation is not available right now.')
     auditEvent('platform.ai_explained', actor, [{ type: 'person', id: actor.id }], {
-      screen: screenId, sources: done.data.used.map((item) => item.id), connection: done.route.connection, fallbackUsed: Boolean(done.route.fallbackUsed),
-      egress: { sent: ['screen-name', 'service-labels'], consentScopes: ['ai-context:guidance'] },
+      screen: screenId, sources: done.data.used.map((item) => item.id), facts: factNames, withheldFacts, connection: done.route.connection, fallbackUsed: Boolean(done.route.fallbackUsed),
+      egress: { sent: ['screen-name', 'service-labels', ...(facts.length ? ['record-facts'] : [])], consentScopes: [...new Set(['ai-context:guidance', ...held.filter((scope) => facts.length && Object.values(EXPLAIN_FACTS).some((entry) => entry.consentScope === scope))])].sort() },
     })
     return respond(200, { explanation: done.data.text, sources: done.data.used, modelUsed: true })
   }, { writes: true })

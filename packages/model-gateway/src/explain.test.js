@@ -33,3 +33,23 @@ test('explain returns the text and sources, and fails plainly when the model is 
   const none = await gatewayWith(() => { throw new Error('must not be called') }).explain({ screen: 'Schedule', sources: [] })
   assert.equal(none.ok, false); assert.equal(none.code, 'AI_INPUT_INVALID')
 })
+
+test('facts reach the model only for a source the platform sent, only as numbers, yes/no or short plain values', async () => {
+  const facts = [
+    { source: SOURCES[0].id, label: 'Credits registered', value: 12 },
+    { source: SOURCES[1].id, label: 'Account balance (dollars)', value: 3749.5 },
+    { source: SOURCES[0].id, label: 'Can register', value: true },
+    { source: 'not.sent', label: 'Unknown', value: 1 },
+    { source: SOURCES[0].id, label: 'Name', value: 'Jo <script>' },
+    { source: SOURCES[0].id, label: 'Object', value: { a: 1 } },
+    { source: SOURCES[0].id, label: 'Long', value: 'x'.repeat(41) },
+  ]
+  const sent = JSON.parse(buildExplainRequest({ screen: 'Home', sources: SOURCES, facts, language: 'en-US' }).user)
+  assert.deepEqual(sent.facts.map((fact) => fact.label), ['Credits registered', 'Account balance (dollars)', 'Can register'])
+  assert.match(buildExplainRequest({ screen: 'Home', sources: SOURCES, facts }).system, /State a number or date only when it is one of the facts/)
+  assert.equal(JSON.parse(buildExplainRequest({ screen: 'Home', sources: SOURCES }).user).facts, undefined)
+  const seen = []
+  const done = await gatewayWith(() => reply(JSON.stringify({ explanation: 'You have 12 credits.', used: [SOURCES[0].id] })), seen).explain({ screen: 'Home', sources: SOURCES, facts })
+  assert.equal(done.ok, true)
+  assert.equal(JSON.parse(JSON.parse(seen[0].body).messages[1].content).facts.length, 3)
+})
