@@ -10875,7 +10875,7 @@
             {
               "id": "8.27.55", "title": "Campus map screen in the student app", "summary": "The student app has no map; a map package exists (map-views, with the Pitt Oakland campus). Add a Campus map route to the student app that draws the campus with map-views and highlights a building named in the link (for example #/student/map?building=Posvar%20Hall). Buildings come from the schedule's room names; a name the map does not know shows the map with a plain note. English and Spanish copy, keyboard and screen-reader operable (a list of the highlighted places beside the map), and it follows the theme.",
               "status": "roadmap", "kind": "build", "modules": ["ui-student", "map-views"],
-              "scope": { "onboardingReason": "No new key, URL or location; it changes screens only.", "crossModuleReason": "The screen is a student route that draws with the map-views package." },
+              "scope": { "extra": ["package-lock.json"], "onboardingReason": "No new key, URL or location; it changes screens only.", "crossModuleReason": "The screen is a student route that draws with the map-views package; ui-student must declare @highered/map-views as a dependency, so package-lock.json changes with that package.json edit." },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "A new screen and a map dependency in the student app; unknown building names and accessibility need care. The map is provider-neutral and local, with no outside service." },
               "value": { "score": 3, "why": "Schedule locations need somewhere to go." },
