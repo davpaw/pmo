@@ -125,7 +125,7 @@ test('real browser profile wizard review: one preview, a preview that matches th
   const evaluate = async expression => (await call('Runtime.evaluate', { expression, returnByValue: true })).result?.value
   await call('Emulation.setDeviceMetricsOverride', { width: 320, height: 740, deviceScaleFactor: 1, mobile: true })
   await call('Page.navigate', { url: `${origin}/profile-review-probe` })
-  await until(() => evaluate(`document.querySelector('#result')?.textContent !== 'PENDING'`))
+  await until(() => evaluate(`(() => { const text = document.querySelector('#result')?.textContent; return Boolean(text) && text !== 'PENDING' })()`))
   const result = JSON.parse(await evaluate(`document.querySelector('#result').textContent`))
   assert.equal(result.error, undefined, result.error)
   assert.equal(result.ok, true)
