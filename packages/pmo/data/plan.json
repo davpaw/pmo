@@ -3961,6 +3961,17 @@
               "tags": ["local-dev"],
               "acceptance": ["npm run start:app starts the platform API and the ui-suite and prints the app address; opening it asks the person to sign in", "Simulated sign-in works for a student, advisor and registrar on this machine", "start:app refuses to start, with a clear message, when its ports are taken, and does not touch processes it did not start", "npm run stop:app stops both processes and frees both ports; running it when nothing is running exits cleanly"],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.101", "title": "Run the real app on one 127.0.0.1 origin so sign-in returns to the app", "summary": "start:app and stop:app (step 6.1.100) start the platform API on localhost:8787 and the suite on localhost:5181 as two origins. The API only returns people to a path on its own origin, so after sign-in the browser lands on the API instead of the app, and 127.0.0.1 and localhost addresses do not interchange (localhost resolves to IPv6 only here, so 127.0.0.1 refuses connections). Rebuild both scripts on the existing demo:suite stack (packages/platform-server/src/demo-suite.js), which binds 127.0.0.1, proxies /v1/ through the suite origin and keeps the cookie, CORS and redirect on one origin, passing free ports for the suite and showcase. Print 127.0.0.1 addresses only.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-suite"], "dependsOn": ["6.1.100"],
+              "scope": { "extra": ["scripts/start-app.sh", "scripts/stop-app.sh", ".gitignore"], "docs": ["AGENTS.md", "README.md"], "onboardingReason": "Uses only the local simulated sign-in the demo stack already configures; it adds no new key, URL or location." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Local only; reuses the demo stack, which refuses to start in production, with a database or beside a real identity provider. The stack also starts the suite showcase on its own port." },
+              "value": { "score": 4, "why": "Sign-in is the entry to the real app; today it ends on the API origin and the two loopback names are not interchangeable." },
+              "tags": ["local-dev"],
+              "acceptance": ["npm run start:app prints only 127.0.0.1 addresses and opening the app address shows the sign-in page, not an error", "After simulated sign-in as a student, the browser returns to the app on the same origin and the session call succeeds with the student actor", "start:app does not touch processes it did not start and refuses with a clear message when a port is taken", "npm run stop:app stops the whole stack (API, suite and showcase) and frees its ports; running it when nothing is running exits cleanly"],
+              "onboarding": "none"
             }
           ]
         },
