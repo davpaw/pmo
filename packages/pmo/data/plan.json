@@ -7025,6 +7025,16 @@
               "tags": ["ai", "explain", "privacy", "g-006", "g-037"],
               "acceptance": ["The explanation uses values the person may read on that screen and names each record used; a field the person's role cannot see is never sent to the model or shown", "Restricted fields are withheld from the model (G-006) and tests cover an allowed person, a denied field and a different role asking the same question", "The audit records who, which screen and which records, and not the values or the text", "With the model unreachable the person still gets the plain statement and the list of what the screen can do"],
               "onboarding": "none"
+            },
+            {
+              "id": "8.2.69", "title": "Remove the kernel's unused explain exports and box explain validation", "summary": "After 8.2.66 and 8.2.67 nothing reads a route explain or a box explain. Delete MAX_EXPLAIN_WORDS and explanationOf from the ui-kernel exports and asks.js, the box explain key from the asks validation and its documentation, and the routes[].explain note in part.js. Then retarget step 8.2.38's evidence from ui-student/src/explain.js (emptied by 8.2.67) so that file can be deleted.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["8.2.67"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Deleting unused exports; the risk is a package that still imports one, which the package tests show." },
+              "value": { "score": 2, "why": "Leaves no dead explain code or copy in the kernel." },
+              "tags": ["ai", "explain", "cleanup"],
+              "acceptance": ["The kernel no longer exports MAX_EXPLAIN_WORDS or explanationOf and its asks validation no longer mentions a box explain", "Every package that depends on the kernel still passes its tests", "The empty ui-student explain.js is deleted once step 8.2.38's evidence no longer names it"],
+              "onboarding": "none"
             }
           ]
         },
