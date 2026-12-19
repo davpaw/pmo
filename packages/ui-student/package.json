@@ -18,7 +18,8 @@
     "@highered/ui-kernel": "file:../ui-kernel",
     "@highered/ui-requests": "file:../ui-requests",
     "@highered/shared-ui": "file:../shared-ui",
-    "@highered/shared-personalization": "file:../shared-personalization"
+    "@highered/shared-personalization": "file:../shared-personalization",
+    "@highered/map-views": "file:../map-views"
   },
   "devDependencies": {
     "vite": "^8.2.2"

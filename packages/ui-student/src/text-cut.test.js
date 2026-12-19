@@ -11,7 +11,7 @@ import { CUT_MESSAGES } from './cut-copy.js'
 const routeLabelTexts = (label) => Object.values(label.messages)
 const clock = () => new Date('2026-10-18T14:00:00Z')
 const host = (language = 'en-US') => createHost({ modules: [studentModule], clock, preferences: { language, locale: language, timeZone: 'America/New_York' } })
-const ROUTES = ['home', 'schedule', 'housing', 'registration', 'requests', 'progress', 'money', 'academic-support', 'trust', 'profile']
+const ROUTES = ['home', 'schedule', 'housing', 'registration', 'requests', 'progress', 'money', 'academic-support', 'trust', 'profile', 'map']
 
 test('every student screen is within the text budget in the default state, in both languages', () => {
   for (const language of ['en-US', 'es-US']) {
@@ -101,6 +101,7 @@ test('what each screen cut is returned by About this page, in English and Spanis
     'academic-support': [/Peer tutoring is help with one course/, /Tutoría es ayuda con un curso/],
     trust: [/Show details lists what each one releases/, /Ver detalles muestra lo que libera/],
     profile: [/Review the saved profile before editing/, /Revise el perfil guardado antes de editar/],
+    map: [/A name the map does not know shows the whole campus/, /Un nombre que el mapa no conoce muestra todo el campus/],
   }
   for (const [index, [language, about]] of [['en-US', 'About this page'], ['es-US', 'Acerca de esta página']].entries()) {
     for (const id of ROUTES) {

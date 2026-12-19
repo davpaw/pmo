@@ -80,3 +80,13 @@ test('BusMap and spatial map are described and stated as not verified', () => {
   assert.equal(validateBusMapRecord({ id: 'Bad Id', name: 'x', lon: 0, lat: 0, routes: [] }), false)
   assert.equal(SIGNED_IN, 'signed-in')
 })
+
+// Step 8.27.55: finding the building a link or a room name points at.
+import { findBuilding } from './campus-map.js'
+import { PITT_OAKLAND as CAMPUS } from './pitt-oakland.js'
+test('findBuilding matches a building by name, short name, code or a room name that starts with them, and never guesses', () => {
+  for (const query of ['Posvar Hall', 'posvar hall', 'Wesley W. Posvar Hall', 'WWPH', 'Posvar Hall 1500', 'WWPH 1500']) assert.equal(findBuilding(CAMPUS, query, ['student'])?.id, 'posvar-hall', query)
+  assert.equal(findBuilding(CAMPUS, 'Hillman', ['student'])?.id, 'hillman-library')
+  assert.deepEqual(findBuilding(CAMPUS, 'Hillman Library', ['student']), { id: 'hillman-library', name: 'Hillman Library', code: 'HL' })
+  for (const query of ['Frick Fine Arts', '', null, undefined, '   ', 'Hall', 'xyz']) assert.equal(findBuilding(CAMPUS, query, ['student']), null, String(query))
+})

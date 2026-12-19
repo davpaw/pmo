@@ -2,7 +2,8 @@ import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-un
 import { dataOf } from './connected-actions.js'
 import { requestResources, renderAskRequests } from '@highered/ui-requests'
 import { button, html } from '@highered/shared-ui'
-import { defineModule, readGate, roleOf } from '@highered/ui-kernel'
+import { defineModule, readGate, roleOf, routeLabel } from '@highered/ui-kernel'
+import { mapBindings, renderMap } from './map-view.js'
 import { consentChip, fieldChips, minimizationFor, requestsPart, scopeLabel } from '@highered/ui-requests'
 import { STUDENT, STUDENT_AID_DISBURSEMENT_READ, scheduleGroupFor } from './data.js'
 import { nextMoveFor, studentAssistant } from './logic.js'
@@ -62,6 +63,7 @@ export const STUDENT_ROUTES = Object.freeze([
   { id: 'academic-support', label: 'Support', icon: '+', explain: STUDENT_EXPLAIN['academic-support'] },
   { id: 'trust', label: 'Privacy', icon: '◐', explain: STUDENT_EXPLAIN['trust'] },
   { id: 'profile', label: 'My profile', icon: '◉', explain: STUDENT_EXPLAIN['profile'] },
+  { id: 'map', label: routeLabel('student.route.map', { 'en-US': 'Campus map', 'es-US': 'Mapa del campus' }), icon: '⌖', explain: STUDENT_EXPLAIN['map'] },
 ])
 
 /** Buttons the student sees on an answer: open the request, turn on a missing permission, see what was sent. */
@@ -153,7 +155,7 @@ const connectedDomain = Object.freeze({
   // The open times are read for the kind of support the student is looking at (8.27.30).
   readPath: (resource, state) => (resource.id === slotsResource.id ? slotsPathFor(bookingUiOf(state).type) : null),
   bindings: {
-    click: { ...studentProfileDomain.bindings.click, ...discloseBindings.click, ...preferencesBindings.click, ...supportBindings.click, ...supportBookingBindings.click, ...moneyBindings.click, ...degreeBindings.click, ...registrationBindings.click, ...privacyBindings.click, ...serverCalendarBindings.click },
+    click: { ...studentProfileDomain.bindings.click, ...mapBindings.click, ...discloseBindings.click, ...preferencesBindings.click, ...supportBindings.click, ...supportBookingBindings.click, ...moneyBindings.click, ...degreeBindings.click, ...registrationBindings.click, ...privacyBindings.click, ...serverCalendarBindings.click },
     submit: { ...studentProfileDomain.bindings.submit, ...preferencesBindings.submit, ...supportBindings.submit, ...degreeBindings.submit, ...privacyBindings.submit },
     change: { ...studentProfileDomain.bindings.change, ...preferencesBindings.change },
   },
@@ -164,6 +166,8 @@ export const studentModule = defineModule({
   platform: {
     roles: ['student'], domain: connectedDomain,
     screens: {
+      // The Campus map draws its own view from the campus data; it reads nothing from the platform (8.27.55).
+      map: { reads: [] },
       // The dorm screen draws its own view: which residences exist and how open they are, where the student lives, and their own request.
       // The Support screen draws its own view: the kinds of support, a draft the student confirms, and their support requests (the proposals the platform holds).
       // Degree progress draws its own view from the audit and offers a what-if and a draft of next term.
@@ -202,6 +206,7 @@ export const studentModule = defineModule({
     trust: renderPrivacyRoute,
     profile: state => html`<section class="card"><h1>${profileMessage(state, 'title')}</h1>${renderProfile(state.localProfile, state)}</section>`,
     // Not a route (8.2.62): the kernel's single Preferences page draws this as the student's own section.
+    map: renderMap,
     preferencesSection: renderPreferencesSection,
     // Not a route (8.2.64): the kernel draws this under the ask box, on Home only.
     askPanel: (state) => (state.route === 'home' ? renderAskRequests(dataOf(state, requestResources.proposals.id), state) : ''),
@@ -215,7 +220,7 @@ export const studentModule = defineModule({
   answerExtras,
   drawers,
   // scheduleNow is the clock when the screen last showed today; scheduleDate is the day the student moved to (null: today).
-  state: (ctx) => ({ privacyUi: emptyPrivacyUi(), privacySuggestion: null, accessReports: [], registrationUi: emptyRegistrationUi(), degreeUi: emptyDegreeUi(), degreePlans: [], supportUi: emptySupportUi(), supportRequests: [], homeOpen: {}, acceptance: initialAcceptance(ctx.nowIso()), acceptanceUi: emptyUi(), selectedOption: null, scheduleView: 'day', scheduleDate: null, scheduleCalendar: null, scheduleNow: ctx.nowIso(), lastAI: null, profileWizard: null, localProfile: { version: 0, profile: { personId: STUDENT.id, names: { legal: { full: STUDENT.name } } } } }),
+  state: (ctx) => ({ mapBuilding: '', privacyUi: emptyPrivacyUi(), privacySuggestion: null, accessReports: [], registrationUi: emptyRegistrationUi(), degreeUi: emptyDegreeUi(), degreePlans: [], supportUi: emptySupportUi(), supportRequests: [], homeOpen: {}, acceptance: initialAcceptance(ctx.nowIso()), acceptanceUi: emptyUi(), selectedOption: null, scheduleView: 'day', scheduleDate: null, scheduleCalendar: null, scheduleNow: ctx.nowIso(), lastAI: null, profileWizard: null, localProfile: { version: 0, profile: { personId: STUDENT.id, names: { legal: { full: STUDENT.name } } } } }),
   actions: (ctx) => ({
     // The Support draft and request in the demonstration; connected, the draft is the host's view state and the request a proposal.
     setSupportUi(ui) { if (ctx.get().role !== 'student') return { ok: false }; ctx.set({ supportUi: ui }); return { ok: true } },
@@ -260,6 +265,7 @@ export const studentModule = defineModule({
       return { ok: true }
     },
     // Opens or closes a secondary Home card. It only changes what is shown.
+    setMapBuilding(name) { if (ctx.get().role !== 'student') return { ok: false }; ctx.set({ mapBuilding: String(name ?? '').slice(0, 120) }); return { ok: true } },
     toggleHomeCard(card) {
       if (!['offer', 'today', 'events', 'requests', 'preview', 'prefs'].includes(card)) return { ok: false, code: 'UNKNOWN_CARD' }
       const open = ctx.get().homeOpen ?? {}
@@ -387,6 +393,7 @@ export const studentModule = defineModule({
       ...profileBindings.click,
       ...preferencesBindings.click, ...supportBindings.click, ...degreeBindings.click, ...registrationBindings.click, ...privacyBindings.click,
       'home-toggle': (store, el) => store.toggleHomeCard(el.dataset.card),
+      ...mapBindings.click,
       ...discloseBindings.click,
       'choose-option': (store, el) => store.chooseOption(el.dataset.option),
       'offer-ask': (store, el) => store.offerAsk({ decision: el.dataset.decision, ...smsOf(el.closest('form')) }),

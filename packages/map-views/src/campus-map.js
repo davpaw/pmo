@@ -184,6 +184,31 @@ export const projectToView = ([lon, lat], bounds) => ({
   y: ((bounds.north - lat) / (bounds.north - bounds.south)) * 100,
 })
 
+const plain = (value) => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+
+/**
+ * The building a name or code points at, from the buildings layer the roles may see, or null (8.27.55). A schedule's room names
+ * carry the building ("Posvar Hall 1500", "WWPH 1500"), so a query matches when it is the building's name or code, or starts with
+ * either, or contains the name. A query that names no building on this campus returns null; the screen then shows the map and a note.
+ * It reads only what the roles may see, so it cannot reveal a building the viewer's roles cannot.
+ */
+export const findBuilding = (campus, query, roles = []) => {
+  const wanted = plain(query)
+  if (!wanted) return null
+  const layer = layersForRoles(campus, roles).layers.find((item) => item.kind === 'buildings')
+  if (!layer) return null
+  const features = layerForRoles(campus, layer.id, roles).features
+  const scored = features.map((feature) => {
+    const name = plain(feature.properties.name), code = plain(feature.properties.code)
+    const short = name.replace(/^wesley w /, '').replace(/^william /, '')
+    const score = wanted === name || wanted === code ? 3 : (wanted.startsWith(`${name} `) || wanted.startsWith(`${short} `) || wanted === short || wanted.startsWith(`${code} `)) ? 2 : ((wanted.includes(short) && short.length >= 5) || (wanted.length >= 5 && (name.startsWith(wanted) || short.startsWith(wanted)))) ? 1 : 0
+    return { feature, score }
+  }).filter((item) => item.score > 0).sort((a, b) => b.score - a.score)
+  if (!scored.length || (scored[1] && scored[1].score === scored[0].score && scored[1].feature.id !== scored[0].feature.id)) return null
+  const { feature } = scored[0]
+  return { id: feature.id, name: feature.properties.name, code: feature.properties.code ?? '' }
+}
+
 /** The layers and features roles may see, as a provider-neutral map view (see createMapView). */
 export const toCampusMapView = (campus, roles = []) => {
   const { layers } = layersForRoles(campus, roles)

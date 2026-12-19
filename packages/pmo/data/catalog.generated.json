@@ -991,7 +991,8 @@
       "dependsOn": [],
       "dependents": [
         "catalog",
-        "platform-server"
+        "platform-server",
+        "ui-student"
       ],
       "policies": [
         "The service object stays available as the named mapViewService export."
@@ -3669,6 +3670,7 @@
         "base": "/"
       },
       "dependsOn": [
+        "map-views",
         "shared-personalization",
         "shared-ui",
         "ui-kernel",
