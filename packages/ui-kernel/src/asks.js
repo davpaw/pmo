@@ -1,4 +1,4 @@
-import { isRouteLabel, routeLabelText, routeLabelTexts } from './route-label.js'
+import { isRouteLabel, routeLabelText } from './route-label.js'
 import { shellText } from './shell-copy.js'
 
 /**
@@ -33,7 +33,7 @@ const KINDS = Object.freeze(['answer', 'change'])
 const WITHHOLD_STATUSES = Object.freeze(['denied', 'session-expired', 'step-up-required'])
 
 /**
- * Page explanation (step 8.2.35). A module route may declare `explain`: text or a route label message (en-US and es-US) of at most
+ * Page explanation (step 8.2.35, replaced by 8.2.66). A module route used to declare `explain`: text or a route label message of at most
  * MAX_EXPLAIN_WORDS words that "About this page" returns for that screen, so prose can leave the screen and stay reachable by
  * asking. It only explains; it adds no authority (G-037). A notice the person must read before acting stays on screen. A route
  * with no explanation keeps the generic line. The text is escaped when drawn (G-010).
@@ -41,20 +41,10 @@ const WITHHOLD_STATUSES = Object.freeze(['denied', 'session-expired', 'step-up-r
 export const MAX_EXPLAIN_WORDS = 80
 const wordsIn = (value) => String(value).split(/\s+/).filter(Boolean).length
 
-/** Throws a clear error when a module route's explanation is not valid. Called by definePart for role modules. */
-export const checkExplanations = (module) => {
-  for (const route of module.routes || []) {
-    if (route.explain === undefined) continue
-    const name = `Module ${module.id} route ${route.id}`
-    if (!isRouteLabel(route.explain)) throw new Error(`${name} has an explanation that is neither text nor a route label message`)
-    for (const value of routeLabelTexts(route.explain)) {
-      if (!value.trim()) throw new Error(`${name} has an empty explanation`)
-      if (wordsIn(value) > MAX_EXPLAIN_WORDS) throw new Error(`${name} has an explanation of ${wordsIn(value)} words; the most is ${MAX_EXPLAIN_WORDS}`)
-    }
-  }
-}
-
-/** The explanation the current route declares, in the person's language, or '' when it declares none. */
+/**
+ * Kept only for the role packages whose tests still read their old route explanations (removed by step 8.2.67). The kernel no
+ * longer draws or validates them: "About this page" and "Explain this" are answered by the platform (8.2.66).
+ */
 export const explanationOf = (routes, routeId, state) => {
   const route = (routes || []).find((item) => item.id === routeId)
   return route?.explain === undefined ? '' : routeLabelText(route.explain, state).trim()
@@ -144,7 +134,7 @@ export const resolveAsk = (state, meta, context) => context && typeof context ==
 
 const norm = (value) => String(value ?? '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim()
 const OPTIONS = /^(?:so )?(?:what can i do|what do i do|what are my options|what are my choices|my options|options|que puedo hacer|que hago|cuales son mis opciones|mis opciones|opciones)(?: here| now| today| ahora| aqui)?$/
-const ABOUT = /^(?:what is this(?: page| screen)?|about this page|about this screen|explain this page|explain this screen|que es esto|que es esta pagina|que es esta pantalla|acerca de esta pagina|sobre esta pagina|explica esta pagina)$/
+const ABOUT = /^(?:what is this(?: page| screen)?|about this page|about this screen|explain(?: this(?: page| screen)?)?(?: to me)?|explica(?:me)?(?: esto| esta pagina| esta pantalla)?|que es esto|que es esta pagina|que es esta pantalla|acerca de esta pagina|sobre esta pagina|explica esta pagina)$/
 
 /** True when the text is the person asking what they can do, in en-US or es-US. */
 export const isOptionsAsk = (value) => OPTIONS.test(norm(value))
@@ -157,7 +147,7 @@ export const MAX_BOXES = 4
 const guard = (fn, fallback) => { try { return fn() } catch { return fallback } }
 
 /**
- * The answer and change boxes that are relevant to this person now (8.2.21): [{ id, kind, title, explain, values, route, context, example }].
+ * The answer and change boxes that are relevant to this person now (8.2.21): [{ id, kind, title, values, route, context, example }].
  * A box is drawn only when its ask is permitted (grant and reads, the same filter as the pill), it is about the current screen
  * (its route, else the landing screen) and its relevance rule does not say no. An ask without `box` never becomes a box, so with
  * nothing relevant the list is empty and the home shows the ask box and pills only.
@@ -174,7 +164,7 @@ export const boxesOf = (spec, state) => {
     if (rule.relevant && !guard(() => Boolean(rule.relevant(state)), false)) continue
     const values = rule.values ? guard(() => rule.values(state), []) : []
     out.push({
-      id: ask.id, kind: ask.kind, title: rule.title ? text(rule.title, state) : ask.title, explain: rule.explain ? text(rule.explain, state) : '',
+      id: ask.id, kind: ask.kind, title: rule.title ? text(rule.title, state) : ask.title,
       values: Array.isArray(values) ? values.filter((item) => item && item.label !== undefined && item.value !== undefined).map((item) => ({ label: String(item.label), value: String(item.value) })).slice(0, 3) : [],
       route: ask.route, context: ask.context, example: ask.example,
     })

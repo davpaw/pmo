@@ -64,7 +64,7 @@ test('with nothing relevant the home draws the ask box and pills and no box', ()
   assert.deepEqual(boxesFor(store.getState(), store.meta), [])
 })
 
-test('an answer box is read only; a change box says Needs approval and Run it only opens the confirm panel', () => {
+test('a box is its values and one pill; a change box says Needs approval and has no Run it, Explain or This should be different', () => {
   const store = createHost({ modules: [student], clock })
   store.setRole('student')
   const out = renderAppHtml(store.getState(), store.meta)
@@ -72,13 +72,9 @@ test('an answer box is read only; a change box says Needs approval and Run it on
   const swap = out.slice(out.lastIndexOf('<article', out.indexOf('data-box="swap"')), out.indexOf('</article>', out.indexOf('data-box="swap"')))
   assert.match(swap, /ds-box--change/)
   assert.match(swap, /Needs approval/)
-  assert.match(swap, /<button type="button" class="ds-button ds-button--primary" data-action="box-run" data-box="swap" aria-controls="box-swap-confirm" aria-expanded="false"\s*>Run it<\/button>/, 'Run it does not ask; it opens the confirm panel')
-  assert.match(swap, /id="box-swap-confirm"[^>]*hidden/)
-  const confirm = swap.slice(swap.indexOf('ds-box__confirm'))
-  assert.match(confirm, /data-action="ask-preset" data-text="Swap my lab" data-ask-id="swap"/, 'only the confirm button asks')
-  assert.match(swap, /Nothing has changed/)
-  assert.match(swap, /This should be different/)
-  assert.match(swap, /Explain/)
+  assert.match(swap, /data-action="ask-preset" data-text="Swap my lab" data-ask-id="swap"/, 'the one pill is the ask for a proposal')
+  assert.equal((swap.match(/<button/g) ?? []).length, 1, 'a change box has exactly one button')
+  assert.doesNotMatch(swap, /Run it|Explain|This should be different|box-run|box-explain|box-different|Nothing has changed|ds-box__confirm/)
   // An answer box only reads information: no Run it, Explain or This should be different (8.2.63).
   const held = renderAppHtml({ ...store.getState(), facts: { hold: true, balance: '$5' } }, store.meta)
   const hold = held.slice(held.lastIndexOf('<article', held.indexOf('data-box="hold"')), held.indexOf('</article>', held.indexOf('data-box="hold"')))
@@ -102,8 +98,7 @@ test('the boxes use the person language and escape every text a module supplies'
   const spanish = createHost({ modules: [student], clock, preferences: { language: 'es-US', locale: 'es-US' } })
   const es = renderAppHtml({ ...spanish.getState(), preferences: { ...spanish.getState().preferences, language: 'es-US', locale: 'es-US' } }, spanish.meta)
   assert.match(es, /Requiere aprobación/)
-  assert.match(es, /Esto debería ser distinto/)
-  assert.match(es, /Ejecutar/)
+  assert.doesNotMatch(es, /Esto debería ser distinto|Ejecutar|Explicar/)
 })
 
 test('at most MAX_BOXES boxes are drawn at once', () => {
@@ -115,5 +110,6 @@ test('at most MAX_BOXES boxes are drawn at once', () => {
 test('box messages exist in en-US and es-US with the same keys', () => {
   const keys = (language) => Object.keys(SHELL_MESSAGES[language]).filter((key) => key.startsWith('boxes.')).sort()
   assert.deepEqual(keys('en-US'), keys('es-US'))
-  assert.ok(keys('en-US').length >= 13)
+  assert.equal(keys('en-US').length, 5)
+  for (const gone of ['run', 'explain', 'different', 'explainChange', 'confirm', 'send', 'cancel', 'noFeedback']) assert.ok(!keys('en-US').includes(`boxes.${gone}`), `boxes.${gone} is removed`)
 })

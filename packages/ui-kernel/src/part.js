@@ -1,6 +1,6 @@
 import { isRouteLabel } from './route-label.js'
 import { checkMobile } from './mobile-cards.js'
-import { checkAsks, checkExplanations } from './asks.js'
+import { checkAsks } from './asks.js'
 
 /**
  * A part is the unit of composition. A role module is a part that also owns a
@@ -22,7 +22,7 @@ import { checkAsks, checkExplanations } from './asks.js'
  *               or demo only; the shell shows it in the View-as entry and the page header (see state-label.js)
  *   mobile      module-only, optional: { cards: [...] }, at most 5 mobile cards (see mobile-cards.js); without it the kernel builds one condensed card from the landing route
  *   asks        module-only, optional: [{ id, title, example, kind?, route?, grant?, reads? }], at most 8 common asks that "What can I do?" answers with as pills (see asks.js); without it the kernel offers one pill per route
- *   routes[].explain  optional: text or a route label message, at most 80 words, that "About this page" returns for that screen (see asks.js)
+ *   routes[].explain  no longer read: "About this page" and "Explain this" are answered by the platform (8.2.66); removed from the role packages by 8.2.67
  *   reads       module-only: { unitId: { label, notLoaded?, noResult?, partial? } } the
  *               platform reads this module's screens show, and how to word each
  */
@@ -48,7 +48,6 @@ export const definePart = (part) => {
     }
     checkMobile(frozen)
     checkAsks(frozen)
-    checkExplanations(frozen)
     for (const [unitId, unit] of Object.entries(frozen.reads || {})) {
       if (typeof unit?.label !== 'string' || !unit.label) throw new Error(`Module ${frozen.id} reads ${unitId} but gives it no label`)
     }

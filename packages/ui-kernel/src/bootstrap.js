@@ -207,36 +207,6 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
       window.scrollTo(0, 0)
       return s.ask(el.dataset.text, { module: card.dataset.cardModule, role: card.dataset.cardRole, card: card.dataset.cardId, route: card.dataset.cardRoute })
     },
-    // The answer and change boxes (8.2.21). Explain, the confirm panel and the feedback note are shown in place and change nothing.
-    'box-explain': (_s, el) => {
-      const target = root.querySelector(`#${CSS.escape(el.getAttribute('aria-controls'))}`)
-      const open = el.getAttribute('aria-expanded') !== 'true'
-      el.setAttribute('aria-expanded', String(open))
-      if (target) target.hidden = !open
-    },
-    // Run it on a change box only opens the confirm panel; the proposal is asked for by the confirm button (ask-preset), never by Run it.
-    'box-run': (_s, el) => {
-      const panel = root.querySelector(`#${CSS.escape(el.getAttribute('aria-controls'))}`)
-      if (!panel) return
-      el.setAttribute('aria-expanded', 'true')
-      panel.hidden = false
-      panel.querySelector('button')?.focus()
-    },
-    'box-cancel': (_s, el) => {
-      const panel = el.closest('.ds-box__confirm')
-      if (!panel) return
-      panel.hidden = true
-      const run = root.querySelector(`[aria-controls="${CSS.escape(panel.id)}"]`)
-      run?.setAttribute('aria-expanded', 'false')
-      run?.focus()
-    },
-    // This should be different opens the feedback launcher when the host installed one; otherwise it says so beside the box.
-    'box-different': (_s, el) => {
-      const launcher = root.ownerDocument.getElementById('highered-feedback-launcher')?.shadowRoot?.querySelector('button')
-      if (launcher) return launcher.click()
-      const status = el.closest('.ds-box')?.querySelector('.ds-box__status')
-      if (status) status.textContent = el.dataset.unavailable || ''
-    },
     'toggle-menu': (_s, el) => {
       const menu = root.querySelector(`#${CSS.escape(el.getAttribute('aria-controls'))}`)
       menuOpen = el.getAttribute('aria-expanded') !== 'true'

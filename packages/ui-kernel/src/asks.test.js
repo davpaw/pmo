@@ -142,16 +142,21 @@ test('a screen pill from a module with no declaration opens that screen only whe
   assert.match(out, /data-action="navigate" data-route="plan"/)
 })
 
-test('About this page names the screen and offers the same permitted pills', () => {
+test('without a platform, About this page and Explain this say the explanation is unavailable and offer the same permitted pills', () => {
   const store = createHost({ modules: [student], clock })
   store.navigate('plan')
-  store.ask('About this page')
-  assert.equal(store.getState().answer.kind, 'about')
-  const out = renderAppHtml(store.getState(), store.meta)
-  assert.match(out, /<h2>About Plan<\/h2>/)
-  assert.match(out, /You are on Plan\./)
-  assert.match(out, /nothing changes until you confirm it/)
-  assert.equal([...out.matchAll(/data-ask-id=/g)].length, 3)
+  for (const words of ['About this page', 'Explain this', 'explain']) {
+    store.ask(words)
+    assert.equal(store.getState().answer.kind, 'about')
+    const out = renderAppHtml(store.getState(), store.meta)
+    assert.match(out, /<h2>About Plan<\/h2>/)
+    assert.match(out, /data-explanation-unavailable>The explanation is not available right now\. Nothing was changed\./)
+    assert.doesNotMatch(out, /You are on Plan/)
+    assert.equal([...out.matchAll(/data-ask-id=/g)].length, 3)
+  }
+  store.setPreferences({ language: 'es-US', locale: 'es-US' })
+  store.ask('Explica esto')
+  assert.match(renderAppHtml(store.getState(), store.meta), /La explicación no está disponible ahora\. No se cambió nada\./)
 })
 
 test('the pills and their answers are in en-US and es-US from message keys, with the declared text translated', () => {
@@ -218,57 +223,58 @@ test('the connected host answers What can I do? locally from the same asks, and 
   assert.ok(calls.at(-1).endsWith('/ai/route'), 'a pill runs the same governed route as typing the ask')
 })
 
-// Step 8.2.35: a route may declare the explanation About this page returns.
-const explained = (extra = {}) => mod('explain-student', 'student', {
-  grants: ['plan.read'],
-  routes: [
-    { id: 'home', label: 'Home', icon: 'H' },
-    { id: 'plan', label: label('r.plan', 'Plan', 'Plan'), icon: 'P', explain: label('x.plan', 'Your plan lists the courses you still need. <b>Edit</b> any of them & ask me why.', 'Tu plan enumera los cursos que aún necesitas. Pregúntame por qué.') },
-    { id: 'aid', label: 'Aid', icon: 'A', explain: 'Aid is figured from your file.' },
-  ],
-  ...extra,
-})
-
-test('About this page returns the route explanation, in en-US and es-US, escaped, with the pills', () => {
-  const store = createHost({ modules: [explained()], clock })
+// Step 8.2.66: the connected host asks the platform to explain; the person sees its text and sources, or that it is not available.
+const connectedExplain = async (reply) => {
+  const calls = []
+  const connected = mod('explain-connected', 'student', {
+    grants: ['plan.read'],
+    routes: [{ id: 'home', label: 'Home', icon: 'H' }, { id: 'plan', label: label('r.plan', 'Plan', 'Plan'), icon: 'P' }],
+    platform: { roles: ['reviewer'], routes: { home: [{ id: 'cases', label: 'Cases', path: '/v1/cases' }] } },
+    asks: [{ id: 'plan', title: 'Show my degree plan', example: 'Open my degree plan', grant: 'plan.read', route: 'plan' }],
+  })
+  const response = (body, status = 200) => ({ status, json: async () => body })
+  const store = createHost({ modules: [connected], platform: { url: 'https://college.example', now: () => '2026-12-17T12:00:00Z', fetchImpl: async (url, options = {}) => {
+    const path = new URL(url).pathname
+    calls.push({ method: options.method || 'GET', path, body: options.body ? JSON.parse(options.body) : null })
+    if (path.endsWith('/session')) return response({ actor: { id: 'reviewer', roles: ['reviewer'] } })
+    if (path.endsWith('/ai/explain')) return reply()
+    return response({ data: {} })
+  } } })
+  await store.ready
   store.navigate('plan')
-  store.ask('About this page')
-  let out = renderAppHtml(store.getState(), store.meta)
-  assert.match(out, /<h2>About Plan<\/h2>/)
-  assert.match(out, /Your plan lists the courses you still need\. &lt;b&gt;Edit&lt;\/b&gt; any of them &amp; ask me why\./)
-  assert.doesNotMatch(out, /<b>Edit<\/b>/)
-  assert.doesNotMatch(out, /You are on Plan\./, 'the generic line is replaced')
-  assert.match(out, /I only explain and suggest\. You decide/)
-  store.setPreferences({ language: 'es-US', locale: 'es-US' })
-  store.ask('Acerca de esta página')
-  out = renderAppHtml(store.getState(), store.meta)
-  assert.match(out, /Tu plan enumera los cursos que aún necesitas\./)
-  assert.match(out, /Solo explico y sugiero\. Tú decides/)
+  return { store, calls, response }
+}
+
+test('the connected host explains through the platform: the text and the sources it used are shown, escaped, and nothing is changed', async () => {
+  const { store, calls } = await connectedExplain(() => ({ status: 200, json: async () => ({ explanation: 'Your plan lists courses. <b>x</b>', sources: [{ id: 'a', label: 'My degree plan' }, { id: 'b', label: 'My holds' }] }) }))
+  for (const words of ['About this page', 'Explain this']) {
+    calls.length = 0
+    await store.ask(words)
+    assert.deepEqual(calls.map((call) => `${call.method} ${call.path}`), ['POST /v1/platform/ai/explain'], `${words} asks only the explain endpoint`)
+    assert.deepEqual(calls[0].body, { route: 'plan', screen: 'Plan', language: 'en-US' })
+    const out = renderAppHtml(store.getState(), store.meta)
+    assert.match(out, /data-explanation><bdi>Your plan lists courses\. &lt;b&gt;x&lt;\/b&gt;<\/bdi>/)
+    assert.doesNotMatch(out, /<b>x<\/b>/)
+    assert.match(out, /Used: <bdi>My degree plan, My holds<\/bdi>/)
+    assert.match(out, /Nothing changed/)
+  }
+  assert.equal(calls.every((call) => call.method === 'POST' && call.path.endsWith('/ai/explain')), true)
 })
 
-test('a plain text explanation is returned as written and a route with none keeps the generic line', () => {
-  const store = createHost({ modules: [explained()], clock })
-  store.navigate('aid')
-  store.ask('About this page')
-  assert.match(renderAppHtml(store.getState(), store.meta), /Aid is figured from your file\./)
-  store.navigate('home')
-  store.ask('About this page')
-  assert.match(renderAppHtml(store.getState(), store.meta), /You are on Home\. I can explain what is here/)
-})
-
-test('an explanation is validated when the module is defined', () => {
-  const words = (n) => Array.from({ length: n }, (_, i) => `w${i}`).join(' ')
-  const withExplain = (explain) => () => explained({ routes: [{ id: 'home', label: 'Home', icon: 'H', explain }] })
-  assert.doesNotThrow(withExplain(words(80)))
-  assert.throws(withExplain(words(81)), /explanation of 81 words; the most is 80/)
-  assert.throws(withExplain(label('x.long', words(10), words(81))), /explanation of 81 words/, 'every language is checked')
-  assert.throws(withExplain(42), /neither text nor a route label message/)
-  assert.throws(withExplain(''), /neither text nor a route label message/)
-  assert.throws(withExplain('   '), /empty explanation/)
+test('when the platform cannot explain, the person is told so and sees what the screen can do, with no fixed text', async () => {
+  for (const status of [409, 503]) {
+    const { store } = await connectedExplain(() => ({ status, json: async () => ({ error: { code: status === 409 ? 'CONSENT_REQUIRED' : 'AI_UNAVAILABLE' } }) }))
+    await store.ask('Explain this')
+    const out = renderAppHtml(store.getState(), store.meta)
+    assert.match(out, /data-explanation-unavailable>The explanation is not available right now\. Nothing was changed\./)
+    assert.match(out, /On this screen you can:/)
+    assert.equal([...out.matchAll(/data-ask-id=/g)].length, 1, 'the permitted ask is listed')
+    assert.doesNotMatch(out, /data-explanation>/)
+  }
 })
 
 test('the explanation keys are in both languages', () => {
-  for (const key of ['asks.aboutDecide']) {
+  for (const key of ['asks.aboutDecide', 'asks.aboutUsed', 'asks.aboutUnavailable', 'asks.aboutCan']) {
     assert.ok(SHELL_MESSAGES['en-US'][key] && SHELL_MESSAGES['es-US'][key], key)
   }
 })

@@ -235,7 +235,8 @@ export const createHost = ({ modules = [], clock = () => new Date(), theme = 'da
         return fail('RATE_LIMITED', { answer: { kind: 'blocked', utterance, code: 'RATE_LIMITED', missing: [], scopesUsed: [], at: nowIso() } })
       }
       asks.push(nowMs)
-      // "What can I do?" and "About this page" are answered by the kernel from the role's own permitted asks (8.2.20). Nothing is run or changed.
+      // "What can I do?" is answered by the kernel from the role's own permitted asks (8.2.20). "About this page" and "Explain this" are explained
+      // by the platform's assistant (8.2.66); the local demo has none, so it says so and lists what the screen can do. Nothing is run or changed.
       const kernelKind = isOptionsAsk(utterance) ? 'options' : isAboutAsk(utterance) ? 'about' : null
       if (kernelKind) { set({ answer: { kind: kernelKind, utterance, scopesUsed: [], at: nowIso() } }); return { ok: true } }
       // A pill hands over the ask it was drawn from. It runs only when that ask is still one of the role's permitted asks, and a declared

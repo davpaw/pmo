@@ -1,6 +1,7 @@
 import { agreementCurrent, describeModelConfig } from './config.js'
 import { freeTextSensitivity, minimizeFreeText } from '../../../src/contracts/ai-context.js'
 import { ADAPTERS, AUDIO_MIME_TYPES, ProviderError } from './protocols.js'
+import { buildExplainRequest, normalizeSources, parseExplanation } from './explain.js'
 import { MAX_TEXT, buildUnderstandRequest, matchByExamples, normalizeCatalog, parseUnderstanding, redactText } from './understand.js'
 
 /**
@@ -23,6 +24,7 @@ import { MAX_TEXT, buildUnderstandRequest, matchByExamples, normalizeCatalog, pa
 const MAX_SPOKEN = 1000
 const REST_MS = Object.freeze({ auth: 10 * 60_000, rate_limited: 60_000, server: 60_000, timeout: 30_000, unreachable: 30_000, bad_response: 30_000, bad_request: 0 })
 
+const clean = (value, limit) => String(value ?? '').replace(/[^\p{L}\p{N} .,&/'()-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, limit)
 const fail = (code, message, route = null) => ({ ok: false, code, message, route })
 
 const toBytes = (audio) => {
@@ -107,6 +109,20 @@ export const createModelGateway = ({ config, fetch = globalThis.fetch, now = () 
     return done.ok ? { ...done, data: done.data.body } : done
   }
 
+  /**
+   * A short explanation of one screen from the services the platform says the person may read. No typed text is sent: only the
+   * screen name and those labels. The answer is text and the ids it used, or a failure the caller turns into "not available".
+   */
+  const explain = async ({ screen, sources, language, preferredModel } = {}) => {
+    const known = normalizeSources(sources)
+    if (!clean(screen, 80) || !known.length) return fail('AI_INPUT_INVALID', 'Send the screen and the sources to explain it from.')
+    const request = buildExplainRequest({ screen, sources: known, language })
+    const done = await run('complete', (connection) => ADAPTERS[connection.kind].complete(connection, { ...request, preferredModel }, io))
+    if (!done.ok) return done
+    const reading = parseExplanation(done.data.text, known)
+    return reading ? { ok: true, data: reading, route: done.route } : fail('AI_UNAVAILABLE', 'The model did not give a usable explanation.', done.route)
+  }
+
   const transcribe = async ({ audio, mime, language } = {}) => {
     if (!AUDIO_MIME_TYPES.includes(mime)) return fail('AI_INPUT_INVALID', `Audio must be one of ${AUDIO_MIME_TYPES.join(', ')}.`)
     const bytes = toBytes(audio)
@@ -170,7 +186,7 @@ export const createModelGateway = ({ config, fetch = globalThis.fetch, now = () 
   }
 
   return Object.freeze({
-    transcribe, speak, understand, complete, relay, route,
+    transcribe, speak, understand, complete, relay, route, explain,
     setMaskingRules(next) { provider = next },
     /** What an operator may see: the connections, what each can do, and which are resting and why. */
     status: () => ({

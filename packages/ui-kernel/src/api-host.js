@@ -7,6 +7,7 @@ import { classifyRead } from './reads.js'
 import { checkHostViews } from './host-views.js'
 import { roleStateLabels } from './state-label.js'
 import { mobileMessage } from './mobile-copy.js'
+import { routeLabelText } from './route-label.js'
 import { followableNext } from './log-out.js'
 import { initialHostPreferences, validatePreferencePatch } from './preferences.js'
 import { pageRuntimeId } from './runtime-id.js'
@@ -238,7 +239,22 @@ export const createApiHost = ({ modules = [], platform, theme = 'daylight', pref
       let utterance = String(text ?? '').trim().slice(0, 280)
       if (!utterance) return { ok: false, code: 'EMPTY' }
       // "What can I do?" and "About this page" are answered here from the role's permitted asks; nothing is sent to the server (8.2.20).
-      if (isOptionsAsk(utterance) || isAboutAsk(utterance)) { emit({ suggestion: null, submission: null, answer: { status: isOptionsAsk(utterance) ? 'options' : 'about', utterance } }); return { ok: true } }
+      if (isOptionsAsk(utterance)) { emit({ suggestion: null, submission: null, answer: { status: 'options', utterance } }); return { ok: true } }
+      // "About this page" and "Explain this" go to the platform's assistant, which explains from only what this role may read (8.2.66).
+      // It changes nothing; when it cannot answer, the person is told so and shown what the screen can do.
+      if (isAboutAsk(utterance)) {
+        const generation = epoch
+        busy(true)
+        emit({ suggestion: null, submission: null, answer: { status: 'loading' } })
+        try {
+          const screen = routeLabelText(current()?.routes.find((route) => route.id === state.route)?.label, state) || state.route
+          const response = await request('/v1/platform/ai/explain', { method: 'POST', body: { route: String(state.route ?? ''), screen: String(screen ?? ''), language: /^es/.test(state.preferences?.language ?? '') ? 'es-US' : 'en-US' } })
+          if (generation !== epoch) return { ok: false, code: 'STALE' }
+          const done = response.status === 200 && typeof response.body?.explanation === 'string'
+          emit({ suggestion: null, submission: null, answer: { status: 'about', utterance, ...(done ? { explanation: response.body.explanation, sources: (response.body.sources ?? []).map((item) => String(item.label)) } : { unavailable: response.body?.error?.code ?? 'UNAVAILABLE' }) } })
+          return { ok: done, ...(done ? {} : { code: response.body?.error?.code }) }
+        } finally { busy(false) }
+      }
       // A pill runs only while its ask is still one of the role's permitted asks, and a declared ask runs its own example text.
       const pillContext = context?.ask ? context : null
       const pill = resolveAsk(state, meta, pillContext)

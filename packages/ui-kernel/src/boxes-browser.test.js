@@ -38,7 +38,7 @@ const page = () => {
   run().catch(error => { document.title = 'error: ' + error.message })
 }
 
-test('answer and change boxes appear only when relevant, a change box needs the confirm, and everything fits, in real Chrome', { skip: !chrome, timeout: 300000 }, async t => {
+test('answer and change boxes appear only when relevant, a change box has one pill, and everything fits, in real Chrome', { skip: !chrome, timeout: 300000 }, async t => {
   const root = fileURLToPath(new URL('..', import.meta.url)), profile = mkdtempSync(join(tmpdir(), 'kernel-box-'))
   const shots = process.env.BOX_SHOTS
   const server = await createServer({ configFile: false, root, logLevel: 'silent', server: { host: '127.0.0.1', port: 0 }, plugins: [{ name: 'box-probe', configureServer(vite) { vite.middlewares.use(async (req, res, next) => {
@@ -88,42 +88,20 @@ test('answer and change boxes appear only when relevant, a change box needs the 
     assert.equal(await evaluate(`document.querySelector('.ds-box--change .ds-box__approval').textContent`), language === 'en-US' ? 'Needs approval' : 'Requiere aprobación', `${where}: a change box says it needs approval`)
     assert.equal(await evaluate(`getComputedStyle(document.querySelector('.ds-box__title')).direction`), dir, `${where}: direction`)
 
-    // An answer box only reads information: no Run it, Explain or This should be different (8.2.63).
-    assert.equal(await evaluate(`document.querySelectorAll('[data-box="hold"] [data-action="box-run"], [data-box="hold"] [data-action="box-explain"], [data-box="hold"] [data-action="box-different"]').length`), 0, `${where}: an answer box has no action buttons`)
-    // Explain on a change box opens in place and changes nothing.
-    await evaluate(`document.querySelector('[data-box="swap"] [data-action="box-explain"]').click()`); await frame()
-    assert.equal(await evaluate(`!document.querySelector('#box-swap-explain').hidden && document.querySelector('[data-box="swap"] [data-action="box-explain"]').getAttribute('aria-expanded') === 'true'`), true, `${where}: Explain shows its text`)
-    assert.ok(await overflow() <= 0, `${where}: no overflow with Explain open`)
-    if (size === 1 && width === 1024) await shot(`${language}-${dir}-1024-explain`)
-
-    // Run it on a change box does not ask; the confirm button does. Nothing is recorded before that.
+    // A box is its values and one pill: no Run it, Explain, confirm panel or This should be different (8.2.63, 8.2.66).
+    assert.equal(await evaluate(`document.querySelectorAll('.ds-box [data-action="box-run"], .ds-box [data-action="box-explain"], .ds-box [data-action="box-different"], .ds-box__confirm').length`), 0, `${where}: no extra box controls`)
+    assert.equal(await evaluate(`[...document.querySelectorAll('.ds-box')].every(box => box.querySelectorAll('button').length === 1)`), true, `${where}: each box has exactly one button`)
+    // The change box's pill asks the governed ask for a proposal; nothing is recorded by asking.
     const ledger = await evaluate(`JSON.stringify(window.__store.getState().ledger)`)
-    await evaluate(`document.querySelector('[data-box="swap"] [data-action="box-run"]').click()`); await frame()
-    assert.equal(await evaluate(`window.__store.getState().answer ?? null`), null, `${where}: Run it on a change box asked nothing`)
-    assert.equal(await evaluate(`!document.querySelector('#box-swap-confirm').hidden && document.activeElement.closest('#box-swap-confirm') !== null`), true, `${where}: the confirm panel opens and takes focus`)
-    assert.ok(await overflow() <= 0, `${where}: no overflow with the confirm panel`)
-    if (size === 1 && (width === 1440 || width === 320)) await shot(`${language}-${dir}-${width}-confirm`)
-    await evaluate(`document.querySelector('[data-box="swap"] [data-action="box-cancel"]').click()`); await frame()
-    assert.equal(await evaluate(`document.querySelector('#box-swap-confirm').hidden && document.activeElement.dataset.action === 'box-run'`), true, `${where}: Cancel closes the panel and returns focus`)
-    await evaluate(`document.querySelector('[data-box="swap"] [data-action="box-run"]').click()`); await frame()
-    await evaluate(`document.querySelector('#box-swap-confirm [data-action="ask-preset"]').click()`); await frame()
-    assert.equal(await evaluate(`window.__store.getState().answer.askId`), 'swap', `${where}: the confirm button asks the governed ask`)
+    await evaluate(`document.querySelector('[data-box="swap"] .ds-box__pills [data-ask-id="swap"]').focus()`)
+    await evaluate(`document.querySelector('[data-box="swap"] .ds-box__pills [data-ask-id="swap"]').click()`); await frame()
+    assert.equal(await evaluate(`window.__store.getState().answer.askId`), 'swap', `${where}: the change pill asks the governed ask`)
     assert.equal(await evaluate(`JSON.stringify(window.__store.getState().ledger)`), ledger, `${where}: asking for a proposal changed no record`)
     assert.equal(await evaluate(`document.activeElement.id`), 'ask-answer', `${where}: the answer takes focus`)
-
-    // An answer box pill asks directly; This should be different (on a change box) says what to do when no feedback launcher is installed.
     await evaluate(`window.__store.dismissAnswer()`); await frame()
     await evaluate(`document.querySelector('[data-box="hold"] .ds-box__pills [data-ask-id="hold"]').click()`); await frame()
     assert.equal(await evaluate(`window.__store.getState().answer.askId`), 'hold', `${where}: the example pill runs its ask`)
-    await evaluate(`document.querySelector('[data-box="swap"] [data-action="box-different"]').click()`); await frame()
-    assert.match(await evaluate(`document.querySelector('[data-box-status="swap"]').textContent`), language === 'en-US' ? /Feedback is not set up/ : /no están configurados/, `${where}: This should be different without a launcher`)
     if (size === 1 && (width === 1440 || width === 390)) await shot(`${language}-${dir}-${width}-boxes`)
     if (size === 2 && width === 320) await shot(`${language}-${dir}-320-200`)
   }
-
-  // The feedback launcher, when the host installed it, is opened by This should be different.
-  await open(1024, { hold: true })
-  await evaluate(`(() => { const host = document.createElement('div'); host.id = 'highered-feedback-launcher'; const shadow = host.attachShadow({ mode: 'open' }); const b = document.createElement('button'); b.addEventListener('click', () => { window.__feedbackOpened = true }); shadow.append(b); document.body.append(host) })()`)
-  await evaluate(`document.querySelector('[data-box="swap"] [data-action="box-different"]').click()`)
-  assert.equal(await evaluate('window.__feedbackOpened === true'), true, 'This should be different opens the feedback launcher')
 })

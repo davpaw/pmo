@@ -1164,6 +1164,27 @@ export const createPlatformApi = ({
     })
   }, { writes: true })
 
+  // Explain this screen (step 8.2.66). The sources are the read services this person's role may reach, chosen here and never by the page;
+  // the model sees only the screen name and those labels, writes a short explanation and names the sources it used. It changes nothing.
+  // Like routing, it needs the caller's ai-context:guidance consent. Who asked, which screen and which sources are audited, not the text.
+  route('POST', '/v1/platform/ai/explain', anyone, async ({ actor, body, channel }) => {
+    if (!consent.scopesFor(actor.id).includes('ai-context:guidance')) {
+      return failure(409, 'CONSENT_REQUIRED', 'An explanation needs your consent before the screen name and the services you can read are sent to a model.', { requiredConsents: ['ai-context:guidance'] })
+    }
+    const screenId = typeof body?.route === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(body.route) ? body.route : null
+    const screen = typeof body?.screen === 'string' ? body.screen.trim().slice(0, 80) : ''
+    if (!screenId || !screen) return failure(400, 'AI_INPUT_INVALID', 'Send the screen id and its name.')
+    const sources = workUnits.filter((unit) => unit.effect === 'read' && gatewayCheck(actor, unit, channel).allowed).map((unit) => ({ id: unit.id, label: unit.label }))
+    if (!sources.length) return failure(409, 'EXPLAIN_NO_SOURCES', 'There is nothing this role may read to explain the screen from.')
+    const done = await modelGateway.explain({ screen, sources, language: body.language === 'es-US' ? 'es-US' : 'en-US' })
+    if (!done.ok) return failure(done.code === 'AI_INPUT_INVALID' ? 400 : done.code === 'AI_NOT_CONFIGURED' ? 501 : 503, done.code, 'The explanation is not available right now.')
+    auditEvent('platform.ai_explained', actor, [{ type: 'person', id: actor.id }], {
+      screen: screenId, sources: done.data.used.map((item) => item.id), connection: done.route.connection, fallbackUsed: Boolean(done.route.fallbackUsed),
+      egress: { sent: ['screen-name', 'service-labels'], consentScopes: ['ai-context:guidance'] },
+    })
+    return respond(200, { explanation: done.data.text, sources: done.data.used, modelUsed: true })
+  }, { writes: true })
+
   // A browser's whole AIRouter request, posted as the body and answered with AIRouter's reply as it is. The token is held here,
   // never by the page. The request is cut down to the allowlist and to the consent this person holds on the server (what the page
   // says it holds is ignored); a request that carries a protected record is refused outright rather than trimmed. What was said

@@ -1,5 +1,5 @@
-import { button, contextBox, html, statusPill } from '@highered/shared-ui'
-import { shellMessage as t, shellText } from './shell-copy.js'
+import { button, html, statusPill } from '@highered/shared-ui'
+import { shellMessage as t } from './shell-copy.js'
 import { boxesFor } from './asks.js'
 
 /**
@@ -14,34 +14,21 @@ export const BOXES_CONTAINER = 'boxes'
 const askData = (box, action) => ({ action, text: box.example, 'ask-id': box.context.ask, 'ask-module': box.context.module, 'ask-role': box.context.role, kind: box.kind })
 
 /**
- * A box that only reads information (8.2.63) has nothing to run, explain or dispute: it shows its values and one example pill.
- * The same markup and classes as the shared context box, without its three action buttons. Change boxes keep the shared box
- * and its explicit confirmation, because nothing changes without it.
+ * A box is its values and one example pill (8.2.63, 8.2.66). The pill is the ask itself: a change box's pill asks the assistant for a
+ * proposal, which the person reviews and confirms before anything changes, so the box needs no Run it, Explain or "This should be
+ * different" buttons. Explaining is asked in words ("explain this").
  */
-const answerBoxView = (state, box, id) => html`<article class="ds-box ds-box--answer" data-container="box-${id}" data-box="${id}" data-kind="answer" aria-labelledby="box-${id}-title">
+const boxView = (state, box) => {
+  const change = box.kind === 'change'
+  const id = box.id.replace(/[^a-zA-Z0-9_-]/g, '-')
+  return html`<article class="ds-box ds-box--${change ? 'change' : 'answer'}" data-container="box-${id}" data-box="${id}" data-kind="${change ? 'change' : 'answer'}" aria-labelledby="box-${id}-title">
   <header class="ds-box__head">
-    <p class="ds-box__kind">${statusPill({ label: t(state, 'boxes.answer'), tone: 'info' })}</p>
+    <p class="ds-box__kind">${statusPill({ label: t(state, change ? 'boxes.change' : 'boxes.answer'), tone: change ? 'warn' : 'info' })}${change ? html` <span class="ds-box__approval">${statusPill({ label: t(state, 'boxes.needsApproval'), tone: 'warn' })}</span>` : ''}</p>
     <h3 class="ds-box__title" id="box-${id}-title"><bdi>${box.title}</bdi></h3>
   </header>
   ${box.values.length ? html`<dl class="ds-box__values">${box.values.map((item) => html`<div><dt><bdi>${item.label}</bdi></dt><dd><bdi>${item.value}</bdi></dd></div>`)}</dl>` : ''}
   <ul class="ds-box__pills" aria-label="${t(state, 'boxes.examples')}"><li>${button({ label: html`<bdi>${box.example}</bdi>`, data: askData(box, 'ask-preset') })}</li></ul>
 </article>`
-
-const boxView = (state, box) => {
-  const change = box.kind === 'change'
-  const id = box.id.replace(/[^a-zA-Z0-9_-]/g, '-')
-  if (!change) return answerBoxView(state, box, id)
-  return contextBox({
-    id, kind: box.kind, title: html`<bdi>${box.title}</bdi>`,
-    kindLabel: t(state, change ? 'boxes.change' : 'boxes.answer'), approvalLabel: t(state, 'boxes.needsApproval'),
-    values: box.values.map((item) => ({ label: html`<bdi>${item.label}</bdi>`, value: html`<bdi>${item.value}</bdi>` })),
-    examplesLabel: t(state, 'boxes.examples'),
-    examples: [{ label: html`<bdi>${box.example}</bdi>`, data: askData(box, 'ask-preset') }],
-    run: { label: t(state, 'boxes.run'), data: change ? { action: 'box-run', box: id } : askData(box, 'ask-preset') },
-    explain: { label: t(state, 'boxes.explain'), text: html`${box.explain ? html`<bdi>${box.explain}</bdi> ` : ''}${t(state, 'boxes.explainChange')}` },
-    different: { label: t(state, 'boxes.different'), data: { action: 'box-different', box: id, unavailable: shellText(state, 'boxes.noFeedback') } },
-    confirm: change ? { text: t(state, 'boxes.confirm'), sendLabel: t(state, 'boxes.send'), cancelLabel: t(state, 'boxes.cancel'), sendData: askData(box, 'ask-preset') } : null,
-  })
 }
 
 /** The boxes for the current screen, or an empty string when none is relevant. */

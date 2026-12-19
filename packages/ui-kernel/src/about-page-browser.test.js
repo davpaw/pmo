@@ -33,7 +33,7 @@ const page = () => {
   run().catch(error => { document.title = 'error: ' + error.message })
 }
 
-test('About this page returns the route explanation, in en-US and es-US, ltr and rtl, at 200% text and down to 320px, in real Chrome', { skip: !chrome, timeout: 300000 }, async t => {
+test('About this page says plainly that the explanation is unavailable without a platform and lists what the screen can do, in en-US and es-US, ltr and rtl, at 200% text and down to 320px, in real Chrome', { skip: !chrome, timeout: 300000 }, async t => {
   const root = fileURLToPath(new URL('..', import.meta.url)), profile = mkdtempSync(join(tmpdir(), 'kernel-about-'))
   const server = await createServer({ configFile: false, root, logLevel: 'silent', server: { host: '127.0.0.1', port: 0 }, plugins: [{ name: 'about-probe', configureServer(vite) { vite.middlewares.use(async (req, res, next) => {
     if (new URL(req.url, 'http://localhost').pathname !== '/about-probe') return next()
@@ -74,22 +74,20 @@ test('About this page returns the route explanation, in en-US and es-US, ltr and
   for (const [language, dir] of [['en-US', 'ltr'], ['es-US', 'rtl']]) for (const size of [1, 2]) for (const width of [1024, 390, 320]) {
     const where = `${language} ${dir} ${size * 100}% ${width}px`
     await open(width, { language, dir, size })
-    // A route with an explanation: About this page returns it (and not the generic line), keeps the pills and the decide line.
+    // The local demo has no assistant: About this page says so, offers no fixed explanation and lists what the screen can do.
     await evaluate(`window.__store.navigate('plan')`); await frame()
     await evaluate(`window.__store.ask(${JSON.stringify(language === 'en-US' ? 'About this page' : 'Acerca de esta página')})`); await frame()
     const text = await answerText()
-    assert.match(text, language === 'en-US' ? /Your plan lists every course you still need/ : /Tu plan enumera cada curso/, `${where}: the explanation is returned`)
-    assert.match(text, language === 'en-US' ? /I only explain and suggest\. You decide/ : /Solo explico y sugiero\. Tú decides/, `${where}: the answer says the person decides`)
-    assert.doesNotMatch(text, /You are on Plan|Estás en Plan/, `${where}: not the generic line`)
+    assert.match(text, language === 'en-US' ? /The explanation is not available right now\. Nothing was changed\./ : /La explicación no está disponible ahora\. No se cambió nada\./, `${where}: the explanation is unavailable`)
+    assert.doesNotMatch(text, /Your plan lists every course|Tu plan enumera cada curso|You are on Plan|Estás en Plan/, `${where}: no fixed explanation text`)
     assert.equal(await evaluate(`document.querySelectorAll('#ask-answer .ask-pills [data-ask-id]').length`), 1, `${where}: the permitted pill is offered`)
     assert.ok(await overflow() <= 0, `${where}: no horizontal overflow (${await overflow()})`)
     assert.ok(await evaluate(`[...document.querySelectorAll('#ask-answer button')].every(el => el.getBoundingClientRect().height >= 43.5 && el.getBoundingClientRect().right <= document.documentElement.clientWidth + 1 && el.getBoundingClientRect().left >= -1)`), `${where}: buttons are 44px and inside the page`)
     assert.equal(await evaluate(`getComputedStyle(document.querySelector('#ask-answer')).direction`), dir, `${where}: direction`)
     await shot(`explained-${language}-${size * 100}-${width}`)
-    // A route with none keeps the generic line.
     await evaluate(`window.__store.navigate('home')`); await frame()
-    await evaluate(`window.__store.ask(${JSON.stringify(language === 'en-US' ? 'About this page' : 'Acerca de esta página')})`); await frame()
-    assert.match(await answerText(), language === 'en-US' ? /You are on Home\./ : /Estás en Home\./, `${where}: the generic line`)
-    assert.ok(await overflow() <= 0, `${where}: no horizontal overflow on the generic line (${await overflow()})`)
+    await evaluate(`window.__store.ask(${JSON.stringify(language === 'en-US' ? 'Explain this' : 'Explica esto')})`); await frame()
+    assert.match(await answerText(), language === 'en-US' ? /not available right now/ : /no está disponible ahora/, `${where}: Explain this asks the same way`)
+    assert.ok(await overflow() <= 0, `${where}: no horizontal overflow when unavailable (${await overflow()})`)
   }
 })
