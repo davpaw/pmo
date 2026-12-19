@@ -240,7 +240,7 @@ ${renderSessionBanner(state, meta)}
     railLabel: t(state, 'main'),
     rail: html`${renderPortalCard(state)}${renderPersonCard(role.person, role.title)}
       ${renderRail(state, meta, { who: false, preferencesOpen: options.preferences?.open, cid: 'navigation' })}${renderPreferencesLink(state, { open: options.preferences?.open })}${renderSessionTools(state, meta, null)}`,
-    main: options.preferences?.open ? renderPreferencesPage(state, options.preferences.view) : html`${renderAskFirst(state, meta, { ask: { id: ASK_INPUT_ID, placeholder: askPlaceholder(state, meta) }, answer: renderAnswer(state, meta), below: renderBoxes(state, meta) })}${view(state, meta)}${renderFooter(state, meta)}`,
+    main: options.preferences?.open ? renderPreferencesPage(state, options.preferences.view, meta.views?.[state.role]?.preferencesSection?.(state, meta) ?? '') : html`${renderAskFirst(state, meta, { ask: { id: ASK_INPUT_ID, placeholder: askPlaceholder(state, meta) }, answer: renderAnswer(state, meta), below: renderBoxes(state, meta) })}${view(state, meta)}${renderFooter(state, meta)}`,
   })}
   ${renderDrawer(state, meta)}
 </div>

@@ -12,6 +12,8 @@ const NOW = '2026-12-08T14:00:00Z', NOW_MS = Date.parse(NOW)
 const clock = () => new Date(NOW)
 const host = () => createHost({ modules: [studentModule], clock })
 const page = (store) => renderAppHtml(store.getState(), store.meta)
+// The student's own preferences are a section of the kernel's one Preferences page (8.2.62), not a route.
+const prefsSection = (store) => toHtml(store.meta.views.student.preferencesSection(store.getState(), store.meta))
 const GOOD = { sleep: 'early', guests: 'rarely', cleanliness: '4', smokes: 'no', needsAccessibleRoom: false, accessibleRoomConsent: false, ranks: ['oak-hall', 'elm-house'] }
 const open = () => initialAcceptance(NOW)
 const accepted = (extra = {}) => respond(open(), { decision: 'accept', ...extra }, NOW_MS).acceptance
@@ -114,8 +116,8 @@ test('a bad number is shown on the field and nothing is confirmed; saving with a
   assert.equal(refused.ok, false)
   assert.doesNotMatch(page(store), /Accepting tells the college/)
   // The number field lives on Preferences since 8.27.19; the refusal is shown there.
-  store.navigate('preferences'); store.toggleHomeCard('prefs')
-  const prefs = page(store)
+  store.toggleHomeCard('prefs')
+  const prefs = prefsSection(store)
   assert.match(prefs, /aria-invalid="true" aria-describedby="sms-number-preferences-error"/)
   assert.match(prefs, /id="sms-number-preferences-error" role="alert"/)
   store.navigate('home')
@@ -149,12 +151,12 @@ test('skip keeps the task open; the opt-in is managed from Preferences; a number
   assert.equal(store.getState().acceptance.tasks.housing.status, 'open')
   assert.equal(store.setSmsOptIn({ on: true, number: 'bad' }).ok, false)
   assert.equal(store.setSmsOptIn({ on: true, number: '+15551234567' }).ok, true)
-  store.navigate('preferences')
-  const out = page(store)
+  store.toggleHomeCard('prefs')
+  const out = prefsSection(store)
   assert.match(out, /Text reminders are on/)
   assert.doesNotMatch(out, /5551234567/)
   store.setSmsOptIn({ on: false })
-  assert.match(page(store), /Text reminders are off/)
+  assert.match(prefsSection(store), /Text reminders are off/)
 })
 
 test('the screen is in Spanish for a Spanish preference, with dates and amounts for the locale', () => {

@@ -37,7 +37,8 @@ const renderNotice = (state, notice) => {
 export const renderContrastBody = (state, view) => html`<p class="theme-contrast__label" role="${view.check.ok ? 'status' : 'alert'}">${t(state, 'prefs.contrast')} · ${t(state, view.check.ok ? 'prefs.contrastOk' : 'prefs.contrastWarn')}</p>
   <ul>${view.check.rows.map(row => html`<li class="${row.ok ? 'ok' : 'bad'}"><span>${t(state, `prefs.check.${row.label}`)}</span><b>${ratio(state, row.ratio)}</b></li>`)}</ul>`
 
-export const renderPreferencesPage = (state, view) => {
+/** `section` is the role's own preferences (8.2.62), drawn under the display settings so every setting is on this one page. */
+export const renderPreferencesPage = (state, view, section = '') => {
   const { theme, preset, canUndo } = view
   const language = lang(state)
   const color = ([key, message]) => html`<label class="swatch-field"><span>${t(state, message)}</span><input type="color" id="tok-${key}" data-theme-token="${key}" value="${theme[key]}"><code id="hex-${key}" dir="ltr">${theme[key]}</code></label>`
@@ -73,6 +74,7 @@ export const renderPreferencesPage = (state, view) => {
     <div class="prefs-display">${renderThemeControl(state, 'page-')}${renderPreferenceControls(state, 'page-')}</div>
   </section>
   ${renderFaceUnlockSection(state)}
+  ${section}
 </section>`
 }
 

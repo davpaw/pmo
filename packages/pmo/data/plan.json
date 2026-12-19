@@ -6917,7 +6917,10 @@
             },
             {
               "id": "8.2.62", "title": "One Preferences entry", "summary": "Preferences appears twice in the rail and the two open different screens: the student's own Preferences route (ui-student) and the kernel's display page (theme, language, text size). Keep a single Preferences entry that opens the display page, and move the student's own preferences onto it as a section, so every setting is reachable from one place. Remove the second rail entry and its route link.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "ui-student"],
+              "status": "complete",
+              "completedAt": "2026-12-19",
+              "evidence": ["packages/ui-kernel/src/preferences-section.test.js", "packages/ui-kernel/src/theme-page.js", "packages/ui-student/src/preferences-view.js", "packages/ui-student/src/index.js"],
+              "notes": "G-039: the owner reviewed a screenshot of the finished page (one Preferences rail item; display settings, then the student section) and approved it as \"Approved, push 8.2.62 and open the PR\" on 2026-12-19. The student route and rail item are removed; the old route name and #/student/preferences open the single page. Known gaps accepted by the owner for now: the student section repeats Theme and Language (merging needs shared-ui, outside this step); the text-reminder card shows only once the offer read has loaded (Home loads it); the hash redirect, narrow width and Spanish are not browser-checked. The Preferences About-this-page explanation went with the route.", "kind": "build", "modules": ["ui-kernel", "ui-student"],
               "scope": { "onboardingReason": "No new key, URL or location; it changes screens only.", "crossModuleReason": "The rail is drawn by ui-kernel and the student's own preferences are owned by ui-student." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Moving a section must keep every existing preference reachable and saved the same way." },

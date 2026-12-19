@@ -20,7 +20,7 @@ const probe = async () => {
     const store = createHost({ modules: [studentModule], preferences: { language: 'en-US', locale: 'en-US', timeZone: 'America/New_York', textSize: 1, dir: 'ltr' } })
     await store.ready
     mountHost({ root: document.querySelector('#app'), store })
-    store.navigate('preferences')
+    document.querySelector('[data-action="open-preferences"]').click()
     store.toggleHomeCard('prefs') // the form opens on request (8.2.38)
     await until(() => document.querySelector('#preferences-form'), 'The panel did not draw')
     const form = () => document.querySelector('#preferences-form'), field = name => form().elements.namedItem(name)
@@ -67,7 +67,7 @@ const probe = async () => {
     // With a host that can keep them, nothing is sent until the student agrees; then only display and notification choices go.
     const sent = []
     setAccountPreferences(async payload => { sent.push(payload); return { ok: true } })
-    store.navigate('home'); store.navigate('preferences')
+    store.navigate('home'); document.querySelector('[data-action="open-preferences"]').click()
     await until(() => form() && field('keepOnAccount') && !field('keepOnAccount').disabled, 'The consent did not become available')
     field('notifyText').checked = true; fire(field('notifyText'))
     form().requestSubmit()
@@ -90,7 +90,7 @@ const probe = async () => {
     // Every combination of language, direction and 200% text.
     for (const [language, dir] of [['en-US', 'ltr'], ['es-US', 'ltr'], ['en-US', 'rtl'], ['es-US', 'rtl']]) {
       const label = `${language}/${dir}/200%`
-      store.setPreferences({ language, locale: language, dir, textSize: 2 }); store.navigate('home'); store.navigate('preferences')
+      store.setPreferences({ language, locale: language, dir, textSize: 2 }); store.navigate('home'); document.querySelector('[data-action="open-preferences"]').click()
       await until(() => document.querySelector('#preferences-form') && document.documentElement.lang === language && document.documentElement.dir === dir, `${label}: the screen did not draw`)
       check(document.querySelectorAll('#app h1').length === 1, `${label}: not one h1`)
       check(document.querySelector('#preferences-form-title').textContent === (language === 'es-US' ? 'Preferencias' : 'Preferences'), `${label}: title language`)

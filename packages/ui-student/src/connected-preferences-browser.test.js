@@ -23,7 +23,7 @@ const probe = async () => {
     await store.ready
     mountHost({ root: document.querySelector('#app'), store })
     check(store.getState().remote === true, 'The host is not connected')
-    store.navigate('preferences')
+    document.querySelector('[data-action="open-preferences"]').click()
     store.setViewState({ open: { prefs: true } }) // the form opens on request (8.2.38)
     await until(() => document.querySelector('#preferences-form') && document.querySelector('#reminders-title'))
     const text = () => document.querySelector('#main').textContent

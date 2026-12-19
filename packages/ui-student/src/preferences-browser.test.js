@@ -20,7 +20,7 @@ const probe = async () => {
     const store = createHost({ modules: [studentModule], preferences: { language: 'en-US', locale: 'en-US', textSize: 1, dir: 'ltr' } })
     await store.ready
     mountHost({ root: document.querySelector('#app'), store })
-    store.navigate('preferences')
+    document.querySelector('[data-action="open-preferences"]').click()
     store.toggleHomeCard('prefs') // the form opens on request (8.2.38)
     await until(() => document.querySelector('#preferences-form'))
     const form = () => document.querySelector('#preferences-form'), field = name => form().elements.namedItem(name)

@@ -1,5 +1,5 @@
 import { THEME_OPTIONS } from '@highered/shared-personalization'
-import { button, html, imageFileToDataUrl, preferencesFeedback, preferencesPanel, preferencesFromForm, checkPreferences, zoneForSearch } from '@highered/shared-ui'
+import { button, html, raw, toHtml, imageFileToDataUrl, preferencesFeedback, preferencesPanel, preferencesFromForm, checkPreferences, zoneForSearch } from '@highered/shared-ui'
 import { GLOBAL_THEME_STORAGE_KEY, PREFERENCES_STORAGE_KEY, applyPreferences, preferenceStorage, readPreferences, storePreferences } from '@highered/shared-personalization'
 import { pronounSummary } from './profile.js'
 import { discloseBindings, isOpen } from './disclose.js'
@@ -41,11 +41,16 @@ const summaryRows = (state) => {
     [say('prefs.sum.density'), say(`prefs.sum.density.${prefs.density === 'compact' ? 'compact' : 'comfortable'}`)],
   ]
 }
-const renderSummary = (state) => html`<div class="stack" data-prefs-summary><section class="card stack">
-  <h1>${view(state, 'prefs.sum.title')}</h1>
+const renderSummary = (state, level = 'h1') => html`<div class="stack" data-prefs-summary><section class="card stack">
+  ${level === 'h2' ? html`<h2>${view(state, 'prefs.sum.title')}</h2>` : html`<h1>${view(state, 'prefs.sum.title')}</h1>`}
   <dl class="stats">${summaryRows(state).map(([label, value]) => html`<div class="stat"><dt>${label}</dt><dd>${value}</dd></div>`)}</dl>
   <div class="row">${button({ label: acceptanceText(state, 'prefs.sum.change'), kind: 'primary', data: { action: 'disclose', card: 'prefs' } })}${button({ label: acceptanceText(state, 'prefs.sum.reset'), kind: 'quiet', data: { action: 'preferences-reset' } })}</div>
 </section></div>`
+
+/** The student's own preferences as a section of the kernel's single Preferences page (8.2.62): the same summary and form, under an h2. */
+export const renderPreferencesSection = shown => { const state = connectedView(shown); const body = toHtml(isOpen(state, 'prefs') ? renderPreferencesForm(state) : renderSummary(state, 'h2'))
+  // The shared panel titles itself with an h1; the kernel's page already has the page's h1, so this section's titles step down to h2.
+  return html`<section class="pref-section" data-role-preferences>${raw(body.replace(/<h1(?=[\s>])/g, '<h2').replace(/<\/h1>/g, '</h2>'))}</section>` }
 
 export const renderPreferences = shown => { const state = connectedView(shown); return isOpen(state, 'prefs') ? renderPreferencesForm(state) : renderSummary(state) }
 

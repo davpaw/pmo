@@ -39,7 +39,7 @@ import { supportBindings } from './support-actions.js'
 import { supportBookingBindings } from './support-booking-actions.js'
 import { SUPPORT_BOOKING_READS, appointmentsResource, bookingAllows, bookingUiOf, slotsPathFor, slotsResource } from './support-booking-model.js'
 import { emptySupportUi } from './support-model.js'
-import { preferencesBindings, renderPreferences } from './preferences-view.js'
+import { preferencesBindings, renderPreferencesSection } from './preferences-view.js'
 import { applyProfileChanges, profileBindings, profileResource, profileAccessResource, renderProfile, studentProfileDomain } from './profile.js'
 import { profileMessage } from './profile-copy.js'
 import { validatePersonProfile } from '../../../src/contracts/person-profile.js'
@@ -61,7 +61,6 @@ export const STUDENT_ROUTES = Object.freeze([
   { id: 'academic-support', label: 'Support', icon: '+', explain: STUDENT_EXPLAIN['academic-support'] },
   { id: 'trust', label: 'Privacy', icon: '◐', explain: STUDENT_EXPLAIN['trust'] },
   { id: 'profile', label: 'My profile', icon: '◉', explain: STUDENT_EXPLAIN['profile'] },
-  { id: 'preferences', label: 'Preferences', icon: '⚙', explain: STUDENT_EXPLAIN['preferences'] },
 ])
 
 /** Buttons the student sees on an answer: open the request, turn on a missing permission, see what was sent. */
@@ -163,9 +162,7 @@ export const studentModule = defineModule({
   headerLayout: 'rail',
   platform: {
     roles: ['student'], domain: connectedDomain,
-    // Preferences draws its own view; it reads the offer only to know whether text reminders are on.
     screens: {
-      preferences: { reads: [apiRead('highered.enrollment.offer')] },
       // The dorm screen draws its own view: which residences exist and how open they are, where the student lives, and their own request.
       // The Support screen draws its own view: the kinds of support, a draft the student confirms, and their support requests (the proposals the platform holds).
       // Degree progress draws its own view from the audit and offers a what-if and a draft of next term.
@@ -202,7 +199,8 @@ export const studentModule = defineModule({
     'academic-support': renderAcademicSupport,
     trust: renderPrivacyRoute,
     profile: state => html`<section class="card"><h1>${profileMessage(state, 'title')}</h1>${renderProfile(state.localProfile, state)}</section>`,
-    preferences: renderPreferences,
+    // Not a route (8.2.62): the kernel's single Preferences page draws this as the student's own section.
+    preferencesSection: renderPreferencesSection,
   },
   reads: STUDENT_READ_UNITS,
   grants: [],

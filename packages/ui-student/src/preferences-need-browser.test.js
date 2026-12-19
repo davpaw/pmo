@@ -25,7 +25,7 @@ const probe = async () => {
     const fits = label => check(document.documentElement.scrollWidth <= W + 1, `${label}: horizontal overflow at ${W}px (content ${document.documentElement.scrollWidth})`)
     const named = label => { for (const control of document.querySelectorAll('#app input:not([type=hidden]), #app textarea, #app select, #app button')) check(control.labels?.length || control.textContent.trim() || control.getAttribute('aria-label'), `${label}: a control has no name`) }
     const fire = (el, type = 'change') => el.dispatchEvent(new Event(type, { bubbles: true }))
-    store.navigate('preferences')
+    document.querySelector('[data-action="open-preferences"]').click()
     store.toggleHomeCard('prefs') // the form opens on request (8.2.38)
     await until(() => document.querySelector('#preferences-form') && document.querySelector('[data-prefs-need]'), 'The screen did not draw')
     const panel = () => document.querySelector('#preferences-form'), field = name => panel().elements.namedItem(name), root = document.documentElement
@@ -66,7 +66,7 @@ const probe = async () => {
     // Fit and names at 200% text in English and Spanish, left to right and right to left.
     for (const [language, dir, textSize] of [['en-US', 'ltr', 2], ['es-US', 'ltr', 2], ['es-US', 'rtl', 2]]) {
       const label = `${language}/${dir}/${textSize}`
-      store.setPreferences({ language, locale: language, dir, textSize }); store.navigate('home'); store.navigate('preferences')
+      store.setPreferences({ language, locale: language, dir, textSize }); store.navigate('home'); document.querySelector('[data-action="open-preferences"]').click()
       await until(() => document.querySelector('[data-prefs-need]') && document.documentElement.lang === language, `${label}: the screen did not draw`)
       check(document.querySelectorAll('#app h1').length === 1, `${label}: not one h1`)
       check(document.querySelectorAll('[data-region]').length === 5, `${label}: the example is missing`)

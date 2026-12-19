@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
+import { toHtml } from '@highered/shared-ui'
 import { studentModule } from './index.js'
 import { ACCEPTANCE_MESSAGES } from './acceptance-copy.js'
 import { PREFERENCES_MESSAGES } from './preferences-copy.js'
@@ -9,7 +10,7 @@ import { regionLines } from './preferences-view.js'
 
 // Step 8.27.12: the need box proposes settings the form previews; the region helper shows examples. Neither saves anything.
 const now = { theme: 'daylight', textSize: 1, reducedMotion: false, density: 'comfortable', language: 'en-US' }
-const demo = (language = 'en-US') => { const store = createHost({ modules: [studentModule], clock: () => new Date('2026-12-08T14:00:00Z'), preferences: { language, locale: language, timeZone: 'America/New_York' } }); store.navigate('preferences'); store.toggleHomeCard('prefs'); return store }
+const demo = (language = 'en-US') => { const store = createHost({ modules: [studentModule], clock: () => new Date('2026-12-08T14:00:00Z'), preferences: { language, locale: language, timeZone: 'America/New_York' } }); store.toggleHomeCard('prefs'); return store }
 
 test('a need becomes settings: larger text and less color, motion, spacing, theme and language, in both languages', () => {
   assert.deepEqual(needChanges('I need larger text and less color', now), [{ field: 'textSize', value: 1.25 }, { field: 'theme', value: 'access' }])
@@ -39,12 +40,12 @@ test('the region example follows the locale and the zone, with the city and the 
   assert.equal(bad.zone, 'UTC'); assert.ok(bad.date.length > 0)
 })
 
-test('the screen shows the need box and the region example, in English and Spanish, with one h1', () => {
+test('the screen shows the need box and the region example, in English and Spanish, with no h1 of their own (the page has one)', () => {
   for (const [language, title, region] of [['en-US', 'Tell us what you need', /Time zone: New York, Eastern Time/], ['es-US', 'Cuéntenos qué necesita', /Zona horaria: New York, hora /]]) {
-    const store = demo(language), out = renderAppHtml(store.getState(), store.meta)
+    const store = demo(language), out = toHtml(store.meta.views.student.preferencesSection(store.getState(), store.meta))
     assert.ok(out.includes(title), language); assert.match(out, /data-prefs-need/); assert.match(out, /data-form="preferences-need"/); assert.match(out, region)
     assert.match(out, /<label for="prefs-need-input">/); assert.match(out, /maxlength="300"/)
-    assert.equal((out.match(/<h1/g) ?? []).length, 1)
+    assert.equal((out.match(/<h1/g) ?? []).length, 0)
   }
 })
 

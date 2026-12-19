@@ -217,11 +217,11 @@ test('the student money screen names the unit that is missing when two are read'
 })
 
 // Step 8.27.20: every student route with a view and no resource list is named here, so none changes by accident.
-test('connected shell: routes with a view and no resource list are Preferences, Housing, Degree progress, Money, Support, Registration and Privacy, all drawn by the module', async () => {
+test('connected shell: routes with a view and no resource list are Housing, Degree progress, Money, Support, Registration and Privacy, all drawn by the module', async () => {
   const { studentModule } = await import('./index.js')
   const withoutResources = studentModule.routes.map((route) => route.id).filter((id) => studentModule.views[id] && !studentModule.platform.routes[id]?.length)
-  assert.deepEqual(withoutResources, ['housing', 'registration', 'progress', 'money', 'academic-support', 'trust', 'preferences'])
-  assert.deepEqual(Object.keys(studentModule.platform.screens), ['preferences', 'progress', 'trust', 'registration', 'money', 'academic-support', 'housing'])
+  assert.deepEqual(withoutResources, ['housing', 'registration', 'progress', 'money', 'academic-support', 'trust'])
+  assert.deepEqual(Object.keys(studentModule.platform.screens), ['progress', 'trust', 'registration', 'money', 'academic-support', 'housing'])
   assert.deepEqual(studentModule.platform.screens.registration.reads.map((read) => read.id), ['highered.registration.schedule'])
   assert.deepEqual(studentModule.platform.screens.trust.reads.map((read) => read.id), ['consent', 'access', 'access-reports'])
 })
