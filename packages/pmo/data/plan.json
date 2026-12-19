@@ -6867,7 +6867,7 @@
             },
             {
               "id": "8.2.60", "title": "Refresh the session and records on their own when the page comes back", "summary": "Returning to a hidden browser tab marks the page stale (mobile-runtime resume) and waits for the person to press 'Refresh session and records': the Next class answer disappears, controls are disabled and a 'connection changed' notice shows until they do. Make the return refresh the session and records itself, once, and show the page as it was. Keep the stale marking only when the refresh fails or a change is being sent or has unsaved writing, so a decision is never sent on old data.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"],
+              "status": "complete", "completedAt": "2026-12-19", "evidence": ["packages/ui-kernel/src/mobile-runtime.js", "packages/ui-kernel/src/resume-refresh.test.js"], "kind": "build", "modules": ["ui-kernel"],
               "scope": { "onboardingReason": "No new key, URL or location; it changes screens only." },
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "Refreshing on return must not discard unsaved writing or race a change in flight; the existing stale guard stays for those cases." },

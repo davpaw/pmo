@@ -18,7 +18,15 @@ export const createMobileController = ({ store, onChange, windowObject = globalT
     state,
     start() {
       listen(windowObject, 'online', connection); listen(windowObject, 'offline', connection)
-      const resume = () => { connection(); store.requireRecordRefresh?.(); onChange() }
+      // Coming back to a hidden page marks its records stale, then refreshes them itself (8.2.60), exactly as the Refresh button does,
+      // so the person never has to press it. It does not refresh when a change was in flight (the outcome is unknown and needs the
+      // person to reconcile it), when offline, or in the Atlas key flow, which has its own session check. If the refresh fails the
+      // stale notice and the Refresh button stay.
+      const resume = () => {
+        connection(); store.requireRecordRefresh?.(); onChange()
+        const now = store.getState()
+        if (now.connection?.online && !now.connection?.uncertain && !now.atlasChallenge && !now.atlasAuthenticated) store.resumeSession?.()
+      }
       listen(windowObject, 'pageshow', (event) => { if (event.persisted) resume() })
       listen(documentObject, 'visibilitychange', () => { if (documentObject.visibilityState === 'hidden') wasHidden = true; else if (wasHidden && documentObject.visibilityState === 'visible') { wasHidden = false; resume() } })
       connection()
