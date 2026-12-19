@@ -193,7 +193,7 @@ npm run stop:app
 ```
 
 - Runs the demo stack (`scripts/demo-suite.mjs`): the platform API (simulated sign-in and demonstration data, this machine only), the ui-suite and the suite showcase. Open `http://127.0.0.1:5181/` and you are asked to sign in; after sign-in you return to the app.
-- Everything is on `127.0.0.1`, and the suite proxies `/v1/` to the API, so the sign-in cookie, CORS and the return after sign-in share one origin. Always use `127.0.0.1`, not `localhost`: the cookie belongs to one host name, so mixing the two breaks sign-in.
+- Everything is on `127.0.0.1`, and the suite proxies `/v1/` to the API, so the sign-in cookie, CORS and the return after sign-in share one origin. The cookie belongs to one host name, so a request at `localhost` (or any other name) is redirected to the same address on `127.0.0.1`; bookmark `http://127.0.0.1:5181/`.
 - To pick a person, open `http://127.0.0.1:5181/v1/platform/auth/login`, or add `?login_hint=student` (also `advisor`, `registrar`, `bursar`, `admin`, `auditor`).
 - Refuses to start when a port is already in use. `stop:app` ends only the stack `start:app` recorded; the log is `.run/app-stack.log`.
 - Change ports with `APP_PORT` (5181), `API_PORT` (8787) and `SHOWCASE_PORT` (5182).

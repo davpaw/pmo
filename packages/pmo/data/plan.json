@@ -3997,7 +3997,7 @@
             },
             {
               "id": "6.1.102", "title": "Send localhost to 127.0.0.1 in the local app so sign-in is not refused", "summary": "The local stack (npm run start:app, the demo stack) serves the suite on 127.0.0.1 and the sign-in provider returns people to 127.0.0.1, but the suite server also answers at localhost. Opening the app at localhost sets the sign-in cookie for localhost, the return arrives at 127.0.0.1 without it, and the platform refuses with SIGN_IN_REFUSED (reason 'browser'). Make the suite server in scripts/demo-suite.vite.config.mjs redirect any request whose Host is not 127.0.0.1 on the app port to the same path on 127.0.0.1, so there is one host name for the whole sign-in.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-suite"], "dependsOn": ["6.1.101"],
+              "status": "complete", "completedAt": "2026-12-19", "evidence": ["scripts/demo-suite.vite.config.mjs", "packages/ui-suite/src/loopback-host.js", "packages/ui-suite/src/loopback-host.test.js"], "kind": "build", "modules": ["ui-suite"], "dependsOn": ["6.1.101"],
               "scope": { "extra": ["scripts/demo-suite.vite.config.mjs"], "docs": ["README.md"], "onboardingReason": "Local request handling only; it adds no key, URL or location." },
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Local demo stack only; it changes the dev server's request handling for non-loopback host names, which the server already does not serve." },
