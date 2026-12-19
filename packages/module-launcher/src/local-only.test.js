@@ -31,6 +31,8 @@ test('the root build excludes the launcher; only the explicit local selection co
   for (const [name, command] of Object.entries(scripts)) if (name !== 'ui') assert.equal(command.includes('module-launcher'), false, name)
 })
 
+const BETA_EXTRACTION_TESTS = ['scripts/extract-beta.test.js', 'scripts/validate-beta-manifest.test.js']
+
 test('nothing that gets built or deployed imports or names the launcher', () => {
   const offenders = []
   const scan = (dir) => {
@@ -41,6 +43,8 @@ test('nothing that gets built or deployed imports or names the launcher', () => 
       else if (/\.(js|mjs|html|json|css)$/.test(entry.name) && !/(plan|catalog\.generated|live|package-lock)\.json$/.test(entry.name) && !/pmo[\\/]/.test(full)) {
         // The work-unit registry must classify every workspace package; it names the launcher as an excluded utility and imports nothing from it.
         if (path.relative(root, full) === path.join('src', 'contracts', 'gw-mcp-work-units.js')) continue
+        // The beta extraction tests assert that the launcher is alpha-only and stays out of the beta, so they must name it. Exactly these two.
+        if (BETA_EXTRACTION_TESTS.includes(path.relative(root, full))) continue
         if (fs.readFileSync(full, 'utf8').includes('module-launcher')) offenders.push(path.relative(root, full))
       }
     }
@@ -57,4 +61,9 @@ test('there is no vercel configuration that would build or serve it, and the ser
   assert.match(server, /server\.listen\(wanted, LAUNCHER_HOST/)
   assert.equal(LAUNCHER_HOST, '127.0.0.1')
   assert.doesNotMatch(server, /process\.env/)
+})
+
+test('the launcher guard exempts exactly the two beta extraction tests, and they are the only files that name it besides the registry', () => {
+  assert.deepEqual(BETA_EXTRACTION_TESTS, ['scripts/extract-beta.test.js', 'scripts/validate-beta-manifest.test.js'])
+  for (const file of BETA_EXTRACTION_TESTS) assert.ok(read(file).includes('module-launcher'), `${file} names the launcher, which is why it is exempt`)
 })
