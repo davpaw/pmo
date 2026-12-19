@@ -112,6 +112,22 @@ What was left out of the beta because it only makes sense in alpha: the PMO test
 the root tests of the demo app, and the tests that read `docs/plans`, alpha rollout plans, the suite showcase or the alpha plan commands. All are
 listed with reasons in the manifest.
 
+## Before the beta is made public (7.11.5)
+
+Checked on 2026-12-18 against https://github.com/davpaw/HigherEd-beta (private). The repository stays private; going public is a separate
+decision for the owner, after reading this list.
+
+| Item | Result |
+| --- | --- |
+| CI runs on GitHub | Yes. The first runs failed: `setup-node` wanted a lock file for `cache: npm` and the beta has none by design. The template no longer caches. After the fix, 10 of 11 jobs pass (every test group but `e2e`, build and validate, and the start and stop check). |
+| `e2e` job | Fails on the first attempt in `packages/ui-student/src/profile-review-browser.test.js` (it reads the page result before the page has loaded) and passes on the retry. An alpha step fixes the test; the beta takes the fix at its next refresh. |
+| Secret scan | The first run found 5 findings in the beta's first commit: one storage key name and four obviously fake test values that alpha's commit-bound ignore lines could not match. The extractor now writes exact allowlists for them into `.gitleaks.toml`; the same Gitleaks image reports no leaks on the extracted tree. |
+| Branch protection on `main` | Set and verified: a pull request is required (no approving review, one developer), the `ci` check is required, force pushes and deletions are blocked, admins are not enforced. |
+| Private vulnerability reporting | Not available on a private repository (GitHub returns 404). `SECURITY.md` says to use it once public and, until then, to message the owner on GitHub. Turn it on when the repository becomes public. |
+| Copyright holder | `LICENSE` is Apache-2.0 with the holder "HigherEd contributors" in `NOTICE`; the owner has not named a legal holder, so it is left as is. |
+
+Every change to the beta goes through `scripts/beta-template` and the extractor, then a refresh pull request in the beta repository.
+
 ## Findings to act on in alpha
 
 - **A failing test on main.** `packages/shared-ui/src/escape-guard.test.js` fails since step 3.4.11: the front door page has a private escape

@@ -99,6 +99,16 @@ const PATCHES = {
 
 const TRANSFORMS = {
   ...PATCHES,
+  // The beta's first commit holds everything, so the secret scan reads files that alpha's per-pull-request scan never re-reads. These are
+  // a storage-key name and obviously fake test values (each named exactly), not credentials; alpha's commit-bound ignore lines cannot match here.
+  '.gitleaks.toml': (text, { has }) => {
+    const allow = (description, file, regex) => (has(file) ? `\n[[rules.allowlists]]\ndescription = "${description}"\ncondition = "AND"\npaths = ['''^${file.replace(/\./g, '\\.')}$''']\nregexTarget = "secret"\nregexes = ['''${regex}''']\n` : '')
+    return `${text.replace(/\n*$/, '\n')}${[
+      allow('Browser storage key name for compliance records, not a credential', 'packages/compliance/src/records.js', '^compliance-records-v1$'),
+      allow('Obviously fake key in a redaction test', 'packages/setup-orchestrator/src/model-agreements-adapter.test.js', '^sk-live-ABCDEFGH12345678$'),
+      allow('Obviously fake credentials in a rejection test', 'packages/setup-orchestrator/src/integration-adapters.test.js', '^(ATATT3xFfGF0abcdefghijklmnop1234567890|sk-proj-abcdefghijklmnopqrstuvwxyz123456|label=0123456789abcdef0123456789abcdef)$'),
+    ].join('')}`
+  },
   '.gitleaksignore': (text, { has }) => {
     const out = []
     let pending = []

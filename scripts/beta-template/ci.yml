@@ -23,7 +23,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24.x
-          cache: npm
       - run: npm install
       - name: Tests (${{ matrix.group }})
         run: node scripts/test-groups.mjs run ${{ matrix.group }}
@@ -48,7 +47,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24.x
-          cache: npm
       - run: npm install
       - name: Verify Chrome is available for browser tests
         run: command -v google-chrome
@@ -63,7 +61,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24.x
-          cache: npm
       - run: npm install
       - name: Test coverage and groups
         run: |
@@ -82,7 +79,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24.x
-          cache: npm
       - run: npm install
       - name: Start, fetch the login page, stop
         env:
