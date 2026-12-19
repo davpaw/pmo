@@ -6864,6 +6864,61 @@
               "tags": ["a11y", "keyboard", "focus", "shell"],
               "acceptance": ["The cause is found by reproducing it, and the step notes say which render path loses focus and why.", "After the viewport width, direction or text size changes and the shell renders again, focus stays on the same control, or moves to the main area when that control no longer exists, in a real-browser test at 320px, 469px, 938px and 1280px in both directions at 100% and 200% text.", "A control the person is typing in keeps its caret and text across the render, as it does today.", "The Atlas browser test passes in twenty consecutive local runs with its retry loop for the Preferences control still in place or simplified."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.2.60", "title": "Refresh the session and records on their own when the page comes back", "summary": "Returning to a hidden browser tab marks the page stale (mobile-runtime resume) and waits for the person to press 'Refresh session and records': the Next class answer disappears, controls are disabled and a 'connection changed' notice shows until they do. Make the return refresh the session and records itself, once, and show the page as it was. Keep the stale marking only when the refresh fails or a change is being sent or has unsaved writing, so a decision is never sent on old data.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"],
+              "scope": { "onboardingReason": "No new key, URL or location; it changes screens only." },
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Refreshing on return must not discard unsaved writing or race a change in flight; the existing stale guard stays for those cases." },
+              "value": { "score": 4, "why": "Leaving the tab and coming back should not break the home screen." },
+              "tags": ["student-ui"],
+              "acceptance": ["After the page is hidden and shown again while signed in, the session and records refresh without any button press and Home looks as before, with no connection notice and no disabled controls", "If the refresh fails or the person is offline, the existing stale notice and Refresh button appear as today", "A change in flight, or writing not yet saved, is kept and is not sent on stale data", "A signed-out tab that returns is taken to sign in as 3.4.14 does; tests cover each case"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.61", "title": "Add a Log out option", "summary": "There is no way to sign out. Add a Log out entry at the bottom of the navigation rail (and in the narrow-screen menu) that ends the session through the platform's existing POST /v1/platform/auth/logout, clears what the page holds about the person, and sends the browser to the login page. English and Spanish copy; keyboard-operable; not shown when no session exists.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"],
+              "scope": { "onboardingReason": "No new key, URL or location; it changes screens only." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Uses the existing logout route; the page must not keep the previous person's records after it." },
+              "value": { "score": 4, "why": "A person on a shared device needs to end their session." },
+              "tags": ["student-ui"],
+              "acceptance": ["A signed-in person sees Log out in the rail and the narrow-screen menu; pressing it ends the session on the server and lands on the login page", "After logging out, going Back shows no previous records and the app asks for sign-in again", "The control has English and Spanish copy and works by keyboard; a failed logout shows a plain notice and keeps the person signed in", "Tests cover success, failure and the cleared state"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.62", "title": "One Preferences entry", "summary": "Preferences appears twice in the rail and the two open different screens: the student's own Preferences route (ui-student) and the kernel's display page (theme, language, text size). Keep a single Preferences entry that opens the display page, and move the student's own preferences onto it as a section, so every setting is reachable from one place. Remove the second rail entry and its route link.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "ui-student"],
+              "scope": { "onboardingReason": "No new key, URL or location; it changes screens only.", "crossModuleReason": "The rail is drawn by ui-kernel and the student's own preferences are owned by ui-student." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Moving a section must keep every existing preference reachable and saved the same way." },
+              "value": { "score": 3, "why": "Two entries with one name and two behaviours confuse people." },
+              "tags": ["student-ui"],
+              "acceptance": ["The rail shows Preferences once, in every role that has it", "Opening it shows the display settings and, for a student, the student's own preferences as a section; nothing that was reachable before is lost", "The old student Preferences route redirects to the single entry so bookmarks work", "English and Spanish copy; tests cover the rail, the section and the redirect"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.63", "title": "Remove the About this page pill and the Run it, Explain and This should be different buttons on read-only answers", "summary": "Remove the 'About this page' lead pill under Ask your college (ask-first.js). On an answer that only reads information (for example Next class), remove the Run it, Explain and 'This should be different' buttons (boxes.js). Answers that propose a change keep their explicit Run it confirmation, because nothing changes without it. Typing 'about this page' keeps working, so the per-screen explanations stay reachable.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"],
+              "scope": { "onboardingReason": "No new key, URL or location; it changes screens only." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Change answers must keep their confirmation; the per-screen prose stays reachable by typing." },
+              "value": { "score": 3, "why": "The pills and buttons add noise to answers that cannot be run." },
+              "tags": ["student-ui"],
+              "acceptance": ["No 'About this page' pill is shown; 'What can I do?' remains", "A read-only answer shows no Run it, Explain or This should be different button; a change answer still shows its confirmation", "Typing 'about this page' still returns the screen's explanation", "The unused copy keys are removed from English and Spanish; tests cover both answer kinds"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.2.64", "title": "Move Your requests into Ask your college", "summary": "Remove the 'Your requests' section from Home. Ask your college takes over its job: typing what you want drafts the request (the 'Draft my request' flow), the requests waiting on a decision are listed in the Ask panel with who decides and by when, and 'Start another request' becomes a set of restyled cards in the Ask panel. The Requests screen in the navigation stays as the full history. Nothing about who decides, the approval states or what is sent changes.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "ui-requests", "ui-student"], "dependsOn": ["8.30.5"],
+              "scope": { "onboardingReason": "No new key, URL or location; it changes screens only.", "crossModuleReason": "Ask is drawn by ui-kernel, the request flow is ui-requests and Home is ui-student." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Moves a working request flow into another surface; the draft, confirm and decision states and their audit must behave exactly as before." },
+              "value": { "score": 4, "why": "One place to say what you want instead of a separate form below the fold." },
+              "tags": ["student-ui"],
+              "acceptance": ["Home has no 'Your requests' section; Ask your college drafts a request from typed text and shows the same confirm step", "Requests waiting on a decision, with who decides and when, are shown from the Ask panel; the Requests screen still lists the full history", "'Start another request' cards appear in the Ask panel using the restyled cards", "Draft, confirm, decision and error states, and the audit entries, are unchanged; English and Spanish copy; tests cover the draft-to-decision path from Ask"],
+              "onboarding": "none"
             }
           ]
         },
@@ -10740,6 +10795,39 @@
               "tags": ["mobile", "connected", "student"],
               "acceptance": ["Each connected card summary is drawn from a field the platform returns for the signed-in student, or shows an unavailable state that says so", "No card shows demonstration values when the host is connected, and a demonstration host still says its figures are demonstration", "Missing platform reads are listed in the step notes as scoped follow-up steps", "The mobile home real-Chrome test passes in English and Spanish, left to right and right to left, at 200% text", "npm run pmo -- check passes"],
               "onboarding": "none"
+            },
+            {
+              "id": "8.27.55", "title": "Campus map screen in the student app", "summary": "The student app has no map; a map package exists (map-views, with the Pitt Oakland campus). Add a Campus map route to the student app that draws the campus with map-views and highlights a building named in the link (for example #/student/map?building=Posvar%20Hall). Buildings come from the schedule's room names; a name the map does not know shows the map with a plain note. English and Spanish copy, keyboard and screen-reader operable (a list of the highlighted places beside the map), and it follows the theme.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student", "map-views"],
+              "scope": { "onboardingReason": "No new key, URL or location; it changes screens only.", "crossModuleReason": "The screen is a student route that draws with the map-views package." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "A new screen and a map dependency in the student app; unknown building names and accessibility need care. The map is provider-neutral and local, with no outside service." },
+              "value": { "score": 3, "why": "Schedule locations need somewhere to go." },
+              "tags": ["student-ui"],
+              "acceptance": ["A Campus map entry opens the map; a link with a building name highlights that building and lists it as text", "A room name whose building is not on the map shows the map and a note, never an error", "The screen follows the theme and has English and Spanish copy; the highlighted place is available without the map graphic", "Tests cover a known building, an unknown one and the keyboard path"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.27.56", "title": "Cut the three lines from the Review an enrollment offer card", "summary": "Remove 'What is due', 'Your next steps' and 'Here is everything to do, in the order that works best. Each step says why it matters and takes you to the place that finishes it.' from the Review an enrollment offer card. Keep an accessible name for the task list (visually hidden) so screen-reader users still get the list's purpose, and remove the unused copy keys in English and Spanish.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student"],
+              "scope": { "onboardingReason": "No new key, URL or location; it changes screens only." },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Headings carry structure for assistive technology; a visually hidden name keeps it." },
+              "value": { "score": 2, "why": "Three lines of text above a list that explains itself." },
+              "tags": ["student-ui"],
+              "acceptance": ["The offer card no longer shows the three lines in English or Spanish", "The task list still has an accessible name for screen readers", "Unused copy keys are removed; existing offer-card tests are updated and pass"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.27.57", "title": "Schedule: class number opens detail, instructor opens a message draft, location opens the map", "summary": "Show each meeting as time, class and location only. Clicking the class number opens the additional detail (section, credits, seats open, instructor, room, final exam) in an expandable detail or drawer. The instructor's name opens Ask your college with a draft 'Message <instructor> about <class>' filled in and not sent. The location opens the campus map on that building. There is no student messaging service yet, so sending is left for a follow-up step; the draft is only prefilled. All copy in English and Spanish; every link keyboard-operable.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student", "ui-kernel"], "dependsOn": ["8.27.55"],
+              "scope": { "onboardingReason": "No new key, URL or location; it changes screens only.", "crossModuleReason": "The schedule is drawn by ui-student; the unsent prefill needs a new action in ui-kernel's Ask." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Prefilling the Ask box needs a small kernel action that fills without running; sending a message is out of scope and must not look like it was sent." },
+              "value": { "score": 4, "why": "The schedule is dense; the detail should be one click away, not on screen all the time." },
+              "tags": ["student-ui"],
+              "acceptance": ["Each meeting shows only time, class and location; the class number opens the detail with section, credits, seats, instructor, room and final exam", "The instructor name opens Ask with a prefilled, unsent draft naming the instructor and class", "The location opens the campus map highlighting that building", "Detail and links work by keyboard and screen reader and have English and Spanish copy; tests cover each link"],
+              "onboarding": "none"
             }
           ]
         },
@@ -10828,6 +10916,17 @@
               "value": { "score": 3, "why": "A student can ask in plain words where a request stands." },
               "tags": ["student", "assistant", "requests"],
               "acceptance": ["Asking about a request in English or Spanish returns the student's own matching requests with who has it, when it is due and what happens next.", "When none matches the assistant says so and offers to start one.", "Another student's requests are never shown."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.30.5", "title": "Restyle the request text box and cards with the shared form field and pill titles", "summary": "'Describe the change in your own words' is a raw browser text area that does not match the design and cannot be changed in the theme editor. Use the shared text field so it takes its colours, border, radius and type from the theme tokens and responds to the theme editor. In 'Start another request', show each card's title as a pill or colour chip, and remove the line 'You send it, then your advisor decides'. All copy in English and Spanish.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-requests", "shared-ui"],
+              "scope": { "onboardingReason": "No new key, URL or location; it changes screens only.", "crossModuleReason": "The text box and cards are drawn by ui-requests from the shared field and pill patterns in shared-ui." },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "The shared field must keep its labelling, error and focus behaviour; token names are reused, none invented." },
+              "value": { "score": 4, "why": "The request form is the least finished-looking part of Home and ignores the theme." },
+              "tags": ["student-ui"],
+              "acceptance": ["The request text box looks like the other fields and changes when the theme editor changes colours, radius or text size", "Each 'Start another request' card title is a pill or colour chip that follows the theme", "The line 'You send it, then your advisor decides' is gone in English and Spanish", "The field keeps its label, 280-character limit, focus ring and screen-reader name; tests cover the theme change"],
               "onboarding": "none"
             }
           ]
