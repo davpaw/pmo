@@ -116,7 +116,6 @@ listed with reasons in the manifest.
 
 - **A failing test on main.** `packages/shared-ui/src/escape-guard.test.js` fails since step 3.4.11: the front door page has a private escape
   function (G-010). The 3.4.11 checks ran only the packages it changed. Step 3.4.12 fixes it; the beta test run is clean only after that merges.
-- **Catalog reads a file outside the repository.** `packages/catalog/server/pitt-catalog-api.js` loads a data file from a sibling project
-  (`../../../../projects/query/...`). Its test is left out of the beta; that server cannot run for a person who clones the beta.
+- Done in step 6.1.97: the catalog server's course data now ships as `packages/catalog/data/pitt-catalog-model.json.gz` (the same bytes as the file it used to read outside the repository), so the catalog API test comes over to the beta. `PITT_CATALOG_SOURCE` still points it at other data.
 
 - Done in step 6.1.96: the `.env` file that was tracked here held only `VITE_` flags and an empty `VITE_AIROUTER_API_TOKEN`, so nothing needed rotating. It is out of the index and ignored; its history stays.

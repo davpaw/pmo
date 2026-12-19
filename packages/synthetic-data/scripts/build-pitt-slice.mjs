@@ -8,14 +8,15 @@
  * and seat counts in the source are placeholders and are dropped. Every person,
  * section, enrollment and account in the dataset is generated, never imported.
  *
- * Usage: node scripts/build-pitt-slice.mjs [path-to-model.json]
+ * Usage: node scripts/build-pitt-slice.mjs <path-to-model.json or .json.gz>
  *        PITT_CATALOG_MODEL=/path/to/model.json node scripts/build-pitt-slice.mjs
+ * The catalog package ships the same model as packages/catalog/data/pitt-catalog-model.json.gz; pass that path to rebuild from it.
  */
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
+import { gunzipSync } from 'node:zlib'
 
-const DEFAULT_SOURCE = fileURLToPath(new URL('../../../../projects/query/src/data/pitt-2026-2027-undergraduate-app-model.json', import.meta.url))
 const OUTPUT = fileURLToPath(new URL('../data/pitt-catalog-slice.json', import.meta.url))
 const PER_SUBJECT = 28
 const MAJOR_PATTERN = /, (BS|BA|BSN|BPhil|BSBA|BSE\w*|BFA|BSPH|BPH|BAH)$/i
@@ -37,8 +38,13 @@ const titleCase = (value) => String(value).toLowerCase().replace(/(^|[\s/(-])([a
   .replace(/\b(Ii|Iii|Iv)\b/g, (roman) => roman.toUpperCase())
   .replace(/\b(And|Of|The|To|For|In|On|With|A|An)\b(?!$)/g, (word, _w, offset) => (offset === 0 ? word : word.toLowerCase()))
 
-const source = process.argv[2] || process.env.PITT_CATALOG_MODEL || DEFAULT_SOURCE
-const model = JSON.parse(await readFile(source, 'utf8'))
+const source = process.argv[2] || process.env.PITT_CATALOG_MODEL
+if (!source) {
+  console.error('Give the catalog model: node scripts/build-pitt-slice.mjs <path-to-model.json or .json.gz> (or set PITT_CATALOG_MODEL). The catalog package ships one at packages/catalog/data/pitt-catalog-model.json.gz.')
+  process.exit(2)
+}
+const bytes = await readFile(source)
+const model = JSON.parse((bytes[0] === 0x1f && bytes[1] === 0x8b ? gunzipSync(bytes) : bytes).toString('utf8'))
 
 const majorCounts = new Map()
 for (const course of model.catalogCourses) {

@@ -1,8 +1,12 @@
 import { readFile } from 'node:fs/promises'
+import { basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gunzipSync } from 'node:zlib'
 import { stagePreprocessedCatalogModel } from '../src/canonical-import.js'
 
-const DEFAULT_SOURCE_PATH = fileURLToPath(new URL('../../../../projects/query/src/data/pitt-2026-2027-undergraduate-app-model.json', import.meta.url))
+// The course model ships inside this package (gzip); PITT_CATALOG_SOURCE points at another .json or .json.gz file.
+const DEFAULT_SOURCE_LABEL = 'packages/catalog/data/pitt-catalog-model.json.gz'
+const DEFAULT_SOURCE_PATH = fileURLToPath(new URL('../data/pitt-catalog-model.json.gz', import.meta.url))
 const MAX_LIMIT = 100
 const STOP_WORDS = new Set(['a', 'an', 'and', 'are', 'for', 'how', 'i', 'in', 'is', 'me', 'of', 'or', 'the', 'to', 'what', 'which', 'with'])
 const text = (value) => String(value ?? '').trim()
@@ -78,14 +82,14 @@ const queryCourses = (model, params) => {
   }
 }
 
-const metadata = (model, staging) => {
+const metadata = (model, staging, reference) => {
   const values = (name) => unique(model.catalogCourses.flatMap((course) => filterValue(course, name).map(text))).sort((left, right) => left.localeCompare(right))
   const source = model.metadata || {}
   return {
     source: {
       sourceCatalogId: source.sourceCatalogId, sourceCatalogName: source.sourceCatalogName,
       sourceGeneratedAt: source.sourceGeneratedAt, generatedAt: source.generatedAt,
-      reference: process.env.PITT_CATALOG_SOURCE || DEFAULT_SOURCE_PATH,
+      reference,
     },
     counts: { courses: model.catalogCourses.length, subjects: model.subjects.length, programs: values('program').length },
     facets: {
@@ -103,12 +107,24 @@ const metadata = (model, staging) => {
   }
 }
 
+/** The model's bytes, from a .json or .json.gz file; a missing file says which setting to change. */
+const readModel = async (sourcePath) => {
+  let bytes
+  try { bytes = await readFile(sourcePath) } catch (error) {
+    if (error?.code === 'ENOENT') throw new Error(`The catalog course data was not found at ${sourcePath}. It ships as ${DEFAULT_SOURCE_LABEL}; set PITT_CATALOG_SOURCE to another .json or .json.gz file to use different data.`)
+    throw error
+  }
+  return JSON.parse((bytes[0] === 0x1f && bytes[1] === 0x8b ? gunzipSync(bytes) : bytes).toString('utf8'))
+}
+
 export const createPittCatalogStore = async ({ sourcePath = process.env.PITT_CATALOG_SOURCE || DEFAULT_SOURCE_PATH } = {}) => {
-  const model = JSON.parse(await readFile(sourcePath, 'utf8'))
-  const staging = stagePreprocessedCatalogModel(model, { reference: sourcePath, stagedAt: model.metadata?.generatedAt || new Date().toISOString() })
+  // The response names the data, never where it sits on this machine.
+  const reference = sourcePath === DEFAULT_SOURCE_PATH ? DEFAULT_SOURCE_LABEL : basename(sourcePath)
+  const model = await readModel(sourcePath)
+  const staging = stagePreprocessedCatalogModel(model, { reference, stagedAt: model.metadata?.generatedAt || new Date().toISOString() })
   const byId = new Map(model.catalogCourses.map((course) => [courseKey(course), course]))
   return {
-    metadata: () => metadata(model, staging),
+    metadata: () => metadata(model, staging, reference),
     courses: (params) => queryCourses(model, params),
     subject: (subject, params) => queryCourses(model, new URLSearchParams({ ...Object.fromEntries(params), subject })),
     course: (id) => byId.get(id) || null,

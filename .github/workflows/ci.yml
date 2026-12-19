@@ -28,9 +28,6 @@ jobs:
         with:
           node-version: 24.x
           cache: npm
-      - name: Set the catalog fixture path
-        run: echo "PITT_CATALOG_SOURCE=$RUNNER_TEMP/pitt-catalog.json" >> "$GITHUB_ENV"
-      - run: gzip -dc packages/pmo/test-data/pitt-catalog-model.json.gz > "$PITT_CATALOG_SOURCE"
       - run: npm ci
       - name: Tests (${{ matrix.group }})
         run: node scripts/test-groups.mjs run ${{ matrix.group }}
@@ -59,9 +56,6 @@ jobs:
         with:
           node-version: 24.x
           cache: npm
-      - name: Set the catalog fixture path
-        run: echo "PITT_CATALOG_SOURCE=$RUNNER_TEMP/pitt-catalog.json" >> "$GITHUB_ENV"
-      - run: gzip -dc packages/pmo/test-data/pitt-catalog-model.json.gz > "$PITT_CATALOG_SOURCE"
       - run: npm ci
       - name: Verify Chrome is available for browser tests
         run: command -v google-chrome
@@ -79,9 +73,6 @@ jobs:
         with:
           node-version: 24.x
           cache: npm
-      - name: Set the catalog fixture path
-        run: echo "PITT_CATALOG_SOURCE=$RUNNER_TEMP/pitt-catalog.json" >> "$GITHUB_ENV"
-      - run: gzip -dc packages/pmo/test-data/pitt-catalog-model.json.gz > "$PITT_CATALOG_SOURCE"
       - run: npm ci
       - name: Test coverage and groups
         run: |

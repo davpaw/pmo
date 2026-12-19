@@ -35,10 +35,7 @@
   {
    "path": "packages/catalog",
    "class": "core",
-   "reason": "Domain module service.",
-   "exclude": [
-    "packages/catalog/src/pitt-catalog-api.test.js"
-   ]
+   "reason": "Domain module service."
   },
   {
    "path": "packages/compliance",

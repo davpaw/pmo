@@ -3,7 +3,6 @@ import { fileURLToPath } from 'node:url'
 import { createPittCatalogApi } from './server/pitt-catalog-api.js'
 
 const catalogRoot = fileURLToPath(new URL('.', import.meta.url))
-const queryProjectRoot = fileURLToPath(new URL('../../../projects/query', import.meta.url))
 const workspacePackagesRoot = fileURLToPath(new URL('../', import.meta.url))
 const mapViewsRoot = fileURLToPath(new URL('../map-views/src/index.js', import.meta.url))
 const scheduleOptimizerRoot = fileURLToPath(new URL('../schedule-optimizer/src/index.js', import.meta.url))
@@ -31,7 +30,7 @@ export default defineConfig(async ({ command }) => {
     }] : [],
     server: {
       fs: {
-        allow: [catalogRoot, queryProjectRoot, workspacePackagesRoot],
+        allow: [catalogRoot, workspacePackagesRoot],
       },
     },
   }
