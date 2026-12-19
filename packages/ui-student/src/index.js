@@ -1,5 +1,6 @@
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
-import { requestResources } from '@highered/ui-requests'
+import { dataOf } from './connected-actions.js'
+import { requestResources, renderAskRequests } from '@highered/ui-requests'
 import { button, html } from '@highered/shared-ui'
 import { defineModule, readGate, roleOf } from '@highered/ui-kernel'
 import { consentChip, fieldChips, minimizationFor, requestsPart, scopeLabel } from '@highered/ui-requests'
@@ -178,7 +179,8 @@ export const studentModule = defineModule({
     },
     routes: {
       // The mobile home's cards (8.27.54) read the schedule, account and degree audit quietly: they load with Home but draw no card on it.
-      home: [requestResources.proposals, apiRead('highered.enrollment.offer'), { ...apiRead('highered.housing.housing-request'), label: 'Your housing request' }, { ...apiRead('highered.registration.schedule'), quiet: true }, { ...apiRead(STUDENT_READS.balance), quiet: true }, { ...apiRead(STUDENT_READS.progress), quiet: true }],
+      // Your requests no longer draws a section on Home (8.2.64): the list loads quietly and the Ask panel shows it.
+      home: [{ ...requestResources.proposals, quiet: true }, apiRead('highered.enrollment.offer'), { ...apiRead('highered.housing.housing-request'), label: 'Your housing request' }, { ...apiRead('highered.registration.schedule'), quiet: true }, { ...apiRead(STUDENT_READS.balance), quiet: true }, { ...apiRead(STUDENT_READS.progress), quiet: true }],
       schedule: [apiRead('highered.registration.schedule'), { ...appointmentsResource, quiet: true }],
       requests: [requestResources.proposals],
       profile: [profileResource, profileAccessResource],
@@ -201,6 +203,8 @@ export const studentModule = defineModule({
     profile: state => html`<section class="card"><h1>${profileMessage(state, 'title')}</h1>${renderProfile(state.localProfile, state)}</section>`,
     // Not a route (8.2.62): the kernel's single Preferences page draws this as the student's own section.
     preferencesSection: renderPreferencesSection,
+    // Not a route (8.2.64): the kernel draws this under the ask box, on Home only.
+    askPanel: (state) => (state.route === 'home' ? renderAskRequests(dataOf(state, requestResources.proposals.id), state) : ''),
   },
   reads: STUDENT_READ_UNITS,
   grants: [],

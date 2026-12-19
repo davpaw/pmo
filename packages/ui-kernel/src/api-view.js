@@ -245,7 +245,7 @@ export const renderApiApp = (state, meta, tools = '', options = {}) => {
     ${demoBar({ label: t(state, 'prototype'), regionLabel: t(state, 'rail.session'), controls: [workspace('rail-'), button({ label: t(state, 'refresh'), data: { action: 'api-refresh' } })], note: renderStateLabel(state, stateLabel) })}
     ${renderConnectionStatus(state)}${tools}`
   const content = options.preferences?.open ? renderPreferencesPage(state, options.preferences.view, meta.views?.[state.role]?.preferencesSection?.(state, meta) ?? '') : hostView ? hostView.view(state, meta) : html`
-      ${ready && !config.readOnly && !requestBlocked ? renderAskFirst(state, meta, { ask: { id: ASK_INPUT_ID, placeholder: t(state, 'askCollege') }, answer: renderAskOutcome(state, meta), below: renderBoxes(state, meta) }) : ''}
+      ${ready && !config.readOnly && !requestBlocked ? renderAskFirst(state, meta, { ask: { id: ASK_INPUT_ID, placeholder: t(state, 'askCollege') }, answer: renderAskOutcome(state, meta), below: html`${renderBoxes(state, meta)}${meta.views?.[state.role]?.askPanel?.(state, meta) ?? ''}` }) : ''}
       ${!ready && state.identity?.status === 'signing-in' ? html`<p role="status">${t(state, 'signingIn')}</p>` : !ready ? html`${renderReadNotice({ label: toHtml(t(state, 'yourAccount')) }, state.identity, '', state.preferences)}${state.connection?.online === false ? '' : html`${linkButton({ label: t(state, 'signIn'), href: meta.loginUrl })}`}` : pageHeading(state, meta, ready, html`
         ${config.readOnly ? html`<p>${t(state, 'readOnly')}</p>` : ''}
         ${ready && !config.readOnly && !requestBlocked ? '' : renderAskOutcome(state, meta)}

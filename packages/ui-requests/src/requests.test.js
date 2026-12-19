@@ -167,3 +167,23 @@ test('the request box is the shared text field with its label, limit and hint, a
     assert.doesNotMatch(page, gone)
   }
 })
+
+// Step 8.2.64: Your requests moves into the Ask panel.
+test('the Ask panel lists requests waiting on a decision with who decides and by when, a way to the full history, and the kinds to start', async () => {
+  const { renderAskRequests } = await import('./requests-view.js')
+  for (const [language, withText, seeAll] of [['en-US', /With .* for a decision/, 'See all my requests'], ['es-US', /Con .* para una decisión/, 'Ver todas mis solicitudes']]) {
+    const state = { ...EN, preferences: { ...EN.preferences, language, locale: language } }
+    const out = toHtml(renderAskRequests({ proposals: [proposal(), proposal({ id: 'p2', status: 'executed' })] }, state))
+    assert.equal((out.match(/data-ask-request="/g) || []).length, 1, 'only the request waiting on a decision')
+    assert.match(out, withText)
+    assert.match(out, /due by|antes del/)
+    assert.ok(out.includes(seeAll))
+    assert.match(out, /data-action="navigate" data-route="requests"/)
+    assert.equal((out.match(/data-request-kind="/g) || []).length, KINDS.length, 'the restyled kind cards')
+    assert.match(out, /<details data-ask-requests-more>/)
+  }
+  const none = toHtml(renderAskRequests({ proposals: [] }, EN))
+  assert.doesNotMatch(none, /data-ask-requests-open/)
+  assert.match(none, /data-request-kind=/)
+  assert.equal(toHtml(renderAskRequests({ proposals: [proposal()] }, { ...EN, actor: { id: 'x', roles: ['advisor'] } })).includes('data-request-kind='), false, 'only a student starts requests')
+})

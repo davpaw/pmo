@@ -6,8 +6,6 @@ export const HOME_MESSAGES = {
   'en-US': {
     'home.eyebrow': 'Your next move',
     'home.why': 'Why this first?',
-    'home.requests': 'Requests',
-    'home.requestsEmpty': 'Nothing waiting on anyone. Try asking to switch programs.',
     'home.show': 'Show {title}',
     'home.hide': 'Hide {title}',
     'home.askTitle': 'Ask a question',
@@ -23,8 +21,6 @@ export const HOME_MESSAGES = {
   'es-US': {
     'home.eyebrow': 'Su próximo paso',
     'home.why': '¿Por qué esto primero?',
-    'home.requests': 'Solicitudes',
-    'home.requestsEmpty': 'Nada está esperando a nadie. Pruebe pedir un cambio de programa.',
     'home.show': 'Mostrar {title}',
     'home.hide': 'Ocultar {title}',
     'home.askTitle': 'Haga una pregunta',

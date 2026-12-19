@@ -97,7 +97,7 @@ const probe = async () => {
         continue
       }
       const toggles = [...document.querySelectorAll('[data-action="home-toggle"]')]
-      check(toggles.length === 3 && toggles.every(el => el.textContent.trim() && el.getAttribute('aria-expanded') === 'false'), `${language}/${dir}/large: the collapsed Home cards have no named toggle`)
+      check(toggles.length === 2 && toggles.every(el => el.textContent.trim() && el.getAttribute('aria-expanded') === 'false'), `${language}/${dir}/large: the collapsed Home cards have no named toggle`)
       check(document.querySelector('[data-home-card="offer"][data-open="true"]'), `${language}/${dir}/large: the urgent offer card is not the open one`)
       check(/\d/.test(document.querySelector('#next-title').closest('section').textContent), `${language}/${dir}/large: the next move shows no date`)
     }

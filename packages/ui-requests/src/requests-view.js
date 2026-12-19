@@ -124,6 +124,28 @@ export const studentRequestCard = (proposal, state) => {
   })
 }
 
+/**
+ * The student's requests inside the Ask panel (8.2.64): the ones waiting on a decision, each with who decides and by when, a way
+ * to the full history on the Requests screen, and the kinds the student can start (the restyled cards). Typing what they want in the
+ * ask box drafts the request through the governed suggestion and its confirm step, so nothing here sends or decides anything.
+ */
+export const renderAskRequests = (data, state) => {
+  const proposals = Array.isArray(data?.proposals) ? data.proposals : []
+  const open = proposals.filter(isOpen).slice().reverse()
+  const kinds = kindsFor(state)
+  if (!open.length && !kinds.length) return ''
+  return html`<section class="stack" aria-label="${m(state, 'requests.askGroup')}" data-ask-requests>
+    ${open.length ? html`<div class="stack" data-ask-requests-open><h3>${m(state, 'requests.open')}</h3>
+      <ul class="plain">${open.map((proposal) => {
+        const deciders = decidersOf(proposal), due = dateOf(state, proposal.expiresAt)
+        return html`<li class="card stack" data-ask-request="${proposal.id}"><strong>${decisionTitle(proposal)}</strong>
+          <span>${deciders.length ? m(state, 'card.with', { who: listOf(state, deciders) }) : m(state, 'card.withUnknown')}${due ? html` · ${m(state, 'card.due', { when: due })}` : ''}</span></li>`
+      })}</ul>
+      ${button({ label: m(state, 'requests.seeAll'), kind: 'quiet', data: { action: 'navigate', route: 'requests' } })}</div>` : ''}
+    ${kinds.length ? html`<details data-ask-requests-more><summary>${m(state, 'requests.startAnother')}</summary>${renderKinds(state)}</details>` : ''}
+  </section>`
+}
+
 /** The whole connected Requests screen. */
 export const renderRequestsScreen = (data, state) => {
   const proposals = Array.isArray(data?.proposals) ? data.proposals : []

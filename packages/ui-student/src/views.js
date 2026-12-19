@@ -37,12 +37,6 @@ export const renderHome = (state) => {
   const move = nextMoveFor(state)
   const mine = state.proposals.filter((p) => p.subjectIsYou)
   const urgentOffer = offerIsUrgent(state)
-  const requests = html`<section class="card" aria-labelledby="open-title">
-      <h2 id="open-title">${acceptanceView(state, 'home.requests')}</h2>
-      ${mine.length ? html`<ul class="plain">${mine.map((p) => html`<li class="request-row">
-        <span><strong>${p.title}</strong><small>${statusLine(p)}</small></span>${statusChip(p)}
-      </li>`)}</ul>` : html`<p class="muted">${acceptanceView(state, 'home.requestsEmpty')}</p>`}
-    </section>`
   return html`<div class="stack">
     <section class="card card--hero" aria-labelledby="next-title">
       <p class="eyebrow">${acceptanceView(state, 'home.eyebrow')}</p>
@@ -61,7 +55,6 @@ export const renderHome = (state) => {
       ${collapsible(state, 'today', scheduleMessage(state, 'home.today'), renderTodayCard(state))}
       ${collapsible(state, 'events', acceptanceText(state, 'registration.short'), renderRegistration(state, { compact: true }))}
     </div>
-    ${collapsible(state, 'requests', acceptanceText(state, 'home.requests'), requests)}
   </div>`
 }
 

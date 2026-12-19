@@ -23,12 +23,12 @@ test('the student module opts into the rail layout and every screen renders in i
   }
 })
 
-test('the home follows the demo structure: eyebrow, title, then the questions, then the queue of requests', () => {
+test('the home follows the demo structure: eyebrow, title, then the questions, then the cards', () => {
   const out = renderAppHtml(host().getState(), host().meta)
   const at = (pattern) => out.search(pattern)
   assert.ok(at(/class="eyebrow">Your next move/) > 0)
   assert.ok(at(/class="eyebrow"/) < at(/<h1 id="next-title"/), 'eyebrow before title')
-  assert.ok(at(/<h1 id="next-title"/) < at(/home-card-requests/), 'title before the queue')
+  assert.ok(at(/<h1 id="next-title"/) < at(/home-card-today/), 'title before the cards')
   assert.doesNotMatch(out, /id="q-title"/, 'the questions are the role asks and boxes now (8.2.38)')
   assert.equal((out.match(/<h1/g) ?? []).length, 1)
 })

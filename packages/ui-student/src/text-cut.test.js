@@ -123,5 +123,5 @@ test('the home move still names one next step with its action, and nothing becam
   assert.match(out, /data-action="navigate" data-route="registration"/, nextMoveFor(store.getState()).action.label)
   assert.match(out, /data-action="offer-ask" data-decision="accept"/)
   assert.match(out, /data-action="offer-ask" data-decision="decline"/)
-  for (const id of ['today', 'events', 'requests']) assert.match(out, new RegExp(`data-home-card="${id}"`))
+  for (const id of ['today', 'events']) assert.match(out, new RegExp(`data-home-card="${id}"`))
 })
