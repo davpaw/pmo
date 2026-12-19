@@ -845,6 +845,28 @@
               "tags": ["beta", "identity"],
               "acceptance": ["packages/shared-ui/src/escape-guard.test.js lists packages/platform-server/src/login-page.js under the server page reason, and passes.", "login-page.test.js, login-page-browser.test.js and passkeys.test.js still pass.", "The pull request records that the shared-ui group was run, not only the changed packages."],
               "onboarding": "none"
+            },
+            {
+              "id": "3.4.13", "title": "Front door page: one higherEd name with a red Ed, and a drop-down of the simulated sign-in people", "summary": "On the platform's front door page (packages/platform-server/src/login-page.js) the name appears twice today: as the brand above the picture and in the heading 'Welcome to HigherEd'. Show it once, as the brand wordmark, written higherEd with a lower-case h and a red Ed; the heading no longer repeats it (for example 'Welcome' with the sign-in line below), in every language the page has, and the page title uses the same spelling. When the simulated sign-in is on (this machine only), replace the 'Use your college login' button with a labelled drop-down of every login the simulated provider's own list offers, marked the same way as that list (people who must be refused are marked), and a sign-in button that continues to /v1/platform/auth/login with that person as the login hint and the same returnTo. When the simulated sign-in is off, the page changes only in the name and colour: the button still goes to the real provider. The red keeps a readable contrast. The app header's wordmark is not part of this step.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["6.1.101"],
+              "scope": { "onboardingReason": "No new key, URL or location; it reads the simulated provider's existing seed list." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "The list exists only when the simulated provider is on, which the server already refuses outside local mode, so no real deployment shows it. The page keeps its content-security nonce and escapes every value." },
+              "value": { "score": 3, "why": "One screen instead of a card and then a list; the product name matches the app header." },
+              "tags": ["sign-in"],
+              "acceptance": ["The front door page shows the name once, as higherEd with a lower-case h and Ed in red, in every supported language, and the heading and page title do not repeat it in a different spelling", "With the simulated sign-in on, the page shows a labelled drop-down of the same logins as the provider's list (refused people marked) and a sign-in button; choosing a person and pressing it signs that person in and returns to returnTo", "With the simulated sign-in off (a configured real provider), the page shows the original college login button and no drop-down", "The drop-down is keyboard-operable and has a visible label; the red Ed meets the contrast the page already uses for text", "Existing front door tests still pass, with tests added for both modes and for the single wordmark"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.4.14", "title": "Signed-out app screens go straight to the login page", "summary": "When the app loads with no session (the platform answers the session call with 401), remove the amber 'needs you to sign in again' card and the 'Sign in with your college' link from packages/ui-kernel's api-view, and send the browser to the platform's login page (client.loginUrl, with returnTo) once, automatically. Guards: redirect only for a signed-out answer, not for a connection failure; remember in session storage that an automatic redirect just happened and, if the app is signed out again within a short time (for example a browser that refuses the sign-in cookie), show the existing card instead of redirecting again, so there is never a loop. A session that ends while a person is working keeps the current card, because it protects what they were writing.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["6.1.101"],
+              "scope": { "onboardingReason": "No new key, URL or location; it uses the existing login address." },
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "An automatic redirect can loop if the sign-in cookie is not kept; the once-only guard prevents that. Mid-session expiry must still keep unsaved writing, so it is left unchanged." },
+              "value": { "score": 4, "why": "Signing in is the entry; people should not have to read a notice and press a link first." },
+              "tags": ["sign-in"],
+              "acceptance": ["Loading the app signed out redirects to the platform login page without showing the amber card, and signing in returns to the app signed in", "A connection failure still shows the connection notice and does not redirect", "If the app is signed out again right after an automatic redirect, it shows the existing sign-in card and does not redirect again", "A session that expires while a person is working still shows the existing notice and keeps what they were writing", "Copy keys that are no longer used are removed or still used elsewhere; tests cover each case"],
+              "onboarding": "none"
             }
           ]
         },
@@ -3971,6 +3993,17 @@
               "value": { "score": 4, "why": "Sign-in is the entry to the real app; today it ends on the API origin and the two loopback names are not interchangeable." },
               "tags": ["local-dev"],
               "acceptance": ["npm run start:app prints only 127.0.0.1 addresses and opening the app address shows the sign-in page, not an error", "After simulated sign-in as a student, the browser returns to the app on the same origin and the session call succeeds with the student actor", "start:app does not touch processes it did not start and refuses with a clear message when a port is taken", "npm run stop:app stops the whole stack (API, suite and showcase) and frees its ports; running it when nothing is running exits cleanly"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.102", "title": "Send localhost to 127.0.0.1 in the local app so sign-in is not refused", "summary": "The local stack (npm run start:app, the demo stack) serves the suite on 127.0.0.1 and the sign-in provider returns people to 127.0.0.1, but the suite server also answers at localhost. Opening the app at localhost sets the sign-in cookie for localhost, the return arrives at 127.0.0.1 without it, and the platform refuses with SIGN_IN_REFUSED (reason 'browser'). Make the suite server in scripts/demo-suite.vite.config.mjs redirect any request whose Host is not 127.0.0.1 on the app port to the same path on 127.0.0.1, so there is one host name for the whole sign-in.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-suite"], "dependsOn": ["6.1.101"],
+              "scope": { "extra": ["scripts/demo-suite.vite.config.mjs"], "docs": ["README.md"], "onboardingReason": "Local request handling only; it adds no key, URL or location." },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Local demo stack only; it changes the dev server's request handling for non-loopback host names, which the server already does not serve." },
+              "value": { "score": 4, "why": "Opening the app at localhost, the natural address, ends in a SIGN_IN_REFUSED error page." },
+              "tags": ["local-dev"],
+              "acceptance": ["A request to http://localhost:<app port>/<path> is answered with a redirect to http://127.0.0.1:<app port>/<path>, keeping path and query", "Starting sign-in at localhost:<app port> ends signed in on 127.0.0.1:<app port> with no SIGN_IN_REFUSED", "Requests already on 127.0.0.1 are served as before, including the /v1/ proxy"],
               "onboarding": "none"
             }
           ]
