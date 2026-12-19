@@ -341,8 +341,11 @@ test('without passkey settings the front door is the college login alone, and th
   const w = world({ passkeys: null })
   const page = await w.request('GET', '/v1/platform/auth/sign-in')
   assert.equal(page.status, 200)
-  assert.doesNotMatch(page.body, /<script|data-do=/)
-  assert.match(page.body, /Use your college login/)
+  assert.doesNotMatch(page.body, /data-do=/, 'no face unlock controls')
+  assert.equal((page.body.match(/<script/g) || []).length, 1, 'only the small script that sends the chosen person to the college login')
+  // The stand-in provider is on here, so the college login button is the drop-down of its people.
+  assert.match(page.body, /<select data-pick-select><option value="registrar">registrar<\/option><option value="student">student<\/option><\/select>/)
+  assert.match(page.body, /data-pick-go data-college="\/v1\/platform\/auth\/login\?returnTo=%2F"/)
   const first = await w.request('GET', '/v1/platform/auth/login', { query: { login_hint: 'registrar', returnTo: '/' } })
   const authorize = new URL(first.headers.location)
   const provider = await w.request('GET', authorize.pathname, { query: Object.fromEntries(authorize.searchParams) })

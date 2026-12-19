@@ -131,3 +131,21 @@ test('the provider needs an issuer, a client and a person to sign in', () => {
   assert.throws(() => make({ users: [] }), TypeError)
   assert.throws(() => make({ users: [{ login: 'a', sub: 'a' }] }), TypeError)
 })
+
+test('people() lists the chooser\'s people in the chooser\'s order with their marks', () => {
+  const provider = make({ users: [
+    { login: 'student', sub: 's1', name: 'Maya Student', email: 'maya@example.edu', label: 'Student', groups: [] },
+    { login: 'visitor', sub: 's2', email: 'visitor@example.test', label: 'MUST BE REFUSED: outside the domain', groups: [] },
+  ] })
+  assert.deepEqual(provider.people(), [
+    { login: 'student', name: 'Maya Student', email: 'maya@example.edu', label: 'Student' },
+    { login: 'visitor', name: 'visitor@example.test', email: 'visitor@example.test', label: 'MUST BE REFUSED: outside the domain' },
+  ])
+})
+
+test('people() falls back to the login when a person has no name or address', () => {
+  assert.deepEqual(make().people(), [
+    { login: 'registrar', name: 'registrar', email: '', label: '' },
+    { login: 'student', name: 'student', email: '', label: '' },
+  ])
+})

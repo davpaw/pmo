@@ -96,6 +96,9 @@ export const createStubIdentityProvider = ({
     }),
     jwks: () => ({ keys: [{ ...publicKey.export({ format: 'jwk' }), kid, use: 'sig', alg }] }),
 
+    /** The people the chooser offers, for the front door page's drop-down: the same list, in the same order, with the same marks. */
+    people: () => users.map((user) => ({ login: user.login, name: user.name || user.email || user.login, email: user.email || '', label: user.label || '' })),
+
     /** A Google-style "Choose an account" page. Every value is escaped, and the page links back to authorize with the person named. */
     chooser(params) {
       const link = (user) => `${base}/authorize?${new URLSearchParams({ ...Object.fromEntries(Object.entries(params).filter(([, value]) => typeof value === 'string')), login_hint: user.login })}`

@@ -99,3 +99,72 @@ test('the return address is local and escaped, the language is chosen, and the p
   assert.equal((hostile.match(/<script/g) || []).length, 1, 'the hostile text added no script')
   assert.ok(hostile.includes('data-return="/&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"'))
 })
+
+const PEOPLE = [
+  { login: 'student', name: 'Maya Student', email: 'maya.student@northstar.example.edu', label: 'Student' },
+  { login: 'advisor', name: 'Sam Advisor', email: 'sam.advisor@northstar.example.edu', label: 'Advisor' },
+  { login: 'unverified', name: 'Impostor <b>Registrar</b>', email: 'impostor@northstar.example.edu', label: 'MUST BE REFUSED: the address is not verified' },
+]
+const visibleText = (html) => html.replace(/<head>[\s\S]*?<\/head>|<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ')
+
+test('the name is shown once, as higherEd with a lower-case h and a red Ed, in every language', () => {
+  for (const language of LOGIN_PAGE_LANGUAGES) {
+    const html = page({ language, passkeys: true })
+    assert.equal((html.match(/<div class="brand">higher<span class="ed">Ed<\/span><\/div>/g) || []).length, 1, `${language} brand`)
+    assert.doesNotMatch(visibleText(html), /HigherEd|Higher Ed/, `${language} no other spelling`)
+    assert.equal((visibleText(html).match(/higher\s*Ed/gi) || []).length, 1, `${language}: the name is on screen once`)
+    assert.match(html, /<title>[^<]*\| higherEd<\/title>/)
+  }
+  assert.match(page({}), /\.brand \.ed\{color:#ff8a8a\}/)
+})
+
+test('with the simulated sign-in the button becomes a labelled drop-down of the provider\'s people', () => {
+  const html = page({ people: PEOPLE })
+  const first = html.split('<section data-state=').find((chunk) => chunk.startsWith('"first"'))
+  assert.match(first, /<label class="pick"><span>Sign in as<\/span><select data-pick-select>/)
+  for (const person of PEOPLE) assert.ok(first.includes(`value="${person.login}"`), person.login)
+  assert.match(first, /MUST BE REFUSED: the address is not verified/, 'people who must be refused are marked')
+  assert.ok(first.indexOf('value="student"') < first.indexOf('value="advisor"') && first.indexOf('value="advisor"') < first.indexOf('value="unverified"'), 'the provider\'s order')
+  assert.doesNotMatch(html, /<b>Registrar<\/b>/, 'names are escaped')
+  assert.match(first, /<button type="button" class="btn primary" data-pick-go data-college="\/v1\/platform\/auth\/login\?returnTo=%2F">Sign in<\/button>/)
+  assert.doesNotMatch(first, /Use your college login/)
+  const scripts = [...html.matchAll(/<script nonce="([^"]+)">([\s\S]*?)<\/script>/g)]
+  assert.equal(scripts.length, 1)
+  assert.equal(scripts[0][1], NONCE)
+  assert.doesNotThrow(() => new vm.Script(scripts[0][2]))
+  assert.doesNotMatch(scripts[0][2], /eval\(|new Function|innerHTML|document\.write/)
+})
+
+test('the drop-down button goes to the college login with the chosen person as the login hint', () => {
+  const html = page({ people: PEOPLE, returnTo: '/workspace?x=1' })
+  const script = /<script nonce="[^"]+">([\s\S]*)<\/script>/.exec(html)[1]
+  const button = { getAttribute: (name) => ({ 'data-college': '/v1/platform/auth/login?returnTo=%2Fworkspace%3Fx%3D1' })[name], addEventListener: (type, handler) => { button.click = handler }, parentNode: { querySelector: () => ({ value: 'advisor' }) } }
+  const location = {}
+  vm.runInNewContext(script, { document: { querySelectorAll: () => ({ forEach: (callback) => callback(button) }) }, location, encodeURIComponent })
+  button.click()
+  assert.equal(location.href, '/v1/platform/auth/login?returnTo=%2Fworkspace%3Fx%3D1&login_hint=advisor')
+})
+
+test('without the simulated sign-in the original college login button stays and there is no drop-down or extra script', () => {
+  for (const html of [page({}), page({ people: [] }), page({ passkeys: true })]) {
+    assert.match(html, /Use your college login/)
+    assert.doesNotMatch(html, /data-pick|<select|class="pick"/)
+  }
+  assert.equal((page({ people: [] }).match(/<script/g) || []).length, 0)
+  assert.doesNotMatch(page({ people: PEOPLE, available: false }), /data-pick|<select/, 'nothing to pick when sign-in is not set up')
+})
+
+test('a person with no address or label is listed by name alone', () => {
+  const html = page({ people: [{ login: 'registrar', name: 'registrar', email: '', label: '' }] })
+  assert.match(html, /<option value="registrar">registrar<\/option>/)
+  const select = /<select[\s\S]*?<\/select>/.exec(html)[0]
+  assert.doesNotMatch(select, /undefined|\(\)| - /)
+})
+
+test('the drop-down copy exists in every language the page has', () => {
+  for (const language of LOGIN_PAGE_LANGUAGES) {
+    const m = loginPageMessages(language)
+    assert.ok(m.pickLabel && m.pickGo, language)
+    assert.match(page({ language, people: PEOPLE }), new RegExp(`<span>${m.pickLabel}</span>`))
+  }
+})

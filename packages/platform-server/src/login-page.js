@@ -25,10 +25,10 @@ export const newNonce = () => randomBytes(18).toString('base64')
 
 const MESSAGES = {
   'en-US': {
-    title: 'Sign in', brand: 'HigherEd', eyebrow: 'Identity and access', visualTitle: 'Your identity. Your access.', visualText: 'One secure way in to your college.',
+    title: 'Sign in', brand: 'higherEd', eyebrow: 'Identity and access', visualTitle: 'Your identity. Your access.', visualText: 'One secure way in to your college.',
     visualNote: 'The animation is only decoration. This page does not use your camera.',
-    firstTitle: 'Welcome to HigherEd', firstText: 'Sign in with your college account.', college: 'Use your college login',
-    privacy: 'HigherEd never sees your face or your password.',
+    firstTitle: 'Welcome', firstText: 'Sign in with your college account.', college: 'Use your college login', pickLabel: 'Sign in as', pickGo: 'Sign in',
+    privacy: 'We never see your face or your password.',
     notSupported: 'This device cannot use face unlock, so use your college login.',
     offerTitle: 'Turn on face unlock for this device?', offerText: 'Next time, your device’s own Face ID, Windows Hello or fingerprint prompt can sign you in. Your face stays on the device. You can turn this off any time in Preferences.',
     offerYes: 'Turn on face unlock', offerNo: 'Not now', offerNote: 'Not now won’t ask again on this device until you ask for it in Preferences.',
@@ -39,10 +39,10 @@ const MESSAGES = {
     unavailable: 'Sign-in is not set up for this college. Contact your administrator.', deviceName: 'This device',
   },
   'es-US': {
-    title: 'Iniciar sesión', brand: 'HigherEd', eyebrow: 'Identidad y acceso', visualTitle: 'Tu identidad. Tu acceso.', visualText: 'Una forma segura de entrar a tu institución.',
+    title: 'Iniciar sesión', brand: 'higherEd', eyebrow: 'Identidad y acceso', visualTitle: 'Tu identidad. Tu acceso.', visualText: 'Una forma segura de entrar a tu institución.',
     visualNote: 'La animación es solo decoración. Esta página no usa tu cámara.',
-    firstTitle: 'Te damos la bienvenida a HigherEd', firstText: 'Inicia sesión con tu cuenta de la institución.', college: 'Usar el inicio de sesión de tu institución',
-    privacy: 'HigherEd nunca ve tu rostro ni tu contraseña.',
+    firstTitle: 'Te damos la bienvenida', firstText: 'Inicia sesión con tu cuenta de la institución.', college: 'Usar el inicio de sesión de tu institución', pickLabel: 'Iniciar sesión como', pickGo: 'Iniciar sesión',
+    privacy: 'Nunca vemos tu rostro ni tu contraseña.',
     notSupported: 'Este dispositivo no puede usar el desbloqueo facial; usa el inicio de sesión de tu institución.',
     offerTitle: '¿Activar el desbloqueo facial en este dispositivo?', offerText: 'La próxima vez, el aviso propio de tu dispositivo (Face ID, Windows Hello o huella) puede iniciar tu sesión. Tu rostro se queda en el dispositivo. Puedes desactivarlo cuando quieras en Preferencias.',
     offerYes: 'Activar el desbloqueo facial', offerNo: 'Ahora no', offerNote: 'Si eliges «Ahora no», no se volverá a preguntar en este dispositivo hasta que lo pidas en Preferencias.',
@@ -85,12 +85,12 @@ const STYLE = `:root{--bg:#081324;--panel:#101d30;--line:#344a60;--text:#edf5ff;
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.55 system-ui,sans-serif;min-block-size:100vh;display:grid;place-items:center;padding:1.5rem}
 main{inline-size:min(100%,60rem);display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:1.5rem;overflow:hidden;background:var(--panel)}
 .visual{padding:2rem;text-align:center;background:radial-gradient(ellipse at center,#16465a,#0a1729 75%);display:flex;flex-direction:column;justify-content:center;align-items:center}
-.brand{font-size:1.5rem;font-weight:750}.eyebrow{color:#76e5ef;font-size:.8rem;text-transform:uppercase;letter-spacing:.12em;margin:.25rem 0}
+.brand{font-size:1.5rem;font-weight:750}.brand .ed{color:#ff8a8a}.pick{display:block;margin-block:.5rem}.pick span{display:block;font-weight:650;margin-block-end:.35rem}.pick select{inline-size:100%;min-block-size:2.75rem;font:inherit;border-radius:.65rem;border:1px solid var(--edge);padding:.5rem .7rem;background:var(--button);color:var(--text)}.eyebrow{color:#76e5ef;font-size:.8rem;text-transform:uppercase;letter-spacing:.12em;margin:.25rem 0}
 svg{inline-size:min(100%,16rem);block-size:auto;overflow:hidden}.scan{animation:scan 3.5s linear infinite;animation-play-state:paused;opacity:.35}.live .scan{animation-play-state:running;opacity:1}
 @keyframes scan{from{transform:translateY(-110px)}to{transform:translateY(110px)}}@media(prefers-reduced-motion:reduce){.scan{animation:none}}
 .panel{padding:2.5rem;display:flex;flex-direction:column;justify-content:center;min-inline-size:0}h1{font-size:2rem;line-height:1.15;margin:.5rem 0 1rem;overflow-wrap:anywhere}h2{font-size:1.25rem;margin:.4rem 0}p{color:var(--muted);margin:.5rem 0 1rem;overflow-wrap:anywhere}
 .btn{display:flex;align-items:center;justify-content:center;inline-size:100%;min-block-size:2.75rem;font:inherit;font-weight:650;border-radius:.65rem;border:1px solid var(--edge);padding:.6rem .9rem;background:var(--button);color:var(--text);margin-block:.5rem;cursor:pointer;text-align:center;text-decoration:none}
-.btn.primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}.btn:focus-visible{outline:3px solid var(--text);outline-offset:3px}.btn:hover{border-color:var(--text)}
+.btn.primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}.btn:focus-visible,.pick select:focus-visible{outline:3px solid var(--text);outline-offset:3px}.btn:hover{border-color:var(--text)}
 .note{font-size:.85rem}[hidden]{display:none!important}
 @media(max-width:42rem){body{padding:.75rem}main{grid-template-columns:1fr}.visual{padding:1rem}.visual svg{inline-size:8rem}.panel{padding:1.25rem}h1{font-size:1.6rem}}`
 
@@ -163,13 +163,20 @@ const SCRIPT = String.raw`(() => {
   })
 })()`
 
+// Sends the browser to the college login with the chosen person as the login hint. The page's policy forbids form posts, so this is a script.
+const PICK_SCRIPT = `document.querySelectorAll('[data-pick-go]').forEach(function(b){b.addEventListener('click',function(){var s=b.parentNode.querySelector('[data-pick-select]');location.href=b.getAttribute('data-college')+'&login_hint='+encodeURIComponent(s.value)})})`
+
 /** The page. `passkeys` is whether this platform has face unlock; `mode` is 'offer' straight after the college login. */
-export const loginPage = ({ returnTo, available = true, passkeys = false, mode = 'signin', ask = false, language = 'en-US', nonce = newNonce() } = {}) => {
+export const loginPage = ({ returnTo, available = true, passkeys = false, mode = 'signin', ask = false, language = 'en-US', nonce = newNonce(), people = [] } = {}) => {
   const m = MESSAGES[language] ?? MESSAGES['en-US']
   const back = safeReturnTo(returnTo)
   const college = `/v1/platform/auth/login?returnTo=${encodeURIComponent(back)}`
-  const login = available ? `<a class="btn primary" href="${escape(college)}">${escape(m.college)}</a>` : ''
+  const collegeButton = available ? `<a class="btn primary" href="${escape(college)}">${escape(m.college)}</a>` : ''
+  // With the simulated sign-in (this machine only) the server offers its list of people; the button then becomes a drop-down of them.
+  const picker = `<label class="pick"><span>${escape(m.pickLabel)}</span><select data-pick-select>${people.map((person) => `<option value="${escape(person.login)}">${escape(`${person.name}${person.email && person.email !== person.name ? ` (${person.email})` : ''}${person.label ? ` - ${person.label}` : ''}`)}</option>`).join('')}</select></label><button type="button" class="btn primary" data-pick-go data-college="${escape(college)}">${escape(m.pickGo)}</button>`
+  const login = available ? (people.length ? picker : collegeButton) : ''
   const collegeLink = available ? `<a class="btn" href="${escape(college)}">${escape(m.college)}</a>` : ''
+  const brandHtml = escape(m.brand).replace(/Ed$/, '<span class="ed">Ed</span>')
   const msg = (id, text) => `<p data-message="${id}" role="status" hidden>${escape(text)}</p>`
   const messages = ['notSupported', 'cancelled', 'refused', 'failed'].map((id) => msg(id, m[id])).join('')
   const face = (id, rest) => `<section data-state="${id}" ${id === 'first' ? '' : 'hidden'}>${rest}</section>`
@@ -177,7 +184,7 @@ export const loginPage = ({ returnTo, available = true, passkeys = false, mode =
 <html lang="${language.slice(0, 2)}" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(m.title)} | ${escape(m.brand)}</title>
 <style nonce="${nonce}">${STYLE}</style></head><body>
 <main aria-labelledby="login-title" data-passkeys="${passkeys && available ? 1 : 0}" data-mode="${mode === 'offer' ? 'offer' : 'signin'}" data-ask="${ask ? 1 : 0}" data-return="${escape(back)}" data-key="${FACE_UNLOCK_KEY}" data-device-name="${escape(m.deviceName)}" data-register-options="/v1/platform/auth/passkey/register/options" data-register-verify="/v1/platform/auth/passkey/register/verify" data-login-options="/v1/platform/auth/passkey/login/options" data-login-verify="/v1/platform/auth/passkey/login/verify">
-<section class="visual"><div class="brand">${escape(m.brand)}</div><p class="eyebrow">${escape(m.eyebrow)}</p>
+<section class="visual"><div class="brand">${brandHtml}</div><p class="eyebrow">${escape(m.eyebrow)}</p>
 <svg viewBox="0 0 300 300" aria-hidden="true" focusable="false"><circle cx="150" cy="150" r="132" fill="none" stroke="#4d899e" stroke-dasharray="4 8"/><path d="${MESH}" fill="none" stroke="#72dce9" stroke-width=".65" opacity=".75"/><path d="M50 65V40H75 M225 40H250V65 M50 235V260H75 M225 260H250V235" stroke="#8aeaf2" stroke-width="2" fill="none"/><g class="scan"><path d="M50 150H250" stroke="#a2faff" stroke-width="2"/><path d="M50 142H250" stroke="#74dbe8" stroke-width="14" opacity=".12"/></g></svg>
 <h2>${escape(m.visualTitle)}</h2><p>${escape(m.visualText)}</p><p class="note">${escape(m.visualNote)}</p></section>
 <section class="panel"><p class="eyebrow">${escape(m.eyebrow)}</p>
@@ -190,5 +197,6 @@ ${face('problem', `<h1>${escape(m.problemTitle)}</h1>${login}<button type="butto
 ${messages}` : ''}
 </section></main>
 ${passkeys && available ? `<script nonce="${nonce}">${SCRIPT}</script>` : ''}
+${people.length && available ? `<script nonce="${nonce}">${PICK_SCRIPT}</script>` : ''}
 </body></html>`
 }

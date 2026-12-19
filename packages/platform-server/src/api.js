@@ -810,7 +810,7 @@ export const createPlatformApi = ({
     route('GET', LOGIN_PAGE_PATH, null, ({ query, headers }) => {
       const nonce = newNonce()
       const q = isPlain(query) ? query : {}
-      const page = loginPage({ returnTo: q.returnTo, passkeys: Boolean(passkeys), mode: q.offer === '1' ? 'offer' : 'signin', ask: q.ask === '1', language: pickLanguage({ lang: q.lang, acceptLanguage: headers['accept-language'] }), nonce })
+      const page = loginPage({ returnTo: q.returnTo, passkeys: Boolean(passkeys), mode: q.offer === '1' ? 'offer' : 'signin', ask: q.ask === '1', language: pickLanguage({ lang: q.lang, acceptLanguage: headers['accept-language'] }), nonce, people: stubIdentityProvider?.people?.() ?? [] })
       return respond(200, page, loginPageHeaders(nonce))
     }, { public: true })
   }

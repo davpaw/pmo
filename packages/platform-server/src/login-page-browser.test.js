@@ -73,8 +73,9 @@ test('front door in a real browser: offer after the college login, face unlock s
   await evaluate(`document.documentElement.style.fontSize = ''; document.documentElement.dir = 'ltr'`)
   await command('Emulation.setDeviceMetricsOverride', { width: 1024, height: 768, deviceScaleFactor: 1, mobile: false })
   await command('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 }); await command('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 })
-  const focus = await evaluate(`(() => { const el = document.activeElement; const style = getComputedStyle(el); return { text: el.textContent, outline: style.outlineStyle, width: style.outlineWidth } })()`)
-  assert.equal(focus.text, 'Use your college login')
+  const focus = await evaluate(`(() => { const el = document.activeElement; const style = getComputedStyle(el); return { tag: el.tagName, label: el.closest('label') && el.closest('label').textContent, outline: style.outlineStyle, width: style.outlineWidth } })()`)
+  assert.equal(focus.tag, 'SELECT', 'with the simulated sign-in the first stop is the drop-down of people')
+  assert.match(focus.label, /Sign in as/, 'it has a visible label')
   assert.notEqual(focus.outline, 'none'); assert.ok(parseFloat(focus.width) >= 2, 'a visible focus ring')
   // Reduced motion stops the scan; the face is hidden from assistive technology.
   await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
@@ -83,7 +84,7 @@ test('front door in a real browser: offer after the college login, face unlock s
   assert.equal(await evaluate(`document.querySelector('svg').getAttribute('aria-hidden')`), 'true')
 
   // 2. The college login, then the offer; turning it on makes a passkey on the device.
-  await evaluate(`document.querySelector('a.btn.primary').click()`)
+  await evaluate(`document.querySelector('[data-state="first"] [data-pick-go]').click()`)
   // The stand-in college signs the only person in at once, as a college with a single sign-in session would.
   await until(() => visible('offer'), 'the offer after the college login')
   assert.match(await url(), /^\/v1\/platform\/auth\/sign-in\?offer=1&returnTo=%2F$/)
@@ -110,7 +111,7 @@ test('front door in a real browser: offer after the college login, face unlock s
   await evaluate(`document.querySelector('[data-do="sign-in"]').click()`)
   await until(() => visible('problem'), 'a cancelled prompt shows the plain reason')
   assert.match(await evaluate(`[...document.querySelectorAll('[data-message]')].find((el) => !el.hidden).textContent`), /cancelled the prompt|Face unlock could not sign you in/)
-  assert.ok(await evaluate(`Boolean(document.querySelector('[data-state="problem"] a.btn'))`), 'the college login is still there')
+  assert.ok(await evaluate(`Boolean(document.querySelector('[data-state="problem"] [data-pick-go]'))`), 'the sign-in is still there')
   await command('WebAuthn.setUserVerified', { authenticatorId, isUserVerified: true })
   await evaluate(`document.querySelector('[data-state="problem"] [data-do="sign-in"]').click()`)
   await until(async () => (await url()) === '/', 'the face unlock sign-in lands on the return address')
