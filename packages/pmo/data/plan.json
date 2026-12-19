@@ -10902,7 +10902,11 @@
             },
             {
               "id": "8.27.57", "title": "Schedule: class number opens detail, instructor opens a message draft, location opens the map", "summary": "Show each meeting as time, class and location only. Clicking the class number opens the additional detail (section, credits, seats open, instructor, room, final exam) in an expandable detail or drawer. The instructor's name opens Ask your college with a draft 'Message <instructor> about <class>' filled in and not sent. The location opens the campus map on that building. There is no student messaging service yet, so sending is left for a follow-up step; the draft is only prefilled. All copy in English and Spanish; every link keyboard-operable.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-student", "ui-kernel"], "dependsOn": ["8.27.55"],
+              "status": "complete",
+              "completedAt": "2026-12-19",
+              "evidence": ["packages/ui-student/src/schedule-view.js", "packages/ui-student/src/schedule-server-detail.js", "packages/ui-student/src/schedule-server-copy.js", "packages/ui-student/src/map-view.js", "packages/ui-kernel/src/bootstrap.js", "packages/ui-student/src/schedule-links.test.js", "packages/ui-student/src/schedule-links-browser.test.js"],
+              "notes": "G-039: the owner reviewed the screenshot (meeting rows of time, class and location; the class opened to its detail) and approved it as \"Approved, push 8.27.57 and open the PR\" on 2026-12-19. Sending the drafted message stays a follow-up step: there is no student messaging service yet. The local demo schedule is unchanged.",
+              "kind": "build", "modules": ["ui-student", "ui-kernel"], "dependsOn": ["8.27.55"],
               "scope": { "onboardingReason": "No new key, URL or location; it changes screens only.", "crossModuleReason": "The schedule is drawn by ui-student; the unsent prefill needs a new action in ui-kernel's Ask." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Prefilling the Ask box needs a small kernel action that fills without running; sending a message is out of scope and must not look like it was sent." },

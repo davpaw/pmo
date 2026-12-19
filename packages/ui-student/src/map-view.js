@@ -60,5 +60,12 @@ export const mapBindings = {
       const state = store.getState()
       return state.remote ? store.setViewState({ mapBuilding: building }) : store.setMapBuilding(building)
     },
+    // A schedule meeting's location: pick that building, then open the map on it.
+    'schedule-map': (store, el) => {
+      const building = String(el.dataset.building ?? '').slice(0, 120)
+      const state = store.getState()
+      if (state.remote) store.setViewState({ mapBuilding: building }); else store.setMapBuilding(building)
+      return store.navigate('map')
+    },
   },
 }

@@ -187,6 +187,15 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     'theme-lucky': (_s, el) => { focusAfter = selectorFor(el); editor.lucky(); render() },
     'theme-undo': (_s, el) => { focusAfter = selectorFor(el); editor.undo(); render() },
     'theme-reset': (_s, el) => { focusAfter = selectorFor(el); editor.reset(); render() },
+    // A draft for the Ask box: the words are put in the box and it takes focus; nothing is sent until the person sends it.
+    'ask-fill': (_s, el) => {
+      const field = INTENT_IDS.map((id) => root.querySelector(`#${id}`)).find((node) => node && node.offsetParent !== null) ?? INTENT_IDS.map((id) => root.querySelector(`#${id}`)).find(Boolean)
+      if (!field) return
+      field.value = String(el.dataset.text ?? '').slice(0, 280)
+      window.scrollTo(0, 0)
+      field.focus()
+      field.setSelectionRange(field.value.length, field.value.length)
+    },
     'ask-preset': (s, el) => {
       // An option pill from What can I do? hands over the ask it was drawn from; the host runs it only while that ask is still permitted.
       if (el.dataset.askId) { focusAfter = `#${ASK_ANSWER_ID}`; window.scrollTo(0, 0); return s.ask(el.dataset.text, { module: el.dataset.askModule, role: el.dataset.askRole, ask: el.dataset.askId }) }

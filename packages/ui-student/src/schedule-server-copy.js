@@ -30,6 +30,11 @@ export const SCHEDULE_SERVER_MESSAGES = {
     'scheduleServer.finals.asPublished': 'Shown as the college published them, because its campus time zone is not recorded.',
     'scheduleServer.finals.when': '{date}, {time}',
     'scheduleServer.course': '{course}, section {number}',
+    'scheduleServer.draft': 'Message {instructor} about {course}',
+    'scheduleServer.messageLink': 'Message {instructor} (opens Ask your college with a draft)',
+    'scheduleServer.mapLink': 'Show {building} on the campus map',
+    'scheduleServer.where.none': 'Location not published',
+    'scheduleServer.detailFor': 'Details for {course}',
   },
   'es-US': {
     'scheduleServer.zone.recorded': 'Las horas de clase son del campus ({zone}). Origen de la zona horaria: {source}.',
@@ -52,6 +57,11 @@ export const SCHEDULE_SERVER_MESSAGES = {
     'scheduleServer.finals.asPublished': 'Se muestran como los publicó la universidad, porque no tiene registrada la zona horaria de su campus.',
     'scheduleServer.finals.when': '{date}, {time}',
     'scheduleServer.course': '{course}, sección {number}',
+    'scheduleServer.draft': 'Enviar un mensaje a {instructor} sobre {course}',
+    'scheduleServer.messageLink': 'Enviar un mensaje a {instructor} (abre Pregunte a su universidad con un borrador)',
+    'scheduleServer.mapLink': 'Mostrar {building} en el mapa del campus',
+    'scheduleServer.where.none': 'Ubicación no publicada',
+    'scheduleServer.detailFor': 'Detalles de {course}',
   },
 }
 

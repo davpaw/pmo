@@ -1,4 +1,4 @@
-import { html, statusPill } from '@highered/shared-ui'
+import { button, html, statusPill } from '@highered/shared-ui'
 import { serverMessage } from './schedule-server-copy.js'
 import { campusInstant, formattersFor, plainDayText, timeRange } from './schedule-model.js'
 
@@ -19,6 +19,8 @@ export const campusZoneOf = (data) => {
 }
 
 export const instructorOf = (item) => text(item?.instructor?.name)
+/** Where a meeting is, as short text for the row; null when the college published no building or room. */
+export const placeOf = (item) => { const room = roomOf(item); return room ? [room.building, room.number].filter(Boolean).join(' ') : null }
 export const roomOf = (item) => {
   const building = text(item?.room?.building), number = text(item?.room?.number)
   return building || number ? { building, number } : null
@@ -56,9 +58,11 @@ export const zoneNote = (state, campus) => (campus
 export const meetingDetail = (state, item, campus) => {
   const say = (id, values) => serverMessage(state, id, values), instructor = instructorOf(item), room = roomOf(item), final = finalOf(item)
   const roomLine = !room ? say('scheduleServer.room.none') : say(room.building && room.number ? 'scheduleServer.room.both' : room.building ? 'scheduleServer.room.building' : 'scheduleServer.room.number', { building: room.building ?? '', number: room.number ?? '' })
+  const who = instructor ? button({ label: say('scheduleServer.instructor', { name: instructor }), kind: 'quiet', attributes: { 'aria-label': say('scheduleServer.messageLink', { instructor }) }, data: { action: 'ask-fill', text: say('scheduleServer.draft', { instructor, course: item.courseId ?? '' }) } }) : say('scheduleServer.instructor.none')
+  const where = room?.building ? button({ label: roomLine, kind: 'quiet', attributes: { 'aria-label': say('scheduleServer.mapLink', { building: room.building }) }, data: { action: 'schedule-map', building: room.building } }) : roomLine
   return html`<div class="muted" data-detail>
-    <div data-instructor="${instructor ? 'published' : 'none'}">${instructor ? say('scheduleServer.instructor', { name: instructor }) : say('scheduleServer.instructor.none')}</div>
-    <div data-room="${room ? 'published' : 'none'}">${roomLine}</div>
+    <div data-instructor="${instructor ? 'published' : 'none'}">${who}</div>
+    <div data-room="${room ? 'published' : 'none'}">${where}</div>
     <div data-final-line="${final ? 'published' : 'none'}">${final ? say('scheduleServer.final', { when: whenText(state, finalForStudent(state, final, campus)) }) : say('scheduleServer.final.none')}</div>
   </div>`
 }
