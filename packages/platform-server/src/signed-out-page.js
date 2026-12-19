@@ -1,4 +1,4 @@
-import { LOGIN_PAGE_PATH, newNonce } from './login-page.js'
+import { LOGIN_PAGE_PATH, escape, newNonce } from './login-page.js'
 
 /**
  * The platform's own landing after logging out (3.4.16), used when the college sets no sign-out address (3.4.15).
@@ -20,7 +20,6 @@ const MESSAGES = {
   'en-US': { title: 'Logged out', heading: 'You have been logged out', line: 'Your session has ended on this device.', again: 'Sign in again', school: 'Your college', mascot: 'The college mascot' },
   'es-US': { title: 'Sesión cerrada', heading: 'Cerraste la sesión', line: 'Tu sesión terminó en este dispositivo.', again: 'Iniciar sesión de nuevo', school: 'Tu institución', mascot: 'La mascota de la institución' },
 }
-const escape = (value) => String(value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch])
 const SAFE_CSS_URL = /^https:\/\/[^"'\\<>()\s]+$/
 
 const STYLE = `:root{--bg:#081324;--panel:#101d30;--line:#344a60;--text:#edf5ff;--muted:#bdcddd;--accent:#80e6ee;--accent-text:#071c2b;--edge:#54738b}

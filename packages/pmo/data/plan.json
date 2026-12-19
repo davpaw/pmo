@@ -898,7 +898,10 @@
             },
             {
               "id": "3.4.17", "title": "Use the front door page's HTML escape in the sign-out page, not a second private copy", "summary": "Step 3.4.16 added a private HTML-escape function to platform-server/src/signed-out-page.js, which fails shared-ui's escape guard (G-010) and the root test run on main. The platform server's pages already share one allowlisted escape in login-page.js. Export that one function and import it in the sign-out page, delete the new private copy, and keep the page's output unchanged. No allowlist entry is added and no new dependency is declared.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.4.16"],
+              "status": "complete",
+              "completedAt": "2026-12-19",
+              "evidence": ["packages/platform-server/src/signed-out-page.js", "packages/platform-server/src/login-page.js", "packages/shared-ui/src/escape-guard.test.js"],
+              "notes": "signed-out-page.js now imports the escape that login-page.js exports and defines none of its own; the sign-out page tests pass unchanged, shared-ui escape-guard passes with no new allowlist entry, and the full platform-server suite passes (1440 run, 0 failed). No UI change, so no prototype.", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.4.16"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Output of the sign-out page must stay byte-identical for escaped values; the existing page tests pin it." },
               "value": { "score": 3, "why": "Restores a green escape guard and the root test run on main, and keeps one escape per server package." },

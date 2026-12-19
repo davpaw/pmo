@@ -63,7 +63,7 @@ export const pickLanguage = ({ lang, acceptLanguage } = {}) => {
   return 'en-US'
 }
 
-const escape = (value) => String(value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch])
+export const escape = (value) => String(value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch])
 
 // Decorative mesh only: it is never a measurement of a face.
 const mesh = () => {
