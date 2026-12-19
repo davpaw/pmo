@@ -7,7 +7,7 @@ import { renderPublicationRules, renderReleases } from './views.js'
 import { renderSourceReview, wizardInfoFor } from './source-review-view.js'
 import { SOURCE_NAMESPACE, SOURCE_WIZARD_ACTIONS, SOURCE_WIZARD_ID, nextSourceWizard, sourceStart, submitSourceWizard } from './source-wizard.js'
 import { sourceLocaleOf } from './source-review-copy.js'
-import { EXPLAIN, MANAGER_ASKS, MANAGER_INTENTS, REGISTRAR_ASKS, REGISTRAR_INTENTS } from './asks.js'
+import { MANAGER_ASKS, MANAGER_INTENTS, REGISTRAR_ASKS, REGISTRAR_INTENTS } from './asks.js'
 import { renderInbox } from './inbox-view.js'
 import { catalogManagerPlatform, registrarCatalogPlatform } from './api.js'
 
@@ -210,12 +210,12 @@ const valuesOf = (rules, raw) => Object.fromEntries(['maxOpenConflicts', 'maxCou
 }))
 
 export const CATALOG_ROUTES = Object.freeze({
-  releases: Object.freeze({ id: 'releases', label: 'Releases', icon: '▤', explain: EXPLAIN.releases }),
-  rules: Object.freeze({ id: 'publication-gate', label: 'Publication gate', icon: '⚙', explain: EXPLAIN['publication-gate'] }),
-  sourceReview: Object.freeze({ id: 'source-review', label: 'Source review', icon: '≠', explain: EXPLAIN['source-review'] }),
+  releases: Object.freeze({ id: 'releases', label: 'Releases', icon: '▤' }),
+  rules: Object.freeze({ id: 'publication-gate', label: 'Publication gate', icon: '⚙' }),
+  sourceReview: Object.freeze({ id: 'source-review', label: 'Source review', icon: '≠' }),
 })
 
-const INBOX_ROUTE = Object.freeze({ ...decisionInboxRoute, explain: EXPLAIN.inbox })
+const INBOX_ROUTE = Object.freeze({ ...decisionInboxRoute })
 
 /** Catalog manager module: see the releases and their conflicts, and ask the registrar to publish a draft. */
 export const catalogManagerModule = defineModule({

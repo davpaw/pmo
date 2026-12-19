@@ -12,7 +12,7 @@ const clock = () => new Date('2026-10-18T14:00:00Z')
 const open = (preferences) => { const store = createHost({ modules: [catalogManagerModule, registrarCatalogModule], clock, preferences }); store.navigate('source-review'); return store }
 const page = (store) => renderAppHtml(store.getState(), store.meta)
 
-test('the queue lists every waiting conflict with both values and a count; the dates note is in the page explanation', () => {
+test('the queue lists every waiting conflict with both values and a count; the dates note is not fixed text', () => {
   const store = open()
   const out = page(store)
   assert.match(out, /<h1 id="review-h">Source review<\/h1>/)
@@ -22,7 +22,7 @@ test('the queue lists every waiting conflict with both values and a count; the d
   assert.match(out, /Credits: Registrar value 3 and Department value 4/)
   assert.doesNotMatch(out, /do not hold a date or an age/, 'moved to the page explanation (8.2.41)')
   store.ask('About this page')
-  assert.match(page(store), /The records hold no date for these values/)
+  assert.match(page(store), /The explanation is not available right now/)
   assert.doesNotMatch(out, /staged|mapped value|Catalog source review|Compare staged/)
   assert.match(out, /Back to Releases \(3\)/)
 })

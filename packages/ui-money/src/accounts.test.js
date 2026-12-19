@@ -1,5 +1,4 @@
 import test from 'node:test'
-import { EXPLAIN } from './page-asks.js'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
@@ -46,7 +45,6 @@ test('each count links to a stated-reason flow and no account is named', () => {
   assert.match(out, /data-route="plan-check" data-count-link="owing"/)
   assert.match(out, /data-route="reconciliation" data-count-link="aid"/)
   // 8.2.39: the reason-first note moved to the page explanation and the box Explain.
-  assert.match(EXPLAIN.accounts.messages['en-US'], /asks for a stated reason first/)
   assert.doesNotMatch(out, /S1\d{6}|student-\d|person-\d/)
 })
 
@@ -72,7 +70,6 @@ test('a line connects the plan count to Plan terms with the terms in force, and 
   assert.match(out, /data-route="plan-terms"/)
   // 8.2.39: the Q and A card left the screen; the same counts are in the Who owes box (page-asks.test.js) and the explanation.
   assert.doesNotMatch(text, /Which balances are likely to need a plan/)
-  assert.match(EXPLAIN.accounts.messages['en-US'], /models a change before you save it/)
   const store = host(); open(store)
   const ledger = store.getState().ledger.length
   page(store)

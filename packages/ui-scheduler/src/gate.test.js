@@ -20,7 +20,7 @@ test('the gate messages have the same keys in English and Spanish, and every pla
   for (const key of Object.keys(en)) assert.deepEqual(names(es[key]), names(en[key]), key)
 })
 
-test('the gate screen has one h1 and short empty states; its definitions are returned by About this page', () => {
+test('the gate screen has one h1 and short empty states; About this page says the explanation is unavailable when no platform answers', () => {
   const store = as(standalone(), 'registrar'); store.navigate('scenario-gate')
   const out = main(store)
   assert.equal(out.match(/<h1\b/g).length, 1)
@@ -30,8 +30,7 @@ test('the gate screen has one h1 and short empty states; its definitions are ret
   assert.match(out, /Never changed; still 2%\./)
   store.ask('About this page')
   const about = main(store)
-  assert.match(about, /sections with no room, and no hard rule broken/)
-  assert.match(about, /review-only handoff; nothing is published, reserved or enrolled here/)
+  assert.match(about, /The explanation is not available right now\. Nothing was changed\./)
   assert.doesNotMatch(out, /undefined|\[object Object\]|NaN/)
 })
 

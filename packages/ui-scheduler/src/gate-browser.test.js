@@ -37,7 +37,7 @@ const probe = async () => {
       check(!document.querySelector('[data-def]'), `${label}: the definitions are still on the screen`)
       check(document.querySelector('[data-box=gate]') && document.querySelector('[data-box=limit]'), `${label}: the gate boxes are missing`)
       store.ask('About this page')
-      await until(() => document.querySelector('main')?.textContent.includes(hardTerm), `${label}: About this page did not return the explanation`)
+      await until(() => /not available right now|no está disponible ahora/.test(document.querySelector('main')?.textContent ?? ''), `${label}: About this page did not say the explanation is unavailable`)
       const card = document.querySelector('[data-scenario]')
       check(card && card.querySelector('[data-unassigned]')?.textContent.match(/\d/) && card.querySelector('[data-hard]') && card.querySelector('[data-sent-by]')?.textContent.trim(), `${label}: the sent scenario lacks its facts`)
       check(card.querySelector('details[data-why]').textContent.includes(noRoom), `${label}: the reasons are not in the person's language`)

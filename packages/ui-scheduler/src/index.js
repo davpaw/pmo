@@ -1,12 +1,12 @@
 import { schedulerPlatform } from './api.js'
 export { schedulerApi, schedulerResources } from './api.js'
 import { definePart, defineModule, personOf, roleOf, routeAssistant } from '@highered/ui-kernel'
-import { requestsPart } from '@highered/ui-requests'
+import { decisionInboxRoute, requestsPart } from '@highered/ui-requests'
 import { DEFAULT_SCENARIO_GATE, applyScenarioGateChange } from '@highered/schedule-optimizer'
 import { DEMAND_RANGE, SCHEDULER_ERRORS, TERM, currentView, evaluateGate, handoffProposal, roomsOf, sameAssumptions, scenarioProposal, scenarioStatus, scheduleData } from './data.js'
 import { renderScenario, renderScheduleGate } from './views.js'
 import { renderSchedulerInbox } from './inbox-view.js'
-import { REGISTRAR_ASKS, SCHEDULER_ASKS, SCHEDULER_ROUTES_WITH_EXPLAIN, decisionIntent } from './asks.js'
+import { REGISTRAR_ASKS, SCHEDULER_ASKS, decisionIntent } from './asks.js'
 import { readSentence } from './scenario-model.js'
 import { assumptionText, factsOf, suggestionLines, checkedOf } from './gate-model.js'
 import { percentText, schedulerMessage } from './copy.js'
@@ -181,9 +181,7 @@ const BASE_ROUTES = Object.freeze({
   scenario: Object.freeze({ id: 'scenario', label: 'Scenario', icon: '▦' }),
   gate: Object.freeze({ id: 'scenario-gate', label: 'Scenario gate', icon: '⚙' }),
 })
-const WITH_EXPLAIN = SCHEDULER_ROUTES_WITH_EXPLAIN(BASE_ROUTES)
-/** The routes with the page explanation that About this page returns (step 8.2.42). */
-export const SCHEDULER_ROUTES = Object.freeze({ scenario: WITH_EXPLAIN.scenario, gate: WITH_EXPLAIN.gate, inbox: WITH_EXPLAIN.inbox })
+export const SCHEDULER_ROUTES = Object.freeze({ scenario: BASE_ROUTES.scenario, gate: BASE_ROUTES.gate, inbox: decisionInboxRoute })
 
 /** The assistant explains the newest scenario sent against the gate and proposes a limit with its cost. It never saves or decides. */
 const explainIntent = {

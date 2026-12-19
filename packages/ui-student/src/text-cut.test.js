@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { MAX_ASKS, MAX_EXPLAIN_WORDS, asksFor, boxesFor, budgetViolations, createHost, measureScreen, renderAppHtml } from '@highered/ui-kernel'
+import { MAX_ASKS, asksFor, boxesFor, budgetViolations, createHost, measureScreen, renderAppHtml } from '@highered/ui-kernel'
 import { STUDENT_ASKS, nextItem } from './asks.js'
 import { STUDENT_ROUTES, studentModule } from './index.js'
 import { nextMoveFor, interpret } from './logic.js'
@@ -80,36 +80,16 @@ test('Degree progress draws its own answer box, in both languages', () => {
   }
 })
 
-test('every screen declares an explanation of at most 80 words in both languages', () => {
+test('no screen declares fixed explanation text; About this page is answered by the platform and says so when it cannot', () => {
   for (const id of ROUTES) {
-    const route = STUDENT_ROUTES.find((item) => item.id === id)
-    assert.ok(route.explain, id)
-    for (const text of routeLabelTexts(route.explain)) assert.ok(text.split(/\s+/).length <= MAX_EXPLAIN_WORDS, `${id}: ${text.split(/\s+/).length} words`)
-    assert.equal(routeLabelTexts(route.explain).length, 2, `${id} has en-US and es-US`)
+    assert.equal(STUDENT_ROUTES.find((item) => item.id === id).explain, undefined, `${id} declares no explanation`)
   }
-})
-
-test('what each screen cut is returned by About this page, in English and Spanish', () => {
-  const cut = {
-    home: [/Show Today or Registration opens them here/, /Show Today o Inscripción|Ver Hoy o Inscripción/],
-    schedule: [/Add to my calendar makes a file/, /Agregar a mi calendario crea un archivo/],
-    housing: [/This is a request, not a room assignment/, /Es una solicitud, no una asignación/],
-    registration: [/Compare options puts them side by side/, /Comparar opciones las pone lado a lado/],
-    requests: [/A pending request can be withdrawn/, /Una solicitud pendiente se puede retirar/],
-    progress: [/Courses you are taking now are not counted yet/, /Los cursos que toma ahora aún no se cuentan/],
-    money: [/The balance is charges minus aid minus payments/, /El saldo son los cargos menos la ayuda/],
-    'academic-support': [/Peer tutoring is help with one course/, /Tutoría es ayuda con un curso/],
-    trust: [/Show details lists what each one releases/, /Ver detalles muestra lo que libera/],
-    profile: [/Review the saved profile before editing/, /Revise el perfil guardado antes de editar/],
-    map: [/A name the map does not know shows the whole campus/, /Un nombre que el mapa no conoce muestra todo el campus/],
-  }
-  for (const [index, [language, about]] of [['en-US', 'About this page'], ['es-US', 'Acerca de esta página']].entries()) {
+  for (const [language, about, unavailable] of [['en-US', 'About this page', /The explanation is not available right now/], ['es-US', 'Acerca de esta página', /La explicación no está disponible ahora/]]) {
     for (const id of ROUTES) {
       const store = host(language)
       store.navigate(id)
       assert.equal(store.ask(about).ok, true)
-      const out = renderAppHtml(store.getState(), store.meta)
-      assert.match(out, cut[id][index], `${language} ${id}`)
+      assert.match(renderAppHtml(store.getState(), store.meta), unavailable, `${language} ${id}`)
     }
   }
 })

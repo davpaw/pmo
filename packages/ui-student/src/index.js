@@ -9,7 +9,6 @@ import { STUDENT, STUDENT_AID_DISBURSEMENT_READ, scheduleGroupFor } from './data
 import { nextMoveFor, studentAssistant } from './logic.js'
 import { STUDENT_ASKS } from './asks.js'
 import { discloseBindings } from './disclose.js'
-import { STUDENT_EXPLAIN } from './explain.js'
 import { renderHome, renderPrivacyRoute, renderRegistrationRoute, renderRequests, renderSchedule } from './views.js'
 import { addDays, shownDay } from './schedule-model.js'
 import { scheduleMessage } from './schedule-copy.js'
@@ -53,17 +52,17 @@ export { DESIGN_WIDGET_IDS } from './widget-vocabulary.js'
 export { setAccountPreferences } from './preferences-view.js'
 
 export const STUDENT_ROUTES = Object.freeze([
-  { id: 'home', label: 'Home', icon: '⌂', explain: STUDENT_EXPLAIN['home'] },
-  { id: 'schedule', label: 'Schedule', icon: '▦', explain: STUDENT_EXPLAIN['schedule'] },
-  { id: 'housing', label: 'Housing', icon: '▥', explain: STUDENT_EXPLAIN['housing'] },
-  { id: 'registration', label: 'Registration and events', icon: '▤', explain: STUDENT_EXPLAIN['registration'] },
-  { id: 'requests', label: 'Requests', icon: '⇄', explain: STUDENT_EXPLAIN['requests'] },
-  { id: 'progress', label: 'Degree progress', icon: '◔', explain: STUDENT_EXPLAIN['progress'] },
-  { id: 'money', label: 'Money', icon: '$', explain: STUDENT_EXPLAIN['money'] },
-  { id: 'academic-support', label: 'Support', icon: '+', explain: STUDENT_EXPLAIN['academic-support'] },
-  { id: 'trust', label: 'Privacy', icon: '◐', explain: STUDENT_EXPLAIN['trust'] },
-  { id: 'profile', label: 'My profile', icon: '◉', explain: STUDENT_EXPLAIN['profile'] },
-  { id: 'map', label: routeLabel('student.route.map', { 'en-US': 'Campus map', 'es-US': 'Mapa del campus' }), icon: '⌖', explain: STUDENT_EXPLAIN['map'] },
+  { id: 'home', label: 'Home', icon: '⌂' },
+  { id: 'schedule', label: 'Schedule', icon: '▦' },
+  { id: 'housing', label: 'Housing', icon: '▥' },
+  { id: 'registration', label: 'Registration and events', icon: '▤' },
+  { id: 'requests', label: 'Requests', icon: '⇄' },
+  { id: 'progress', label: 'Degree progress', icon: '◔' },
+  { id: 'money', label: 'Money', icon: '$' },
+  { id: 'academic-support', label: 'Support', icon: '+' },
+  { id: 'trust', label: 'Privacy', icon: '◐' },
+  { id: 'profile', label: 'My profile', icon: '◉' },
+  { id: 'map', label: routeLabel('student.route.map', { 'en-US': 'Campus map', 'es-US': 'Mapa del campus' }), icon: '⌖' },
 ])
 
 /** Buttons the student sees on an answer: open the request, turn on a missing permission, see what was sent. */

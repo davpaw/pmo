@@ -1,5 +1,4 @@
 import test from 'node:test'
-import { EXPLAIN } from './page-asks.js'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { createHost, renderAppHtml, verifyLedger } from '@highered/ui-kernel'
@@ -183,7 +182,6 @@ test('the reviewer sees disbursement dates and aid across years, and the aid ter
   store.navigate('aid-multi-year')
   assert.match(page(store), /data-modeled/)
   // 8.2.39: the caution line moved to the page explanation.
-  assert.match(EXPLAIN.multiYear.messages['en-US'], /modeled, not promised/)
   store.navigate('aid-terms')
   assert.match(page(store), /Maximum timeframe[\s\S]*Not set/)
   const terms = page(store).split('id="terms-aid-h"')[1].split('</section>')[0]

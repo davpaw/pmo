@@ -25,7 +25,7 @@ test('the screen shows the current schedule and, once an assumption changes, the
   assert.match(main(store), /Nothing changed yet\./)
   assert.doesNotMatch(main(store), /data-measure-defs|data-def=/, 'the measure definitions left the screen')
   store.ask('About this page')
-  assert.match(main(store), /A hard rule, such as one room for one class at a time, is never traded away/)
+  assert.match(main(store), /The explanation is not available right now/)
   assert.equal(store.setWhatIf({ demandPct: 130, roomOutage: 'CL-100' }).ok, true)
   const out = main(store)
   assert.match(out, /What-if \(modeled\)/)

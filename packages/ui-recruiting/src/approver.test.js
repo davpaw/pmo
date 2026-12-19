@@ -57,9 +57,9 @@ test('one name is used for the queue and the footer is about campaigns, not a st
   assert.doesNotMatch(out, /Needs your decision|student’s plan|student's plan/)
   assert.doesNotMatch(out, /Opening a campaign request is recorded in the audit trail/)
   assert.match(out, /Select a campaign to review it/)
-  // The footer sentence moved to the page explanation (step 8.2.40), which About this page returns.
+  // The footer sentence is not fixed text any more (8.2.66): About this page asks the platform, and says so when it cannot answer.
   store.ask('About this page')
-  assert.match(page(store), /Opening a request is recorded in the audit trail/)
+  assert.match(page(store), /The explanation is not available right now/)
 })
 
 test('Approve and Reject need a reason and each decision is in the audit trail with it', () => {
@@ -104,7 +104,7 @@ test('Spanish shows the same screen in Spanish with no English labels', () => {
   assert.match(out, /<h1[^>]*>Decisiones/); assert.match(out, /Aprobar solicitud/); assert.match(out, /Rechazar solicitud/)
   assert.match(out, /Correo electrónico/); assert.match(out, /356 de 200/); assert.match(out, /Vence 19 oct 2026/)
   store.ask('Acerca de esta página')
-  assert.match(page(store), /Abrir una solicitud queda en el historial de auditoría/)
+  assert.match(page(store), /La explicación no está disponible ahora/)
   // The navigation entry is the kernel's route label, which the kernel does not translate; the screen itself is.
   const screen = out.slice(out.indexOf('data-campaign-decisions'))
   assert.doesNotMatch(screen, /Approve request|Reject request|Select a campaign|Message preview/)

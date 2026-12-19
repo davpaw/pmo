@@ -1,5 +1,4 @@
 import test from 'node:test'
-import { EXPLAIN } from './page-asks.js'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
@@ -67,7 +66,6 @@ test('the totals match the other screens: the screen total is the Disbursement c
   assert.equal(model.years.reduce((total, year) => total + year.awards, 0), model.counted)
   // 8.2.39: the reconciliation sentence moved off the screen; the assistant answer (aidYearsAnswer) and the page explanation carry it.
   assert.doesNotMatch(toHtml(renderAidYears(EN, service)), /Disbursement page counts/)
-  assert.match(EXPLAIN.multiYear.messages['en-US'], /less those a student declined, which the Disbursement page includes/)
   const demo = aidYearsModel()
   assert.equal(demo.counted + demo.declined, demo.all)
   assert.equal(demo.years.reduce((total, year) => total + year.awards, 0), demo.counted)

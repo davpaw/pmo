@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
 import { accountsModule, aidDirectorModule, aidReviewerModule } from './index.js'
 import { ELIGIBILITY_MESSAGES } from './eligibility-copy.js'
-import { EXPLAIN } from './page-asks.js'
 import { ELIGIBILITY_REASON_MAX, limitStudents, parseEligibilitySentence, rosterFor } from './eligibility-more.js'
 
 const clock = () => new Date('2026-12-15T12:00:00Z')
@@ -30,18 +29,12 @@ test('the screen defines pace and at risk, and each group of counts has a headin
   const store = as(host(), 'aid-reviewer')
   const out = page(store)
   const seen = text(out)
-  // 8.2.39: the definitions left the screen; the route explanation (About this page) carries them in both languages.
+  // 8.2.39: the definitions left the screen; the platform's assistant explains them on request (8.2.66).
   assert.doesNotMatch(seen, /Words used on this screen/)
-  const about = EXPLAIN.eligibility.messages
-  assert.match(about['en-US'], /Pace is the share of attempted credits completed/)
-  assert.match(about['en-US'], /At risk means a student.s GPA or pace is below the thresholds/)
-  assert.match(about['en-US'], /Newly at risk means meeting today.s thresholds but falling below the proposed ones/)
   assert.equal((out.match(/<h1/g) || []).length, 1)
   assert.match(out, /<h2>Reviews open<\/h2>/)
   es(store)
   const spanish = text(page(store))
-  assert.match(EXPLAIN.eligibility.messages['es-US'], /El ritmo es la parte de los créditos/)
-  assert.match(EXPLAIN.eligibility.messages['es-US'], /En riesgo significa que el promedio o el ritmo/)
   assert.match(spanish, /Revisiones abiertas/)
 })
 

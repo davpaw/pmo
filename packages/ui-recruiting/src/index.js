@@ -10,7 +10,7 @@ import { APPROVER_ORGS, PACKAGE_ORG, REGISTRY } from './campaign-fixtures.js'
 import { renderPackageReview } from './package-view.js'
 import { renderApprovalLimits } from './limits-view.js'
 import { funnelIntent, leftOutIntent, reachIntent, stagesIntent, stuckIntent, widenIntent } from './pipeline-assistant.js'
-import { approverAsks, approverExplain, campaignStatusIntent, limitDetailIntent, publishedCohortsIntent, queueIntent, recruiterAsks, recruiterExplain, settingsIntent } from './recruiting-asks.js'
+import { approverAsks, campaignStatusIntent, limitDetailIntent, publishedCohortsIntent, queueIntent, recruiterAsks, settingsIntent } from './recruiting-asks.js'
 import { campaignText } from './campaign-copy.js'
 import { WIZARD_ACTIONS, WIZARD_PREVIEW, WIZARD_SUBMIT, campaignInput, focusAfterStep, nextFormWizard, packageInput, parseKey, submitFormWizard, targetFields, wizardEventOf, wizardIdOf } from './recruiting-wizards.js'
 import { CAMPAIGN_PANES, patchFromFields, renderCampaigns, renderCohorts, renderPipeline, renderTargets } from './views.js'
@@ -567,10 +567,10 @@ const runWizard = (store, el, ui, preview) => {
 }
 
 const ROUTES = Object.freeze({
-  pipeline: Object.freeze({ id: 'pipeline', label: 'Pipeline', icon: '▤', explain: recruiterExplain.pipeline }),
-  campaigns: Object.freeze({ id: 'campaigns', label: 'Campaigns', icon: '✉', explain: recruiterExplain.campaigns }),
-  targets: Object.freeze({ id: 'targets', label: 'Targets', icon: '◎', explain: recruiterExplain.targets }),
-  cohorts: Object.freeze({ id: 'cohorts', label: 'Cohorts', icon: '◉', explain: recruiterExplain.cohorts }),
+  pipeline: Object.freeze({ id: 'pipeline', label: 'Pipeline', icon: '▤' }),
+  campaigns: Object.freeze({ id: 'campaigns', label: 'Campaigns', icon: '✉' }),
+  targets: Object.freeze({ id: 'targets', label: 'Targets', icon: '◎' }),
+  cohorts: Object.freeze({ id: 'cohorts', label: 'Cohorts', icon: '◉' }),
 })
 
 const targetsIntent = { id: 'targets', match: /target|setting|configure|limit|kind|filter|channel|threshold/, route: 'targets' }
@@ -612,8 +612,8 @@ export const recruitingModule = defineModule({
   ],
 })
 
-const DECISIONS_ROUTE = Object.freeze({ id: 'inbox', label: 'Decisions', icon: '✓', explain: approverExplain.inbox })
-const LIMITS_ROUTE = Object.freeze({ ...ROUTES.targets, explain: approverExplain.targets })
+const DECISIONS_ROUTE = Object.freeze({ id: 'inbox', label: 'Decisions', icon: '✓' })
+const LIMITS_ROUTE = Object.freeze({ ...ROUTES.targets })
 
 const approverModule = (id, role, route, who) => defineModule({
   headerLayout: 'rail',

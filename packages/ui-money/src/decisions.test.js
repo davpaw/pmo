@@ -2,7 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
 import { accountsModule, aidDirectorModule, aidReviewerModule, moneyApi } from './index.js'
-import { EXPLAIN } from './page-asks.js'
 import { MONEY_DECISION_MESSAGES } from './decisions-copy.js'
 
 const clock = () => new Date('2026-12-15T12:00:00Z')
@@ -29,8 +28,6 @@ test('the empty state names the kinds of request and links to the screens that g
   assert.match(text(out), /Nothing is waiting for you/)
   // 8.2.39: the kinds of request and the 7 day due date moved to the page explanation; the links stay.
   assert.match(text(out), /Open Timeframe and renewal/)
-  assert.match(EXPLAIN.decisions.messages['en-US'], /Each is due 7 days after it is sent/)
-  assert.match(EXPLAIN.decisions.messages['en-US'], /aid reviewers, each checked against the impact gate/)
   assert.doesNotMatch(text(out), /Select a request to review it|Opening a student/, 'nothing to open, so no sentence about opening')
   for (const route of ['impact-gate', 'eligibility', 'aid-terms']) assert.match(out, new RegExp(`data-action="navigate" data-route="${route}"`), route)
   store.navigate('impact-gate')

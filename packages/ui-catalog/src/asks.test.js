@@ -1,11 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHost, MAX_ASKS, MAX_BOXES, TEXT_BUDGET, asksFor, boxesFor, budgetViolations, measureScreen, renderAppHtml } from '@highered/ui-kernel'
-import { renderDecisionInbox } from '@highered/ui-requests'
-import { toHtml } from '@highered/shared-ui'
-import { catalogManagerModule, registrarCatalogModule } from './index.js'
+import { CATALOG_ROUTES, catalogManagerModule, registrarCatalogModule } from './index.js'
 import { CATALOG_ASK_MESSAGES } from './asks-copy.js'
-import { renderInbox } from './inbox-view.js'
 
 // Step 8.2.41: asks and boxes for the catalog roles, and every screen of the package within the text budget (docs/plans/TEXT-AUDIT-2026-12-17.md).
 // Owner approved prototype 8.2.41 on 2026-12-17 (G-039); the screens are built to match it.
@@ -119,28 +116,10 @@ test('the answers use the records and are written in the person’s language', (
   assert.match(registrar.getState().answer.lines.join(' '), /Up to 0 open source conflicts and 1% of published courses removed\./)
 })
 
-test('About this page returns the explanation cut from each screen, in en-US and es-US, and the explanations fit the limit', () => {
-  const expected = {
-    releases: [/A draft release goes to the registrar only when the gate is met/, /Un borrador pasa al registrador solo cuando se cumple la puerta/],
-    'source-review': [/The assistant only suggests a source from the held values/, /El asistente solo sugiere una fuente/],
-    'publication-gate': [/A draft over a limit cannot go\./, /Un borrador que supera un límite no puede pasar\./],
-  }
-  for (const [route, [en, es]] of Object.entries(expected)) {
-    for (const [preferences, pattern, about] of [[undefined, en, 'About this page'], [ES, es, 'Acerca de esta página']]) {
-      const store = open('catalog-manager', route, preferences)
-      store.ask(about)
-      assert.match(page(store), pattern, `${route}/${preferences?.language ?? 'en-US'}`)
-    }
-  }
-  for (const preferences of [undefined, ES]) {
-    const store = open('registrar', 'inbox', preferences)
-    store.ask(preferences ? 'Acerca de esta página' : 'About this page')
-    assert.match(page(store), preferences ? /Abrir el plan de un estudiante queda registrado/ : /Opening a student plan is logged and the student can see it/)
-  }
-  for (const language of ['en-US', 'es-US']) for (const [key, text] of Object.entries(CATALOG_ASK_MESSAGES[language])) {
-    if (key.startsWith('explain.') || key.startsWith('box.')) assert.ok(text.split(/\s+/).length <= 80, `${language}/${key}`)
-  }
+test('no screen declares fixed explanation text, and every ask message has both languages', () => {
+  for (const route of [...Object.values(CATALOG_ROUTES), ...catalogManagerModule.routes, ...registrarCatalogModule.routes]) assert.equal(route.explain, undefined, route.id)
   assert.deepEqual(Object.keys(CATALOG_ASK_MESSAGES['es-US']).sort(), Object.keys(CATALOG_ASK_MESSAGES['en-US']).sort())
+  assert.ok(!Object.keys(CATALOG_ASK_MESSAGES['en-US']).some((key) => key.startsWith('explain.') || key.endsWith('.explain')))
 })
 
 test('notices a person must read stay on screen: the paused note, the typo flag, the blocked reason and the consent', () => {
@@ -154,14 +133,8 @@ test('notices a person must read stay on screen: the paused note, the typo flag,
   assert.match(page(met), /<label><input type="checkbox" name="confirm" value="yes" required \/> I confirm sending\.<\/label>/)
 })
 
-test('the Decisions screen is the shared inbox with only its two long sentences replaced, and the sentences are in the explanation', () => {
-  for (const preferences of [undefined, ES]) {
-    const store = open('registrar', 'inbox', preferences), state = store.getState()
-    const shared = toHtml(renderDecisionInbox(state)), ours = toHtml(renderInbox(state))
-    assert.notEqual(ours, shared)
-    assert.doesNotMatch(ours, /is logged and the student can see it|queda registrado y el estudiante puede verlo/)
-    assert.match(shared, /Select a request to review it\. Opening a student’s plan is logged and the student can see it\./, 'the shared wording the replacement relies on is unchanged')
-    assert.match(ours, /Select a request\.|Elija una solicitud\./)
-    assert.equal(ours.replace(/<p class="muted">(?:Select a request\.|Elija una solicitud\.)<\/p>/, ''), shared.replace(/<p class="muted">Select a request to review it\. Opening a student’s plan is logged and the student can see it\.<\/p>/, '').replace(/<p class="muted">Opening a student plan is logged and the student can see it\.<\/p>/, '').replace(/<p class="muted">Abrir el plan de un estudiante queda registrado y el estudiante puede verlo\.<\/p>/, ''), 'nothing else differs')
+test('the Decisions screen keeps the notice that opening a student plan is logged, in a short line', () => {
+  for (const [preferences, notice] of [[undefined, /Select a request\. Opening a student plan is logged\./], [ES, /Elija una solicitud\. Abrir el plan de un estudiante queda registrado\./]]) {
+    assert.match(page(open('registrar', 'inbox', preferences)), notice)
   }
 })

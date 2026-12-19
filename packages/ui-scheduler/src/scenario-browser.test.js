@@ -37,7 +37,7 @@ const probe = async () => {
       check(!document.querySelector('[data-compare]') && !document.querySelector('[data-measure-defs]'), `${label}: nothing changed, so no comparison should be drawn`)
       check(document.querySelector('[data-box=scenario]') && document.querySelector('[data-box=rules]') && document.querySelector('[data-box=send]'), `${label}: the scenario boxes are missing`)
       store.ask('About this page')
-      await until(() => document.querySelector('main')?.textContent.includes(language === 'en-US' ? 'trial timetable' : 'horario de prueba'), `${label}: About this page did not return the explanation`)
+      await until(() => /not available right now|no está disponible ahora/.test(document.querySelector('main')?.textContent ?? ''), `${label}: About this page did not say the explanation is unavailable`)
       fits(label); named(label)
       // A sentence fills a draft; nothing is applied.
       document.querySelector('#what-sentence').value = sentence

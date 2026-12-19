@@ -2,7 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
 import { accountsModule, aidDirectorModule, aidReviewerModule } from './index.js'
-import { EXPLAIN } from './page-asks.js'
 import { EXCEPTION_MESSAGES } from './exception-copy.js'
 
 const clock = () => new Date('2026-12-15T12:00:00Z')
@@ -17,7 +16,6 @@ test('one name, Exceptions, says what an exception is and that a flag never deci
   assert.match(out, /<h1 id="exc-h">Exceptions<\/h1>/)
   assert.ok(store.meta.routes['aid-reviewer'].some((route) => route.id === 'aid-exceptions' && route.label === 'Exceptions'))
   // 8.2.39: what an exception is moved to the page explanation; the lead line keeps the flag notice on screen.
-  assert.match(EXPLAIN.exceptions.messages['en-US'], /An exception is a request to appeal an eligibility rule/)
   assert.match(text(out), /Only you decide a case\. A flag never does\./)
   assert.doesNotMatch(text(out), /Authoritative standing|Review eligibility exceptions|Aid exception review/)
   assert.match(text(out), /Official academic standing/)

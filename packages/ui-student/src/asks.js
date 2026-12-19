@@ -31,7 +31,6 @@ const monthYear = (state, finish) => finish ? plainOf(formattersFor(state).date(
 
 const nextBox = {
   title: L('student.box.next', 'Next class', 'Próxima clase'),
-  explain: L('student.box.next.x', 'Your next class comes from your registered schedule. Times and rooms are the registrar’s.', 'Su próxima clase viene de su horario registrado. Las horas y aulas son del registro.'),
   relevant: (state) => Boolean(nextItem(state)),
   values: (state) => {
     const item = nextItem(state), f = formattersFor(state)
@@ -42,7 +41,6 @@ const nextBox = {
 
 const oweBox = {
   title: L('student.box.owe', 'Balance due', 'Saldo pendiente'),
-  explain: L('student.box.owe.x', 'Your balance is charges less payments and aid posted to your account.', 'Su saldo son los cargos menos pagos y ayuda aplicados a su cuenta.'),
   relevant: (state) => (moneyOf(state)?.balanceCents ?? 0) > 0,
   values: (state) => {
     const money = moneyOf(state), f = formattersFor(state)
@@ -60,7 +58,6 @@ const housingOpen = (state) => {
 }
 const housingBox = {
   title: L('student.box.housing', 'Housing preferences', 'Preferencias de vivienda'),
-  explain: L('student.box.housing.x', 'Your preferences help the housing office match you with a residence. Nothing is sent until you review and submit.', 'Sus preferencias ayudan a vivienda a asignarle una residencia. No se envía nada hasta que revise y confirme.'),
   relevant: housingOpen,
   values: (state) => [
     { label: say(state, 'box.housing.status'), value: say(state, state.acceptance.housing?.skipped ? 'box.housing.skipped' : 'box.housing.notSent') },
@@ -70,7 +67,6 @@ const housingBox = {
 
 const leftBox = {
   title: L('student.box.left', 'Degree progress', 'Avance del título'),
-  explain: L('student.box.left.x', 'Progress is counted from your degree audit. It is an estimate, not an official record.', 'El avance se cuenta de su auditoría de título. Es un cálculo, no un registro oficial.'),
   relevant: (state) => Boolean(degreeOf(state)),
   values: (state) => {
     const degree = degreeOf(state), count = (value) => say(state, 'box.left.credits', { count: value })

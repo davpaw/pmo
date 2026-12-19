@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createHost, renderAppHtml, asksFor, boxesFor, measureScreen, budgetViolations, MAX_ASKS, MAX_EXPLAIN_WORDS } from '@highered/ui-kernel'
+import { createHost, renderAppHtml, asksFor, boxesFor, measureScreen, budgetViolations, MAX_ASKS } from '@highered/ui-kernel'
 import { accountsModule, aidDirectorModule, aidReviewerModule } from './index.js'
-import { ACCOUNTS_ASKS, DIRECTOR_ASKS, EXPLAIN, REVIEWER_ASKS } from './page-asks.js'
+import { ACCOUNTS_ASKS, DIRECTOR_ASKS, REVIEWER_ASKS } from './page-asks.js'
 
 // Step 8.2.39: every screen is within the text budget, each role declares its asks and boxes, and each removed
 // explanation is returned by About this page (en-US and es-US).
@@ -47,19 +47,15 @@ test('the screens stay readable in es-US: no prose block and no long label or bu
   }
 })
 
-test('each route has an explanation of at most 80 words in both languages, and About this page returns it', () => {
+test('no route declares fixed explanation text; About this page says it is unavailable without the platform, in both languages', () => {
   const store = host()
   for (const [role, routes] of SCREENS) {
     for (const route of routes) {
-      const entry = store.meta.routes[role].find((item) => item.id === route)
-      assert.ok(entry.explain, `${role} ${route} declares explain`)
-      for (const text of Object.values(entry.explain.messages)) assert.ok(text.split(/\s+/).length <= MAX_EXPLAIN_WORDS, `${route} is ${text.split(/\s+/).length} words`)
-      assert.deepEqual(Object.keys(entry.explain.messages).sort(), ['en-US', 'es-US'])
-      for (const language of ['en-US', 'es-US']) {
+      assert.equal(store.meta.routes[role].find((item) => item.id === route).explain, undefined, `${role} ${route}`)
+      for (const [language, unavailable] of [['en-US', /The explanation is not available right now/], ['es-US', /La explicación no está disponible ahora/]]) {
         const fresh = at(host(), role, route, language) // a fresh host each time: the assistant rate-limits quick repeats
         fresh.ask(language === 'en-US' ? 'About this page' : 'Acerca de esta página')
-        const page = renderAppHtml(fresh.getState(), fresh.meta).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
-        assert.ok(page.includes(entry.explain.messages[language].slice(0, 30)), `${role} ${route} ${language}: ${page.slice(page.indexOf('You asked'), page.indexOf('You asked') + 200)}`)
+        assert.match(renderAppHtml(fresh.getState(), fresh.meta), unavailable, `${role} ${route} ${language}`)
       }
     }
   }

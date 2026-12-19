@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { MAX_ASKS, MAX_EXPLAIN_WORDS, asksFor, boxesFor, budgetViolations, createHost, measureScreen, renderAppHtml } from '@highered/ui-kernel'
+import { MAX_ASKS, asksFor, boxesFor, budgetViolations, createHost, measureScreen, renderAppHtml } from '@highered/ui-kernel'
 import { audienceOf, pipelineOf } from './data.js'
 import { enrollmentManagerModule, recruitingModule, talentLeadModule } from './index.js'
 import { approverAsks, recruiterAsks } from './recruiting-asks.js'
@@ -31,20 +31,20 @@ for (const language of ['en-US', 'es-US']) {
   })
 }
 
-test('each removed explanation is returned by About this page, in both languages, and each role keeps a short list of asks', () => {
-  for (const [language, marker] of [['en-US', { pipeline: /counted once/, campaigns: /approved sections and media/, targets: /group of people your campaigns can reach/, cohorts: /Describe a group of people in words/ }], ['es-US', { pipeline: /se cuenta una vez/, campaigns: /secciones y archivos aprobados/, targets: /grupo de personas al que pueden llegar/, cohorts: /Describa con palabras/ }]]) {
+test('no route declares fixed explanation text; About this page says it is unavailable without the platform, and each role keeps a short list of asks', () => {
+  for (const [language, unavailable] of [['en-US', /The explanation is not available right now/], ['es-US', /La explicación no está disponible ahora/]]) {
     for (const route of ['pipeline', 'campaigns', 'targets', 'cohorts']) {
       const store = demo(language, 'recruiter', route)
       store.ask(language === 'en-US' ? 'About this page' : 'Acerca de esta página')
-      assert.match(renderAppHtml(store.getState(), store.meta), marker[route], `${language} ${route}`)
+      assert.match(renderAppHtml(store.getState(), store.meta), unavailable, `${language} ${route}`)
     }
   }
   for (const route of ['inbox', 'targets']) for (const role of ['enrollment-manager', 'talent-lead']) {
     const store = demo('en-US', role, route); store.ask('About this page')
-    assert.match(renderAppHtml(store.getState(), store.meta), route === 'inbox' ? /recorded in the audit trail/ : /number of people a campaign may reach/, `${role} ${route}`)
+    assert.match(renderAppHtml(store.getState(), store.meta), /The explanation is not available right now/, `${role} ${route}`)
   }
   for (const asks of [recruiterAsks, approverAsks]) assert.ok(asks.length >= 1 && asks.length <= MAX_ASKS)
-  for (const module of modules) for (const route of module.routes) for (const text of [...Object.values(route.explain.messages)]) assert.ok(text.split(/\s+/).length <= MAX_EXPLAIN_WORDS)
+  for (const module of modules) for (const route of module.routes) assert.equal(route.explain, undefined, route.id)
 })
 
 test('the recruiter sees boxes only for the screen they are about, each with at most three figures from the module records', () => {

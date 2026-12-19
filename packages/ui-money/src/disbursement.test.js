@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHost, renderAppHtml, verifyLedger } from '@highered/ui-kernel'
-import { EXPLAIN } from './page-asks.js'
 import { accountsModule, aidDirectorModule, aidReviewerModule } from './index.js'
 import { DISBURSEMENT_MESSAGES } from './disbursement-copy.js'
 
@@ -28,21 +27,18 @@ test('one title, a defined Late, a locale date and the stage reasons, in both la
   const out = page(store)
   assert.match(out, /<h1 id="disb-h">Disbursement<\/h1>/)
   // 8.2.39: the definition of Late moved to the page explanation and still answers the assistant.
-  assert.match(EXPLAIN.disbursement.messages['en-US'], /Late means not paid yet with the expected date passed/)
   assert.match(text(out), /Counts as of Dec 15, 2026|Counts as of [A-Z][a-z]{2} \d{1,2}, 202\d/)
   assert.doesNotMatch(text(out), /\b20\d\d-\d\d-\d\d\b/, 'no raw ISO dates')
   assert.match(text(out), /Waiting on the student/)
   store.setPreferences({ language: 'es-US', locale: 'es-US' })
   const es = text(page(store))
   assert.match(page(store), /<h1 id="disb-h">Desembolso<\/h1>/)
-  assert.match(EXPLAIN.disbursement.messages["es-US"], /Tardía es no pagada con la fecha prevista ya pasada/)
   assert.match(es, /Recuentos al \d{1,2} \w+ 202\d/)
   assert.match(es, /A la espera del estudiante/)
 })
 
 test('the screen says what it does not have: no case lists, no breakdown, no trend', () => {
   const out = text(page(open(host())))
-  assert.match(EXPLAIN.disbursement.messages['en-US'], /A breakdown by term, fund or program, a trend and case lists are not available/)
   assert.doesNotMatch(out, /by term, fund or program/, 'the screen itself carries no such prose')
 })
 

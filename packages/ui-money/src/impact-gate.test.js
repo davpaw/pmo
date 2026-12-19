@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createHost, renderAppHtml, verifyLedger } from '@highered/ui-kernel'
 import { accountsModule, aidDirectorModule, aidReviewerModule } from './index.js'
-import { EXPLAIN } from './page-asks.js'
 import { IMPACT_GATE_MESSAGES } from './impact-gate-copy.js'
 
 const clock = () => new Date('2026-12-15T12:00:00Z')
@@ -92,7 +91,6 @@ test('the reviewer sees what at risk means and the base of the percentage, from 
   const considered = Number(/Allows \d+ of (\d+) students/.exec(visible(page(as(host(), 'aid-director'))))[1])
   let text = visible(page(store))
   // 8.2.39: the definitions moved to the page explanation (tested in page-asks.test.js); the figures stay on screen.
-  assert.match(EXPLAIN.gate.messages['en-US'], /students who have coursework/)
   assert.ok(considered > 0)
   assert.match(text, /Starting value; unchanged/)
   assert.equal(as(store, 'aid-director').setImpactGate({ maxNewlyAtRiskPct: 8 }).changed, true)

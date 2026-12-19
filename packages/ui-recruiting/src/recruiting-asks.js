@@ -50,29 +50,27 @@ const queueValues = (state) => {
 const limitValues = (state) => { const kind = kindOf(state); return [{ label: say(state, 'box.current'), value: limitWord(state, kind.autoSendBelow) }, { label: say(state, 'box.most'), value: limitWord(state, kind.limits.autoSendBelow) }] }
 const suggestValues = (state) => { const kind = kindOf(state), suggestion = suggestedLimit(state, kind); return [{ label: say(state, 'box.current'), value: limitWord(state, kind.autoSendBelow) }, { label: say(state, 'box.suggested'), value: suggestion?.useful ? limitWord(state, suggestion.value) : say(state, 'box.none') }] }
 
-const answer = (id, route, grant, box, extra = {}) => ({ id, kind: 'answer', route, ...(grant ? { grant } : {}), title: copy(`ask.${id}.title`), example: copy(`ask.${id}.example`), ...(box ? { box: { values: box, ...(extra.explain ? { explain: copy(extra.explain) } : {}), ...(extra.relevant ? { relevant: extra.relevant } : {}) } } : {}), })
+const answer = (id, route, grant, box, extra = {}) => ({ id, kind: 'answer', route, ...(grant ? { grant } : {}), title: copy(`ask.${id}.title`), example: copy(`ask.${id}.example`), ...(box ? { box: { values: box, ...(extra.relevant ? { relevant: extra.relevant } : {}) } } : {}), })
 
 /** The recruiter's asks: at most 8, each filtered by the role's grants and reads. */
 export const recruiterAsks = Object.freeze([
-  answer('pipeline', 'pipeline', null, pipelineValues, { explain: 'box.explain.pipeline' }),
+  answer('pipeline', 'pipeline', null, pipelineValues),
   answer('stuck', 'pipeline', null, stuckValues, { relevant: (state) => stuckValues(state).length > 1 }),
   answer('left', 'pipeline', null, leftValues),
   answer('stages', 'pipeline', null, null),
-  { id: 'start', kind: 'change', route: 'pipeline', grant: 'campaign.create', title: copy('ask.start.title'), example: copy('ask.start.example'), box: { values: startValues, explain: copy('box.explain.start') } },
+  { id: 'start', kind: 'change', route: 'pipeline', grant: 'campaign.create', title: copy('ask.start.title'), example: copy('ask.start.example'), box: { values: startValues } },
   answer('status', 'campaigns', null, statusValues),
-  answer('settings', 'targets', null, settingsValues, { explain: 'box.explain.settings' }),
+  answer('settings', 'targets', null, settingsValues),
   answer('cohorts', 'cohorts', null, cohortValues),
 ])
 
 /** The approvers' asks: what waits for them and the approval limit. Their grants decide who sees which. */
 export const approverAsks = Object.freeze([
   answer('queue', 'inbox', 'package.review', queueValues),
-  { ...answer('limit', 'targets', 'target.limits', suggestValues, { explain: 'box.explain.limit' }) },
-  { id: 'changeLimit', kind: 'change', route: 'targets', grant: 'target.limits', title: copy('ask.changeLimit.title'), example: copy('ask.changeLimit.example'), box: { values: limitValues, explain: copy('box.explain.changeLimit') } },
+  { ...answer('limit', 'targets', 'target.limits', suggestValues) },
+  { id: 'changeLimit', kind: 'change', route: 'targets', grant: 'target.limits', title: copy('ask.changeLimit.title'), example: copy('ask.changeLimit.example'), box: { values: limitValues } },
 ])
 
-export const recruiterExplain = Object.freeze({ pipeline: copy('pipe.explain'), campaigns: copy('camp.explain'), targets: copy('targets.explain'), cohorts: copy('cohorts.explain') })
-export const approverExplain = Object.freeze({ inbox: copy('inbox.explain'), targets: copy('limits.explain') })
 
 const kind = kindOf
 const source = (state) => say(state, 'ask.sourceLine', { date: dateOf(state, state.now) })

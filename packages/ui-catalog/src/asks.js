@@ -30,41 +30,41 @@ const failingOf = (state) => draftsOf(state).map((release) => draftAgainstGate(s
 const value = (state, id, text) => ({ label: say(state, id), value: String(text) })
 
 /** The three boxes of Releases, two of Source review and two of Publication gate, as ask.box rules. */
-const draftBox = { relevant: (state) => local(state) && draftsOf(state).length > 0, explain: askLabel('box.draft.explain'), values: (state) => {
+const draftBox = { relevant: (state) => local(state) && draftsOf(state).length > 0, values: (state) => {
   const draft = draftsOf(state)[0], { n } = money(state)
   return [value(state, 'value.version', draft.id), value(state, 'value.courses', n(draft.courseCount)), value(state, 'value.conflicts', n(openConflicts(state).length))]
 } }
-const publishedBox = { relevant: (state) => local(state) && publishedOf() !== null, explain: askLabel('box.published.explain'), values: (state) => {
+const publishedBox = { relevant: (state) => local(state) && publishedOf() !== null, values: (state) => {
   const release = publishedOf(), { n } = money(state)
   return [value(state, 'value.version', release.id), value(state, 'value.courses', n(release.courseCount))]
 } }
-const publishBox = { relevant: (state) => local(state) && draftsOf(state).length > 0, explain: askLabel('box.publish.explain'), values: (state) => {
+const publishBox = { relevant: (state) => local(state) && draftsOf(state).length > 0, values: (state) => {
   const draft = draftsOf(state)[0], { n } = money(state)
   return [value(state, 'value.gate', say(state, gateOf(state, draft.id).allowed ? 'value.met' : 'value.blocked')), value(state, 'value.open', n(gateOf(state, draft.id).openConflicts))]
 } }
-const conflictsBox = { relevant: (state) => local(state) && waitingOf(state).length + (state.sourceDecisions ?? []).length > 0, explain: askLabel('box.conflicts.explain'), values: (state) => {
+const conflictsBox = { relevant: (state) => local(state) && waitingOf(state).length + (state.sourceDecisions ?? []).length > 0, values: (state) => {
   const { n } = money(state)
   return [value(state, 'value.waiting', n(waitingOf(state).length)), value(state, 'value.decided', n((state.sourceDecisions ?? []).length))]
 } }
-const decideBox = { relevant: (state) => local(state) && selectedOf(state) !== null, explain: askLabel('box.decide.explain'), values: (state) => {
+const decideBox = { relevant: (state) => local(state) && selectedOf(state) !== null, values: (state) => {
   const row = selectedOf(state), proposal = proposalFor(row), { n } = money(state)
   const source = plainOf(reviewMessage(state, `source.${proposal.proposed.source}`))
   return [value(state, 'value.course', row.code), value(state, 'value.suggested', `${source} ${n(proposal.proposed.value)}`)]
 } }
-const gateBox = { relevant: local, explain: askLabel('box.gate.explain'), values: (state) => {
+const gateBox = { relevant: local, values: (state) => {
   const { n, pct } = money(state), rules = state.publicationRules
   const held = draftsOf(state).map((release) => draftAgainstGate(state, release)).filter((item) => !item.conflictsOk || !item.dropOk).length
   return [value(state, 'value.allowedConflicts', n(rules.maxOpenConflicts)), value(state, 'value.allowedDrop', pct(rules.maxCourseDropPct)), value(state, 'value.held', n(held))]
 } }
-const exceptionBox = { relevant: (state) => local(state) && failingOf(state) !== null && !(state.gateExceptions ?? []).some((item) => item.releaseId === failingOf(state).release.id), explain: askLabel('box.exception.explain'), values: (state) => {
+const exceptionBox = { relevant: (state) => local(state) && failingOf(state) !== null && !(state.gateExceptions ?? []).some((item) => item.releaseId === failingOf(state).release.id), values: (state) => {
   const failing = failingOf(state)
   return [value(state, 'value.draft', failing.release.id), value(state, 'value.check', say(state, failing.conflictsOk ? 'value.checkDrop' : 'value.checkConflicts'))]
 } }
-const setGateBox = { relevant: local, explain: askLabel('box.setGate.explain'), values: (state) => {
+const setGateBox = { relevant: local, values: (state) => {
   const { n, pct } = money(state), rules = state.publicationRules, last = (state.publicationGateHistory ?? [])[0]
   return [value(state, 'value.allowedConflicts', n(rules.maxOpenConflicts)), value(state, 'value.allowedDrop', pct(rules.maxCourseDropPct)), value(state, 'value.lastChange', last ? plainOf(createFormatters(state.preferences).date(last.at)) : say(state, 'value.initial'))]
 } }
-const decisionsBox = { relevant: (state) => local(state) && Array.isArray(state.proposals), explain: askLabel('box.decisions.explain'), values: (state) => {
+const decisionsBox = { relevant: (state) => local(state) && Array.isArray(state.proposals), values: (state) => {
   const mine = state.proposals.filter((item) => item.approverRole === state.role), { n } = money(state)
   return [value(state, 'value.waiting', n(mine.filter((item) => item.status === 'pending').length)), value(state, 'value.decided', n(mine.filter((item) => item.status !== 'pending').length))]
 } }
@@ -88,11 +88,6 @@ export const REGISTRAR_ASKS = Object.freeze([
   ask('gate', 'answer', 'publication-gate', 'rules.catalog', 'gate', gateBox),
   ask('set-gate', 'change', 'publication-gate', 'rules.catalog', 'setGate', setGateBox),
 ])
-
-/** The page explanations (what About this page returns), keyed by route. */
-export const EXPLAIN = Object.freeze({
-  releases: askLabel('explain.releases'), 'source-review': askLabel('explain.sourceReview'), 'publication-gate': askLabel('explain.gate'), inbox: askLabel('explain.inbox'),
-})
 
 const OPEN = { releases: 'open.releases', 'source-review': 'open.sourceReview', 'publication-gate': 'open.gate', inbox: 'open.inbox' }
 const open = (state, item) => ({ label: say(state, OPEN[item.id]), route: item.id })

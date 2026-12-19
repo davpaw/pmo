@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { MAX_ASKS, asksFor, boxesFor, budgetViolations, createHost, explanationOf, measureMarkup, measureScreen, renderAppHtml } from '@highered/ui-kernel'
+import { MAX_ASKS, asksFor, boxesFor, budgetViolations, createHost, measureMarkup, measureScreen, renderAppHtml } from '@highered/ui-kernel'
 import { registrarSchedulerModule, schedulerModule } from './index.js'
 import { REGISTRAR_ASKS, SCHEDULER_ASKS } from './asks.js'
 
@@ -132,17 +132,14 @@ test('the registrar gate boxes show the limit and a suggestion, and the handoff 
   assert.deepEqual(boxesFor(store.getState(), store.meta).map((box) => box.id), ['gate'])
 })
 
-test('About this page returns the prose that left each screen, in English and Spanish', () => {
-  const expected = {
-    'en-US': { scenario: /trial timetable[\s\S]*one room for one class at a time/, 'scenario-gate': /sections with no room, and no hard rule broken[\s\S]*review-only handoff/, inbox: /oldest due first[\s\S]*the student can see it/ },
-    'es-US': { scenario: /horario de prueba[\s\S]*un aula para una clase a la vez/, 'scenario-gate': /secciones sin aula y ninguna regla firme rota[\s\S]*traspaso solo de revisión/, inbox: /primero las que vencen antes[\s\S]*el estudiante puede verlo/ },
-  }
+test('About this page is not fixed text: no route declares an explanation and the local demo says it is unavailable, in English and Spanish', () => {
+  const unavailable = { 'en-US': /The explanation is not available right now/, 'es-US': /La explicación no está disponible ahora/ }
   for (const [name, preferences] of LANGUAGES) {
     const store = standalone(preferences)
     for (const [role, route] of [['scheduler', 'scenario'], ['scheduler', 'scenario-gate'], ['registrar', 'inbox'], ['registrar', 'scenario-gate']]) {
-      as(store, role); store.navigate(route); store.ask('About this page')
-      assert.match(explanationOf(store.meta.routes[role], route, store.getState()), expected[name][route], `${name} ${role}/${route}`)
-      assert.match(main(store), expected[name][route], `${name} ${role}/${route} is drawn`)
+      as(store, role); store.navigate(route); store.ask(name === 'en-US' ? 'About this page' : 'Acerca de esta página')
+      assert.equal(store.meta.routes[role].find((item) => item.id === route).explain, undefined, `${name} ${role}/${route}`)
+      assert.match(main(store), unavailable[name], `${name} ${role}/${route}`)
     }
   }
 })
