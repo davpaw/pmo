@@ -4,10 +4,7 @@
  */
 export const JOURNEY_MESSAGES = {
   'en-US': {
-    'journey.title': 'Your next steps',
-    'journey.intro': 'Here is everything to do, in the order that works best. Each step says why it matters and takes you to the place that finishes it.',
     'journey.previewNote': 'These open as soon as you accept your offer.',
-    'journey.offerHint': 'Your next steps are listed below, so you can see what comes after you answer.',
     'journey.progress': '{done} of {total} steps done',
     'journey.progressNone': 'No steps are done yet.',
     'journey.allDone': 'All your steps here are done. Next, look at your schedule and registration.',
@@ -48,10 +45,7 @@ export const JOURNEY_MESSAGES = {
     'assistant.journeyNote': 'I do not finish steps for you. Open the step and confirm it yourself.',
   },
   'es-US': {
-    'journey.title': 'Sus próximos pasos',
-    'journey.intro': 'Aquí está todo lo que debe hacer, en el orden que mejor funciona. Cada paso dice por qué importa y lo lleva al lugar donde se termina.',
     'journey.previewNote': 'Se abren en cuanto acepte su oferta.',
-    'journey.offerHint': 'Sus próximos pasos aparecen abajo, para que vea qué viene después de responder.',
     'journey.progress': '{done} de {total} pasos listos',
     'journey.progressNone': 'Todavía no hay pasos listos.',
     'journey.allDone': 'Todos sus pasos aquí están listos. Ahora revise su horario y su inscripción.',

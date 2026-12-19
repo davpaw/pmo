@@ -10885,7 +10885,10 @@
             },
             {
               "id": "8.27.56", "title": "Cut the three lines from the Review an enrollment offer card", "summary": "Remove 'What is due', 'Your next steps' and 'Here is everything to do, in the order that works best. Each step says why it matters and takes you to the place that finishes it.' from the Review an enrollment offer card. Keep an accessible name for the task list (visually hidden) so screen-reader users still get the list's purpose, and remove the unused copy keys in English and Spanish.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-student"],
+              "status": "complete",
+              "completedAt": "2026-12-19",
+              "evidence": ["packages/ui-student/src/journey-view.js", "packages/ui-student/src/acceptance-view.js", "packages/ui-student/src/journey.test.js", "packages/ui-student/src/journey-copy.js", "packages/ui-student/src/acceptance-copy.js"],
+              "notes": "G-039: the owner reviewed a screenshot of the accepted offer card (straight from the summary to the first task) and approved it as \"Approved, push 8.27.56 and open the PR\" on 2026-12-19. Removed What is due, Your next steps (also on the open-offer preview) and the intro line; the list keeps a visually hidden heading and its own label (Your steps, in order / Sus pasos, en orden). Unused copy keys removed in both languages. Assumption: the separate What is due notices card below the offer card keeps its title. The screenshot was a static render with the real stylesheets, not the running app. ui-student passes in full (328 tests).", "kind": "build", "modules": ["ui-student"],
               "scope": { "onboardingReason": "No new key, URL or location; it changes screens only." },
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Headings carry structure for assistive technology; a visually hidden name keeps it." },

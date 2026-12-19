@@ -52,7 +52,7 @@ export const renderJourneyPreview = (state, acc) => {
   const model = journeyModel(acc, nowMs(state))
   if (!model?.preview) return html``
   return html`<section class="stack" aria-labelledby="journey-title" data-journey="preview">
-    <h3 id="journey-title">${acceptanceView(state, 'journey.title')}</h3>
+    <h3 id="journey-title" class="sr-only">${acceptanceView(state, 'journey.list')}</h3>
     <ol class="plain" data-journey-list>${model.stops.map((stop) => html`<li data-stop="${stop.id}" data-state="${stop.state}">${stopName(state, acc, stop)}</li>`)}</ol>
   </section>`
 }
@@ -69,9 +69,8 @@ export const renderJourney = (state, acc, ui = {}, { details = {}, finish = null
   const focus = focusOf(model, ui)
   const rest = FOCUS_STOPS.filter((id) => id !== focus && details[id])
   return html`<section class="stack" aria-labelledby="journey-title" data-journey="${model.preview ? 'preview' : 'active'}">
-    <h3 id="journey-title">${m('journey.title')}</h3>
-    ${model.preview ? html`<p class="muted">${m('journey.previewNote')}</p>` : html`<p class="muted">${m('journey.intro')}</p>
-      <p data-journey-progress>${model.done === 0 ? m('journey.progressNone') : m('journey.progress', { done: numberText(state, model.done), total: numberText(state, model.total) })}</p>`}
+    <h3 id="journey-title" class="sr-only">${m('journey.list')}</h3>
+    ${model.preview ? html`<p class="muted">${m('journey.previewNote')}</p>` : html`<p data-journey-progress>${model.done === 0 ? m('journey.progressNone') : m('journey.progress', { done: numberText(state, model.done), total: numberText(state, model.total) })}</p>`}
     ${model.allDone ? html`<p>${statusPill({ label: m('journey.allDone'), tone: 'ok' })}</p>` : ''}
     <ol class="plain stack" aria-label="${m('journey.list')}" data-journey-list>${model.stops.map((stop) => stopView(state, acc, { ...stop, preview: model.preview }, finish))}</ol>
     ${focus && details[focus] ? html`<div class="stack" data-journey-detail="${focus}" aria-label="${m('journey.detail')}">${details[focus]()}</div>` : ''}

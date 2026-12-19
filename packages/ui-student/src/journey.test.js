@@ -150,10 +150,20 @@ test('English and Spanish have the same journey keys and placeholders, and Spani
   for (const key of Object.keys(en)) assert.equal(holes(es[key]), holes(en[key]), key)
   for (const key of Object.keys(en)) assert.ok(key in ACCEPTANCE_MESSAGES['en-US'] && key in ACCEPTANCE_MESSAGES['es-US'], key)
   const out = render(accepted(), {}, { preferences: { language: 'es-US', locale: 'es-US', timeZone: 'UTC' } })
-  assert.match(out, /Sus próximos pasos/)
+  assert.match(out, /Sus pasos, en orden/)
   assert.match(out, /Pendiente/)
   assert.match(out, /0 de 4 pasos listos|Todavía no hay pasos listos/)
   assert.match(out, /Ir a Dinero/)
   assert.doesNotMatch(out, /Your next steps|To do|Go to Money|steps done/)
   assert.match(out, /22 de diciembre de 2026/)
+})
+
+// Step 8.27.56: the offer card drops three lines but the list keeps an accessible name.
+test('the offer card no longer shows What is due, Your next steps or the intro line, in English and Spanish, and keeps a hidden name for the list', () => {
+  for (const [language, gone, name] of [['en-US', /What is due|Your next steps|Here is everything to do/, 'Your steps, in order'], ['es-US', /Qué vence|Sus próximos pasos|Aquí está todo lo que debe hacer/, 'Sus pasos, en orden']]) {
+    const out = render(accepted(), {}, { preferences: { language, locale: language, timeZone: 'UTC' } })
+    assert.doesNotMatch(out, gone, language)
+    assert.match(out, new RegExp(`<h3 id="journey-title" class="sr-only">${name}</h3>`), language)
+    assert.match(out, /<ol class="plain stack" aria-label="[^"]+" data-journey-list>/)
+  }
 })

@@ -119,13 +119,12 @@ const housingSection = (state, acc, ui) => {
 /** The checklist as a journey, with each step's own section opened beneath it; the next step's section is open first. */
 const taskList = (state, acc, ui) => {
   const m = t(state)
-  return html`<section class="stack" aria-labelledby="tasks-title">
-    <h3 id="tasks-title">${m('tasks.title')}</h3>
+  return html`<div class="stack">
     ${renderJourney(state, acc, ui, {
       details: { 'student-id': () => idSection(state, acc, ui), 'meal-plan': () => mealSection(state, acc) },
       finish: (stop) => (acc.finishable?.includes(stop.id) ? html`<p class="muted">${m('connected.finishNote')} ${button({ label: m('connected.finish'), data: { action: 'task-finish', task: stop.id } })}</p>` : ''),
     })}
-  </section>`
+  </div>`
 }
 
 /** The acceptance card, or nothing when the student has no offer. */
