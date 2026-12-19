@@ -6931,7 +6931,10 @@
             },
             {
               "id": "8.2.63", "title": "Remove the About this page pill and the Run it, Explain and This should be different buttons on read-only answers", "summary": "Remove the 'About this page' lead pill under Ask your college (ask-first.js). On an answer that only reads information (for example Next class), remove the Run it, Explain and 'This should be different' buttons (boxes.js). Answers that propose a change keep their explicit Run it confirmation, because nothing changes without it. Typing 'about this page' keeps working, so the per-screen explanations stay reachable.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"],
+              "status": "complete",
+              "completedAt": "2026-12-19",
+              "evidence": ["packages/ui-kernel/src/boxes.js", "packages/ui-kernel/src/ask-first.js", "packages/ui-kernel/src/boxes.test.js", "packages/ui-kernel/src/shell-copy.js"],
+              "notes": "G-039: the owner reviewed a screenshot of the student Home (one What can I do? pill; read-only boxes with values and one example pill) and approved it as \"Approved, push 8.2.63 and open the PR\" on 2026-12-19. Assumption: only read-only answer boxes lose Run it, Explain and This should be different; change boxes keep all three and their confirmation. Read-only boxes are drawn by a kernel component with the shared box markup because the shared box requires the three buttons and shared-ui is outside this step. Typing about this page still returns the explanation. Narrow width and Spanish for the new box are covered by the real-Chrome box tests; other packages suites were not run.", "kind": "build", "modules": ["ui-kernel"],
               "scope": { "onboardingReason": "No new key, URL or location; it changes screens only." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Change answers must keep their confirmation; the per-screen prose stays reachable by typing." },

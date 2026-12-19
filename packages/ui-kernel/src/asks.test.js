@@ -166,7 +166,7 @@ test('the pills and their answers are in en-US and es-US from message keys, with
   assert.match(out, /Cambiar un laboratorio/)
   assert.match(out, /Puede proponer un cambio que tú confirmas/)
   assert.match(out, />¿Qué puedo hacer\?<\/bdi><\/button>/)
-  assert.match(out, />Acerca de esta página<\/bdi><\/button>/)
+  assert.doesNotMatch(out, />Acerca de esta página<\/bdi><\/button>/, 'no About this page pill (8.2.63); typing it still works')
 })
 
 test('a hostile ask title or screen name is escaped', () => {

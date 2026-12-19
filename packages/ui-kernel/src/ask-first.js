@@ -5,7 +5,7 @@ import { routeLabelText } from './route-label.js'
 
 /**
  * The ask-first home (step 8.2.20, the approved 8.2.15 prototype): the ask box is the first and largest control in the main
- * column, with two lead pills under it (What can I do? and About this page). "What can I do?", typed or tapped, is answered with
+ * column, with one lead pill under it (What can I do?; typing "about this page" still returns the screen's explanation). "What can I do?", typed or tapped, is answered with
  * option pills drawn from the role's declared asks (asks.js), filtered by the role's grants and reads. Choosing a pill runs the
  * governed ask through the same host action as typing it; the assistant explains and suggests, the person decides (G-037).
  *
@@ -67,7 +67,6 @@ export const renderKernelAnswer = (state, meta, answer) => {
 /** The lead pills: the two asks every role has. They are ordinary typed asks, so a pill and the same words typed give the same answer. */
 const leadPills = (state) => html`<div class="ask-first__lead" role="group" aria-label="${t(state, 'asks.group')}">
   ${button({ label: html`<bdi>${t(state, 'asks.whatCanIDo')}</bdi>`, kind: 'primary', data: { action: 'ask-preset', text: shellText(state, 'asks.whatCanIDo') } })}
-  ${button({ label: html`<bdi>${t(state, 'asks.aboutPage')}</bdi>`, data: { action: 'ask-preset', text: shellText(state, 'asks.aboutPage') } })}
 </div>`
 
 /**
@@ -81,4 +80,4 @@ export const renderAskFirst = (state, meta, { ask, answer = '', below = '' } = {
 </div>`
 
 /** The lead pills for the mobile shell's ask box: the same two asks as plain suggestion texts. */
-export const leadSuggestions = (state) => [shellText(state, 'asks.whatCanIDo'), shellText(state, 'asks.aboutPage')]
+export const leadSuggestions = (state) => [shellText(state, 'asks.whatCanIDo')]

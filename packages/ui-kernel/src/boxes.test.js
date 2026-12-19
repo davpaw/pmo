@@ -79,6 +79,12 @@ test('an answer box is read only; a change box says Needs approval and Run it on
   assert.match(swap, /Nothing has changed/)
   assert.match(swap, /This should be different/)
   assert.match(swap, /Explain/)
+  // An answer box only reads information: no Run it, Explain or This should be different (8.2.63).
+  const held = renderAppHtml({ ...store.getState(), facts: { hold: true, balance: '$5' } }, store.meta)
+  const hold = held.slice(held.lastIndexOf('<article', held.indexOf('data-box="hold"')), held.indexOf('</article>', held.indexOf('data-box="hold"')))
+  assert.match(hold, /ds-box--answer/)
+  assert.doesNotMatch(hold, /Run it|Explain|This should be different|box-run|box-explain|box-different/)
+  assert.match(hold, /data-action="ask-preset"/, 'its example pill still asks')
   assert.match(swap, /aria-label="Example asks"/)
   // Every box is also an ask: it is one of the pills What can I do? answers with.
   store.ask('What can I do?')
@@ -109,5 +115,5 @@ test('at most MAX_BOXES boxes are drawn at once', () => {
 test('box messages exist in en-US and es-US with the same keys', () => {
   const keys = (language) => Object.keys(SHELL_MESSAGES[language]).filter((key) => key.startsWith('boxes.')).sort()
   assert.deepEqual(keys('en-US'), keys('es-US'))
-  assert.ok(keys('en-US').length >= 14)
+  assert.ok(keys('en-US').length >= 13)
 })

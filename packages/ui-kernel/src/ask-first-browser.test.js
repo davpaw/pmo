@@ -97,7 +97,7 @@ test('the ask box is first and largest, What can I do? answers with the role pil
 
       // The lead pills: 44px targets, What can I do? first.
       const lead = await evaluate(`[...document.querySelectorAll('.ask-first__lead .ds-button')].map(el => { const r = el.getBoundingClientRect(); return [el.textContent.trim(), Math.round(r.height), el.getBoundingClientRect().right <= document.documentElement.clientWidth + 1 && r.left >= -1] })`)
-      assert.deepEqual(lead.map(item => item[0]), language === 'en-US' ? ['What can I do?', 'About this page'] : ['¿Qué puedo hacer?', 'Acerca de esta página'], `${where(width)}: lead pills`)
+      assert.deepEqual(lead.map(item => item[0]), language === 'en-US' ? ['What can I do?'] : ['¿Qué puedo hacer?'], `${where(width)}: lead pills`)
       assert.ok(lead.every(item => item[1] >= 44 && item[2]), `${where(width)}: lead pills are 44px and inside the page ${JSON.stringify(lead)}`)
 
       // Keyboard: Tab from the field reaches Ask, then What can I do?; Enter on it answers with the pills and moves focus to the answer.

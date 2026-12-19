@@ -114,7 +114,6 @@ Object.assign(SHELL_MESSAGES['en-US'], {
   'boxes.run': 'Run it',
   'boxes.explain': 'Explain',
   'boxes.different': 'This should be different',
-  'boxes.explainAnswer': 'This box only shows you information. It changes nothing. I explain and suggest; you decide.',
   'boxes.explainChange': 'This is a change, so it needs approval. Run it asks for a proposal first, and nothing changes until you confirm it.',
   'boxes.confirm': 'Nothing has changed. This asks for a proposal that you review and confirm before anything is changed.',
   'boxes.send': 'Ask for a proposal',
@@ -130,7 +129,6 @@ Object.assign(SHELL_MESSAGES['es-US'], {
   'boxes.run': 'Ejecutar',
   'boxes.explain': 'Explicar',
   'boxes.different': 'Esto debería ser distinto',
-  'boxes.explainAnswer': 'Este cuadro solo te muestra información. No cambia nada. Yo explico y sugiero; tú decides.',
   'boxes.explainChange': 'Esto es un cambio, así que requiere aprobación. Ejecutar pide primero una propuesta, y nada cambia hasta que la confirmes.',
   'boxes.confirm': 'Nada ha cambiado. Esto pide una propuesta que revisas y confirmas antes de que se cambie algo.',
   'boxes.send': 'Pedir una propuesta',
@@ -196,7 +194,6 @@ Object.assign(SHELL_MESSAGES['es-US'], {
 // The ask-first home (8.2.20): whole messages, same keys in both languages.
 Object.assign(SHELL_MESSAGES['en-US'], {
   'asks.whatCanIDo': 'What can I do?',
-  'asks.aboutPage': 'About this page',
   'asks.group': 'Quick asks',
   'asks.options': 'Things you can do',
   'asks.optionsTitle': 'You can',
@@ -214,7 +211,6 @@ Object.assign(SHELL_MESSAGES['en-US'], {
 })
 Object.assign(SHELL_MESSAGES['es-US'], {
   'asks.whatCanIDo': '¿Qué puedo hacer?',
-  'asks.aboutPage': 'Acerca de esta página',
   'asks.group': 'Preguntas rápidas',
   'asks.options': 'Lo que puedes hacer',
   'asks.optionsTitle': 'Puedes',
