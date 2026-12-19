@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { html, raw, toHtml } from './html.js'
-import { askBox, button, linkButton, contextBox, BOX_KINDS, decisionCard, demoBar, eyebrow, lookupInput, mobileShell, railLayout, statusPill, summaryCard, MOBILE_CARD_LIMIT } from './patterns.js'
+import { textField, askBox, button, linkButton, contextBox, BOX_KINDS, decisionCard, demoBar, eyebrow, lookupInput, mobileShell, railLayout, statusPill, summaryCard, MOBILE_CARD_LIMIT } from './patterns.js'
 import * as shared from './index.js'
 
 const out = value => toHtml(value)
@@ -309,4 +309,24 @@ test('the box styles are tokens only, mirror in rtl and keep 44px targets', () =
   assert.match(rules, /\.ds-box__pills \.ds-button \{[^}]*min-block-size: max\(var\(--tap-min/)
   assert.match(rules, /\.ds-box \[hidden\] \{ display: none; \}/)
   assert.match(rules, /border-inline-start/)
+})
+
+test('textField ties its label, hint and error to the control, escapes the value and carries the limit', () => {
+  const field = out(textField({ id: 'need', name: 'need', label: 'Describe it', value: '<b>"x"</b>', maxlength: 280, hint: '280 characters at most', error: 'Say something' }))
+  assert.match(field, /<label class="ds-field__label" for="need">Describe it<\/label>/)
+  assert.match(field, /<textarea class="ds-field__control" id="need" name="need" rows="3" maxlength="280"[^>]*aria-describedby="need-hint need-error" aria-invalid="true">/)
+  assert.doesNotMatch(field, /<b>/)
+  assert.match(field, /id="need-hint"/)
+  assert.match(field, /id="need-error" role="alert"/)
+  const plain = out(textField({ id: 'a', name: 'a', label: 'A' }))
+  assert.doesNotMatch(plain, /aria-describedby|aria-invalid/)
+})
+
+test('the text field takes every colour, the border, radius and type from theme tokens, never a fixed value', () => {
+  const css = readFileSync(new URL('./patterns.css', import.meta.url), 'utf8')
+  const rules = css.split('\n').filter((line) => line.startsWith('.ds-field'))
+  assert.ok(rules.length >= 6)
+  for (const line of rules) assert.doesNotMatch(line, /#[0-9a-fA-F]{3,8}\b|\brgb\(|\bhsl\(/, line)
+  assert.match(rules.join('\n'), /border-radius: var\(--radius-md\)/)
+  assert.match(rules.join('\n'), /background: var\(--surface-2\)/)
 })

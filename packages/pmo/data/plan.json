@@ -10980,7 +10980,10 @@
             },
             {
               "id": "8.30.5", "title": "Restyle the request text box and cards with the shared form field and pill titles", "summary": "'Describe the change in your own words' is a raw browser text area that does not match the design and cannot be changed in the theme editor. Use the shared text field so it takes its colours, border, radius and type from the theme tokens and responds to the theme editor. In 'Start another request', show each card's title as a pill or colour chip, and remove the line 'You send it, then your advisor decides'. All copy in English and Spanish.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-requests", "shared-ui"],
+              "status": "complete",
+              "completedAt": "2026-12-19",
+              "evidence": ["packages/shared-ui/src/patterns.js", "packages/shared-ui/src/patterns.css", "packages/shared-ui/src/patterns.test.js", "packages/ui-requests/src/requests-view.js", "packages/ui-requests/src/requests.test.js"],
+              "notes": "G-039: the owner reviewed screenshots of the connected Requests screen (default theme and a recoloured theme) and approved them as \"Approved, add the escape fix step and push 8.30.5\" on 2026-12-19. New shared textField pattern (theme tokens only, label, hint, error and 280-character limit tied to the control); kind titles are pills whose tone only tells kinds apart; the You send it, then X decides line is removed from the kind cards in both languages (the Who decides row in the draft review keeps its wording). Screenshots were static renders with the real stylesheets, not the running app; the real-browser requests tests were not run. shared-ui has one failing test on main caused by 3.4.16 (private escape in platform-server signed-out-page.js), fixed in its own step.", "kind": "build", "modules": ["ui-requests", "shared-ui"],
               "scope": { "onboardingReason": "No new key, URL or location; it changes screens only.", "crossModuleReason": "The text box and cards are drawn by ui-requests from the shared field and pill patterns in shared-ui." },
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "The shared field must keep its labelling, error and focus behaviour; token names are reused, none invented." },

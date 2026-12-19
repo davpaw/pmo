@@ -1,4 +1,4 @@
-import { button, createFormatters, decisionCard, html } from '@highered/shared-ui'
+import { button, createFormatters, decisionCard, html, statusPill, textField } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 import { renderProposalReasoning } from './proposal-reasoning.js'
 import { decisionTitle, renderDecisionHeader } from './decision-header.js'
@@ -17,10 +17,12 @@ export const roleName = (state, role) => (known.has(role) ? text(state, `role.${
 export const dateOf = (state, value) => { try { return typeof value === 'string' && Number.isFinite(Date.parse(value)) ? plainOf(createFormatters(state?.preferences ?? {}).dateTime(value)) : '' } catch { return '' } }
 export const listOf = (state, roles) => plainOf(createFormatters(state?.preferences ?? {}).list(roles.map((role) => roleName(state, role))))
 
+// Each kind's title is a pill (8.30.5). The colour only tells the kinds apart; the words carry the meaning, and the tones follow the theme.
+const KIND_TONES = Object.freeze({ plan: 'info', course: 'ok', correction: 'warn', record: 'neutral', aid: 'info', paymentPlan: 'ok', housing: 'warn', appointment: 'neutral' })
+
 const kindLine = (state, kind) => html`<li class="card stack" data-request-kind="${kind.id}">
-  <h4>${m(state, `kind.${kind.id}`)}</h4>
+  <h4>${statusPill({ label: m(state, `kind.${kind.id}`), tone: KIND_TONES[kind.id] ?? 'neutral' })}</h4>
   <p>${m(state, `kind.${kind.id}.desc`)}</p>
-  <p class="muted">${m(state, 'draft.whoValue', { who: text(state, `kind.${kind.id}.who`) })}</p>
   ${button({ label: text(state, 'requests.askAbout', { kind: text(state, `kind.${kind.id}`) }), data: { action: 'ask-preset', text: text(state, `kind.${kind.id}.ask`), kind: kind.id } })}
 </li>`
 
@@ -64,9 +66,7 @@ const draftSection = (state, proposals) => {
     ${ui.notice?.kind === 'sent' ? html`<p role="status" data-request-notice="sent">${m(state, 'draft.sent')}</p>` : ''}
     ${ui.notice?.kind === 'refused' ? html`<p role="alert" data-request-notice="refused"><span class="ds-pill ds-pill--danger">${m(state, 'draft.error.refused', { code: ui.notice.code })}</span></p>` : ''}
     <form data-form="requests-draft" class="stack" novalidate>
-      <label for="requests-need">${m(state, 'draft.label')}</label>
-      <textarea id="requests-need" name="need" rows="3" maxlength="${NEED_MAX + 200}" aria-describedby="requests-need-hint${ui.error ? ' requests-error' : ''}">${ui.text}</textarea>
-      <p class="muted" id="requests-need-hint">${m(state, 'draft.hint', { max: NEED_MAX })}</p>
+      ${textField({ id: 'requests-need', name: 'need', label: m(state, 'draft.label'), value: ui.text, rows: 3, maxlength: NEED_MAX + 200, hint: m(state, 'draft.hint', { max: NEED_MAX }), hintId: 'requests-need-hint', errorId: 'requests-error' })}
       ${errorLine(state, ui)}
       <div class="row">${button({ label: text(state, 'draft.button'), kind: 'primary', type: 'submit' })}</div>
     </form>

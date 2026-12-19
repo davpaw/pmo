@@ -152,3 +152,18 @@ test('nothing goes to the assistant until the student has reviewed a draft and c
 test('the screen uses tokens only and holds no deployed address or secret', () => {
   for (const file of ['requests-view.js', 'requests-model.js', 'requests-actions.js', 'requests-copy.js']) assert.doesNotMatch(readFileSync(new URL(`./${file}`, import.meta.url), 'utf8'), /#[0-9a-fA-F]{3,8}\b|https?:\/\//, file)
 })
+
+// Step 8.30.5: the request text box is the shared themeable field, the kind titles are pills, and the send line is gone.
+test('the request box is the shared text field with its label, limit and hint, and the kinds start with pill titles and no who-decides line', async () => {
+  const { renderRequestsScreen } = await import('./requests-view.js')
+  for (const [language, label, gone] of [['en-US', 'Describe the change in your own words', /You send it, then/], ['es-US', null, /Usted la envía y luego decide/]]) {
+    const state = { ...EN, preferences: { ...EN.preferences, language, locale: language } }
+    const page = toHtml(renderRequestsScreen({ proposals: [] }, state))
+    if (label) assert.match(page, new RegExp(`<label class="ds-field__label" for="requests-need">${label}</label>`))
+    assert.match(page, /<label class="ds-field__label" for="requests-need">/)
+    assert.match(page, /<textarea class="ds-field__control" id="requests-need" name="need" rows="3" maxlength="\d+" autocomplete="off" aria-describedby="requests-need-hint">/)
+    assert.match(page, /<p class="ds-field__hint" id="requests-need-hint">/)
+    assert.equal((page.match(/<h4><span class="ds-pill ds-pill--\w+">/g) || []).length, KINDS.length)
+    assert.doesNotMatch(page, gone)
+  }
+})

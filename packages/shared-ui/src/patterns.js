@@ -57,6 +57,22 @@ export const lookupInput = ({ id, name, value = '', placeholder = '', required =
   </div>`
 }
 
+/**
+ * A labelled multi-line text field. It takes its colours, border, radius, spacing and type from the theme tokens, so the theme editor
+ * changes it with every other field. The label, hint and error are tied to the control for screen readers; the maximum length and a
+ * focus ring come with it. `value` is escaped.
+ */
+export const textField = ({ id, name, label, value = '', rows = 3, maxlength = '', hint = '', hintId = '', error = null, errorId = '', required = false, autocomplete = 'off' }) => {
+  const hintRef = hint ? (hintId || `${id}-hint`) : '', errorRef = error ? (errorId || `${id}-error`) : ''
+  const describedBy = [hintRef, errorRef].filter(Boolean).join(' ')
+  return html`<div class="ds-field">
+    <label class="ds-field__label" for="${id}">${label}</label>
+    ${raw(`<textarea class="ds-field__control" id="${escapeHtml(id)}" name="${escapeHtml(name)}" rows="${Number(rows) || 3}"${maxlength ? ` maxlength="${escapeHtml(String(maxlength))}"` : ''}${required ? ' required' : ''} autocomplete="${escapeHtml(autocomplete)}"${describedBy ? ` aria-describedby="${escapeHtml(describedBy)}"` : ''}${error ? ' aria-invalid="true"' : ''}>${escapeHtml(String(value ?? ''))}</textarea>`)}
+    ${hint ? html`<p class="ds-field__hint" id="${hintRef}">${hint}</p>` : ''}
+    ${error ? html`<p class="ds-field__error" id="${errorRef}" role="alert">${error}</p>` : ''}
+  </div>`
+}
+
 /** Small uppercase label above a title or group heading. */
 export const eyebrow = ({ text, as = 'p' }) => {
   const tag = ['p', 'span', 'div'].includes(as) ? as : 'p'
