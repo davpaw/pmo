@@ -3940,6 +3940,16 @@
               "tags": ["tests", "beta"],
               "acceptance": ["packages/module-launcher/src/local-only.test.js passes on main with scripts/extract-beta.test.js and scripts/validate-beta-manifest.test.js present.", "A third file that names module-launcher is still reported by that test (tested by checking the exemption lists exactly those two paths).", "The domain test group passes."],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.99", "title": "Fix the wait in the profile review browser test so it cannot read the result before the page loads", "summary": "packages/ui-student/src/profile-review-browser.test.js waits with until(() => evaluate(\"document.querySelector('#result')?.textContent !== 'PENDING'\")). Before the page has loaded, #result does not exist, so the expression is undefined !== 'PENDING', which is true: the wait ends at once and JSON.parse then reads 'PENDING' or nothing (SyntaxError: Unexpected token 'P', \"PENDING\" is not valid JSON). It failed on the first attempt in the beta repository first GitHub CI run (the e2e group keeps a first-attempt failure red; the retry passed). Wait for a result that exists and is not PENDING: evaluate(\"(() => { const text = document.querySelector('#result')?.textContent; return Boolean(text) && text !== 'PENDING' })()\"). It is the only test that uses the optional-chaining form (checked with grep across packages/*/src); the other browser tests wait with a direct property read, which throws while the element is missing and so keeps waiting. Test code only.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Test-only change to a wait condition; a wrong condition would make the test time out, which the 40 second limit reports." },
+              "value": { "score": 3, "why": "Keeps the e2e group from failing on its first attempt, in alpha and in the beta's required ci check." },
+              "tags": ["tests", "flaky", "e2e"],
+              "acceptance": ["The wait in profile-review-browser.test.js passes only once #result exists and is not PENDING.", "grep finds no other browser test that waits with ?.textContent !== PENDING.", "The test passes five times in a row from a clean checkout, and the e2e group passes on its first attempt."],
+              "onboarding": "none"
             }
           ]
         },
