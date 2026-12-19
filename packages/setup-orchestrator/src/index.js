@@ -68,4 +68,5 @@ export { REGISTRATION_CALENDAR_CHANGE, REGISTRATION_CALENDAR_ENV, REGISTRATION_C
 
 export * from './access-policy-adapter.js'
 export { CCAC_CATALOG_SOURCE, createCatalogExtractionProfile } from './catalog-extraction-setup.js'
+export { SIGNOUT_ENV, SIGNOUT_GUIDE, SIGNOUT_PROMPTS, signOutSetupAdapter } from './signout-adapter.js'
 export { CAMPUS_TIME_ZONE_ENV, CAMPUS_TIME_ZONE_GUIDE, CAMPUS_TIME_ZONE_PROMPTS, campusTimeZoneSetupAdapter } from './campus-time-zone-adapter.js'

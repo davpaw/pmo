@@ -722,7 +722,7 @@ export const createPlatformApi = ({
     route('POST', '/v1/platform/auth/logout', anyone, ({ actor, headers }) => {
       const { cookies } = signIn.end(headers)
       auditEvent('platform.sign_out', actor, [{ type: 'person', id: actor.id }], {})
-      return respond(200, { signedOut: true }, { 'set-cookie': cookies })
+      return respond(200, { signedOut: true, next: signIn.signOut?.next ?? '/v1/platform/auth/signed-out' }, { 'set-cookie': cookies })
     }, { lti: { action: 'self' } })
   }
 

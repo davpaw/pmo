@@ -30,6 +30,7 @@ import * as adapter24 from '../src/policy-catalog-adapter.js'
 import * as adapter25 from '../src/model-agreements-adapter.js'
 import * as adapter26 from '../src/reminders-adapter.js'
 import * as adapter27 from '../src/lms-grades-adapter.js'
+import * as adapterSignOut from '../src/signout-adapter.js'
 import * as adapter28 from '../src/campus-time-zone-adapter.js'
 import * as adapter29 from '../src/registration-calendar-adapter.js'
 import * as adapter30 from '../src/passkey-adapter.js'
@@ -54,6 +55,7 @@ const ADAPTER_MODULES = {
   'notifications-adapter.js': adapter10,
   'reminders-adapter.js': adapter26,
   'campus-time-zone-adapter.js': adapter28,
+  'signout-adapter.js': adapterSignOut,
   'outbox-adapter.js': adapter11,
   'pmo-agent-adapter.js': adapter12,
   'pmo-upstream-adapter.js': adapter13,

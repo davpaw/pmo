@@ -256,6 +256,7 @@ test('through the API: sign in, read the session, sign out', async () => {
 
   const out = await world.h.api.handle({ method: 'POST', path: '/v1/platform/auth/logout', headers: { cookie }, body: {}, ip: 'browser' })
   assert.equal(out.status, 200)
+  assert.equal(out.body.next, '/v1/platform/auth/signed-out', 'with nothing configured, logout points at the platform page')
   assert.equal((await world.get('/v1/platform/auth/session', { cookie })).status, 401)
   assert.ok(world.h.api.audit.query({ type: 'platform.sign_in' }).length === 1)
   assert.ok(world.h.api.audit.query({ type: 'platform.sign_out' }).length === 1)
@@ -355,4 +356,13 @@ test('browser sessions retain trusted MFA time without renewing it on cookie use
   assert.equal(hasRecentStepUp(world.signIn.authenticate(headers), world.now()), false)
   const plain = world.signIn.issueSession({ actor: { id: 'plain', roles: ['registrar'], stepUpAt: world.now() } })
   assert.equal(hasRecentStepUp(world.signIn.authenticate({ cookie: cookieOf(plain.cookies) }), world.now()), false)
+})
+
+test('through the API: a configured sign-out address is what logout answers, and a request cannot change it', async () => {
+  const world = apiWorld()
+  const { done } = await world.signInWith()
+  const cookie = cookieOf(done.headers['set-cookie'])
+  const out = await world.h.api.handle({ method: 'POST', path: '/v1/platform/auth/logout', headers: { cookie }, body: { next: 'https://evil.example/' }, ip: 'browser' })
+  assert.equal(out.status, 200)
+  assert.equal(out.body.next, '/v1/platform/auth/signed-out')
 })
