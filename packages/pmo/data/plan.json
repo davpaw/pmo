@@ -6950,7 +6950,10 @@
             },
             {
               "id": "8.2.65", "title": "Log out goes to the college's sign-out destination", "summary": "Step 8.2.61 sends a person who logs out to the login page. Use the destination the platform returns instead: the logout answer's next value (the college's configured sign-out address, or the platform's sign-out page). Keep the failure behaviour, the cleared page state and the once-only sign-in redirect guard unchanged; the signed-out page's Sign in again button is the way back in, and a signed-out tab that is reloaded still goes straight to the login page as 3.4.14 does.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["8.2.61", "3.4.16"],
+              "status": "complete",
+              "completedAt": "2026-12-19",
+              "evidence": ["packages/ui-kernel/src/log-out.js", "packages/ui-kernel/src/log-out.test.js", "packages/ui-kernel/src/api-host.js"],
+              "notes": "Log out follows next from the logout answer. Only an https address without credentials, or a path starting with a single slash, is followed; anything else (including no next) goes to the login page as before. Failure, cleared state and the redirect guard are unchanged. Not changed in the browser: no UI layout or copy changes, so no prototype was needed. Not checked against a running app with a configured address; covered by unit tests with the host store.", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["8.2.61", "3.4.16"],
               "scope": { "onboardingReason": "Uses the platform's answer; no new key, URL or location." },
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Navigation target only; the value comes from the platform, never from the page's address." },

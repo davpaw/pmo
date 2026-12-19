@@ -141,3 +141,24 @@ test('Log out stays usable on an offline or stale page, while other actions stay
   assert.equal(allowed(other), false)
   controller.stop()
 })
+
+test('the Log out button follows next from the answer: the configured address or the platform sign-out page', async () => {
+  for (const next of ['https://www.college.example/goodbye', '/v1/platform/auth/signed-out']) {
+    const { store, calls } = rig({ logout: () => response({ signedOut: true, next }) })
+    await store.ready
+    assert.equal((await store.logOut()).next, next)
+    const again = rig({ logout: () => response({ signedOut: true, next }) })
+    await again.store.ready
+    await again.store.meta.bindings.click['log-out']()
+    assert.deepEqual(again.calls.navigate, [next])
+  }
+})
+
+test('a next that is not https or a path on this origin is ignored, and the login page is used', async () => {
+  for (const next of ['http://evil.example/', 'javascript:alert(1)', '//evil.example/', '/\\evil.example', 'https://u:p@evil.example/', 'data:text/html,x', '', 5, null, `https://x.example/${'a'.repeat(2100)}`, 'https://x.example/a b']) {
+    const { store, calls } = rig({ logout: () => response({ signedOut: true, next }) })
+    await store.ready
+    await store.meta.bindings.click['log-out']()
+    assert.deepEqual(calls.navigate, ['https://college.example/v1/platform/auth/sign-in?returnTo=%2Finbox'], String(next).slice(0, 30))
+  }
+})

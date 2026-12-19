@@ -7,6 +7,7 @@ import { classifyRead } from './reads.js'
 import { checkHostViews } from './host-views.js'
 import { roleStateLabels } from './state-label.js'
 import { mobileMessage } from './mobile-copy.js'
+import { followableNext } from './log-out.js'
 import { initialHostPreferences, validatePreferencePatch } from './preferences.js'
 import { pageRuntimeId } from './runtime-id.js'
 import { THEME_IDS } from '@highered/shared-personalization'
@@ -409,13 +410,14 @@ export const createApiHost = ({ modules = [], platform, theme = 'daylight', pref
       lastActorId = null
       platform.signInRedirect?.clear()
       emit({ actor: null, identity: { status: 'signing-in' }, resources: {}, detail: null, answer: null, submission: null, suggestion: null, viewState: {}, drawer: null, hostView: null, atlasAuthenticated: false, flash: null, connection: { ...state.connection, needsRefresh: false, uncertain: false } })
-      return { ok: true, loginUrl: client.loginUrl }
+      const next = followableNext(response.body?.next)
+      return { ok: true, loginUrl: client.loginUrl, ...(next ? { next } : {}) }
     },
     can: () => false,
   }
   meta.bindings.click = {
     'api-refresh': () => store.refresh(),
-    'log-out': async () => { const result = await store.logOut(); if (result.ok) (platform.signInRedirect?.navigate || ((url) => globalThis.location?.replace(url)))(result.loginUrl) },
+    'log-out': async () => { const result = await store.logOut(); if (result.ok) (platform.signInRedirect?.navigate || ((url) => globalThis.location?.replace(url)))(result.next ?? result.loginUrl) },
     'api-reconcile': () => store.reconcileConnection(),
     'api-submit': () => store.submitSuggestion(),
     'face-unlock-load': () => store.loadFaceUnlock(),
