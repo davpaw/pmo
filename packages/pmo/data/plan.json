@@ -3930,6 +3930,16 @@
               "tags": ["beta", "data", "hygiene"],
               "acceptance": ["packages/catalog/data/pitt-catalog-model.json.gz decompresses to bytes identical to packages/pmo/test-data/pitt-catalog-model.json.gz, and the catalog API test passes with PITT_CATALOG_SOURCE unset and no sibling projects directory (tested by running it with that variable unset and a temporary cwd).", "createPittCatalogStore reads .json and .json.gz, and a missing file produces an error that names PITT_CATALOG_SOURCE and the default path (tested).", "The metadata response contains no absolute path (tested).", "No file in the repository reads a path outside it by relative climbing (grep for projects/query returns nothing outside docs that explain the change); vite.config.js allows no sibling directory.", "docs/beta-core-manifest.json no longer excludes pitt-catalog-api.test.js, node scripts/validate-beta-manifest.mjs passes, and the extracted beta runs that test."],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.98", "title": "Let the launcher guard test skip the two beta extraction test files that name the launcher as alpha-only", "summary": "packages/module-launcher/src/local-only.test.js scans src, packages and scripts and fails when any file other than the work-unit registry names module-launcher. Steps 7.11.1 and 7.11.2 added scripts/validate-beta-manifest.test.js and scripts/extract-beta.test.js, which assert that the launcher is alpha-only and is not copied into the beta, so they must name it. The domain group has failed on main since 7.11.2 for that reason. Add those two files to the test's exemption beside the registry, with a comment saying why. The guard's purpose (nothing built or deployed imports or names the launcher) is unchanged: the two files are alpha-only tooling that the extractor keeps out of the beta.",
+              "status": "roadmap", "kind": "build", "modules": ["module-launcher"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Test exemption for two named files; the guard still fails for any other file that names the launcher." },
+              "value": { "score": 3, "why": "Turns the domain test group green again; it has been red on main since 7.11.2." },
+              "tags": ["tests", "beta"],
+              "acceptance": ["packages/module-launcher/src/local-only.test.js passes on main with scripts/extract-beta.test.js and scripts/validate-beta-manifest.test.js present.", "A third file that names module-launcher is still reported by that test (tested by checking the exemption lists exactly those two paths).", "The domain test group passes."],
+              "onboarding": "none"
             }
           ]
         },
