@@ -4046,6 +4046,17 @@
               "tags": ["local-dev"],
               "acceptance": ["A request to http://localhost:<app port>/<path> is answered with a redirect to http://127.0.0.1:<app port>/<path>, keeping path and query", "Starting sign-in at localhost:<app port> ends signed in on 127.0.0.1:<app port> with no SIGN_IN_REFUSED", "Requests already on 127.0.0.1 are served as before, including the /v1/ proxy"],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.103", "title": "Add scripts/atlas-login.sh: one command to get a fresh local Atlas key onto the clipboard in dev mode, and remove the stale editor rules files", "summary": "In dev mode the local Atlas admin key expires and signing back in means running atlas:key by hand with the right data directory and a new output path, because it never overwrites a key file. Add scripts/atlas-login.sh as the quick way in: it runs only in local demo mode (the same isLocalMode check atlas:key already enforces) and changes no security policy. It finds the demo data directory (.data/demo-suite, or --data-dir), moves any existing ~/.highered/atlas-admin.key to a dated owner-only backup, issues a new Ian Admin key with atlas:key at the longest lifetime the existing policy allows (90 days, or --ttl-days), copies the key to the clipboard (pbcopy on macOS, xclip or wl-copy elsewhere) so it can be pasted into the Atlas key dialog, and prints only where the key file is, when it expires and that the clipboard holds it, never the key. Without a clipboard tool it prints the key file path instead. Issuing a new key revokes the earlier key for the same person, as atlas:key already does. The step also deletes .rules and .rules.md, editor-rules files that were removed from the working tree and are not part of the PMO process.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"],
+              "scope": { "extra": ["scripts/atlas-login.sh", ".rules", ".rules.md"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "The script handles key material: it must never print or log the key, must keep owner-only permissions, and must refuse outside local demo mode." },
+              "value": { "score": 3, "why": "A lost Atlas key is recovered with one command instead of by hand." },
+              "tags": ["atlas", "scripts", "local-demo"],
+              "acceptance": ["The script refuses to run when the platform is not in local demo mode, and says why.", "An existing key file is moved to a dated backup with owner-only permissions, never overwritten or deleted.", "A new key is written to ~/.highered/atlas-admin.key with owner-only permissions and copied to the clipboard; the key value is never printed or logged.", "Without a clipboard tool the script prints the key file path, not the key.", "The earlier key for the same person is revoked and the new one is accepted by the Atlas sign-in; the lifetime never exceeds the existing 90-day maximum.", "A test covers the refusal, the backup and the permissions without printing a key, and .rules and .rules.md are removed."],
+              "onboarding": "none"
             }
           ]
         },
