@@ -93,3 +93,12 @@ export const createAccountPreferencesStore = ({ storage, audit = null, now = () 
     },
   }
 }
+
+/**
+ * The reminder service's view of the account copy (8.27.49): the person's yes/no notification choices, or null when they kept none.
+ * Only the three channel booleans leave this function; a missing channel counts as not chosen.
+ */
+export const channelChoicesFor = store => personId => {
+  const notifications = store.get(personId)?.preferences?.notifications
+  return notifications ? { email: notifications.email === true, text: notifications.text === true, inApp: notifications.inApp === true } : null
+}

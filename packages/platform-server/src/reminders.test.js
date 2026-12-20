@@ -115,3 +115,50 @@ test('the ledger never holds a number, an address or the message text', async ()
   assert.doesNotMatch(everything, /5551234567|ana@college|college\.edu|Sign in/)
   assert.ok(t.events.length >= 2 && t.events.every((event) => /^[0-9a-f]{16}$/.test(event.student)), 'students are referred to by a hash')
 })
+
+// Step 8.27.49: reminders follow the channels the student kept on their account.
+const withChoices = (choices, over = {}) => {
+  const t = setup(over)
+  const store = new Map(), storage = { getItem: (key) => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) }
+  const sent = { sms: [], email: [] }, events = []
+  const service = createReminderService({
+    storage, offers: () => t.rows, now: () => NOON, utcOffsetMinutes: NY, emailFor: () => 'ana@college.edu', log: (type, payload) => events.push({ type, ...payload }),
+    choicesFor: (id) => choices[id] ?? null,
+    sms: { configured: true, send: async (message) => { sent.sms.push(message); return { ok: true } } },
+    email: { deliver: async (message) => { sent.email.push(message); return { ok: true } } },
+  })
+  return { service, sent, events }
+}
+
+test('a student who chose in-app only gets no email and no text', async () => {
+  const t = withChoices({ s1: { email: false, text: false, inApp: true } })
+  const summary = await t.service.run()
+  assert.deepEqual([t.sent.sms.length, t.sent.email.length, summary.sent], [0, 0, 0])
+  assert.equal(summary.refused.not_chosen, 2)
+  assert.ok(t.events.every((event) => event.type === 'reminder.refused' && event.reason === 'not_chosen'))
+})
+
+test('email only reaches a student who chose email, and a text still needs the Home opt-in as well as the choice', async () => {
+  const emailOnly = withChoices({ s1: { email: true, text: false, inApp: false } })
+  await emailOnly.service.run()
+  assert.deepEqual([emailOnly.sent.sms.length, emailOnly.sent.email.length], [0, 1])
+  const textChosen = withChoices({ s1: { email: false, text: true, inApp: false } })
+  await textChosen.service.run()
+  assert.deepEqual([textChosen.sent.sms.length, textChosen.sent.email.length], [1, 0])
+  const noOptIn = withChoices({ s1: { email: false, text: true, inApp: false } }, { rows: [offer({ smsConsent: null })] })
+  const summary = await noOptIn.service.run()
+  assert.equal(noOptIn.sent.sms.length, 0, 'choosing text here never turns texts on')
+  assert.equal(summary.refused.no_opt_in, 1)
+})
+
+test('with no choices kept the defaults apply, and the audit names the channel and whether it was chosen, never the message', async () => {
+  const none = withChoices({})
+  await none.service.run()
+  assert.deepEqual([none.sent.sms.length, none.sent.email.length], [1, 1])
+  assert.ok(none.events.filter((event) => event.type === 'reminder.sent').every((event) => event.choice === 'default'))
+  const chosen = withChoices({ s1: { email: true, text: true, inApp: false } })
+  await chosen.service.run()
+  const sentEvents = chosen.events.filter((event) => event.type === 'reminder.sent')
+  assert.deepEqual(sentEvents.map((event) => [event.channel, event.choice]).sort(), [['email', 'chosen'], ['sms', 'chosen']])
+  for (const event of chosen.events) assert.doesNotMatch(JSON.stringify(event), /ana@|\+1555|due\./i)
+})

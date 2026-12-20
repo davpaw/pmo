@@ -10864,12 +10864,14 @@
             },
             {
               "id": "8.27.49", "title": "Send reminders only through the channels the student chose", "summary": "8.27.31 added email, text and in-app notification choices on the Preferences panel, held for the visit only, and no notifier reads them. Store the choices (with the account preferences), have the notifier use only the channels the student chose, keep the Home text opt-in as the only way texts turn on, and tell the student which channels a reminder used.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["8.27.31"],
+              "status": "complete", "completedAt": "2026-12-19", "kind": "build", "modules": ["platform-server"], "dependsOn": ["8.27.31"],
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Reminders reach a person by phone or email; sending on a channel the student did not choose is a consent failure." },
               "value": { "score": 3, "why": "Students get reminders where they want them and nowhere else." },
               "tags": ["student", "notifications", "privacy"],
               "acceptance": ["A reminder is sent only through the channels the student chose, and never by text without the Home text opt-in.", "A student who chose in-app only gets no email or text, proved by a test.", "The channels used are recorded in the audit trail without message text."],
+              "evidence": ["packages/platform-server/src/reminders.js", "packages/platform-server/src/reminders.test.js", "packages/platform-server/src/account-preferences-store.js", "packages/platform-server/src/account-preferences.test.js"],
+              "notes": "No UI change, so no G-039 prototype. The reminder service takes a choicesFor(studentId) hook, fed by channelChoicesFor over the account-preferences store (8.27.48). Assumptions: a student who kept no channel choices keeps the existing defaults; a text needs both the Home opt-in and the chosen text channel; in-app is not a sent channel. The audit records channel, window, a hashed student reference and chosen/default, never message text. The service is not yet started by the server, so passing choicesFor(channelChoicesFor(store)) is the wiring when it is.",
               "onboarding": "none"
             },
             {

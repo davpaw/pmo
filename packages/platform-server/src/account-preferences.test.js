@@ -71,3 +71,17 @@ test('an invalid save changes nothing and does not record consent', async () => 
   assert.equal(h.api.consent.scopesFor('student-1').includes('account-preferences'), false)
   assert.deepEqual((await h.call('student-1', 'GET', PATH)).body, { kept: false })
 })
+
+test('the reminder service reads only the three channel choices, and nothing when none were kept', async () => {
+  const { createAccountPreferencesStore, channelChoicesFor } = await import('./account-preferences-store.js')
+  const items = new Map(), storage = { getItem: key => items.get(key) ?? null, setItem: (key, value) => items.set(key, value), removeItem: key => items.delete(key) }
+  const store = createAccountPreferencesStore({ storage, audit: { append() {} }, now: () => 1 })
+  const choices = channelChoicesFor(store)
+  assert.equal(choices('p1'), null)
+  store.set('p1', { theme: 'daylight', notifications: { email: true, text: false } })
+  assert.deepEqual(choices('p1'), { email: true, text: false, inApp: false })
+  store.set('p2', { theme: 'daylight' })
+  assert.equal(choices('p2'), null)
+  store.remove('p1')
+  assert.equal(choices('p1'), null)
+})

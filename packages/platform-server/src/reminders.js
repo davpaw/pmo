@@ -28,6 +28,8 @@ export const createReminderService = ({
   sms, email,
   /** (studentId) => the address on the student's record, or null. */
   emailFor = () => null,
+  /** (studentId) => the notification choices the student kept on their account ({ email, text, inApp } booleans), or null when they kept none (8.27.49). */
+  choicesFor = () => null,
   /** (type, payload) => void: the ledger. */
   log = () => {},
   now = () => Date.now(),
@@ -60,7 +62,7 @@ export const createReminderService = ({
       state.done[slot] = { at: new Date(now()).toISOString(), simulated: result.simulated === true }
       delete state.failed[slot]
       summary[result.simulated ? 'simulated' : 'sent']++
-      log(result.simulated ? 'reminder.simulated' : 'reminder.sent', base)
+      log(result.simulated ? 'reminder.simulated' : 'reminder.sent', { ...base, choice: choicesFor(subject) ? 'chosen' : 'default' })
     } else {
       const count = (failure?.count || 0) + 1
       state.failed[slot] = { count, at: now(), code: result.code }
@@ -85,11 +87,16 @@ export const createReminderService = ({
       for (const { window, due } of windowFor(offer, at)) {
         const key = idFor('reminder', subject, due, window)
         const base = { window, student: who(subject), message: key }
+        // A student who kept channel choices on their account is reminded only through the channels they chose; with none kept, the
+        // defaults below apply. A text still needs the Home opt-in as well: choosing it here never turns texts on.
+        const chosen = choicesFor(subject)
+        const wants = (channel) => chosen === null || chosen === undefined || chosen[channel] === true
         // Text.
         const slot = `${key}|sms`
         if (!state.done[slot] && !(state.failed[slot]?.count >= MAX_ATTEMPTS)) {
           const consent = offer.smsConsent
-          if (!sms?.configured) refuse(state, slot, 'sms_not_configured', summary, { ...base, channel: 'sms' })
+          if (!wants('text')) refuse(state, slot, 'not_chosen', summary, { ...base, channel: 'sms' })
+          else if (!sms?.configured) refuse(state, slot, 'sms_not_configured', summary, { ...base, channel: 'sms' })
           else if (state.stopped[subject] || consent?.active === false) refuse(state, slot, 'opted_out', summary, { ...base, channel: 'sms' })
           else if (!consent?.active) refuse(state, slot, 'no_opt_in', summary, { ...base, channel: 'sms' })
           else if (!isDestination('sms', consent.number)) refuse(state, slot, 'no_valid_number', summary, { ...base, channel: 'sms' })
@@ -99,8 +106,9 @@ export const createReminderService = ({
         // Email: not covered by the text opt-in; sent to the address on the student's record, or simulated.
         const emailSlot = `${key}|email`
         if (!state.done[emailSlot] && !(state.failed[emailSlot]?.count >= MAX_ATTEMPTS)) {
-          const address = emailFor(subject)
-          if (!email) refuse(state, emailSlot, 'email_not_available', summary, { ...base, channel: 'email' })
+          const address = wants('email') ? emailFor(subject) : null
+          if (!wants('email')) refuse(state, emailSlot, 'not_chosen', summary, { ...base, channel: 'email' })
+          else if (!email) refuse(state, emailSlot, 'email_not_available', summary, { ...base, channel: 'email' })
           else if (!isDestination('email', address)) refuse(state, emailSlot, 'no_address', summary, { ...base, channel: 'email' })
           else if (quiet.quiet) summary.deferred++
           else await attempt(state, key, 'email', () => email.deliver({ id: key, to: address, subject: EMAIL_SUBJECT, text: EMAIL_TEXT }), summary, subject, window)
