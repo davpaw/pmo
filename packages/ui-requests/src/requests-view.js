@@ -125,24 +125,34 @@ export const studentRequestCard = (proposal, state) => {
 }
 
 /**
- * The student's requests inside the Ask panel (8.2.64): the ones waiting on a decision, each with who decides and by when, a way
- * to the full history on the Requests screen, and the kinds the student can start (the restyled cards). Typing what they want in the
- * ask box drafts the request through the governed suggestion and its confirm step, so nothing here sends or decides anything.
+ * The student's Home card (8.27.59). Only requests that need the student's attention are shown, in one card: a request waiting on a
+ * decision (who decides and by when), an approved one the student must confirm, and a draft they started. Each opens that request.
+ * With none of these, Home shows nothing: Requests is one rail entry away, which is the one place to see every request and start another.
+ * If the read failed the card says so rather than claiming there is nothing; if it has not been read, nothing is claimed.
  */
+const REQUESTS_RESOURCE_ID = 'proposals'
+const FOLLOW_UP = { approved: 'confirm', drafted: 'finish', policy_checked: 'finish', simulated: 'finish' }
+export const needsAttention = (proposals) => (Array.isArray(proposals) ? proposals : []).filter(isOpen).map((proposal) => ({ proposal, need: FOLLOW_UP[proposal.status] ?? 'decision' }))
+  .sort((a, b) => Number(b.need !== 'decision') - Number(a.need !== 'decision'))
+
 export const renderAskRequests = (data, state) => {
-  const proposals = Array.isArray(data?.proposals) ? data.proposals : []
-  const open = proposals.filter(isOpen).slice().reverse()
-  const kinds = kindsFor(state)
-  if (!open.length && !kinds.length) return ''
-  return html`<section class="stack" aria-label="${m(state, 'requests.askGroup')}" data-ask-requests>
-    ${open.length ? html`<div class="stack" data-ask-requests-open><h3>${m(state, 'requests.open')}</h3>
-      <ul class="plain">${open.map((proposal) => {
-        const deciders = decidersOf(proposal), due = dateOf(state, proposal.expiresAt)
-        return html`<li class="card stack" data-ask-request="${proposal.id}"><strong>${decisionTitle(proposal)}</strong>
-          <span>${deciders.length ? m(state, 'card.with', { who: listOf(state, deciders) }) : m(state, 'card.withUnknown')}${due ? html` · ${m(state, 'card.due', { when: due })}` : ''}</span></li>`
-      })}</ul>
-      ${button({ label: m(state, 'requests.seeAll'), kind: 'quiet', data: { action: 'navigate', route: 'requests' } })}</div>` : ''}
-    ${kinds.length ? html`<details data-ask-requests-more><summary>${m(state, 'requests.startAnother')}</summary>${renderKinds(state)}</details>` : ''}
+  const status = state?.resources?.[REQUESTS_RESOURCE_ID]?.status
+  const failed = Boolean(status) && !['loaded', 'partial', 'loading'].includes(status) && !Array.isArray(data?.proposals)
+  if (failed) return html`<section class="card" aria-label="${m(state, 'home.title')}" data-home-requests="unavailable"><p role="status">${m(state, 'home.unavailable')}</p></section>`
+  if (!Array.isArray(data?.proposals)) return ''
+  const items = needsAttention(data.proposals)
+  if (!items.length) return ''
+  return html`<section class="card stack" aria-labelledby="home-requests-title" data-home-requests="${items.length}">
+    <h3 id="home-requests-title">${m(state, 'home.title')}</h3>
+    <p>${m(state, 'home.count', { count: items.length })}</p>
+    <ul class="plain">${items.map(({ proposal, need }) => {
+      const deciders = decidersOf(proposal), due = dateOf(state, proposal.expiresAt)
+      const line = need === 'decision'
+        ? html`${deciders.length ? m(state, 'card.with', { who: listOf(state, deciders) }) : m(state, 'card.withUnknown')}${due ? html` · ${m(state, 'card.due', { when: due })}` : ''}`
+        : m(state, `home.need.${need}`)
+      return html`<li class="stack" data-home-request="${proposal.id}" data-need="${need}"><strong>${decisionTitle(proposal)}</strong><span>${line}</span>
+        ${button({ label: m(state, 'home.open'), kind: 'quiet', data: { action: 'api-detail', id: proposal.id } })}</li>`
+    })}</ul>
   </section>`
 }
 

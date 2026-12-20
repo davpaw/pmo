@@ -168,22 +168,20 @@ test('the request box is the shared text field with its label, limit and hint, a
   }
 })
 
-// Step 8.2.64: Your requests moves into the Ask panel.
-test('the Ask panel lists requests waiting on a decision with who decides and by when, a way to the full history, and the kinds to start', async () => {
+// Step 8.27.59: Home shows one card of the requests that need the student's attention, and no floating links.
+test('Home shows one card for requests that need attention, each opening that request, and no floating links', async () => {
   const { renderAskRequests } = await import('./requests-view.js')
-  for (const [language, withText, seeAll] of [['en-US', /With .* for a decision/, 'See all my requests'], ['es-US', /Con .* para una decisión/, 'Ver todas mis solicitudes']]) {
+  for (const [language, withText, title] of [['en-US', /With .* for a decision/, 'Needs your attention'], ['es-US', /Con .* para una decisión/, 'Requiere su atención']]) {
     const state = { ...EN, preferences: { ...EN.preferences, language, locale: language } }
-    const out = toHtml(renderAskRequests({ proposals: [proposal(), proposal({ id: 'p2', status: 'executed' })] }, state))
-    assert.equal((out.match(/data-ask-request="/g) || []).length, 1, 'only the request waiting on a decision')
-    assert.match(out, withText)
-    assert.match(out, /due by|antes del/)
-    assert.ok(out.includes(seeAll))
-    assert.match(out, /data-action="navigate" data-route="requests"/)
-    assert.equal((out.match(/data-request-kind="/g) || []).length, KINDS.length, 'the restyled kind cards')
-    assert.match(out, /<details data-ask-requests-more>/)
+    const out = toHtml(renderAskRequests({ proposals: [proposal(), proposal({ id: 'p2', status: 'executed' }), proposal({ id: 'p3', status: 'approved' }), proposal({ id: 'p4', status: 'drafted' })] }, state))
+    assert.equal((out.match(/data-home-request="/g) || []).length, 3, 'waiting, approved and a draft; not the executed one')
+    assert.ok(out.includes(title)); assert.match(out, withText); assert.match(out, /data-action="api-detail" data-id="p3"/)
+    assert.ok(out.indexOf('data-home-request="p3"') < out.indexOf('data-home-request="p1"'), 'what the student must do comes first')
+    assert.doesNotMatch(out, /See all my requests|Ver todas mis solicitudes|Start another request|Iniciar otra solicitud|data-request-kind=|data-action="navigate"/)
   }
-  const none = toHtml(renderAskRequests({ proposals: [] }, EN))
-  assert.doesNotMatch(none, /data-ask-requests-open/)
-  assert.match(none, /data-request-kind=/)
-  assert.equal(toHtml(renderAskRequests({ proposals: [proposal()] }, { ...EN, actor: { id: 'x', roles: ['advisor'] } })).includes('data-request-kind='), false, 'only a student starts requests')
+  assert.equal(renderAskRequests({ proposals: [] }, EN), '', 'nothing pending: no card at all')
+  assert.equal(renderAskRequests({ proposals: [proposal({ id: 'p2', status: 'executed' })] }, EN), '')
+  assert.equal(renderAskRequests(null, EN), '', 'not read: nothing is claimed')
+  const failed = toHtml(renderAskRequests(null, { ...EN, resources: { proposals: { status: 'unavailable' } } }))
+  assert.match(failed, /could not be loaded/); assert.doesNotMatch(failed, /data-home-request=/)
 })

@@ -42,6 +42,17 @@ const probe = async () => {
     const named = label => { for (const control of card().querySelectorAll('input:not([type=hidden]), select, button')) check(control.labels?.length || control.textContent.trim() || control.getAttribute('aria-label'), `${label}: a control has no name`) }
     const click = selector => { const el = card().querySelector(selector); check(el, `missing ${selector}`); el.click() }
     check(card().dataset.connectedOffer === 'open' && card().querySelector('[data-acceptance=open]'), 'Home does not show the open offer')
+    // Home shows one card for the requests that need attention (8.27.59), in both languages and directions, with no floating links.
+    await until(() => document.querySelector('[data-home-requests]'))
+    for (const [language, dir, textSize, title, open] of [['en-US', 'ltr', 1, 'Needs your attention', 'Open this request'], ['es-US', 'ltr', 1, 'Requiere su atención', 'Abrir esta solicitud'], ['en-US', 'rtl', 2, 'Needs your attention', 'Open this request'], ['es-US', 'rtl', 2, 'Requiere su atención', 'Abrir esta solicitud']]) {
+      store.setPreferences({ language, dir, textSize }); await frame()
+      const home = document.querySelector('[data-home-requests]'), label = `home requests ${language}/${dir}/${textSize}`
+      check(home && home.textContent.includes(title) && home.querySelectorAll('[data-home-request]').length === 2, `${label}: the card is missing or counts the decided request`)
+      check([...home.querySelectorAll('button')].every(button => button.textContent.includes(open)), `${label}: a request does not open`)
+      check(!/See all my requests|Start another request|Ver todas mis solicitudes|Iniciar otra solicitud/.test(document.body.textContent), `${label}: a floating request link is still shown`)
+      check(innerWidth === W && document.documentElement.scrollWidth <= W + 1, `${label}: horizontal overflow at ${W}px`)
+    }
+    store.setPreferences({ language: 'en-US', dir: 'ltr', textSize: 1 }); await frame()
     fits('offer'); named('offer')
     check(!card().querySelector('[name=smsOn]') && !card().querySelector('#sms-number'), 'Text reminders are not on the connected Home offer')
     click('[data-action="offer-ask"][data-decision="accept"]'); await frame()
@@ -115,7 +126,11 @@ test('the connected Home acts on the acceptance workflow in a real browser at 32
       if (path === '/v1/housing/available-rooms') return send({ data: { byBuilding: [{ name: 'Oak Hall', kind: 'first-year', open: 12 }, { name: 'Elm House', kind: 'first-year', open: 3 }] } })
       if (path === '/v1/housing/assignment') return send({ data: { found: false } })
       if (path === '/v1/housing/housing-request') return send({ data: { found: false } })
-      if (path === '/v1/platform/proposals') return send({ proposals: [] })
+      if (path === '/v1/platform/proposals') return send({ proposals: [
+        { id: 'p1', status: 'awaiting_approval', workUnitIds: ['highered.registration.registration-change'], title: 'Swap my chemistry lab', expiresAt: '2999-01-01T00:00:00Z', decision: { requiredApprovals: [{ role: 'registrar' }] } },
+        { id: 'p2', status: 'approved', workUnitIds: ['highered.academics.academic-plan'], title: 'Add a minor to my plan', expiresAt: '2999-01-01T00:00:00Z', decision: { requiredApprovals: [{ role: 'advisor' }] } },
+        { id: 'p3', status: 'executed', workUnitIds: ['highered.registration.registration-change'], title: 'Done', expiresAt: '2999-01-01T00:00:00Z', decision: { requiredApprovals: [] } },
+      ] })
       return send({ error: { code: 'NOT_FOUND' } }, 404)
     }
     if (path !== '/connected-probe') return next()
