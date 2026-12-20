@@ -2464,7 +2464,7 @@
       "pilotPages": [
         {
           "id": "inbox",
-          "label": "Decisions",
+          "label": "Command center",
           "href": "#/registrar/inbox"
         }
       ],
@@ -4148,12 +4148,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "77463179f932951cb30228685266e0e46a975906",
-    "committedAt": "2026-12-19T19:02:56-05:00",
-    "sha256": "6e5cd3f7acef79cf0e70dc0983dd65835c0d2108165f6afb1b8b0876a3dcc9fb",
+    "commit": "3c387464249bc7ac8cd5bbbc386affb193e89ff7",
+    "committedAt": "2026-12-20T09:48:34-05:00",
+    "sha256": "dd4fec08007d606e4ce348be8595ff51237dfe97b815e3519401efb1fa32d7ca",
     "stepCounts": {
-      "complete": 892,
-      "roadmap": 279
+      "complete": 905,
+      "roadmap": 289
     },
     "modules": {
       "admissions": [
@@ -5324,6 +5324,12 @@
           "completedAt": "2026-12-09"
         },
         {
+          "id": "8.16.12",
+          "title": "Show the registrar the Provost's policy-change request with its simulation summary and let them decide and implement it",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.21.9",
           "title": "Deliver named-program contextual results for four authorized roles",
           "status": "complete",
@@ -5422,6 +5428,42 @@
         {
           "id": "8.23.16",
           "title": "Move the ui-registrar screens to translated route labels",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.23.17",
+          "title": "Give the registrar a command center that answers what happened, what is coming and what should be happening",
+          "status": "complete",
+          "completedAt": "2026-12-19"
+        },
+        {
+          "id": "8.23.18",
+          "title": "Show the registrar what to prepare for now, by where the term is in the academic lifecycle",
+          "status": "complete",
+          "completedAt": "2026-12-20"
+        },
+        {
+          "id": "8.23.19",
+          "title": "Show required-course capacity against forecast demand, and the students a shortage would stop from graduating",
+          "status": "complete",
+          "completedAt": "2026-12-20"
+        },
+        {
+          "id": "8.23.20",
+          "title": "Decide how institutional events become registrar attention items, automatic fixes or reviews",
+          "status": "complete",
+          "completedAt": "2026-12-19"
+        },
+        {
+          "id": "8.23.21",
+          "title": "Let the registrar ask the ten operational questions and get an answer from governed reads",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.23.24",
+          "title": "Serve the registrar's attention items from the events and show them in the command center",
           "status": "roadmap",
           "completedAt": null
         },
@@ -6262,6 +6304,12 @@
           "completedAt": "2026-12-09"
         },
         {
+          "id": "8.16.12",
+          "title": "Show the registrar the Provost's policy-change request with its simulation summary and let them decide and implement it",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.21.9",
           "title": "Deliver named-program contextual results for four authorized roles",
           "status": "complete",
@@ -6360,6 +6408,42 @@
         {
           "id": "8.23.16",
           "title": "Move the ui-registrar screens to translated route labels",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.23.17",
+          "title": "Give the registrar a command center that answers what happened, what is coming and what should be happening",
+          "status": "complete",
+          "completedAt": "2026-12-19"
+        },
+        {
+          "id": "8.23.18",
+          "title": "Show the registrar what to prepare for now, by where the term is in the academic lifecycle",
+          "status": "complete",
+          "completedAt": "2026-12-20"
+        },
+        {
+          "id": "8.23.19",
+          "title": "Show required-course capacity against forecast demand, and the students a shortage would stop from graduating",
+          "status": "complete",
+          "completedAt": "2026-12-20"
+        },
+        {
+          "id": "8.23.20",
+          "title": "Decide how institutional events become registrar attention items, automatic fixes or reviews",
+          "status": "complete",
+          "completedAt": "2026-12-19"
+        },
+        {
+          "id": "8.23.21",
+          "title": "Let the registrar ask the ten operational questions and get an answer from governed reads",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.23.24",
+          "title": "Serve the registrar's attention items from the events and show them in the command center",
           "status": "roadmap",
           "completedAt": null
         },
@@ -7782,6 +7866,12 @@
         {
           "id": "8.26.26",
           "title": "Move the ui-services screens to translated route labels",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.27.58",
+          "title": "Let a student capture their ID card photo with the device camera, preview and retake it, and send it to the ID office",
           "status": "roadmap",
           "completedAt": null
         },
@@ -11584,6 +11674,24 @@
           "title": "Move the ui-advisor screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
+        },
+        {
+          "id": "8.10.14",
+          "title": "Decide what a new request is: an ask, a service ticket or a governed change, and who defines the request types",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.10.15",
+          "title": "Redesign the Requests screen: one clear list, one way to start a request, and the record details only in debug mode",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.10.16",
+          "title": "Let a student start an ask, a service ticket or a change from one set of pills, for the request types the college defined",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-aid": [
@@ -12196,6 +12304,36 @@
         {
           "id": "8.16.7",
           "title": "Move the ui-executive screens to translated route labels",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.16.8",
+          "title": "Give the Provost's office its own strategic workspace, separate from the registrar's operations",
+          "status": "complete",
+          "completedAt": "2026-12-20"
+        },
+        {
+          "id": "8.16.9",
+          "title": "Count the students a proposed academic-rule change would affect, as a Provost-only projection",
+          "status": "complete",
+          "completedAt": "2026-12-20"
+        },
+        {
+          "id": "8.16.10",
+          "title": "Add the governed policy-change request to the registrar, with the affected-student count and a role-limited list",
+          "status": "complete",
+          "completedAt": "2026-12-20"
+        },
+        {
+          "id": "8.16.11",
+          "title": "Give the Provost a policy-change screen: simulate, review the projection and hand the change to the registrar",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.16.12",
+          "title": "Show the registrar the Provost's policy-change request with its simulation summary and let them decide and implement it",
           "status": "roadmap",
           "completedAt": null
         }
@@ -13306,6 +13444,72 @@
           "title": "Move the ui-registrar screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
+        },
+        {
+          "id": "8.23.17",
+          "title": "Give the registrar a command center that answers what happened, what is coming and what should be happening",
+          "status": "complete",
+          "completedAt": "2026-12-19"
+        },
+        {
+          "id": "8.23.18",
+          "title": "Show the registrar what to prepare for now, by where the term is in the academic lifecycle",
+          "status": "complete",
+          "completedAt": "2026-12-20"
+        },
+        {
+          "id": "8.23.19",
+          "title": "Show required-course capacity against forecast demand, and the students a shortage would stop from graduating",
+          "status": "complete",
+          "completedAt": "2026-12-20"
+        },
+        {
+          "id": "8.23.20",
+          "title": "Decide how institutional events become registrar attention items, automatic fixes or reviews",
+          "status": "complete",
+          "completedAt": "2026-12-19"
+        },
+        {
+          "id": "8.23.21",
+          "title": "Let the registrar ask the ten operational questions and get an answer from governed reads",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.23.22",
+          "title": "Record registration holds placed or removed and courses dropped as events",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.23.23",
+          "title": "Record section cancelled and grade amended as events",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.23.24",
+          "title": "Serve the registrar's attention items from the events and show them in the command center",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.23.25",
+          "title": "Record transfer transcript arrived and academic requirement changed as events",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.23.26",
+          "title": "Record integration failed as an event and show it to the registrar",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.23.27",
+          "title": "Decide, for each event family, whether any automatic resolution is allowed",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-reports": [
@@ -13976,32 +14180,32 @@
         {
           "id": "8.27.47",
           "title": "Move the student screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-20"
         },
         {
           "id": "8.27.48",
           "title": "Keep a student's preferences on their account",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-19"
         },
         {
           "id": "8.27.49",
           "title": "Send reminders only through the channels the student chose",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-19"
         },
         {
           "id": "8.27.50",
           "title": "Turn on generated registration options in the running platform",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-19"
         },
         {
           "id": "8.27.51",
           "title": "Show generated registration options on the connected Registration screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-19"
         },
         {
           "id": "8.27.52",
@@ -14038,6 +14242,24 @@
           "title": "Schedule: class number opens detail, instructor opens a message draft, location opens the map",
           "status": "complete",
           "completedAt": "2026-12-19"
+        },
+        {
+          "id": "8.27.58",
+          "title": "Let a student capture their ID card photo with the device camera, preview and retake it, and send it to the ID office",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.27.59",
+          "title": "Home page: show pending or follow-up requests on a card, and drop the floating request links",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.27.60",
+          "title": "Student Schedule screen: a trusted schedule advisor with my schedule and three alternatives (primary, ready, standby)",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-suite": [

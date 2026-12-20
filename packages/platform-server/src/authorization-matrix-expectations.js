@@ -107,6 +107,7 @@ export const UNIT_EXPECTATIONS = Object.freeze({
   'highered.academics.academic-plan': [202, 403, 403, 202, 403],
   'highered.academics.advisor-appointment': [202, 403, 403, 202, 403],
   'highered.academics.learning-support': [202, 403, 403, 202, 403],
+  'highered.academics.policy-change': [403, 403, 403, 403, 403],
   'highered.people.directory': [200, 403, 403, 200, 403],
   'highered.people.profile': [200, 403, 403, 200, 403],
   'highered.people.review-schedule': [200, 403, 403, 200, 403],

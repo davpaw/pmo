@@ -82,6 +82,15 @@ export const ACADEMIC_POLICIES = Object.freeze([
     dependsOn: [{ type: 'module', id: 'catalog' }, { type: 'role', id: 'registrar' }],
   }),
   policy({
+    id: 'academics.policy-change-registrar',
+    title: 'The registrar decides an academic policy change the Provost proposes',
+    kind: 'approval_threshold', effect: 'require_approval', approverRole: 'registrar',
+    appliesTo: { workUnitIds: ['highered.academics.policy-change'] },
+    objective: 'The Provost governs the academic model and the registrar operates it, so a proposed rule change is the registrar’s to implement.',
+    explanation: 'A policy change the Provost proposes needs the registrar’s decision before anything changes.',
+    dependsOn: [{ type: 'module', id: 'academics' }, { type: 'role', id: 'registrar' }],
+  }),
+  policy({
     id: 'schedule-optimizer.planning-input-registrar',
     title: 'The registrar reviews optimizer inputs',
     kind: 'approval_threshold', effect: 'require_approval', approverRole: 'registrar',

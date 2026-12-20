@@ -70,7 +70,7 @@ import { classById, isInstructorOf } from './educator-classes.js'
 import { LmsImportError, createLmsGradeImport } from './lms-grade-import.js'
 import { FINALIZE_UNIT, GradeError, UNLOCK_UNIT, createEducatorGradeReadHandlers, createGradeStore, gradeLockOf } from './educator-grades.js'
 import { createPersonMatcher } from './person-match.js'
-import { policyImpact, validatePolicyChange } from './policy-impact.js'
+import { policyChangePayload, policyImpact, validatePolicyChange } from './policy-impact.js'
 import { courseCapacity } from './registrar-capacity.js'
 import { CONTEXTUAL_READ_VERSION, readParametersFor, validateReadQuery } from '../../../src/contracts/contextual-read.js'
 
@@ -1402,6 +1402,15 @@ export const createPlatformApi = ({
     const out = policyImpact({ change: checked.change, sectionRows: imports.datasetRows('sections'), enrollmentRows: imports.datasetRows('enrollments'), term: typeof query?.term === 'string' ? query.term : null })
     return out.error ? failure(404, out.error.code, out.error.message) : respond(200, out)
   })
+  // The students a proposed change would affect, for the registrar who received the request (8.16.10). Named, so it is the registrar's alone.
+  route('GET', '/v1/platform/registrar/policy-impact/students', requireRole('registrar'), ({ actor, query }) => {
+    const checked = validatePolicyChange(query)
+    if (checked.error) return failure(400, checked.error.code, checked.error.message)
+    const out = policyImpact({ change: checked.change, sectionRows: imports.datasetRows('sections'), enrollmentRows: imports.datasetRows('enrollments'), term: typeof query?.term === 'string' && query.term ? query.term : null, withStudents: true })
+    if (out.error) return failure(404, out.error.code, out.error.message)
+    auditEvent('platform.policy_impact_list_read', actor, [], { course: checked.change.courseId })
+    return respond(200, { change: out.change, term: out.term, label: out.label, students: out.students ?? null, count: out.affected.value, reason: out.affected.reason ?? null })
+  })
   route('PUT', '/v1/platform/consent', anyone, ({ actor, body }) => {
     const done = consent.set(actor.id, body.scopes)
     // Withdrawing the agreement to keep preferences on the account deletes the stored copy, whichever way it was withdrawn.
@@ -1984,13 +1993,14 @@ export const createPlatformApi = ({
    * Drafts a proposal and sends it through policy to approval. A person's request and an agent's draft both end here, so
    * the same gates apply to both: consent, policy, the approver rules and the audit entry.
    */
+  const POLICY_CHANGE_UNIT = 'highered.academics.policy-change'
   const CLASS_GRADE_UNITS = ['highered.records.grade-finalization', 'highered.records.grade-unlock']
   const draftForReview = async ({ context, unit, resolved, agent, intent, steps, rationale, citations = [], payload }) => {
     const serverFacts = await factsProvider({ unit, subject: resolved.subject, actor: context.actor, requester: context.actor, payload })
     const finalActor = currentAccessActor(context.actor)
     const finalAccess = resolveSubject(finalActor, resolved.subject, unit, context.body?.accessReason ?? context.query?.accessReason, false)
     if (finalAccess.response) return finalAccess.response
-    const staffOnly = { 'highered.student-aid.package-release': ['financial_aid_reviewer', 'aid-director'], 'highered.registration.hold-clearance': ['registrar', 'institution-admin'], 'highered.records.grade-finalization': ['educator'], 'highered.records.grade-unlock': ['educator'], [BOOKING_UNIT]: ['student'], [RESCHEDULE_UNIT]: ['student'], [CANCEL_UNIT]: ['student'] }
+    const staffOnly = { 'highered.student-aid.package-release': ['financial_aid_reviewer', 'aid-director'], 'highered.registration.hold-clearance': ['registrar', 'institution-admin'], 'highered.records.grade-finalization': ['educator'], 'highered.records.grade-unlock': ['educator'], 'highered.academics.policy-change': ['executive'], [BOOKING_UNIT]: ['student'], [RESCHEDULE_UNIT]: ['student'], [CANCEL_UNIT]: ['student'] }
     if (staffOnly[unit.id] && !hasRole(finalActor, ...staffOnly[unit.id])) return failure(403, 'ROLE_REQUIRED', 'This operation belongs to the owning office.')
     // An instructor finalizes or unlocks only a class they teach (8.81.7); another instructor's class is refused like a missing one.
     if (CLASS_GRADE_UNITS.includes(unit.id) && !isInstructorOf(context.actor.id, payload?.classId)) return failure(403, 'NOT_YOUR_CLASS', 'That class is not one you teach.')
@@ -2036,7 +2046,7 @@ export const createPlatformApi = ({
         if (!gate.allowed) return failure(403, gate.code, gate.reason)
         const resolved = resolveSubject(context.actor, context.body.subject, unit, context.body.accessReason)
         if (resolved.response) return resolved.response
-        const staffOnly = { 'highered.student-aid.package-release': ['financial_aid_reviewer', 'aid-director'], 'highered.registration.hold-clearance': ['registrar', 'institution-admin'], [BOOKING_UNIT]: ['student'], [RESCHEDULE_UNIT]: ['student'], [CANCEL_UNIT]: ['student'] }
+        const staffOnly = { 'highered.student-aid.package-release': ['financial_aid_reviewer', 'aid-director'], 'highered.registration.hold-clearance': ['registrar', 'institution-admin'], [POLICY_CHANGE_UNIT]: ['executive'], [BOOKING_UNIT]: ['student'], [RESCHEDULE_UNIT]: ['student'], [CANCEL_UNIT]: ['student'] }
         if (staffOnly[unit.id] && !hasRole(context.actor, ...staffOnly[unit.id])) return failure(403, 'ROLE_REQUIRED', 'This operation belongs to the owning office.')
         const agent = getAgentForWorkUnit(unit.id)
         if (!agent) return failure(500, 'NO_OWNING_AGENT', 'No agent owns this work unit.')
@@ -2055,7 +2065,7 @@ export const createPlatformApi = ({
           createdAt: now(),
         })
         let payload = isPlain(context.body.payload) ? context.body.payload : {}
-        const guardFor = Object.hasOwn(payloadGuards, unit.id) ? payloadGuards[unit.id] : supportGuards[unit.id]
+        const guardFor = Object.hasOwn(payloadGuards, unit.id) ? payloadGuards[unit.id] : unit.id === POLICY_CHANGE_UNIT ? (({ payload: input }) => policyChangePayload({ input, sectionRows: imports.datasetRows('sections'), enrollmentRows: imports.datasetRows('enrollments') })) : supportGuards[unit.id]
         if (guardFor) {
           try { payload = guardFor({ subject: resolved.subject, payload, actor: context.actor }) }
           catch (error) { if (!error?.code) throw error; return failure(409, error.code, error.message) }

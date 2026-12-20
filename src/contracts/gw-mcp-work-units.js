@@ -167,6 +167,7 @@ const units = [
   work('academics', 'academic-plan', 'propose', 'Create or revise an academic plan', ['Plan my next two terms', 'Add a minor to my plan']),
   work('academics', 'advisor-appointment', 'propose', 'Schedule advising', ['Meet with my advisor', 'Move my advising appointment']),
   work('academics', 'learning-support', 'propose', 'Request academic support', ['Find tutoring for calculus', 'Request study support']),
+  work('academics', 'policy-change', 'propose', 'Ask the registrar to implement an academic policy change', ['Send this prerequisite change to the registrar', 'Hand the approved rule to the registrar']),
 
   work('people', 'directory', 'read', 'Find an authorized person or office', ['Who is the dean of students?', 'Find the registrar’s office']),
   work('people', 'profile', 'read', 'Review an authorized profile', ['Show my employee profile', 'Who is assigned to this case?']),

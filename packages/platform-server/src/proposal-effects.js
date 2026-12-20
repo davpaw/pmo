@@ -23,6 +23,7 @@ export const PROPOSAL_EFFECTS = Object.freeze({
   'highered.academics.academic-plan': record('The plan is saved here for the student and their advisor.'),
   'highered.academics.advisor-appointment': outbox('the advising office', 'its scheduling system', "the advising office's calendar"),
   'highered.academics.learning-support': outbox('the academic support office', 'its case system', 'the support request', 'none'),
+  'highered.academics.policy-change': outbox('the registrar', 'the student information system', 'the academic rule', 'none'),
   'highered.aid-eligibility.exception-review': outbox('the financial aid office', 'the financial aid system', "the student's aid eligibility"),
   'highered.aid-eligibility.rule-simulation': record('The simulated result is saved here; no real rule or award changes.'),
   'highered.catalog.release-publication': outbox('the registrar', 'the student information system', 'the published catalog'),

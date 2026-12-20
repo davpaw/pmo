@@ -17,9 +17,9 @@
       "ui-role": 22,
       "ui-suite": 1
     },
-    "capabilities": 188,
+    "capabilities": 189,
     "read": 80,
-    "propose": 108,
+    "propose": 109,
     "agents": 14,
     "agentsDefined": 13,
     "designs": 25
@@ -3849,6 +3849,19 @@
       "method": "POST",
       "path": "/v1/academics/learning-support",
       "proposalPath": "/v1/academics/learning-support/proposals",
+      "agent": "advising-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.academics.policy-change",
+      "module": "student-academics",
+      "phase": "beta",
+      "label": "Ask the registrar to implement an academic policy change",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/academics/policy-change",
+      "proposalPath": "/v1/academics/policy-change/proposals",
       "agent": "advising-agent",
       "agentDefined": true
     },

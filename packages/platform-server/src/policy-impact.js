@@ -22,7 +22,8 @@ export const validatePolicyChange = (input = {}) => {
  * completion of it. Students are counted, never named. Graduation delay, capacity and cost have no source in the platform, so each is
  * null with a reason: a figure without a source is never zero. The result is a projection and a proposal, not a decision (G-003).
  */
-export const policyImpact = ({ change, sectionRows = [], enrollmentRows = [], term = null } = {}) => {
+export const STUDENT_LIST_LIMIT = 500
+export const policyImpact = ({ change, sectionRows = [], enrollmentRows = [], term = null, withStudents = false } = {}) => {
   const terms = [...new Set(sectionRows.map((row) => String(row.term_code)))].sort()
   const chosen = term ?? terms.at(-1) ?? null
   const known = [...sectionRows, ...enrollmentRows].some((row) => key(row.course_code) === change.courseId)
@@ -43,5 +44,25 @@ export const policyImpact = ({ change, sectionRows = [], enrollmentRows = [], te
     graduationDelay: unmet('no_degree_requirement_source'),
     capacity: unmet('no_forecast_source'),
     cost: unmet('no_cost_source'),
+    // Named only for the registrar's own list read; the Provost and the proposal carry the count.
+    ...(withStudents && recorded ? { students: [...enrolled].filter((id) => !done.has(id)).sort().slice(0, STUDENT_LIST_LIMIT) } : {}),
+  }
+}
+
+/**
+ * The payload a policy change request carries (8.16.10). The projection is recomputed here from published records, so a figure the
+ * Provost's client sent is never trusted, and it carries the affected-student count and the path of the list only the registrar can open.
+ */
+export const policyChangePayload = ({ input, sectionRows, enrollmentRows }) => {
+  const checked = validatePolicyChange(input)
+  if (checked.error) { const error = new Error(checked.error.message); error.code = checked.error.code; throw error }
+  const term = typeof input.term === 'string' && input.term ? input.term : null
+  const impact = policyImpact({ change: checked.change, sectionRows, enrollmentRows, term })
+  if (impact.error) { const error = new Error(impact.error.message); error.code = impact.error.code; throw error }
+  const query = new URLSearchParams({ kind: checked.change.kind, course: checked.change.courseId, prerequisite: checked.change.prerequisiteId, term: impact.term ?? '' })
+  return {
+    change: impact.change, term: impact.term, label: 'projection', notice: impact.notice,
+    projection: { sectionsInvolved: impact.sectionsInvolved, enrolledNow: impact.enrolledNow, affected: impact.affected, graduationDelay: impact.graduationDelay, capacity: impact.capacity, cost: impact.cost },
+    affectedStudents: { count: impact.affected.value, listPath: `/v1/platform/registrar/policy-impact/students?${query}`, listRole: 'registrar' },
   }
 }
