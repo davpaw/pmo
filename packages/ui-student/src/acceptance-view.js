@@ -6,6 +6,7 @@ import { PLAN_CATALOG, daysUntil, offerState, tasksView } from './acceptance-mod
 import { STUDENT } from './data.js'
 import { formattersFor } from './schedule-model.js'
 import { plainOf } from './schedule-copy.js'
+import { renderIdPhoto } from './id-photo-view.js'
 import { renderJourney, renderJourneyPreview } from './journey-view.js'
 
 /**
@@ -71,13 +72,7 @@ const savedRequest = (state, acc) => {
   </div>`
 }
 
-const idForm = (state, ui) => {
-  const m = t(state), errors = ui.errors ?? {}
-  return html`<form data-form="connected-id" class="stack" novalidate><div class="field"><label for="id-photo-ref">${m('connected.photo')}</label>
-    <input id="id-photo-ref" name="photoRef" maxlength="200" autocomplete="off" value="${ui.draft?.photoRef ?? ''}" aria-invalid="${errors.photo ? 'true' : 'false'}" aria-describedby="id-photo-help${errors.photo ? ' id-photo-error' : ''}">
-    <p class="muted" id="id-photo-help">${m('connected.photoHelp')}</p>${fieldError(state, errors, 'photo', 'id-photo-error')}</div>
-    ${button({ label: m('connected.idRequest'), kind: 'primary', type: 'submit' })}</form>`
-}
+const idForm = (state, ui) => renderIdPhoto(state, ui.photo)
 
 const idSection = (state, acc, ui) => {
   const m = t(state)

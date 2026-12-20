@@ -28,7 +28,8 @@ test('an accepted offer shows each task and due notices without reminder control
   assert.doesNotMatch(out, /data-due-item="housing"/, 'a finished task is not due')
   assert.doesNotMatch(out, /Text reminders|smsNumber|smsOn/)
   assert.match(out, /confirm it under “Your requests”/)
-  assert.match(out, /data-form="connected-id"/, 'the first-ID request asks for a photo reference, not a sample')
+  assert.match(out, /data-id-photo="start"/, 'the first-ID request starts with taking or choosing a photo, not a sample or a typed reference')
+  assert.doesNotMatch(out, /data-form="connected-id"|id-photo-ref/)
   assert.doesNotMatch(out, /sample photo/i)
 })
 
@@ -60,8 +61,8 @@ test('the card follows the language and locale', () => {
   const out = render(ACCEPTED, ES)
   assert.match(out, /Aceptó su oferta/); assert.match(out, /20 de diciembre de 2026/)
   assert.match(out, /Obtenga su identificación estudiantil/); assert.doesNotMatch(out, /recordatorios por texto/, 'reminders are on Preferences, not Home')
-  assert.match(out, /Referencia de la foto/)
-  assert.doesNotMatch(out, /You accepted|Done|Overdue|Photo reference/)
+  assert.match(out, /Foto de la tarjeta de identificación/); assert.match(out, /Tomar foto/)
+  assert.doesNotMatch(out, /You accepted|Done|Overdue|Take photo/)
 })
 
 test('connected Preferences shows the reminder status and STOP wording in English and Spanish', () => {
@@ -163,7 +164,7 @@ test('a first ID needs a safe photo reference; a meal plan sends only the plan; 
   const host = await connected()
   for (const bad of ['', 'https://example.com/me.jpg', 'data:image/png;base64,AAAA', 'a b']) assert.equal((await connectedActions.requestId(host.store, bad)).ok, false, bad)
   assert.equal(host.posts().length, 0)
-  assert.match(renderAppHtml(host.store.getState(), host.store.meta), /This photo reference is not allowed/)
+  assert.equal(host.store.getState().viewState.acceptanceUi.errors.photo, 'photo', 'the guard still refuses an unsafe reference')
   assert.equal((await connectedActions.requestId(host.store, 'photos/mine.jpg')).ok, true)
   assert.equal((await connectedActions.choosePlan(host.store, 'unlimited')).ok, true)
   assert.equal((await connectedActions.finishTask(host.store, 'meal-plan')).ok, true)

@@ -66,7 +66,7 @@ const probe = async () => {
     await fetch('/fixture/accept', { method: 'POST' })
     await store.refresh()
     await until(() => document.querySelector('[data-connected-offer=accepted]'))
-    check(card().querySelector('[data-task="housing"]') && !card().querySelector('[data-form="housing-preferences"]') && card().querySelector('[data-form="connected-id"]'), 'The tasks and forms are missing')
+    check(card().querySelector('[data-task="housing"]') && !card().querySelector('[data-form="housing-preferences"]') && card().querySelector('[data-id-photo="start"]') && !card().querySelector('#id-photo-ref'), 'The tasks and the photo panel are missing')
     check(card().querySelectorAll('li[data-plan]').length === 2, 'The plans come from the read')
     fits('tasks'); named('tasks')
     store.navigate('housing'); await until(() => document.querySelectorAll('[data-dorms] [data-residence]').length === 2)
@@ -84,12 +84,28 @@ const probe = async () => {
     await act('[data-action=housing-wz-submit]')
     await until(() => document.querySelector('[data-connected-notice="sent"]'))
     store.navigate('home'); await until(() => document.querySelector('[data-connected-offer=accepted]'))
-    card().querySelector('#id-photo-ref').value = 'https://example.com/me.jpg'
-    card().querySelector('[data-form="connected-id"]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await frame()
-    check(card().querySelector('#id-photo-error[role=alert]'), 'A web address was accepted as a photo reference')
-    card().querySelector('#id-photo-ref').value = 'photos/mine.jpg'
-    card().querySelector('[data-form="connected-id"]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
-    await until(() => document.querySelector('[data-connected-notice="sent"]'))
+    // The ID card photo (8.27.58): a fake camera that records when it opens and stops; nothing is sent until the student confirms.
+    const canvas = document.createElement('canvas'); canvas.width = 640; canvas.height = 480
+    const paint = canvas.getContext('2d'); setInterval(() => { paint.fillStyle = '#456'; paint.fillRect(0, 0, 640, 480); paint.fillStyle = '#fc8'; paint.fillRect(250, 100, 140, 200) }, 40)
+    let opened = 0, stopped = 0
+    navigator.mediaDevices.getUserMedia = async () => { opened++; const live = canvas.captureStream(15); for (const track of live.getTracks()) { const stop = track.stop.bind(track); track.stop = () => { stopped++; stop() } } return live }
+    const photoCount = async () => (await (await fetch('/fixture/photos')).json()).length
+    check(await photoCount() === 0 && opened === 0, 'The camera opened or a photo was sent before the student chose')
+    click('[data-action="id-photo-take"]'); await until(() => document.querySelector('[data-id-photo="live"] video#id-photo-video')?.videoWidth > 0)
+    check(opened === 1, 'The camera did not open once when the student chose Take photo')
+    click('[data-action="id-photo-capture"]'); await until(() => document.querySelector('[data-id-photo="preview"] img[src^="data:image/jpeg"]'))
+    check(stopped >= 1 && await photoCount() === 0, 'The camera kept running, or the photo was sent before confirming')
+    click('[data-action="id-photo-retake"]'); await until(() => document.querySelector('[data-id-photo="live"] video#id-photo-video')?.videoWidth > 0)
+    const stoppedBefore = stopped
+    store.navigate('housing'); await until(() => stopped > stoppedBefore)
+    store.navigate('home'); await until(() => document.querySelector('[data-connected-offer=accepted]'))
+    check(card().querySelector('[data-id-photo="start"]'), 'A photo panel without a camera did not go back to the start')
+    click('[data-action="id-photo-take"]'); await until(() => document.querySelector('[data-id-photo="live"] video#id-photo-video')?.videoWidth > 0)
+    click('[data-action="id-photo-capture"]'); await until(() => document.querySelector('[data-id-photo="preview"]'))
+    fits('photo preview'); named('photo preview')
+    click('[data-action="id-photo-send"]')
+    await until(() => document.querySelector('[data-id-photo="sent"]'))
+    check(await photoCount() === 1, 'The confirmed photo was not sent once')
     click('[data-plan="unlimited"] button')
     await until(() => document.querySelector('[data-connected-notice="sent"]'))
     // Large text is checked at every width: the shared header and status pill wrap and shrink (8.1.27).
@@ -109,7 +125,7 @@ const probe = async () => {
 
 test('the connected Home acts on the acceptance workflow in a real browser at 320px, 768px and 1024px, in two languages and both directions', { skip: !chrome, timeout: 150000 }, async t => {
   const root = fileURLToPath(new URL('..', import.meta.url))
-  const fixture = { accepted: false, posts: [] }
+  const fixture = { accepted: false, posts: [], photos: [] }
   const OFFER = () => ({ found: true, offerId: 'offer-1', revision: 'rev-1', status: fixture.accepted ? 'accepted' : 'open', depositCents: 50000, deadline: '2099-12-20T17:00:00.000Z', deposit: null, smsConsent: { active: fixture.accepted },
     ...(fixture.accepted ? { tasks: { deposit: { status: 'open', dueAt: '2099-12-20T17:00:00.000Z' }, housing: { status: 'open', dueAt: '2099-12-20T17:00:00.000Z' }, 'student-id': { status: 'open', dueAt: '2099-12-20T17:00:00.000Z' }, 'meal-plan': { status: 'open', dueAt: '2099-12-20T17:00:00.000Z' } },
       plans: [{ id: 'commuter-50', name: 'Commuter 50', swipes: 50, flexCents: 10000, priceCents: 60000 }, { id: 'unlimited', name: 'Unlimited', swipes: 400, flexCents: 20000, priceCents: 330000 }] } : { tasks: {} }) })
@@ -118,9 +134,11 @@ test('the connected Home acts on the acceptance workflow in a real browser at 32
     const send = (body, status = 200) => { res.statusCode = status; res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(body)) }
     if (path === '/fixture/accept') { fixture.accepted = true; return send({ ok: true }) }
     if (path === '/fixture/posts') return send(fixture.posts)
+    if (path === '/fixture/photos') return send(fixture.photos)
     if (path.startsWith('/v1/')) {
       let raw = ''; for await (const chunk of req) raw += chunk
       if (path.endsWith('/auth/session')) return send({ actor: { id: 'student-full', roles: ['student'] } })
+      if (path === '/v1/platform/id-photo' && req.method === 'PUT') { const sent = JSON.parse(raw || '{}'); fixture.photos.push({ contentType: sent.contentType, bytes: Buffer.from(sent.data ?? '', 'base64').length }); return send({ held: true, photoRef: 'photos/fixture-1.jpg' }, 201) }
       if (req.method === 'POST') { fixture.posts.push({ path, payload: JSON.parse(raw || '{}').payload }); return send({ proposal: { id: `p-${fixture.posts.length}`, status: 'awaiting_approval' } }, 202) }
       if (path === '/v1/enrollment/offer') return send({ data: OFFER() })
       if (path === '/v1/housing/available-rooms') return send({ data: { byBuilding: [{ name: 'Oak Hall', kind: 'first-year', open: 12 }, { name: 'Elm House', kind: 'first-year', open: 3 }] } })
@@ -152,7 +170,7 @@ test('the connected Home acts on the acceptance workflow in a real browser at 32
   const call = (method, params = {}) => new Promise(resolve => { const id = ++sequence; pending.set(id, resolve); socket.send(JSON.stringify({ id, method, params })) })
   const evaluate = async expression => (await call('Runtime.evaluate', { expression, returnByValue: true })).result?.value
   for (const width of [320, 768, 1024]) {
-    fixture.accepted = false; fixture.posts.length = 0
+    fixture.accepted = false; fixture.posts.length = 0; fixture.photos.length = 0
     await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 600 })
     await call('Page.navigate', { url: `http://127.0.0.1:${server.httpServer.address().port}/connected-probe` })
     const result = JSON.parse(await until(async () => { const text = await evaluate('document.querySelector("#result")?.textContent'); return text && text !== 'PENDING' ? text : null }))
@@ -161,7 +179,7 @@ test('the connected Home acts on the acceptance workflow in a real browser at 32
     if (width < 768) { assert.deepEqual(result.posted, [], 'the phone landing sends nothing'); continue }
     assert.deepEqual(result.posted.map((post) => post.path), ['/v1/enrollment/acceptance', '/v1/housing/housing-preference', '/v1/identity/first-card', '/v1/dining/plan-choice'])
     assert.deepEqual(result.posted[0].payload, { decision: 'accept', expectedRevision: 'rev-1' })
-    assert.deepEqual(result.posted[2].payload, { photoRef: 'photos/mine.jpg' })
+    assert.deepEqual(result.posted[2].payload, { photoRef: 'photos/fixture-1.jpg' })
     assert.deepEqual(result.posted[3].payload, { planId: 'unlimited', housingStatus: 'unknown' })
   }
 })

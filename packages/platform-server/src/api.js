@@ -50,6 +50,7 @@ import { WorkspaceError, createWorkspaceRegistry } from './workspace-registry.js
 import { AssignmentError, createAssignmentStore } from './assignment-store.js'
 import { AuthorizationError, createAuthorizationStore } from './authorization-store.js'
 import { ConsentError, createConsentStore } from './consent-store.js'
+import { IdPhotoError, createIdPhotoStore } from './id-photo-store.js'
 import { ACCOUNT_PREFERENCES_SCOPE, AccountPreferencesError, channelChoicesFor, createAccountPreferencesStore } from './account-preferences-store.js'
 import { AccessReportError, DECIDING_ROLES as ACCESS_REPORT_DECIDERS, createAccessReportReadHandlers, createAccessReportStore } from './access-reports.js'
 import { ALL_DECIDING_ROLES as SUPPORT_DECIDERS, SupportAppointmentError, createSupportAppointmentStore } from './support-appointments.js'
@@ -280,6 +281,7 @@ export const createPlatformApi = ({
   const events = createEventLog({ storage: storage.ledger, key: EVENTS_KEY })
   const consent = createConsentStore({ storage: storage.records, audit, now })
   const accountPreferences = createAccountPreferencesStore({ storage: storage.records, audit, now })
+  const idPhotos = createIdPhotoStore({ storage: storage.records, audit, now })
   const authorizations = createAuthorizationStore({ storage: storage.records, audit, now, workUnits })
   // The entries of a person's own access log: every staff and proxy access that names them, with who, what, and why.
   // A proxy's reason is the purpose the student signed. Each entry has the id of its ledger position, so it can be reported.
@@ -1441,6 +1443,32 @@ export const createPlatformApi = ({
     const removed = accountPreferences.remove(actor.id)
     consent.set(actor.id, consent.scopesFor(actor.id).filter((scope) => scope !== ACCOUNT_PREFERENCES_SCOPE))
     return respond(200, { kept: false, removed })
+  }, { writes: true, lti: { action: 'self' } })
+
+  // The student's ID card photo (8.27.58). Only the signed-in person's own copy; the reference it returns is what the card request carries.
+  const idPhotoFor = (actor) => (actor.kind === 'person' ? null : failure(403, 'ID_PHOTO_PERSON_REQUIRED', 'A signed-in person keeps their own ID photo.'))
+  const photoAnswer = (held) => (held ? { held: true, photoRef: held.ref, contentType: held.contentType, size: held.size, storedAt: held.storedAt, locked: held.locked } : { held: false })
+  route('GET', '/v1/platform/id-photo', idPhotoFor, ({ actor }) => {
+    const held = idPhotos.get(actor.id)
+    return respond(200, { ...photoAnswer(held), ...(held ? { data: held.data } : {}) }, { 'cache-control': 'no-store' })
+  })
+  route('PUT', '/v1/platform/id-photo', idPhotoFor, ({ actor, body }) => {
+    if (!body || typeof body !== 'object' || Object.keys(body).some((key) => !['contentType', 'data'].includes(key))) return failure(400, 'ID_PHOTO_INVALID', 'Send contentType and data only.')
+    try {
+      const saved = idPhotos.put(actor.id, body)
+      return respond(201, { held: true, photoRef: saved.ref, contentType: saved.contentType, size: saved.size, storedAt: saved.storedAt, locked: false })
+    } catch (error) {
+      if (error instanceof IdPhotoError) return failure(error.status, error.code, error.message)
+      throw error
+    }
+  }, { writes: true, lti: { action: 'self' } })
+  route('DELETE', '/v1/platform/id-photo', idPhotoFor, ({ actor }) => {
+    try {
+      return respond(200, { held: false, removed: idPhotos.remove(actor.id) })
+    } catch (error) {
+      if (error instanceof IdPhotoError) return failure(error.status, error.code, error.message)
+      throw error
+    }
   }, { writes: true, lti: { action: 'self' } })
 
   // notifications: a person chooses how, where and when to be told (step 7.3.7). Consent for the channel is given through

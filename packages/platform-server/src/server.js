@@ -81,7 +81,10 @@ const readBody = (req, limit) => new Promise((resolve, reject) => {
   req.on('error', reject)
 })
 
-export const createPlatformServer = ({ api, bodyLimit = 64 * 1024, allowedOrigins = [], trustProxy = false, requestTimeoutMs = 15_000 } = {}) => {
+/** Paths that carry more than a small JSON body. The ID photo is up to 5 MB, sent as base64. */
+export const BODY_LIMITS = Object.freeze({ '/v1/platform/id-photo': 8 * 1024 * 1024 })
+
+export const createPlatformServer = ({ api, bodyLimit = 64 * 1024, bodyLimits = BODY_LIMITS, allowedOrigins = [], trustProxy = false, requestTimeoutMs = 15_000 } = {}) => {
   const server = http.createServer(async (req, res) => {
     try {
       const origin = req.headers.origin
@@ -104,15 +107,16 @@ export const createPlatformServer = ({ api, bodyLimit = 64 * 1024, allowedOrigin
       }
       let body = null
       if (['POST', 'PUT'].includes(req.method)) {
+        const limit = Object.hasOwn(bodyLimits, url.pathname) ? bodyLimits[url.pathname] : bodyLimit
         const declared = Number(req.headers['content-length'] || 0)
-        if (declared > bodyLimit) return problem(res, 413, 'BODY_TOO_LARGE', 'The request body is too large.')
+        if (declared > limit) return problem(res, 413, 'BODY_TOO_LARGE', 'The request body is too large.')
         const type = String(req.headers['content-type'] || '')
         if (FORM_PATHS.includes(url.pathname) && /^application\/x-www-form-urlencoded(;|$)/i.test(type)) {
-          body = parseForm(await readBody(req, bodyLimit))
+          body = parseForm(await readBody(req, limit))
           if (!body) return problem(res, 400, 'BODY_INVALID', 'The form is not valid.')
         } else {
           if (!/^application\/json(;|$)/i.test(type)) return problem(res, 415, 'JSON_REQUIRED', 'Send application/json.')
-          const raw = await readBody(req, bodyLimit)
+          const raw = await readBody(req, limit)
           try { body = raw ? JSON.parse(raw) : {} } catch { return problem(res, 400, 'BODY_INVALID', 'The body is not valid JSON.') }
         }
       }

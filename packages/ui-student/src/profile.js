@@ -2,6 +2,7 @@ import { renderServerSchedule } from './schedule-view.js'
 import { renderScheduleConnected } from './schedule-composed.js'
 import { renderConnectedOffer, renderHousingRequest } from './connected-offer.js'
 import { ACTION_PATHS, connectedBindings } from './connected-actions.js'
+import { PHOTO_PATH, photoBindings } from './id-photo-actions.js'
 import { WIZARD_MESSAGES, html, wizardActionType, wizardView } from '@highered/shared-ui'
 import { apiRequests } from '@highered/ui-requests'
 import { DEFAULT_VISIBILITY, LIMITS, NAME_USE_RULES, PERSON_VOCABULARIES, VISIBILITY_LEVELS, mayView, validatePersonProfile } from '../../../src/contracts/person-profile.js'
@@ -144,7 +145,7 @@ const ACTION_POSTS = new Set(Object.values(ACTION_PATHS))
 export const studentProfileDomain = Object.freeze({
   ...apiRequests,
   viewState: true,
-  allows: (path, method) => (path === profileResource.path && method === 'PUT') || (method === 'POST' && ACTION_POSTS.has(path)) || apiRequests.allows(path, method),
+  allows: (path, method) => (path === profileResource.path && method === 'PUT') || (path === PHOTO_PATH && (method === 'PUT' || method === 'DELETE')) || (method === 'POST' && ACTION_POSTS.has(path)) || apiRequests.allows(path, method),
   render: (id, data, state) => id === profileResource.id ? renderProfile(data, state) : id === profileAccessResource.id ? renderProfileAccess(data, state) : id === SCHEDULE_UNIT ? renderScheduleConnected(state, data?.data ?? data, renderServerSchedule(data?.data ?? data, state)) : id === OFFER_UNIT ? renderConnectedOffer(data?.data ?? data, state) : id === HOUSING_UNIT ? renderHousingRequest(data?.data ?? data, state) : apiRequests.render(id, data, state),
-  bindings: { click: { ...apiRequests.bindings.click, ...profileBindings.click, ...connectedBindings.click }, submit: { ...apiRequests.bindings.submit, ...connectedBindings.submit } },
+  bindings: { click: { ...apiRequests.bindings.click, ...profileBindings.click, ...connectedBindings.click, ...photoBindings.click }, submit: { ...apiRequests.bindings.submit, ...connectedBindings.submit }, change: { ...photoBindings.change } },
 })
