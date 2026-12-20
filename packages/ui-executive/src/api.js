@@ -3,6 +3,7 @@ import { renderApiRecord } from '@highered/ui-kernel'
 import { renderForecast } from './forecast-view.js'
 import { forecastModel } from './forecast-view.js'
 import { connectedForecastFigure, renderProvostHome } from './provost-home.js'
+import { POLICY_CHANGE_PATHS, renderPolicyChange, requestBody } from './policy-change.js'
 import { isScenarioResource, renderSaved, renderScenario, scenarioAllows, scenarioBindings, scenarioReadPath, scenarioResources } from './connected-forecast.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { subscriptionLocale, subscriptionText } from './subscription-copy.js'
@@ -41,6 +42,26 @@ const wizardPage = (state, stored) => {
 const subscriptionPanel = state => {
  const stored = storedWizard(state), text = key => subscriptionText(state, key)
  return html`<section data-subscription-wizard style="--space-5:var(--space-1);--space-3:var(--space-1)" aria-labelledby="subscription-intro-title"><h3 id="subscription-intro-title">${text('title')}</h3>${stored?.open ? html`<div data-subscription-wizard-open>${wizardPage(state, stored)}</div>` : html`<p>${text('intro')}</p>${stored ? html`<p class="muted" data-subscription-draft-kept>${text('kept')}</p>` : ''}<div class="row">${button({ label: text(stored ? 'continue' : 'start'), kind: 'primary', data: { action: 'subscription-wizard-start' } })}</div>`}</section>`
+}
+const panelOf = store => store.getState().viewState?.policyChange ?? {}
+const setPanel = (store, patch) => store.setViewState({ policyChange: { ...panelOf(store), ...patch } })
+// The server's own projection for the named change; a refusal is shown in words and keeps what was typed.
+const runPolicyChange = async (store, form) => {
+  const entered = { course: String(form.course).slice(0, 30), prerequisite: String(form.prerequisite).slice(0, 30) }
+  const query = new URLSearchParams({ kind: 'add_prerequisite', course: entered.course, prerequisite: entered.prerequisite })
+  await store.loadDetail(`${POLICY_CHANGE_PATHS.impact}?${query}`)
+  const detail = store.getState().detail
+  const result = bodyOf(detail)
+  if (detail?.status === 'loaded' && result?.change) return setPanel(store, { form: entered, result, error: null, sent: false, refused: null })
+  return setPanel(store, { form: entered, result: null, error: detail?.code || 'UNAVAILABLE', sent: false, refused: null })
+}
+// Filing the request sends only the change; the server recomputes the projection, and nothing changes until the registrar decides.
+const sendPolicyChange = async store => {
+  const panel = panelOf(store)
+  if (!panel.result || !panel.form) return { ok: false, code: 'NOT_READY' }
+  const response = await store.change(POLICY_CHANGE_PATHS.request, requestBody(panel.form))
+  if (response?.status === 202) return setPanel(store, { sent: true, refused: null })
+  return setPanel(store, { sent: false, refused: response?.body?.error?.code || response?.code || 'UNAVAILABLE' })
 }
 const held = new WeakMap(), outcomes = new WeakMap()
 const once = (store, path, body) => {
@@ -83,13 +104,13 @@ const wizardClick = async (store, el, ui) => {
 }
 export const executiveApi = Object.freeze({
  viewState: true,
- allows(path, method) { return scenarioAllows(path, method) || (method === 'POST' && (path === subscription.api.path || /^\/v1\/platform\/proposals\/[A-Za-z0-9_-]+\/execute$/.test(path))) },
+ allows(path, method) { return scenarioAllows(path, method) || (method === 'GET' && String(path).split('?')[0] === POLICY_CHANGE_PATHS.impact) || (method === 'POST' && path === POLICY_CHANGE_PATHS.request) || (method === 'POST' && (path === subscription.api.path || /^\/v1\/platform\/proposals\/[A-Za-z0-9_-]+\/execute$/.test(path))) },
  readPath(item, state) { return isScenarioResource(item.id) ? scenarioReadPath(item, state) : undefined },
  render(id, body, state) {
   const t = copy(state), result = outcomes.get(state.actor)
   if (id === scenarioResources.forecast.id) return renderScenario(body, state)
   if (id === scenarioResources.saved.id) return renderSaved(body, state)
-  if (id === executiveResources.forecast.id) return html`${renderProvostHome(state, { forecast: connectedForecastFigure(forecastModel(body)) })}${renderForecast(body, state, t)}<p role="status">${t.gaps}</p>`
+  if (id === executiveResources.forecast.id) return html`${renderProvostHome(state, { forecast: connectedForecastFigure(forecastModel(body)) })}${renderPolicyChange(state, { ...(state.viewState?.policyChange ?? {}), live: true })}${renderForecast(body, state, t)}<p role="status">${t.gaps}</p>`
   if (id !== executiveResources.requests.id) return undefined
   const items = (body.proposals || []).filter(relevant)
   return html`<p>${t.limits}</p><p>${t.explanation}</p>
@@ -100,8 +121,9 @@ export const executiveApi = Object.freeze({
    })) : html`<p>${t.empty}</p>`}
    ${result ? html`<section role="status"><h3>${t.result}</h3>${renderApiRecord(result.body?.proposal ? { id: result.body.proposal.id, status: result.body.proposal.status } : { code: result.body?.error?.code || result.code || 'NOT_CONFIRMED' }, 0, state.preferences)}</section>` : ''}`
  },
- bindings: { change: scenarioBindings.change, click: { ...scenarioBindings.click, ...Object.fromEntries(SUBSCRIPTION_WIZARD_ACTIONS.map(action => [action, wizardClick])) }, submit: {
+ bindings: { change: scenarioBindings.change, click: { ...scenarioBindings.click, 'policy-change-send-live': sendPolicyChange, ...Object.fromEntries(SUBSCRIPTION_WIZARD_ACTIONS.map(action => [action, wizardClick])) }, submit: {
   ...scenarioBindings.submit,
+  'policy-change-live': (store, form) => runPolicyChange(store, { course: field(form, 'course'), prerequisite: field(form, 'prerequisite') }),
   'executive-subscription': (store, form) => requestSubscription(store, { reportId: field(form, 'reportId'), operation: field(form, 'operation'), channel: field(form, 'channel'), rationale: field(form, 'rationale') }),
   'executive-execute': (store, form) => {
    const state = store.getState(), item = requests(state).find(item => item.id === form.dataset.id)

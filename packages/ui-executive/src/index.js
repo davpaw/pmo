@@ -5,6 +5,7 @@ import { DEFAULT_SCENARIO, INTERVENTIONS, buildIntervention, normaliseScenario }
 import { forecastAssistant } from './forecast-assistant.js'
 import { SAVED_LIMIT, sameScenario } from './scenario-model.js'
 import { renderForecast } from './views.js'
+import { sampleProjection } from './policy-change.js'
 import { renderReportSubscriptions } from './subscriptions-view.js'
 
 export * from './data.js'
@@ -37,7 +38,7 @@ export const executiveModule = defineModule({
   grants: [],
   errors: EXECUTIVE_ERRORS,
   assistant: forecastAssistant,
-  state: () => ({ scenario: { ...DEFAULT_SCENARIO }, forecastSaved: [], forecastSuggestion: null, forecastIntroSeen: false }),
+  state: () => ({ scenario: { ...DEFAULT_SCENARIO }, forecastSaved: [], forecastSuggestion: null, forecastIntroSeen: false, policyChange: { form: { course: '', prerequisite: '' }, result: null, error: null, sent: false } }),
   actions: (ctx) => ({
     setScenario(field, value) {
       if (!['aidPct', 'outreach', 'sections'].includes(field)) return { ok: false, code: 'UNKNOWN_FIELD' }
@@ -68,6 +69,19 @@ export const executiveModule = defineModule({
       return { ok: true }
     },
     dismissScenarioSuggestion() { ctx.set({ forecastSuggestion: null }); return { ok: true } },
+    /** The prototype projection from the labelled sample; it never reaches the platform. */
+    runPolicyChange(form) {
+      const entered = { course: String(form?.course ?? '').slice(0, 30), prerequisite: String(form?.prerequisite ?? '').slice(0, 30) }
+      const out = sampleProjection(entered)
+      ctx.set({ policyChange: { form: entered, result: out.result ?? null, error: out.error ?? null, sent: false } })
+      return { ok: !out.error }
+    },
+    sendPolicyChange() {
+      const panel = ctx.get().policyChange
+      if (!panel?.result) return { ok: false, code: 'NOT_FOUND' }
+      ctx.set({ policyChange: { ...panel, sent: true } })
+      return { ok: true }
+    },
     proposeIntervention(id) {
       const intervention = INTERVENTIONS.find((item) => item.id === id)
       if (!intervention) return { ok: false, code: 'NOT_FOUND' }
@@ -84,6 +98,7 @@ export const executiveModule = defineModule({
   bindings: {
     click: {
       'propose-intervention': (store, el) => store.proposeIntervention(el.dataset.id),
+      'policy-change-send': (store) => store.sendPolicyChange(),
       'reset-scenario': (store) => store.resetScenario(),
       'save-scenario': (store) => store.saveScenario(),
       'remove-scenario': (store, el) => store.removeScenario(el.dataset.index),
@@ -91,6 +106,7 @@ export const executiveModule = defineModule({
       'dismiss-scenario-suggestion': (store) => store.dismissScenarioSuggestion(),
     },
     change: { scenario: (store, el) => store.setScenario(el.dataset.field, el.value) },
+    submit: { 'policy-change': (store, form) => store.runPolicyChange({ course: form.elements.namedItem('course')?.value, prerequisite: form.elements.namedItem('prerequisite')?.value }) },
   },
   tour: [
     'Move the aid, outreach and sections sliders. The forecast, range and notes update; reset returns to the current settings.',
