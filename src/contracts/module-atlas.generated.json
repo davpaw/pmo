@@ -2424,12 +2424,16 @@
       "pilotPages": [
         {
           "id": "registration",
-          "label": "Registration and events",
+          "label": {
+            "messageKey": "student.route.registration"
+          },
           "href": "#/student/registration"
         },
         {
           "id": "schedule",
-          "label": "Schedule",
+          "label": {
+            "messageKey": "student.route.schedule"
+          },
           "href": "#/student/schedule"
         }
       ],
@@ -2498,7 +2502,9 @@
       "pilotPages": [
         {
           "id": "progress",
-          "label": "Degree progress",
+          "label": {
+            "messageKey": "student.route.progress"
+          },
           "href": "#/student/progress"
         }
       ],
@@ -2862,7 +2868,9 @@
       "pilotPages": [
         {
           "id": "money",
-          "label": "Money",
+          "label": {
+            "messageKey": "student.route.money"
+          },
           "href": "#/student/money"
         }
       ],
@@ -3139,7 +3147,9 @@
       "pilotPages": [
         {
           "id": "academic-support",
-          "label": "Support",
+          "label": {
+            "messageKey": "student.route.academic-support"
+          },
           "href": "#/student/academic-support"
         }
       ],
@@ -3338,7 +3348,9 @@
       "pilotPages": [
         {
           "id": "profile",
-          "label": "My profile",
+          "label": {
+            "messageKey": "student.route.profile"
+          },
           "href": "#/student/profile"
         }
       ],
@@ -3440,7 +3452,9 @@
       "pilotPages": [
         {
           "id": "housing",
-          "label": "Housing",
+          "label": {
+            "messageKey": "student.route.housing"
+          },
           "href": "#/student/housing"
         }
       ],
@@ -3683,7 +3697,15 @@
     {
       "module": "campus-life",
       "role": "student",
-      "pilotPages": [],
+      "pilotPages": [
+        {
+          "id": "map",
+          "label": {
+            "messageKey": "student.route.map"
+          },
+          "href": "#/student/map"
+        }
+      ],
       "demoRoutes": [],
       "access": "propose",
       "designed": "also"
@@ -4048,26 +4070,26 @@
     {
       "role": "student",
       "id": "home",
-      "label": "Home",
+      "label": {
+        "messageKey": "student.route.home"
+      },
       "href": "#/student/home"
     },
     {
       "role": "student",
       "id": "requests",
-      "label": "Requests",
+      "label": {
+        "messageKey": "student.route.requests"
+      },
       "href": "#/student/requests"
     },
     {
       "role": "student",
       "id": "trust",
-      "label": "Privacy",
+      "label": {
+        "messageKey": "student.route.trust"
+      },
       "href": "#/student/trust"
-    },
-    {
-      "role": "student",
-      "id": "preferences",
-      "label": "Preferences",
-      "href": "#/student/preferences"
     },
     {
       "role": "policy",
@@ -4126,12 +4148,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "70321a4d2a9e09caac3da52a9549ec9661d0a4e2",
-    "committedAt": "2026-12-14T17:00:22-05:00",
-    "sha256": "da7d1ff6c4eb71caef91abc3eea0c74c05703db41430f6f5ebc2f26715cc729c",
+    "commit": "77463179f932951cb30228685266e0e46a975906",
+    "committedAt": "2026-12-19T19:02:56-05:00",
+    "sha256": "6e5cd3f7acef79cf0e70dc0983dd65835c0d2108165f6afb1b8b0876a3dcc9fb",
     "stepCounts": {
-      "complete": 743,
-      "roadmap": 231
+      "complete": 892,
+      "roadmap": 279
     },
     "modules": {
       "admissions": [
@@ -4166,6 +4188,30 @@
           "completedAt": "2026-12-12"
         },
         {
+          "id": "4.9.1",
+          "title": "Confirm Common App SDS workflow, source and event contracts",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "4.9.4",
+          "title": "Ingest and reconcile first-year and transfer deliveries durably",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "4.9.5",
+          "title": "Route objective intake checks and subjective applicant review to recruiting",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "4.9.7",
+          "title": "Schedule multi-source applicant-master deduplication and cleansing",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "5.1.3",
           "title": "Ten original role modules",
           "status": "complete",
@@ -4190,6 +4236,12 @@
           "completedAt": "2026-12-14"
         },
         {
+          "id": "6.1.93",
+          "title": "Apply the Chrome profile cleanup retry to the remaining browser tests",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
           "id": "7.3.10",
           "title": "Close lifecycle server gaps required by experience parity",
           "status": "complete",
@@ -4200,6 +4252,30 @@
           "title": "Verify admissions enrollment and programs Atlas journeys and exclusions",
           "status": "complete",
           "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.2.13",
+          "title": "Move hand-written .btn and .chip markup in the role packages to the shared button and status pill",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.32",
+          "title": "Make the lifecycle proposal form a wizard",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.51",
+          "title": "Cut the text and add asks and boxes in ui-admissions and ui-advisor",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.53",
+          "title": "Tag the inner sections of ui-student, ui-applicant, ui-admissions, ui-advisor, ui-educator, ui-policy with data-container for UAT ids (batch 1 of 4)",
+          "status": "roadmap",
+          "completedAt": null
         },
         {
           "id": "8.9.1",
@@ -4298,6 +4374,24 @@
           "completedAt": "2026-12-10"
         },
         {
+          "id": "8.9.18",
+          "title": "Give the admissions role a mobile home built from AI plus condensed cards",
+          "status": "complete",
+          "completedAt": "2026-12-16"
+        },
+        {
+          "id": "8.9.19",
+          "title": "Move the ui-admissions screens to translated route labels",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.9.20",
+          "title": "Reword the admissions rule checks so a missing item no longer reads as a complete file",
+          "status": "complete",
+          "completedAt": "2026-12-16"
+        },
+        {
           "id": "8.12.4",
           "title": "Send a recommender invitation from the applicant file",
           "status": "roadmap",
@@ -4360,6 +4454,36 @@
           "completedAt": "2026-11-03"
         },
         {
+          "id": "4.9.1",
+          "title": "Confirm Common App SDS workflow, source and event contracts",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "4.9.4",
+          "title": "Ingest and reconcile first-year and transfer deliveries durably",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "4.9.5",
+          "title": "Route objective intake checks and subjective applicant review to recruiting",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "4.9.6",
+          "title": "Publish SDS status to recruiting and IT operations and prove recovery",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "4.9.7",
+          "title": "Schedule multi-source applicant-master deduplication and cleansing",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "5.1.4",
           "title": "Domain pilots: recruiting, programs, catalog, scheduler, money, services, campus, reports",
           "status": "complete",
@@ -4378,6 +4502,12 @@
           "completedAt": "2026-12-05"
         },
         {
+          "id": "6.1.93",
+          "title": "Apply the Chrome profile cleanup retry to the remaining browser tests",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
           "id": "8.1.18",
           "title": "Align the applicant and recruiting modules with the demo design reference",
           "status": "complete",
@@ -4388,6 +4518,42 @@
           "title": "Fix the recruiting funnel bar layout",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.2.29",
+          "title": "Make the recruiting package, target and campaign forms wizards",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.40",
+          "title": "Cut the text and add asks and boxes in ui-recruiting",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.55",
+          "title": "Tag the inner sections of ui-recruiting, ui-catalog, ui-scheduler with data-container for UAT ids (batch 3 of 4)",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.57",
+          "title": "Move the remaining hand-written .btn and .chip markup to the shared button and status pill",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.58",
+          "title": "Namespace the shared wizard action names and move ui-recruiting onto the shared text and choose-many kinds",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.67",
+          "title": "Remove the unused per-route explain declarations and the student explain text",
+          "status": "complete",
+          "completedAt": "2026-12-19"
         },
         {
           "id": "8.22.1",
@@ -4404,14 +4570,14 @@
         {
           "id": "8.22.3",
           "title": "Review and enrich the enrollment-manager Decisions screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.22.4",
           "title": "Review and enrich the enrollment-manager Targets screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.22.5",
@@ -4428,14 +4594,14 @@
         {
           "id": "8.22.7",
           "title": "Review and enrich the recruiter Pipeline screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.22.8",
           "title": "Review and enrich the recruiter Targets screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.22.9",
@@ -4452,6 +4618,36 @@
         {
           "id": "8.22.11",
           "title": "Connect the recruiter Cohorts screen in the connected shell",
+          "status": "complete",
+          "completedAt": "2026-12-15"
+        },
+        {
+          "id": "8.22.12",
+          "title": "Connect recruiter cohort describing and publishing, and serve published cohort definitions and approval due times",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.22.13",
+          "title": "Give the recruiter role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.22.14",
+          "title": "Give the enrollment-manager role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.22.15",
+          "title": "Give the talent-lead role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.22.16",
+          "title": "Move the ui-recruiting screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
         },
@@ -4584,6 +4780,12 @@
           "completedAt": "2026-12-14"
         },
         {
+          "id": "6.1.93",
+          "title": "Apply the Chrome profile cleanup retry to the remaining browser tests",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
           "id": "7.3.10",
           "title": "Close lifecycle server gaps required by experience parity",
           "status": "complete",
@@ -4594,6 +4796,30 @@
           "title": "Verify admissions enrollment and programs Atlas journeys and exclusions",
           "status": "complete",
           "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.2.13",
+          "title": "Move hand-written .btn and .chip markup in the role packages to the shared button and status pill",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.32",
+          "title": "Make the lifecycle proposal form a wizard",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.51",
+          "title": "Cut the text and add asks and boxes in ui-admissions and ui-advisor",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.53",
+          "title": "Tag the inner sections of ui-student, ui-applicant, ui-admissions, ui-advisor, ui-educator, ui-policy with data-container for UAT ids (batch 1 of 4)",
+          "status": "roadmap",
+          "completedAt": null
         },
         {
           "id": "8.9.1",
@@ -4684,6 +4910,24 @@
           "title": "Review and enrich the admissions Applications screen",
           "status": "complete",
           "completedAt": "2026-12-10"
+        },
+        {
+          "id": "8.9.18",
+          "title": "Give the admissions role a mobile home built from AI plus condensed cards",
+          "status": "complete",
+          "completedAt": "2026-12-16"
+        },
+        {
+          "id": "8.9.19",
+          "title": "Move the ui-admissions screens to translated route labels",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.9.20",
+          "title": "Reword the admissions rule checks so a missing item no longer reads as a complete file",
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.16.4",
@@ -4802,10 +5046,28 @@
           "completedAt": "2026-12-05"
         },
         {
+          "id": "6.1.93",
+          "title": "Apply the Chrome profile cleanup retry to the remaining browser tests",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
           "id": "8.1.10",
           "title": "Verify admissions enrollment and programs Atlas journeys and exclusions",
           "status": "complete",
           "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.2.46",
+          "title": "Cut the text and add asks and boxes in ui-programs",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.56",
+          "title": "Tag the inner sections of ui-campus, ui-services, ui-programs, ui-reports, ui-operations, ui-executive, ui-workflow with data-container for UAT ids (batch 4 of 4)",
+          "status": "roadmap",
+          "completedAt": null
         },
         {
           "id": "8.21.1",
@@ -4864,8 +5126,8 @@
         {
           "id": "8.21.10",
           "title": "Review and enrich the curriculum-committee Decisions screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.21.11",
@@ -4906,6 +5168,36 @@
         {
           "id": "8.21.17",
           "title": "Review and enrich the dean Review rules screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.21.18",
+          "title": "Let a curriculum reviewer ask for more information on a proposal as a governed request",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.21.19",
+          "title": "Give the curriculum-lead role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.21.20",
+          "title": "Give the curriculum-committee role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.21.21",
+          "title": "Give the dean role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.21.22",
+          "title": "Move the ui-programs screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
         },
@@ -4960,6 +5252,12 @@
           "completedAt": "2026-12-02"
         },
         {
+          "id": "6.1.93",
+          "title": "Apply the Chrome profile cleanup retry to the remaining browser tests",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
           "id": "7.3.10",
           "title": "Close lifecycle server gaps required by experience parity",
           "status": "complete",
@@ -5000,6 +5298,24 @@
           "title": "Verify admissions enrollment and programs Atlas journeys and exclusions",
           "status": "complete",
           "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.2.32",
+          "title": "Make the lifecycle proposal form a wizard",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.43",
+          "title": "Cut the text and add asks and boxes in ui-registrar",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.54",
+          "title": "Tag the inner sections of ui-money, ui-aid, ui-auditor, ui-registrar with data-container for UAT ids (batch 2 of 4)",
+          "status": "roadmap",
+          "completedAt": null
         },
         {
           "id": "8.9.14",
@@ -5088,6 +5404,24 @@
         {
           "id": "8.23.13",
           "title": "Review and enrich the registrar Enrollment screen",
+          "status": "complete",
+          "completedAt": "2026-12-15"
+        },
+        {
+          "id": "8.23.14",
+          "title": "Serve enrollment pipeline, seat counts and checklist items to the connected registrar Enrollment screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.23.15",
+          "title": "Give the registrar role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.23.16",
+          "title": "Move the ui-registrar screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
         },
@@ -5184,6 +5518,12 @@
           "completedAt": null
         },
         {
+          "id": "6.1.93",
+          "title": "Apply the Chrome profile cleanup retry to the remaining browser tests",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
           "id": "7.4.5",
           "title": "Accessibility audit and fixes for the three beta screens",
           "status": "roadmap",
@@ -5200,6 +5540,24 @@
           "title": "Verify admissions enrollment and programs Atlas journeys and exclusions",
           "status": "complete",
           "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.2.13",
+          "title": "Move hand-written .btn and .chip markup in the role packages to the shared button and status pill",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.51",
+          "title": "Cut the text and add asks and boxes in ui-admissions and ui-advisor",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.53",
+          "title": "Tag the inner sections of ui-student, ui-applicant, ui-admissions, ui-advisor, ui-educator, ui-policy with data-container for UAT ids (batch 1 of 4)",
+          "status": "roadmap",
+          "completedAt": null
         },
         {
           "id": "8.9.15",
@@ -5274,6 +5632,18 @@
           "completedAt": null
         },
         {
+          "id": "8.10.12",
+          "title": "Give the advisor role a mobile home built from AI plus condensed cards",
+          "status": "complete",
+          "completedAt": "2026-12-16"
+        },
+        {
+          "id": "8.10.13",
+          "title": "Move the ui-advisor screens to translated route labels",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.21.9",
           "title": "Deliver named-program contextual results for four authorized roles",
           "status": "complete",
@@ -5284,6 +5654,12 @@
           "title": "Port the demo's Academics surfaces to the role modules",
           "status": "complete",
           "completedAt": "2026-12-13"
+        },
+        {
+          "id": "8.83.6",
+          "title": "Compose catalog browsing into authorized roles and verify the approved design matrix",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "catalog": [
@@ -5324,6 +5700,12 @@
           "completedAt": "2026-10-22"
         },
         {
+          "id": "4.5.11",
+          "title": "Extract website and downloadable course catalogs, map CCAC and seed continuing education",
+          "status": "complete",
+          "completedAt": "2026-12-16"
+        },
+        {
           "id": "4.7.5",
           "title": "Pilot screens for features that exist only on the cards",
           "status": "complete",
@@ -5354,6 +5736,18 @@
           "completedAt": "2026-12-04"
         },
         {
+          "id": "6.1.93",
+          "title": "Apply the Chrome profile cleanup retry to the remaining browser tests",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "6.1.97",
+          "title": "Ship the catalog server's course data inside the repository instead of reading a file outside it",
+          "status": "complete",
+          "completedAt": "2026-12-18"
+        },
+        {
           "id": "7.3.3",
           "title": "Executors for registration, academics and catalog proposals",
           "status": "complete",
@@ -5370,6 +5764,36 @@
           "title": "Catalog demo reads the persona seed",
           "status": "complete",
           "completedAt": "2026-12-05"
+        },
+        {
+          "id": "8.2.33",
+          "title": "Make the catalog source-review decision a wizard",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.41",
+          "title": "Cut the text and add asks and boxes in ui-catalog",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.55",
+          "title": "Tag the inner sections of ui-recruiting, ui-catalog, ui-scheduler with data-container for UAT ids (batch 3 of 4)",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.58",
+          "title": "Namespace the shared wizard action names and move ui-recruiting onto the shared text and choose-many kinds",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.67",
+          "title": "Remove the unused per-route explain declarations and the student explain text",
+          "status": "complete",
+          "completedAt": "2026-12-19"
         },
         {
           "id": "8.15.1",
@@ -5440,20 +5864,20 @@
         {
           "id": "8.15.12",
           "title": "Review and enrich the catalog-manager Releases screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.15.13",
           "title": "Review and enrich the catalog-manager Source review screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.15.14",
           "title": "Review and enrich the registrar Publication gate screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.15.15",
@@ -5480,6 +5904,24 @@
           "completedAt": null
         },
         {
+          "id": "8.15.19",
+          "title": "Serve catalog drafts, source conflicts and gate settings from the platform to the connected catalog screens",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.15.20",
+          "title": "Give the catalog-manager role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.15.21",
+          "title": "Move the ui-catalog screens to translated route labels",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.21.9",
           "title": "Deliver named-program contextual results for four authorized roles",
           "status": "complete",
@@ -5502,6 +5944,12 @@
           "title": "Port the demo's Academics surfaces to the role modules",
           "status": "complete",
           "completedAt": "2026-12-13"
+        },
+        {
+          "id": "8.83.2",
+          "title": "Publish a catalog browse query contract with descriptions, facets and class schedules",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "schedule-optimizer": [
@@ -5596,6 +6044,30 @@
           "completedAt": "2026-10-26"
         },
         {
+          "id": "6.1.93",
+          "title": "Apply the Chrome profile cleanup retry to the remaining browser tests",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.42",
+          "title": "Cut the text and add asks and boxes in ui-scheduler",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.55",
+          "title": "Tag the inner sections of ui-recruiting, ui-catalog, ui-scheduler with data-container for UAT ids (batch 3 of 4)",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.67",
+          "title": "Remove the unused per-route explain declarations and the student explain text",
+          "status": "complete",
+          "completedAt": "2026-12-19"
+        },
+        {
           "id": "8.25.1",
           "title": "UI review and backlog for ui-scheduler",
           "status": "complete",
@@ -5634,8 +6106,8 @@
         {
           "id": "8.25.7",
           "title": "Review and enrich the registrar Scenario gate screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.25.8",
@@ -5652,8 +6124,32 @@
         {
           "id": "8.25.10",
           "title": "Review and enrich the scheduler Scenario screen",
+          "status": "complete",
+          "completedAt": "2026-12-15"
+        },
+        {
+          "id": "8.25.11",
+          "title": "Serve the scheduling gate and scenario results from the platform",
           "status": "roadmap",
           "completedAt": null
+        },
+        {
+          "id": "8.25.12",
+          "title": "Give the scheduler role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.25.13",
+          "title": "Move the ui-scheduler screens to translated route labels",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.27.43",
+          "title": "Generate each student's registration options from the college's rules and the student's own limits",
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.55.1",
@@ -5692,6 +6188,12 @@
           "title": "Rename the pilot-* packages and update every reference",
           "status": "complete",
           "completedAt": "2026-12-02"
+        },
+        {
+          "id": "6.1.93",
+          "title": "Apply the Chrome profile cleanup retry to the remaining browser tests",
+          "status": "complete",
+          "completedAt": "2026-12-17"
         },
         {
           "id": "7.3.10",
@@ -5734,6 +6236,24 @@
           "title": "Verify admissions enrollment and programs Atlas journeys and exclusions",
           "status": "complete",
           "completedAt": "2026-12-09"
+        },
+        {
+          "id": "8.2.32",
+          "title": "Make the lifecycle proposal form a wizard",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.43",
+          "title": "Cut the text and add asks and boxes in ui-registrar",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.54",
+          "title": "Tag the inner sections of ui-money, ui-aid, ui-auditor, ui-registrar with data-container for UAT ids (batch 2 of 4)",
+          "status": "roadmap",
+          "completedAt": null
         },
         {
           "id": "8.9.14",
@@ -5822,6 +6342,24 @@
         {
           "id": "8.23.13",
           "title": "Review and enrich the registrar Enrollment screen",
+          "status": "complete",
+          "completedAt": "2026-12-15"
+        },
+        {
+          "id": "8.23.14",
+          "title": "Serve enrollment pipeline, seat counts and checklist items to the connected registrar Enrollment screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.23.15",
+          "title": "Give the registrar role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.23.16",
+          "title": "Move the ui-registrar screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
         },
@@ -5912,10 +6450,40 @@
           "completedAt": "2026-12-05"
         },
         {
+          "id": "6.1.93",
+          "title": "Apply the Chrome profile cleanup retry to the remaining browser tests",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
           "id": "8.1.14",
           "title": "Align the money and aid modules with the demo design reference",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.2.13",
+          "title": "Move hand-written .btn and .chip markup in the role packages to the shared button and status pill",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.39",
+          "title": "Cut the text and add asks and boxes in ui-money",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.54",
+          "title": "Tag the inner sections of ui-money, ui-aid, ui-auditor, ui-registrar with data-container for UAT ids (batch 2 of 4)",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.67",
+          "title": "Remove the unused per-route explain declarations and the student explain text",
+          "status": "complete",
+          "completedAt": "2026-12-19"
         },
         {
           "id": "8.18.1",
@@ -5986,84 +6554,114 @@
         {
           "id": "8.18.12",
           "title": "Review and enrich the aid-director Timeframe and renewal screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.18.13",
           "title": "Review and enrich the aid-director Eligibility screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.18.14",
           "title": "Review and enrich the aid-director Impact gate screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.18.15",
           "title": "Review and enrich the aid-director Decisions screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.16",
           "title": "Review and enrich the aid-reviewer Disbursement screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.17",
           "title": "Review and enrich the aid-reviewer Exceptions screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.18",
           "title": "Review and enrich the aid-reviewer Aid by year screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.19",
           "title": "Review and enrich the aid-reviewer Timeframe and renewal screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.20",
           "title": "Review and enrich the aid-reviewer Eligibility screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.21",
           "title": "Review and enrich the aid-reviewer Impact gate screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.22",
           "title": "Review and enrich the student-accounts Accounts screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.23",
           "title": "Review and enrich the student-accounts Plan check screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.24",
           "title": "Review and enrich the student-accounts Plan terms screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.25",
           "title": "Review and enrich the student-accounts Reconciliation screen",
+          "status": "complete",
+          "completedAt": "2026-12-16"
+        },
+        {
+          "id": "8.18.26",
+          "title": "Serve the aid eligibility trend, gate read and gate edit to the connected financial aid screens",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.27",
+          "title": "Give the aid-reviewer role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.28",
+          "title": "Give the student-accounts role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.29",
+          "title": "Give the aid-director role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.30",
+          "title": "Move the ui-money screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
         },
@@ -6184,6 +6782,24 @@
           "completedAt": "2026-12-08"
         },
         {
+          "id": "8.2.32",
+          "title": "Make the lifecycle proposal form a wizard",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.50",
+          "title": "Cut the text and add asks and boxes in ui-aid and ui-auditor",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.54",
+          "title": "Tag the inner sections of ui-money, ui-aid, ui-auditor, ui-registrar with data-container for UAT ids (batch 2 of 4)",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.11.1",
           "title": "UI review and backlog for ui-aid",
           "status": "complete",
@@ -6268,6 +6884,18 @@
           "completedAt": null
         },
         {
+          "id": "8.11.15",
+          "title": "Give the aid role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.11.16",
+          "title": "Move the ui-aid screens to translated route labels",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.27.18",
           "title": "Add financial-aid card to the student Money workspace",
           "status": "complete",
@@ -6348,6 +6976,12 @@
           "completedAt": "2026-12-05"
         },
         {
+          "id": "6.1.93",
+          "title": "Apply the Chrome profile cleanup retry to the remaining browser tests",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
           "id": "7.2.7",
           "title": "Published-data readers for student aid, aid eligibility and student ID",
           "status": "complete",
@@ -6382,6 +7016,30 @@
           "title": "Align the money and aid modules with the demo design reference",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.2.13",
+          "title": "Move hand-written .btn and .chip markup in the role packages to the shared button and status pill",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.39",
+          "title": "Cut the text and add asks and boxes in ui-money",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.54",
+          "title": "Tag the inner sections of ui-money, ui-aid, ui-auditor, ui-registrar with data-container for UAT ids (batch 2 of 4)",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.67",
+          "title": "Remove the unused per-route explain declarations and the student explain text",
+          "status": "complete",
+          "completedAt": "2026-12-19"
         },
         {
           "id": "8.18.1",
@@ -6452,84 +7110,114 @@
         {
           "id": "8.18.12",
           "title": "Review and enrich the aid-director Timeframe and renewal screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.18.13",
           "title": "Review and enrich the aid-director Eligibility screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.18.14",
           "title": "Review and enrich the aid-director Impact gate screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.18.15",
           "title": "Review and enrich the aid-director Decisions screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.16",
           "title": "Review and enrich the aid-reviewer Disbursement screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.17",
           "title": "Review and enrich the aid-reviewer Exceptions screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.18",
           "title": "Review and enrich the aid-reviewer Aid by year screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.19",
           "title": "Review and enrich the aid-reviewer Timeframe and renewal screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.20",
           "title": "Review and enrich the aid-reviewer Eligibility screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.21",
           "title": "Review and enrich the aid-reviewer Impact gate screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.22",
           "title": "Review and enrich the student-accounts Accounts screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.23",
           "title": "Review and enrich the student-accounts Plan check screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.24",
           "title": "Review and enrich the student-accounts Plan terms screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.25",
           "title": "Review and enrich the student-accounts Reconciliation screen",
+          "status": "complete",
+          "completedAt": "2026-12-16"
+        },
+        {
+          "id": "8.18.26",
+          "title": "Serve the aid eligibility trend, gate read and gate edit to the connected financial aid screens",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.27",
+          "title": "Give the aid-reviewer role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.28",
+          "title": "Give the student-accounts role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.29",
+          "title": "Give the aid-director role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.30",
+          "title": "Move the ui-money screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
         },
@@ -6588,6 +7276,18 @@
           "title": "Align the operations, campus and services modules with the demo design reference",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.2.45",
+          "title": "Cut the text and add asks and boxes in ui-services",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.56",
+          "title": "Tag the inner sections of ui-campus, ui-services, ui-programs, ui-reports, ui-operations, ui-executive, ui-workflow with data-container for UAT ids (batch 4 of 4)",
+          "status": "roadmap",
+          "completedAt": null
         },
         {
           "id": "8.26.1",
@@ -6712,6 +7412,36 @@
         {
           "id": "8.26.21",
           "title": "Review and enrich the access-admin Access screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.22",
+          "title": "Give the support-coach role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.23",
+          "title": "Give the id-office role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.24",
+          "title": "Give the department-admin role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.25",
+          "title": "Give the access-admin role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.26",
+          "title": "Move the ui-services screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
         },
@@ -6888,6 +7618,18 @@
           "completedAt": "2026-12-08"
         },
         {
+          "id": "8.2.45",
+          "title": "Cut the text and add asks and boxes in ui-services",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.56",
+          "title": "Tag the inner sections of ui-campus, ui-services, ui-programs, ui-reports, ui-operations, ui-executive, ui-workflow with data-container for UAT ids (batch 4 of 4)",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.26.1",
           "title": "UI review and backlog for ui-services",
           "status": "complete",
@@ -7010,6 +7752,36 @@
         {
           "id": "8.26.21",
           "title": "Review and enrich the access-admin Access screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.22",
+          "title": "Give the support-coach role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.23",
+          "title": "Give the id-office role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.24",
+          "title": "Give the department-admin role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.25",
+          "title": "Give the access-admin role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.26",
+          "title": "Move the ui-services screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
         },
@@ -7118,6 +7890,12 @@
           "completedAt": "2026-11-06"
         },
         {
+          "id": "4.9.7",
+          "title": "Schedule multi-source applicant-master deduplication and cleansing",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "5.1.4",
           "title": "Domain pilots: recruiting, programs, catalog, scheduler, money, services, campus, reports",
           "status": "complete",
@@ -7182,6 +7960,18 @@
           "title": "Align the operations, campus and services modules with the demo design reference",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.2.45",
+          "title": "Cut the text and add asks and boxes in ui-services",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.56",
+          "title": "Tag the inner sections of ui-campus, ui-services, ui-programs, ui-reports, ui-operations, ui-executive, ui-workflow with data-container for UAT ids (batch 4 of 4)",
+          "status": "roadmap",
+          "completedAt": null
         },
         {
           "id": "8.26.1",
@@ -7310,6 +8100,36 @@
           "completedAt": null
         },
         {
+          "id": "8.26.22",
+          "title": "Give the support-coach role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.23",
+          "title": "Give the id-office role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.24",
+          "title": "Give the department-admin role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.25",
+          "title": "Give the access-admin role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.26",
+          "title": "Move the ui-services screens to translated route labels",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.50.1",
           "title": "Decide the UI surface for people",
           "status": "complete",
@@ -7396,10 +8216,34 @@
           "completedAt": "2026-11-28"
         },
         {
+          "id": "6.1.93",
+          "title": "Apply the Chrome profile cleanup retry to the remaining browser tests",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
           "id": "8.1.17",
           "title": "Align the operations, campus and services modules with the demo design reference",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.2.44",
+          "title": "Cut the text and add asks and boxes in ui-campus",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.56",
+          "title": "Tag the inner sections of ui-campus, ui-services, ui-programs, ui-reports, ui-operations, ui-executive, ui-workflow with data-container for UAT ids (batch 4 of 4)",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.57",
+          "title": "Move the remaining hand-written .btn and .chip markup to the shared button and status pill",
+          "status": "complete",
+          "completedAt": "2026-12-17"
         },
         {
           "id": "8.14.1",
@@ -7590,6 +8434,48 @@
         {
           "id": "8.14.32",
           "title": "Check the dining screen in real Chrome at 200% text and right to left",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.33",
+          "title": "Give the housing-coordinator role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.34",
+          "title": "Give the dining-manager role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.35",
+          "title": "Give the parking-manager role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.36",
+          "title": "Give the safety-responder role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.37",
+          "title": "Give the events-moderator role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.38",
+          "title": "Give the student-affairs role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.39",
+          "title": "Move the ui-campus screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
         },
@@ -7722,10 +8608,34 @@
           "completedAt": "2026-11-28"
         },
         {
+          "id": "6.1.93",
+          "title": "Apply the Chrome profile cleanup retry to the remaining browser tests",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
           "id": "8.1.17",
           "title": "Align the operations, campus and services modules with the demo design reference",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.2.44",
+          "title": "Cut the text and add asks and boxes in ui-campus",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.56",
+          "title": "Tag the inner sections of ui-campus, ui-services, ui-programs, ui-reports, ui-operations, ui-executive, ui-workflow with data-container for UAT ids (batch 4 of 4)",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.57",
+          "title": "Move the remaining hand-written .btn and .chip markup to the shared button and status pill",
+          "status": "complete",
+          "completedAt": "2026-12-17"
         },
         {
           "id": "8.14.1",
@@ -7916,6 +8826,48 @@
         {
           "id": "8.14.32",
           "title": "Check the dining screen in real Chrome at 200% text and right to left",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.33",
+          "title": "Give the housing-coordinator role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.34",
+          "title": "Give the dining-manager role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.35",
+          "title": "Give the parking-manager role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.36",
+          "title": "Give the safety-responder role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.37",
+          "title": "Give the events-moderator role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.38",
+          "title": "Give the student-affairs role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.39",
+          "title": "Move the ui-campus screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
         },
@@ -8012,10 +8964,34 @@
           "completedAt": "2026-11-28"
         },
         {
+          "id": "6.1.93",
+          "title": "Apply the Chrome profile cleanup retry to the remaining browser tests",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
           "id": "8.1.17",
           "title": "Align the operations, campus and services modules with the demo design reference",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.2.44",
+          "title": "Cut the text and add asks and boxes in ui-campus",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.56",
+          "title": "Tag the inner sections of ui-campus, ui-services, ui-programs, ui-reports, ui-operations, ui-executive, ui-workflow with data-container for UAT ids (batch 4 of 4)",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.57",
+          "title": "Move the remaining hand-written .btn and .chip markup to the shared button and status pill",
+          "status": "complete",
+          "completedAt": "2026-12-17"
         },
         {
           "id": "8.14.1",
@@ -8206,6 +9182,48 @@
         {
           "id": "8.14.32",
           "title": "Check the dining screen in real Chrome at 200% text and right to left",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.33",
+          "title": "Give the housing-coordinator role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.34",
+          "title": "Give the dining-manager role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.35",
+          "title": "Give the parking-manager role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.36",
+          "title": "Give the safety-responder role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.37",
+          "title": "Give the events-moderator role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.38",
+          "title": "Give the student-affairs role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.39",
+          "title": "Move the ui-campus screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
         },
@@ -8290,10 +9308,34 @@
           "completedAt": "2026-11-28"
         },
         {
+          "id": "6.1.93",
+          "title": "Apply the Chrome profile cleanup retry to the remaining browser tests",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
           "id": "8.1.17",
           "title": "Align the operations, campus and services modules with the demo design reference",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.2.44",
+          "title": "Cut the text and add asks and boxes in ui-campus",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.56",
+          "title": "Tag the inner sections of ui-campus, ui-services, ui-programs, ui-reports, ui-operations, ui-executive, ui-workflow with data-container for UAT ids (batch 4 of 4)",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.57",
+          "title": "Move the remaining hand-written .btn and .chip markup to the shared button and status pill",
+          "status": "complete",
+          "completedAt": "2026-12-17"
         },
         {
           "id": "8.14.1",
@@ -8484,6 +9526,48 @@
         {
           "id": "8.14.32",
           "title": "Check the dining screen in real Chrome at 200% text and right to left",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.33",
+          "title": "Give the housing-coordinator role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.34",
+          "title": "Give the dining-manager role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.35",
+          "title": "Give the parking-manager role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.36",
+          "title": "Give the safety-responder role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.37",
+          "title": "Give the events-moderator role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.38",
+          "title": "Give the student-affairs role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.39",
+          "title": "Move the ui-campus screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
         },
@@ -8598,10 +9682,34 @@
           "completedAt": null
         },
         {
+          "id": "6.1.93",
+          "title": "Apply the Chrome profile cleanup retry to the remaining browser tests",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
           "id": "8.1.17",
           "title": "Align the operations, campus and services modules with the demo design reference",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.2.44",
+          "title": "Cut the text and add asks and boxes in ui-campus",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.56",
+          "title": "Tag the inner sections of ui-campus, ui-services, ui-programs, ui-reports, ui-operations, ui-executive, ui-workflow with data-container for UAT ids (batch 4 of 4)",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.57",
+          "title": "Move the remaining hand-written .btn and .chip markup to the shared button and status pill",
+          "status": "complete",
+          "completedAt": "2026-12-17"
         },
         {
           "id": "8.14.1",
@@ -8796,6 +9904,48 @@
           "completedAt": null
         },
         {
+          "id": "8.14.33",
+          "title": "Give the housing-coordinator role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.34",
+          "title": "Give the dining-manager role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.35",
+          "title": "Give the parking-manager role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.36",
+          "title": "Give the safety-responder role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.37",
+          "title": "Give the events-moderator role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.38",
+          "title": "Give the student-affairs role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.39",
+          "title": "Move the ui-campus screens to translated route labels",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.31.1",
           "title": "UI review and backlog for campus-life",
           "status": "complete",
@@ -8906,6 +10056,12 @@
           "completedAt": "2026-12-05"
         },
         {
+          "id": "6.1.93",
+          "title": "Apply the Chrome profile cleanup retry to the remaining browser tests",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
           "id": "7.2.3",
           "title": "Published-data readers for academics, people, compliance and reports",
           "status": "complete",
@@ -8928,6 +10084,36 @@
           "title": "Align the reports and executive modules with the demo design reference",
           "status": "complete",
           "completedAt": "2026-12-08"
+        },
+        {
+          "id": "8.2.30",
+          "title": "Make the report metric proposal a wizard",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.47",
+          "title": "Cut the text and add asks and boxes in ui-reports and ui-operations",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.56",
+          "title": "Tag the inner sections of ui-campus, ui-services, ui-programs, ui-reports, ui-operations, ui-executive, ui-workflow with data-container for UAT ids (batch 4 of 4)",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.57",
+          "title": "Move the remaining hand-written .btn and .chip markup to the shared button and status pill",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.58",
+          "title": "Namespace the shared wizard action names and move ui-recruiting onto the shared text and choose-many kinds",
+          "status": "complete",
+          "completedAt": "2026-12-17"
         },
         {
           "id": "8.24.1",
@@ -9002,6 +10188,24 @@
           "completedAt": null
         },
         {
+          "id": "8.24.13",
+          "title": "Give the institutional-research role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.24.14",
+          "title": "Give the data-steward role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.24.15",
+          "title": "Move the ui-reports screens to translated route labels",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.41.2",
           "title": "Admissions evaluation workflow, scoring rubric and AI cohort ranking",
           "status": "complete",
@@ -9046,6 +10250,12 @@
           "completedAt": "2026-11-05"
         },
         {
+          "id": "4.9.6",
+          "title": "Publish SDS status to recruiting and IT operations and prove recovery",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "5.1.3",
           "title": "Ten original role modules",
           "status": "complete",
@@ -9082,6 +10292,18 @@
           "completedAt": "2026-12-08"
         },
         {
+          "id": "8.2.47",
+          "title": "Cut the text and add asks and boxes in ui-reports and ui-operations",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.56",
+          "title": "Tag the inner sections of ui-campus, ui-services, ui-programs, ui-reports, ui-operations, ui-executive, ui-workflow with data-container for UAT ids (batch 4 of 4)",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.19.1",
           "title": "UI review and backlog for ui-operations",
           "status": "complete",
@@ -9114,6 +10336,18 @@
         {
           "id": "8.19.6",
           "title": "Review and enrich the admin Operations screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.19.7",
+          "title": "Give the admin role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.19.8",
+          "title": "Move the ui-operations screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
         },
@@ -9264,6 +10498,18 @@
           "title": "Give the platform case read the docket detail a screen needs, and add an artifact read",
           "status": "complete",
           "completedAt": "2026-12-12"
+        },
+        {
+          "id": "4.9.5",
+          "title": "Route objective intake checks and subjective applicant review to recruiting",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "4.9.7",
+          "title": "Schedule multi-source applicant-master deduplication and cleansing",
+          "status": "roadmap",
+          "completedAt": null
         },
         {
           "id": "6.1.74",
@@ -9720,6 +10966,30 @@
           "title": "Align the Atlas hamburger and make its dropdown readable",
           "status": "complete",
           "completedAt": "2026-12-14"
+        },
+        {
+          "id": "8.80.8",
+          "title": "Stop the Atlas browser test from failing on CI",
+          "status": "complete",
+          "completedAt": "2026-12-15"
+        },
+        {
+          "id": "8.80.9",
+          "title": "Stop the suite's real Chrome tests from failing under load",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.80.10",
+          "title": "Stop the student profile review browser test from failing on its first attempt on CI",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.80.11",
+          "title": "Stop the Atlas browser test from failing with Atlas browser did not settle",
+          "status": "complete",
+          "completedAt": "2026-12-18"
         }
       ],
       "parking": [
@@ -10216,6 +11486,24 @@
           "title": "Review and enrich the admissions Applications screen",
           "status": "complete",
           "completedAt": "2026-12-10"
+        },
+        {
+          "id": "8.9.18",
+          "title": "Give the admissions role a mobile home built from AI plus condensed cards",
+          "status": "complete",
+          "completedAt": "2026-12-16"
+        },
+        {
+          "id": "8.9.19",
+          "title": "Move the ui-admissions screens to translated route labels",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.9.20",
+          "title": "Reword the admissions rule checks so a missing item no longer reads as a complete file",
+          "status": "complete",
+          "completedAt": "2026-12-16"
         }
       ],
       "ui-advisor": [
@@ -10282,6 +11570,18 @@
         {
           "id": "8.10.11",
           "title": "Check the advisor Decisions screen in real Chrome at 200% text and right to left",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.10.12",
+          "title": "Give the advisor role a mobile home built from AI plus condensed cards",
+          "status": "complete",
+          "completedAt": "2026-12-16"
+        },
+        {
+          "id": "8.10.13",
+          "title": "Move the ui-advisor screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
         }
@@ -10370,6 +11670,18 @@
           "title": "Let the assistant draft the appeal case note through governed work units",
           "status": "roadmap",
           "completedAt": null
+        },
+        {
+          "id": "8.11.15",
+          "title": "Give the aid role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.11.16",
+          "title": "Move the ui-aid screens to translated route labels",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-applicant": [
@@ -10388,8 +11700,8 @@
         {
           "id": "8.12.3",
           "title": "Review and enrich the applicant Notices screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.12.4",
@@ -10400,6 +11712,18 @@
         {
           "id": "8.12.5",
           "title": "Translate and make locale-safe the lifecycle text on applicant screens",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.12.6",
+          "title": "Give the applicant role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.12.7",
+          "title": "Move the ui-applicant screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
         }
@@ -10414,6 +11738,18 @@
         {
           "id": "8.13.2",
           "title": "Review and enrich the auditor Audit screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.13.3",
+          "title": "Give the auditor role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.13.4",
+          "title": "Move the ui-auditor screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
         }
@@ -10610,6 +11946,48 @@
           "title": "Check the dining screen in real Chrome at 200% text and right to left",
           "status": "roadmap",
           "completedAt": null
+        },
+        {
+          "id": "8.14.33",
+          "title": "Give the housing-coordinator role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.34",
+          "title": "Give the dining-manager role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.35",
+          "title": "Give the parking-manager role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.36",
+          "title": "Give the safety-responder role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.37",
+          "title": "Give the events-moderator role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.38",
+          "title": "Give the student-affairs role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.14.39",
+          "title": "Move the ui-campus screens to translated route labels",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-catalog": [
@@ -10682,20 +12060,20 @@
         {
           "id": "8.15.12",
           "title": "Review and enrich the catalog-manager Releases screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.15.13",
           "title": "Review and enrich the catalog-manager Source review screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.15.14",
           "title": "Review and enrich the registrar Publication gate screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.15.15",
@@ -10720,6 +12098,24 @@
           "title": "Check the catalog Publication gate screen in real Chrome at 200% text and right to left",
           "status": "roadmap",
           "completedAt": null
+        },
+        {
+          "id": "8.15.19",
+          "title": "Serve catalog drafts, source conflicts and gate settings from the platform to the connected catalog screens",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.15.20",
+          "title": "Give the catalog-manager role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.15.21",
+          "title": "Move the ui-catalog screens to translated route labels",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-educator": [
@@ -10740,6 +12136,24 @@
           "title": "Split the Educator gradebook into Gradebook, Intake and History routes",
           "status": "complete",
           "completedAt": "2026-12-14"
+        },
+        {
+          "id": "8.82.4",
+          "title": "Show the Educator the LMS import source, connection and last run",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.82.5",
+          "title": "Give the educator role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.82.6",
+          "title": "Move the ui-educator screens to translated route labels",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-executive": [
@@ -10772,6 +12186,18 @@
           "title": "Read a scenario sentence with the model on the server in the executive Forecast screen",
           "status": "complete",
           "completedAt": "2026-12-12"
+        },
+        {
+          "id": "8.16.6",
+          "title": "Give the executive role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.16.7",
+          "title": "Move the ui-executive screens to translated route labels",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-governance": [
@@ -10848,26 +12274,380 @@
         {
           "id": "8.2.6",
           "title": "Use the shared button and status pill in the kernel",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.2.7",
           "title": "Let a module declare mobile cards, with an automatic condensed fallback",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.2.8",
           "title": "Render the mobile shell: header, hamburger, AI section and a short card stack",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.2.9",
           "title": "Make the rail layout the desktop default and retire the compact desktop header",
+          "status": "complete",
+          "completedAt": "2026-12-16"
+        },
+        {
+          "id": "8.2.10",
+          "title": "Give every connected route one page heading",
+          "status": "complete",
+          "completedAt": "2026-12-16"
+        },
+        {
+          "id": "8.2.11",
+          "title": "Render the mobile shell in the connected host",
+          "status": "complete",
+          "completedAt": "2026-12-16"
+        },
+        {
+          "id": "8.2.12",
+          "title": "Let the shared button carry an id, an accessible name and extra attributes, then use it for the kernel drawer close button",
+          "status": "complete",
+          "completedAt": "2026-12-16"
+        },
+        {
+          "id": "8.2.13",
+          "title": "Move hand-written .btn and .chip markup in the role packages to the shared button and status pill",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.15",
+          "title": "Prototype the AI-first shell for approval: left rail, branding-only header, ask and pills, answer boxes, themes",
+          "status": "complete",
+          "completedAt": "2026-12-16"
+        },
+        {
+          "id": "8.2.16",
+          "title": "Make the left rail the only desktop navigation and show branding only in the header",
+          "status": "complete",
+          "completedAt": "2026-12-16"
+        },
+        {
+          "id": "8.2.17",
+          "title": "Show the session scenario selector in the left rail, in prototype and demo mode only",
+          "status": "complete",
+          "completedAt": "2026-12-16"
+        },
+        {
+          "id": "8.2.18",
+          "title": "Add a theme editor and a preset gallery under Preferences",
+          "status": "complete",
+          "completedAt": "2026-12-16"
+        },
+        {
+          "id": "8.2.19",
+          "title": "Add a Get lucky button that generates a random theme with a contrast guard",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.20",
+          "title": "Make the ask prominent: What can I do? answers with role-specific option pills",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.21",
+          "title": "Show answer and change boxes only when relevant, with example-ask pills",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.22",
+          "title": "Show each container ID at the bottom right in UAT mode",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.23",
+          "title": "Cut the text: audit every role screen against a text budget and plan the cuts",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.24",
+          "title": "Add a shared wizard pattern: one question at a time, progress, review and finish later",
+          "status": "complete",
+          "completedAt": "2026-12-16"
+        },
+        {
+          "id": "8.2.25",
+          "title": "Make the student Housing preferences form a wizard",
+          "status": "complete",
+          "completedAt": "2026-12-16"
+        },
+        {
+          "id": "8.2.26",
+          "title": "Find the long forms and plan their wizard conversions",
+          "status": "complete",
+          "completedAt": "2026-12-16"
+        },
+        {
+          "id": "8.2.27",
+          "title": "Make the student profile form a wizard",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.28",
+          "title": "Make the applicant recommender request a wizard",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.29",
+          "title": "Make the recruiting package, target and campaign forms wizards",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.30",
+          "title": "Make the report metric proposal a wizard",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.31",
+          "title": "Make the executive subscription form a wizard",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.32",
+          "title": "Make the lifecycle proposal form a wizard",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.33",
+          "title": "Make the catalog source-review decision a wizard",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.34",
+          "title": "Make the workflow step editor a wizard",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.35",
+          "title": "Add a page explanation that the About this page ask returns, and a text budget test helper",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.36",
+          "title": "Fix the shared wizard heading label that wraps inside a word at 320px and 200% text",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.37",
+          "title": "Move the rail display, language and motion controls onto the Preferences page",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.38",
+          "title": "Cut the text and add asks and boxes in ui-student",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.39",
+          "title": "Cut the text and add asks and boxes in ui-money",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.40",
+          "title": "Cut the text and add asks and boxes in ui-recruiting",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.41",
+          "title": "Cut the text and add asks and boxes in ui-catalog",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.42",
+          "title": "Cut the text and add asks and boxes in ui-scheduler",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.43",
+          "title": "Cut the text and add asks and boxes in ui-registrar",
           "status": "roadmap",
           "completedAt": null
+        },
+        {
+          "id": "8.2.44",
+          "title": "Cut the text and add asks and boxes in ui-campus",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.45",
+          "title": "Cut the text and add asks and boxes in ui-services",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.46",
+          "title": "Cut the text and add asks and boxes in ui-programs",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.47",
+          "title": "Cut the text and add asks and boxes in ui-reports and ui-operations",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.48",
+          "title": "Cut the text and add asks and boxes in ui-executive and ui-workflow",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.49",
+          "title": "Cut the text and add asks and boxes in ui-applicant",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.50",
+          "title": "Cut the text and add asks and boxes in ui-aid and ui-auditor",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.51",
+          "title": "Cut the text and add asks and boxes in ui-admissions and ui-advisor",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.52",
+          "title": "Cut the text and add asks and boxes in ui-educator and ui-policy",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.53",
+          "title": "Tag the inner sections of ui-student, ui-applicant, ui-admissions, ui-advisor, ui-educator, ui-policy with data-container for UAT ids (batch 1 of 4)",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.54",
+          "title": "Tag the inner sections of ui-money, ui-aid, ui-auditor, ui-registrar with data-container for UAT ids (batch 2 of 4)",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.55",
+          "title": "Tag the inner sections of ui-recruiting, ui-catalog, ui-scheduler with data-container for UAT ids (batch 3 of 4)",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.56",
+          "title": "Tag the inner sections of ui-campus, ui-services, ui-programs, ui-reports, ui-operations, ui-executive, ui-workflow with data-container for UAT ids (batch 4 of 4)",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.57",
+          "title": "Move the remaining hand-written .btn and .chip markup to the shared button and status pill",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.58",
+          "title": "Namespace the shared wizard action names and move ui-recruiting onto the shared text and choose-many kinds",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.2.59",
+          "title": "Keep keyboard focus on the same control when the shell renders again after a resize or text-size change",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.2.60",
+          "title": "Refresh the session and records on their own when the page comes back",
+          "status": "complete",
+          "completedAt": "2026-12-19"
+        },
+        {
+          "id": "8.2.61",
+          "title": "Add a Log out option",
+          "status": "complete",
+          "completedAt": "2026-12-19"
+        },
+        {
+          "id": "8.2.62",
+          "title": "One Preferences entry",
+          "status": "complete",
+          "completedAt": "2026-12-19"
+        },
+        {
+          "id": "8.2.63",
+          "title": "Remove the About this page pill and the Run it, Explain and This should be different buttons on read-only answers",
+          "status": "complete",
+          "completedAt": "2026-12-19"
+        },
+        {
+          "id": "8.2.64",
+          "title": "Move Your requests into Ask your college",
+          "status": "complete",
+          "completedAt": "2026-12-19"
+        },
+        {
+          "id": "8.2.65",
+          "title": "Log out goes to the college's sign-out destination",
+          "status": "complete",
+          "completedAt": "2026-12-19"
+        },
+        {
+          "id": "8.2.66",
+          "title": "Move Explain to the AI: change boxes and About this page are explained by a governed ask, not fixed text",
+          "status": "complete",
+          "completedAt": "2026-12-19"
+        },
+        {
+          "id": "8.2.67",
+          "title": "Remove the unused per-route explain declarations and the student explain text",
+          "status": "complete",
+          "completedAt": "2026-12-19"
+        },
+        {
+          "id": "8.2.68",
+          "title": "Explain this from the person's own record values, not only service labels",
+          "status": "complete",
+          "completedAt": "2026-12-19"
+        },
+        {
+          "id": "8.2.69",
+          "title": "Remove the kernel's unused explain exports and box explain validation",
+          "status": "complete",
+          "completedAt": "2026-12-19"
         }
       ],
       "ui-lifecycle": [
@@ -10948,84 +12728,114 @@
         {
           "id": "8.18.12",
           "title": "Review and enrich the aid-director Timeframe and renewal screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.18.13",
           "title": "Review and enrich the aid-director Eligibility screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.18.14",
           "title": "Review and enrich the aid-director Impact gate screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.18.15",
           "title": "Review and enrich the aid-director Decisions screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.16",
           "title": "Review and enrich the aid-reviewer Disbursement screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.17",
           "title": "Review and enrich the aid-reviewer Exceptions screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.18",
           "title": "Review and enrich the aid-reviewer Aid by year screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.19",
           "title": "Review and enrich the aid-reviewer Timeframe and renewal screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.20",
           "title": "Review and enrich the aid-reviewer Eligibility screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.21",
           "title": "Review and enrich the aid-reviewer Impact gate screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.22",
           "title": "Review and enrich the student-accounts Accounts screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.23",
           "title": "Review and enrich the student-accounts Plan check screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.24",
           "title": "Review and enrich the student-accounts Plan terms screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-16"
         },
         {
           "id": "8.18.25",
           "title": "Review and enrich the student-accounts Reconciliation screen",
+          "status": "complete",
+          "completedAt": "2026-12-16"
+        },
+        {
+          "id": "8.18.26",
+          "title": "Serve the aid eligibility trend, gate read and gate edit to the connected financial aid screens",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.27",
+          "title": "Give the aid-reviewer role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.28",
+          "title": "Give the student-accounts role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.29",
+          "title": "Give the aid-director role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.18.30",
+          "title": "Move the ui-money screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
         }
@@ -11064,6 +12874,18 @@
         {
           "id": "8.19.6",
           "title": "Review and enrich the admin Operations screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.19.7",
+          "title": "Give the admin role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.19.8",
+          "title": "Move the ui-operations screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
         }
@@ -11134,6 +12956,18 @@
           "title": "Review and enrich the policy Simulation lab screen",
           "status": "roadmap",
           "completedAt": null
+        },
+        {
+          "id": "8.20.12",
+          "title": "Give the policy role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.20.13",
+          "title": "Move the ui-policy screens to translated route labels",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-programs": [
@@ -11194,8 +13028,8 @@
         {
           "id": "8.21.10",
           "title": "Review and enrich the curriculum-committee Decisions screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.21.11",
@@ -11238,6 +13072,36 @@
           "title": "Review and enrich the dean Review rules screen",
           "status": "roadmap",
           "completedAt": null
+        },
+        {
+          "id": "8.21.18",
+          "title": "Let a curriculum reviewer ask for more information on a proposal as a governed request",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.21.19",
+          "title": "Give the curriculum-lead role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.21.20",
+          "title": "Give the curriculum-committee role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.21.21",
+          "title": "Give the dean role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.21.22",
+          "title": "Move the ui-programs screens to translated route labels",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-prototype": [
@@ -11264,14 +13128,14 @@
         {
           "id": "8.22.3",
           "title": "Review and enrich the enrollment-manager Decisions screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.22.4",
           "title": "Review and enrich the enrollment-manager Targets screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.22.5",
@@ -11288,14 +13152,14 @@
         {
           "id": "8.22.7",
           "title": "Review and enrich the recruiter Pipeline screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.22.8",
           "title": "Review and enrich the recruiter Targets screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.22.9",
@@ -11312,6 +13176,36 @@
         {
           "id": "8.22.11",
           "title": "Connect the recruiter Cohorts screen in the connected shell",
+          "status": "complete",
+          "completedAt": "2026-12-15"
+        },
+        {
+          "id": "8.22.12",
+          "title": "Connect recruiter cohort describing and publishing, and serve published cohort definitions and approval due times",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.22.13",
+          "title": "Give the recruiter role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.22.14",
+          "title": "Give the enrollment-manager role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.22.15",
+          "title": "Give the talent-lead role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.22.16",
+          "title": "Move the ui-recruiting screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
         }
@@ -11392,6 +13286,24 @@
         {
           "id": "8.23.13",
           "title": "Review and enrich the registrar Enrollment screen",
+          "status": "complete",
+          "completedAt": "2026-12-15"
+        },
+        {
+          "id": "8.23.14",
+          "title": "Serve enrollment pipeline, seat counts and checklist items to the connected registrar Enrollment screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.23.15",
+          "title": "Give the registrar role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.23.16",
+          "title": "Move the ui-registrar screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
         }
@@ -11468,6 +13380,24 @@
           "title": "Review and enrich the institutional-research Metrics screen",
           "status": "roadmap",
           "completedAt": null
+        },
+        {
+          "id": "8.24.13",
+          "title": "Give the institutional-research role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.24.14",
+          "title": "Give the data-steward role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.24.15",
+          "title": "Move the ui-reports screens to translated route labels",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-requests": [
@@ -11480,14 +13410,26 @@
         {
           "id": "8.30.2",
           "title": "Review and enrich the student Requests screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.30.3",
           "title": "Review and enrich the registrar Decisions screen",
+          "status": "complete",
+          "completedAt": "2026-12-15"
+        },
+        {
+          "id": "8.30.4",
+          "title": "Answer Where is my request? from the student's own requests",
           "status": "roadmap",
           "completedAt": null
+        },
+        {
+          "id": "8.30.5",
+          "title": "Restyle the request text box and cards with the shared form field and pill titles",
+          "status": "complete",
+          "completedAt": "2026-12-19"
         }
       ],
       "ui-review": [
@@ -11556,8 +13498,8 @@
         {
           "id": "8.25.7",
           "title": "Review and enrich the registrar Scenario gate screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.25.8",
@@ -11574,6 +13516,24 @@
         {
           "id": "8.25.10",
           "title": "Review and enrich the scheduler Scenario screen",
+          "status": "complete",
+          "completedAt": "2026-12-15"
+        },
+        {
+          "id": "8.25.11",
+          "title": "Serve the scheduling gate and scenario results from the platform",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.25.12",
+          "title": "Give the scheduler role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.25.13",
+          "title": "Move the ui-scheduler screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
         }
@@ -11704,6 +13664,36 @@
           "title": "Review and enrich the access-admin Access screen",
           "status": "roadmap",
           "completedAt": null
+        },
+        {
+          "id": "8.26.22",
+          "title": "Give the support-coach role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.23",
+          "title": "Give the id-office role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.24",
+          "title": "Give the department-admin role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.25",
+          "title": "Give the access-admin role a mobile home built from AI plus condensed cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.26.26",
+          "title": "Move the ui-services screens to translated route labels",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-student": [
@@ -11758,8 +13748,8 @@
         {
           "id": "8.27.9",
           "title": "Review and enrich the student Support screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "8.27.10",
@@ -11770,44 +13760,44 @@
         {
           "id": "8.27.11",
           "title": "Review and enrich the student Money screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "8.27.12",
           "title": "Review and enrich the student Preferences screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "8.27.13",
           "title": "Review and enrich the student My profile screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "8.27.14",
           "title": "Review and enrich the student Degree progress screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "8.27.15",
           "title": "Review and enrich the student Registration and events screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "8.27.16",
           "title": "Review and enrich the student Schedule screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "8.27.17",
           "title": "Review and enrich the student Privacy screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "8.27.18",
@@ -11830,8 +13820,8 @@
         {
           "id": "8.27.21",
           "title": "Connect the student Registration and events screen in the connected shell",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "8.27.22",
@@ -11866,20 +13856,188 @@
         {
           "id": "8.27.27",
           "title": "Move the student desktop view to the rail layout",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-14"
         },
         {
           "id": "8.27.28",
           "title": "Give the student a mobile home built from AI plus condensed cards",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-15"
         },
         {
           "id": "8.27.29",
           "title": "Decide the per-role migration order after the student pilot",
+          "status": "complete",
+          "completedAt": "2026-12-16"
+        },
+        {
+          "id": "8.27.30",
+          "title": "Offer server-held support slots with booking, reschedule and cancel on the student Support screen",
+          "status": "complete",
+          "completedAt": "2026-12-15"
+        },
+        {
+          "id": "8.27.31",
+          "title": "Improve the shared Preferences panel: locale choice, time zones by city, consistent spelling and notification choices",
+          "status": "complete",
+          "completedAt": "2026-12-15"
+        },
+        {
+          "id": "8.27.32",
+          "title": "Fix the student Preferences screen overflowing sideways at narrow widths and large text",
+          "status": "complete",
+          "completedAt": "2026-12-15"
+        },
+        {
+          "id": "8.27.33",
+          "title": "Draw the connected student Privacy screen with named switches and a reportable access log",
+          "status": "complete",
+          "completedAt": "2026-12-15"
+        },
+        {
+          "id": "8.27.34",
+          "title": "Serve registration dates and schedule options to the connected student Registration screen",
+          "status": "complete",
+          "completedAt": "2026-12-15"
+        },
+        {
+          "id": "8.27.35",
+          "title": "Add instructors, rooms, finals and the campus time zone to the schedule read and the student Schedule screen",
+          "status": "complete",
+          "completedAt": "2026-12-15"
+        },
+        {
+          "id": "8.27.36",
+          "title": "Let the student add their schedule to a calendar",
+          "status": "complete",
+          "completedAt": "2026-12-15"
+        },
+        {
+          "id": "8.27.37",
+          "title": "Register the access-report work unit and draw its queue for the access administrator",
+          "status": "complete",
+          "completedAt": "2026-12-15"
+        },
+        {
+          "id": "8.27.38",
+          "title": "List the campus time zone settings in .env.example",
+          "status": "complete",
+          "completedAt": "2026-12-15"
+        },
+        {
+          "id": "8.27.39",
+          "title": "Translate route labels in the kernel and update the Atlas registry that records them",
+          "status": "complete",
+          "completedAt": "2026-12-15"
+        },
+        {
+          "id": "8.27.40",
+          "title": "Register the support slot and appointment requests as work units",
+          "status": "complete",
+          "completedAt": "2026-12-15"
+        },
+        {
+          "id": "8.27.41",
+          "title": "Let advising and support staff accept or decline support appointment requests",
+          "status": "complete",
+          "completedAt": "2026-12-15"
+        },
+        {
+          "id": "8.27.42",
+          "title": "List the registration calendar setting in .env.example",
+          "status": "complete",
+          "completedAt": "2026-12-15"
+        },
+        {
+          "id": "8.27.43",
+          "title": "Generate each student's registration options from the college's rules and the student's own limits",
+          "status": "complete",
+          "completedAt": "2026-12-15"
+        },
+        {
+          "id": "8.27.44",
+          "title": "Let the student ask the assistant about the schedule in Spanish",
+          "status": "complete",
+          "completedAt": "2026-12-15"
+        },
+        {
+          "id": "8.27.45",
+          "title": "Add the Add to my calendar action to the connected student Schedule",
+          "status": "complete",
+          "completedAt": "2026-12-15"
+        },
+        {
+          "id": "8.27.46",
+          "title": "Add a consent scope for sharing a support booking with the staff who decide it",
+          "status": "complete",
+          "completedAt": "2026-12-15"
+        },
+        {
+          "id": "8.27.47",
+          "title": "Move the student screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
+        },
+        {
+          "id": "8.27.48",
+          "title": "Keep a student's preferences on their account",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.27.49",
+          "title": "Send reminders only through the channels the student chose",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.27.50",
+          "title": "Turn on generated registration options in the running platform",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.27.51",
+          "title": "Show generated registration options on the connected Registration screen",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.27.52",
+          "title": "Move the student Support screen onto the gated booking flow and show the decision",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.27.53",
+          "title": "Give the support coach the decision inbox so they can accept or decline support requests",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.27.54",
+          "title": "Read the student mobile cards from connected server fields",
+          "status": "complete",
+          "completedAt": "2026-12-16"
+        },
+        {
+          "id": "8.27.55",
+          "title": "Campus map screen in the student app",
+          "status": "complete",
+          "completedAt": "2026-12-19"
+        },
+        {
+          "id": "8.27.56",
+          "title": "Cut the three lines from the Review an enrollment offer card",
+          "status": "complete",
+          "completedAt": "2026-12-19"
+        },
+        {
+          "id": "8.27.57",
+          "title": "Schedule: class number opens detail, instructor opens a message draft, location opens the map",
+          "status": "complete",
+          "completedAt": "2026-12-19"
         }
       ],
       "ui-suite": [
@@ -12091,7 +14249,55 @@
         }
       ]
     },
-    "pendingPackages": {},
+    "pendingPackages": {
+      "ui-catalog-browse": {
+        "createdBy": [
+          "8.83.4"
+        ],
+        "uiEpic": {
+          "id": "8.83",
+          "title": "ui-catalog-browse UI"
+        },
+        "steps": [
+          {
+            "id": "8.83.1",
+            "title": "Approve the separate Academic Catalog browse UI prototype",
+            "status": "complete",
+            "completedAt": "2026-12-17"
+          },
+          {
+            "id": "8.83.2",
+            "title": "Publish a catalog browse query contract with descriptions, facets and class schedules",
+            "status": "roadmap",
+            "completedAt": null
+          },
+          {
+            "id": "8.83.3",
+            "title": "Add a shared safe Markdown course-description reading component",
+            "status": "roadmap",
+            "completedAt": null
+          },
+          {
+            "id": "8.83.4",
+            "title": "Create the separate ui-catalog-browse package with guided search and course/class detail",
+            "status": "roadmap",
+            "completedAt": null
+          },
+          {
+            "id": "8.83.5",
+            "title": "Add governed conversational catalog query commands and contextual course help",
+            "status": "roadmap",
+            "completedAt": null
+          },
+          {
+            "id": "8.83.6",
+            "title": "Compose catalog browsing into authorized roles and verify the approved design matrix",
+            "status": "roadmap",
+            "completedAt": null
+          }
+        ]
+      }
+    },
     "states": {
       "admissions|student": "contextual-journey",
       "admissions|applicant": "live-api",
@@ -12114,8 +14320,8 @@
       "enrollment|aid": "excluded",
       "enrollment|aid-reviewer": "excluded",
       "enrollment|admin": "excluded",
-      "enrollment|executive": "gap",
-      "enrollment|provost": "gap",
+      "enrollment|executive": "no-screen-open-work",
+      "enrollment|provost": "no-screen-open-work",
       "enrollment|proxy": "excluded",
       "programs|student": "contextual-journey",
       "programs|advisor": "contextual-journey",
@@ -12228,7 +14434,7 @@
       "safety|safety-responder": "live-api",
       "safety|staff": "demo-only",
       "safety|admin": "demo-only",
-      "campus-life|student": "no-screen-open-work",
+      "campus-life|student": "live-api",
       "campus-life|events-moderator": "live-api",
       "campus-life|student-affairs": "live-api",
       "campus-life|staff": "no-screen-open-work",
@@ -12434,13 +14640,13 @@
       }
     },
     "summary": {
-      "live-api": 45,
+      "live-api": 46,
       "pilot-fixture": 0,
       "demo-only": 32,
       "contextual-journey": 8,
       "excluded": 7,
-      "no-screen-open-work": 68,
-      "gap": 3
+      "no-screen-open-work": 69,
+      "gap": 1
     }
   }
 }

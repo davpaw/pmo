@@ -10836,7 +10836,11 @@
             },
             {
               "id": "8.27.47", "title": "Move the student screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, with a plain string still allowed, but migrated no module, so all 34 role modules stay English in Spanish. Move the student module's route labels to translated messages (en-US and es-US, key parity test) and regenerate the Atlas registry so it records the message keys. The other roles follow in their own UI epics, each one step, using the student change as the pattern.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-student", "module-atlas"], "dependsOn": ["8.27.39"],
+              "status": "complete",
+              "completedAt": "2026-12-20",
+              "evidence": ["packages/ui-student/src/index.js", "packages/ui-student/src/route-labels.test.js", "src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json", "packages/module-atlas/src/atlas.test.js"],
+              "notes": "G-039: the owner reviewed the Spanish navigation (Inicio, Horario, Vivienda, Inscripción y eventos, Solicitudes, Avance del título, Dinero, Apoyo, Privacidad, Mi perfil, Mapa del campus) in a screenshot and approved it as \"Approved, merge PR 1436 and 1437 with --admin and finish 8.27.47\" on 2026-12-19. Assumptions: the generator stopped on two stale mappings left by earlier steps, so student/map is classified under campus-life and the removed student/preferences route is dropped (scope.contracts added by plan PR #1437); the registry was regenerated, not hand edited, and also refreshed its plan snapshot. The other roles follow in their own steps.",
+              "kind": "build", "modules": ["ui-student", "module-atlas"], "dependsOn": ["8.27.39"],
               "scope": { "crossModuleReason": "The student module supplies the labels and module-atlas regenerates the registry that records route labels.", "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Label wording only; the registry change is generated, not hand-edited." },

@@ -52,16 +52,16 @@ export { DESIGN_WIDGET_IDS } from './widget-vocabulary.js'
 export { setAccountPreferences } from './preferences-view.js'
 
 export const STUDENT_ROUTES = Object.freeze([
-  { id: 'home', label: 'Home', icon: '⌂' },
-  { id: 'schedule', label: 'Schedule', icon: '▦' },
-  { id: 'housing', label: 'Housing', icon: '▥' },
-  { id: 'registration', label: 'Registration and events', icon: '▤' },
-  { id: 'requests', label: 'Requests', icon: '⇄' },
-  { id: 'progress', label: 'Degree progress', icon: '◔' },
-  { id: 'money', label: 'Money', icon: '$' },
-  { id: 'academic-support', label: 'Support', icon: '+' },
-  { id: 'trust', label: 'Privacy', icon: '◐' },
-  { id: 'profile', label: 'My profile', icon: '◉' },
+  { id: 'home', label: routeLabel('student.route.home', { 'en-US': 'Home', 'es-US': 'Inicio' }), icon: '⌂' },
+  { id: 'schedule', label: routeLabel('student.route.schedule', { 'en-US': 'Schedule', 'es-US': 'Horario' }), icon: '▦' },
+  { id: 'housing', label: routeLabel('student.route.housing', { 'en-US': 'Housing', 'es-US': 'Vivienda' }), icon: '▥' },
+  { id: 'registration', label: routeLabel('student.route.registration', { 'en-US': 'Registration and events', 'es-US': 'Inscripción y eventos' }), icon: '▤' },
+  { id: 'requests', label: routeLabel('student.route.requests', { 'en-US': 'Requests', 'es-US': 'Solicitudes' }), icon: '⇄' },
+  { id: 'progress', label: routeLabel('student.route.progress', { 'en-US': 'Degree progress', 'es-US': 'Avance del título' }), icon: '◔' },
+  { id: 'money', label: routeLabel('student.route.money', { 'en-US': 'Money', 'es-US': 'Dinero' }), icon: '$' },
+  { id: 'academic-support', label: routeLabel('student.route.academic-support', { 'en-US': 'Support', 'es-US': 'Apoyo' }), icon: '+' },
+  { id: 'trust', label: routeLabel('student.route.trust', { 'en-US': 'Privacy', 'es-US': 'Privacidad' }), icon: '◐' },
+  { id: 'profile', label: routeLabel('student.route.profile', { 'en-US': 'My profile', 'es-US': 'Mi perfil' }), icon: '◉' },
   { id: 'map', label: routeLabel('student.route.map', { 'en-US': 'Campus map', 'es-US': 'Mapa del campus' }), icon: '⌖' },
 ])
 
