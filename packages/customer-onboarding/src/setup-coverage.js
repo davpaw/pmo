@@ -11,6 +11,7 @@ export const SETUP_COVERAGE = {
     step: 'identity.idp',
   },
   'access-policy':{prompts:['access_policy_json','access_policy_identity_review','access_policy_independent_review'],environment:[],step:'deploy.platform'},
+  'request-types': { prompts: ['request_types_confirmed', 'request_types_current_json', 'request_types_json', 'request_types_owner'], environment: [], step: 'deploy.platform' },
   'registration-calendar': { prompts: ['registration_calendar_owner', 'registration_calendar_confirmed'], environment: ['REGISTRATION_CALENDAR_JSON'], step: 'deploy.platform' },
   institution: { prompts: ['institution_id', 'institution_display_name', 'institution_store_review'], environment: ['HIGHERED_INSTITUTION_ID', 'HIGHERED_INSTITUTION_NAME', 'PLATFORM_OIDC_ROLE_MAP_JSON'], step: 'deploy.institution' },
   'sign-out': { prompts: ['signout_redirect_url', 'institution_mascot_url', 'institution_mascot_alt'], environment: ['HIGHERED_SIGNOUT_REDIRECT_URL', 'HIGHERED_INSTITUTION_MASCOT_URL', 'HIGHERED_INSTITUTION_MASCOT_ALT'], step: 'deploy.institution' },

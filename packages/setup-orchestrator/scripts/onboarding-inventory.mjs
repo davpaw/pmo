@@ -34,6 +34,7 @@ import * as adapterSignOut from '../src/signout-adapter.js'
 import * as adapter28 from '../src/campus-time-zone-adapter.js'
 import * as adapter29 from '../src/registration-calendar-adapter.js'
 import * as adapter30 from '../src/passkey-adapter.js'
+import * as adapterRequestTypes from '../src/request-types-adapter.js'
 import { readdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
@@ -73,6 +74,7 @@ const ADAPTER_MODULES = {
   'model-agreements-adapter.js': adapter25,
   'lms-grades-adapter.js': adapter27,
   'registration-calendar-adapter.js': adapter29,
+  'request-types-adapter.js': adapterRequestTypes,
   'passkey-adapter.js': adapter30,
 }
 

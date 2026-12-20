@@ -70,3 +70,5 @@ export * from './access-policy-adapter.js'
 export { CCAC_CATALOG_SOURCE, createCatalogExtractionProfile } from './catalog-extraction-setup.js'
 export { SIGNOUT_ENV, SIGNOUT_GUIDE, SIGNOUT_PROMPTS, signOutSetupAdapter } from './signout-adapter.js'
 export { CAMPUS_TIME_ZONE_ENV, CAMPUS_TIME_ZONE_GUIDE, CAMPUS_TIME_ZONE_PROMPTS, campusTimeZoneSetupAdapter } from './campus-time-zone-adapter.js'
+
+export { REQUEST_FEED_ROTATION, REQUEST_TYPES_CHANGE, REQUEST_TYPES_PROMPTS, REQUEST_TYPES_SHAPE, requestTypesSetupAdapter } from './request-types-adapter.js'

@@ -30,3 +30,4 @@ export { policyInventoryExample } from './policy-inventory.js'
 export { lifecycleDataPlan } from './lifecycle-data.js'
 
 export * from './atlas-access-setup.js'
+export { requestTypesListing } from './request-types-listing.js'
