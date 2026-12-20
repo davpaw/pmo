@@ -1,6 +1,8 @@
 import { WIZARD_MESSAGES, button, decisionCard, html, wizardActionType, wizardView } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 import { renderForecast } from './forecast-view.js'
+import { forecastModel } from './forecast-view.js'
+import { connectedForecastFigure, renderProvostHome } from './provost-home.js'
 import { isScenarioResource, renderSaved, renderScenario, scenarioAllows, scenarioBindings, scenarioReadPath, scenarioResources } from './connected-forecast.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { subscriptionLocale, subscriptionText } from './subscription-copy.js'
@@ -87,7 +89,7 @@ export const executiveApi = Object.freeze({
   const t = copy(state), result = outcomes.get(state.actor)
   if (id === scenarioResources.forecast.id) return renderScenario(body, state)
   if (id === scenarioResources.saved.id) return renderSaved(body, state)
-  if (id === executiveResources.forecast.id) return html`${renderForecast(body, state, t)}<p role="status">${t.gaps}</p>`
+  if (id === executiveResources.forecast.id) return html`${renderProvostHome(state, { forecast: connectedForecastFigure(forecastModel(body)) })}${renderForecast(body, state, t)}<p role="status">${t.gaps}</p>`
   if (id !== executiveResources.requests.id) return undefined
   const items = (body.proposals || []).filter(relevant)
   return html`<p>${t.limits}</p><p>${t.explanation}</p>

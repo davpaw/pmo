@@ -2,6 +2,7 @@ import { createFormatters, html, raw, statusPill, button } from '@highered/share
 import { bar, pausedNote } from '@highered/ui-kernel'
 import { FORECAST_BASE, FORECAST_BASIS, FUNNEL, INTERVENTIONS, OUTREACH_LEVELS, SCENARIO_LIMITS, SEGMENTS, forecast } from './data.js'
 import { messagesFor, plainOf } from './forecast-copy.js'
+import { renderProvostHome } from './provost-home.js'
 import { FIELDS, SAVED_LIMIT, isCurrent, measuresOf } from './scenario-model.js'
 
 /**
@@ -99,6 +100,7 @@ export const renderForecast = (state) => {
   return html`<div class="stack">
     <header class="page-head"><div><h1>${say('page.title')}</h1>
       <p class="muted">${say('page.purpose')}</p></div></header>
+    ${renderProvostHome(state, { forecast: f.expected })}
     ${pausedNote(state)}
     ${suggestion(state, text)}
     <section class="card" aria-labelledby="scen-title">
