@@ -9806,6 +9806,67 @@
               "tags": ["registrar", "ai-first", "asks", "g-039"],
               "acceptance": ["A prototype on fixture data, labelled as a prototype, is approved by the owner before the pull request is pushed (G-039).", "Each of the ten questions is offered, and each is answered from a named governed read or says plainly that it is not yet available.", "An answer that lists students respects the registrar's role access and shows counts first.", "No answer is invented: a question with no source says so and points to the step that would add it.", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.23.22", "title": "Record registration holds placed or removed and courses dropped as events", "summary": "Follows the decision recorded in the notes of step 8.23.20: every event is recorded and evaluated by versioned policy into an attention item; automatic resolution stays off. Add the events that the platform can already derive from its holds and enrollment records: a registration hold placed, a hold removed, and a course dropped (separately from a swap). Each carries the actor, the cause and the policy version, no student name in the payload, and is readable only under the existing event read access.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Events carry student references; payloads must stay free of restricted fields (G-006)." },
+              "value": { "score": 4, "why": "The registrar can see these changes as they happen." },
+              "tags": ["registrar", "events", "policy"],
+              "acceptance": ["Each event is appended to the ledger with actor, cause and policy version when the change happens.", "No event payload carries a name or a restricted field.", "Event read access is unchanged and a test proves another role cannot read them."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.23.23", "title": "Record section cancelled and grade amended as events", "summary": "Follows the decision recorded in the notes of step 8.23.20: every event is recorded and evaluated by versioned policy into an attention item; automatic resolution stays off. Add the events for a section cancelled by a department and a grade amended after it was recorded, each with the count of students affected and no names in the payload.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "A grade amendment is a sensitive record change; the event must say that it happened without disclosing the grade (G-006)." },
+              "value": { "score": 4, "why": "A cancelled section or an amended grade reaches the registrar at once." },
+              "tags": ["registrar", "events", "policy"],
+              "acceptance": ["Each event is appended to the ledger with the count of affected students and no name or grade value.", "An amended grade event names who amended it and the policy under which it was allowed.", "Event read access is unchanged and a test proves another role cannot read them."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.23.24", "title": "Serve the registrar's attention items from the events and show them in the command center", "summary": "Follows the decision recorded in the notes of step 8.23.20: every event is recorded and evaluated by versioned policy into an attention item; automatic resolution stays off. Add a governed platform read that lists attention items for the registrar office, built from the events and the policy evaluation, with the rank each item's own facts give it (past due, blocking a student, due later). The command center's Requires your attention table draws from it, each row opening the screen that decides it.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "ui-registrar"], "dependsOn": ["8.23.17"],
+              "scope": { "crossModuleReason": "The read is platform-server and the table is ui-registrar." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "An item missing from the list would look like nothing is wrong; the read must say what it could not evaluate." },
+              "value": { "score": 5, "why": "The registrar sees what needs attention from events, not only from waiting requests." },
+              "tags": ["registrar", "events", "policy"],
+              "acceptance": ["The read lists attention items with their event, policy and version, and says which event families were not evaluated.", "The command center shows them ranked and each row opens the screen that decides it.", "A prototype is approved by the owner before the pull request is pushed (G-039).", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.23.25", "title": "Record transfer transcript arrived and academic requirement changed as events", "summary": "Follows the decision recorded in the notes of step 8.23.20: every event is recorded and evaluated by versioned policy into an attention item; automatic resolution stays off. Add the event for a transfer transcript arriving (with the count of credits awaiting evaluation) and for an academic requirement changing (with the programs and the count of students it touches).",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "A requirement change affects every student in a program; the event must carry counts and the policy version, not a list of names." },
+              "value": { "score": 4, "why": "Transfer credits and requirement changes are not found out later." },
+              "tags": ["registrar", "events", "policy"],
+              "acceptance": ["Each event is appended to the ledger with counts, actor, cause and policy version.", "Event payloads carry no name and no restricted field.", "Event read access is unchanged and a test proves another role cannot read them."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.23.26", "title": "Record integration failed as an event and show it to the registrar", "summary": "Follows the decision recorded in the notes of step 8.23.20: every event is recorded and evaluated by versioned policy into an attention item; automatic resolution stays off. Add an event when a connected institutional system fails or returns inconsistent data, with the system's name and the time but no record content, and show it in the registrar's attention items.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["8.23.24"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "The event must carry no record content from the failing system." },
+              "value": { "score": 3, "why": "The registrar learns an integration is down before reports are wrong." },
+              "tags": ["registrar", "events", "policy"],
+              "acceptance": ["A failed or inconsistent integration appends an event with the system name and time and no record content.", "The event is available to the registrar's attention items read."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.23.27", "title": "Decide, for each event family, whether any automatic resolution is allowed", "summary": "Follows the decision recorded in the notes of step 8.23.20: every event is recorded and evaluated by versioned policy into an attention item; automatic resolution stays off. For each event family that has events, decide whether any resolution may be automatic, under the limits recorded in 8.23.20: a published policy delegates it to the registrar's office, it is reversible within a stated window, it changes no aid, standing or graduation determination, the actor is the system with the policy version, the registrar can pause it, and statute or automated origin needs two reviewers. Record each family's decision; the default is that none is automatic.",
+              "status": "roadmap", "kind": "decision", "modules": ["platform-server"],
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Automatic resolution of academic records is consequential; each family needs its own decision (G-003, G-004)." },
+              "value": { "score": 4, "why": "Routine, authorized work stops needing a person without weakening authority." },
+              "tags": ["registrar", "events", "policy"],
+              "acceptance": ["A written decision for each event family states automatic or not, and for each automatic one the policy, the reversal window and the pause control.", "Follow-up build steps are added on a plan branch for any family decided as automatic."],
+              "onboarding": "none"
             }
           ]
         },
