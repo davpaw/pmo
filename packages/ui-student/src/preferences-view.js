@@ -14,13 +14,24 @@ import { acceptanceFromRead } from './connected-offer.js'
 let accountHandler = null
 export const setAccountPreferences = handler => { accountHandler = typeof handler === 'function' ? handler : null }
 
+// Connected to the platform server (8.27.48) the choices are kept by its account-preferences route: saving with the box ticked is the
+// consent and stores the copy; unticking, or resetting, deletes it. Nothing is sent unless the student ticks the box.
+export const ACCOUNT_PREFERENCES_PATH = '/v1/platform/account-preferences'
+export const accountPreferencesResource = Object.freeze({ id: 'account-preferences', label: 'Preferences kept on your account', path: ACCOUNT_PREFERENCES_PATH, quiet: true })
+const keptCopy = state => { const data = state.resources?.[accountPreferencesResource.id]?.data; return data?.kept === true && data.preferences ? data : null }
+const serverKeep = store => async share => {
+  const response = await store.change(ACCOUNT_PREFERENCES_PATH, share === null ? {} : { preferences: share }, share === null ? 'DELETE' : 'PUT')
+  return { ok: response?.status === 200 }
+}
+const keeperFor = store => accountHandler ?? (store.getState().remote ? serverKeep(store) : null)
+
 /** The Preferences screen: the shared panel over the shared preference store. Pronouns are shown here and edited on the profile screen. */
 // Connected to the platform server there is no local demo state: the offer read says whether reminders are on, and the screen's own
 // notes (saved, blocked) live in the host's view state.
 const connectedView = state => {
   if (!state.remote) return state
   const saved = state.viewState ?? {}
-  return { ...state, acceptance: acceptanceFromRead(dataOf(state, OFFER_UNIT)), acceptanceConnected: true, prefsStatus: saved.prefsStatus, prefsIssues: saved.prefsIssues, prefsStored: saved.prefsStored, prefsNotify: saved.prefsNotify, prefsOnAccount: saved.prefsOnAccount }
+  return { ...state, acceptance: acceptanceFromRead(dataOf(state, OFFER_UNIT)), acceptanceConnected: true, prefsStatus: saved.prefsStatus, prefsIssues: saved.prefsIssues, prefsStored: saved.prefsStored, prefsNotify: saved.prefsNotify, prefsOnAccount: saved.prefsOnAccount ?? keptCopy(state) !== null, keptCopy: keptCopy(state) }
 }
 
 /**
@@ -45,7 +56,7 @@ const renderSummary = (state, level = 'h1') => html`<div class="stack" data-pref
   ${level === 'h2' ? html`<h2>${view(state, 'prefs.sum.title')}</h2>` : html`<h1>${view(state, 'prefs.sum.title')}</h1>`}
   <dl class="stats">${summaryRows(state).map(([label, value]) => html`<div class="stat"><dt>${label}</dt><dd>${value}</dd></div>`)}</dl>
   <div class="row">${button({ label: acceptanceText(state, 'prefs.sum.change'), kind: 'primary', data: { action: 'disclose', card: 'prefs' } })}${button({ label: acceptanceText(state, 'prefs.sum.reset'), kind: 'quiet', data: { action: 'preferences-reset' } })}</div>
-</section></div>`
+</section>${renderKept(state)}</div>`
 
 /** The student's own preferences as a section of the kernel's single Preferences page (8.2.62): the same summary and form, under an h2. */
 export const renderPreferencesSection = shown => { const state = connectedView(shown); const body = toHtml(isOpen(state, 'prefs') ? renderPreferencesForm(state) : renderSummary(state, 'h2'))
@@ -62,10 +73,19 @@ const renderPreferencesForm = state => html`<div class="stack"><section class="c
   notifications: state.prefsNotify ?? undefined,
   // The Home text opt-in is the only way texts are turned on; the panel only says where it stands.
   textOptIn: state.acceptance ? (state.acceptance.sms?.active ? 'on' : 'off') : null,
-  accountAvailable: accountHandler !== null,
+  accountAvailable: accountHandler !== null || state.remote === true,
   onAccount: state.prefsOnAccount === true,
   pronouns: { summary: pronounSummary(state), route: 'profile' },
-})}</section>${renderNeed(state)}${renderRegion(state)}${renderReminderSettings(state)}<p>${button({ label: acceptanceText(state, 'prefs.sum.done'), data: { action: 'preferences-close' } })}</p></div>`
+})}</section>${renderKept(state)}${renderNeed(state)}${renderRegion(state)}${renderReminderSettings(state)}<p>${button({ label: acceptanceText(state, 'prefs.sum.done'), data: { action: 'preferences-close' } })}</p></div>`
+
+/** When another device kept choices on the account that differ from this one, say so and let the student choose to use them. */
+const renderKept = state => {
+  const kept = state.keptCopy
+  if (!kept) return ''
+  const mine = prefsOf(state)
+  if (ACCOUNT_FIELDS.every(key => kept.preferences[key] === undefined || kept.preferences[key] === mine[key])) return ''
+  return html`<section class="card stack" data-prefs-kept><p>${view(state, 'prefs.kept.notice')}</p><div class="row">${button({ label: acceptanceText(state, 'prefs.kept.use'), data: { action: 'preferences-use-kept' } })}</div></section>`
+}
 
 const view = (state, id, values) => acceptanceView(state, id, values)
 const prefsOf = (state) => state.preferences ?? readPreferences()
@@ -233,7 +253,7 @@ export const preferencesBindings = {
       if (!result.ok) { show(store, form, 'blocked', [{ code: 'badImage' }]); return { ok: false } }
       store.setPreferences(result.preferences)
       // Only with the student's agreement, and only if the host can do it, do the choices leave this device (G-037: the student decides).
-      const keep = accountHandler, was = store.getState().prefsOnAccount === true
+      const keep = keeperFor(store), was = store.getState().prefsOnAccount === true
       let status = 'saved', onAccount = was
       if (keepOnAccount && keep) { const sent = await keep(accountShare(result.preferences, notifications)); status = sent?.ok ? 'savedAccount' : 'accountFailed'; onAccount = sent?.ok === true }
       else if (!keepOnAccount && was && keep) { const gone = await keep(null); status = gone?.ok ? 'accountRemoved' : 'accountFailed'; onAccount = gone?.ok ? false : was }
@@ -242,6 +262,15 @@ export const preferencesBindings = {
     },
   },
   click: {
+    'preferences-use-kept': async store => {
+      const kept = keptCopy(store.getState())
+      if (!kept) return
+      const patch = Object.fromEntries(ACCOUNT_FIELDS.filter(key => kept.preferences[key] !== undefined).map(key => [key, kept.preferences[key]]))
+      const result = storePreferences(patch)
+      if (!result.ok) return
+      store.setPreferences(result.preferences); applyPreferences(result.preferences)
+      note(store, 'saved', [], result.persisted, { notifications: kept.preferences.notifications ?? null, onAccount: true })
+    },
     'preferences-use-device': async (store, el) => {
       const panel = panelOf(el), device = deviceRegion()
       if (!panel || !device) return { ok: false, code: 'NOT_READY' }
@@ -264,7 +293,7 @@ export const preferencesBindings = {
       const fresh = readPreferences({ storage })
       store.setPreferences(fresh); applyPreferences(fresh)
       // Reset means all of it: a copy kept on the account is withdrawn too, when the host can.
-      const keep = accountHandler, was = store.getState().prefsOnAccount === true
+      const keep = keeperFor(store), was = store.getState().prefsOnAccount === true
       let status = 'reset', onAccount = was
       if (was && keep) { const gone = await keep(null); status = gone?.ok ? 'reset' : 'accountFailed'; onAccount = gone?.ok ? false : was }
       note(store, status, [], true, { notifications: null, onAccount })

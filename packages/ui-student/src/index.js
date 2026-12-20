@@ -40,7 +40,7 @@ import { supportBindings } from './support-actions.js'
 import { supportBookingBindings } from './support-booking-actions.js'
 import { SUPPORT_BOOKING_READS, appointmentsResource, bookingAllows, bookingUiOf, slotsPathFor, slotsResource } from './support-booking-model.js'
 import { emptySupportUi } from './support-model.js'
-import { preferencesBindings, renderPreferencesSection } from './preferences-view.js'
+import { ACCOUNT_PREFERENCES_PATH, accountPreferencesResource, preferencesBindings, renderPreferencesSection } from './preferences-view.js'
 import { applyProfileChanges, profileBindings, profileResource, profileAccessResource, renderProfile, studentProfileDomain } from './profile.js'
 import { profileMessage } from './profile-copy.js'
 import { validatePersonProfile } from '../../../src/contracts/person-profile.js'
@@ -150,7 +150,7 @@ const smsOf = (form) => ({ smsOn: form.elements.smsOn?.checked === true, smsNumb
 const connectedDomain = Object.freeze({
   ...studentProfileDomain,
   // A student may also file an access report (8.27.33); the server accepts it only for an entry in their own access log.
-  allows: (path, method) => (method === 'POST' && path === ACCESS_REPORTS_PATH) || bookingAllows(path, method) || studentProfileDomain.allows(path, method),
+  allows: (path, method) => (method === 'POST' && path === ACCESS_REPORTS_PATH) || bookingAllows(path, method) || (path === ACCOUNT_PREFERENCES_PATH && ['PUT', 'DELETE'].includes(method)) || studentProfileDomain.allows(path, method),
   // The open times are read for the kind of support the student is looking at (8.27.30).
   readPath: (resource, state) => (resource.id === slotsResource.id ? slotsPathFor(bookingUiOf(state).type) : null),
   bindings: {
@@ -183,7 +183,7 @@ export const studentModule = defineModule({
     routes: {
       // The mobile home's cards (8.27.54) read the schedule, account and degree audit quietly: they load with Home but draw no card on it.
       // Your requests no longer draws a section on Home (8.2.64): the list loads quietly and the Ask panel shows it.
-      home: [{ ...requestResources.proposals, quiet: true }, apiRead('highered.enrollment.offer'), { ...apiRead('highered.housing.housing-request'), label: 'Your housing request' }, { ...apiRead('highered.registration.schedule'), quiet: true }, { ...apiRead(STUDENT_READS.balance), quiet: true }, { ...apiRead(STUDENT_READS.progress), quiet: true }],
+      home: [{ ...requestResources.proposals, quiet: true }, accountPreferencesResource, apiRead('highered.enrollment.offer'), { ...apiRead('highered.housing.housing-request'), label: 'Your housing request' }, { ...apiRead('highered.registration.schedule'), quiet: true }, { ...apiRead(STUDENT_READS.balance), quiet: true }, { ...apiRead(STUDENT_READS.progress), quiet: true }],
       schedule: [apiRead('highered.registration.schedule'), { ...appointmentsResource, quiet: true }],
       requests: [requestResources.proposals],
       profile: [profileResource, profileAccessResource],

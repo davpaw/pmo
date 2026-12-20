@@ -10851,13 +10851,15 @@
             },
             {
               "id": "8.27.48", "title": "Keep a student's preferences on their account", "summary": "8.27.31 added the consent checkbox and a setAccountPreferences(handler) seam in ui-student, but the platform has no account-preference work unit, so the checkbox is disabled until a host registers a handler and nothing leaves the device. Add the work unit that stores a student's theme, language, locale, time zone, text size, motion, density and notification choices on the account (read, and a governed write the student confirms), register it, and wire the seam so the checkbox works and the preferences follow the student across devices. Withdrawing consent removes the stored copy.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server", "ui-student"], "dependsOn": ["8.27.31"],
+              "status": "complete", "completedAt": "2026-12-19", "kind": "build", "modules": ["platform-server", "ui-student"], "dependsOn": ["8.27.31"],
               "scope": { "crossModuleReason": "The preferences are stored by a platform-server work unit; the consent checkbox and the handler are in ui-student." },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Stores personal choices on the account; it must follow consent, be readable only by the student, and be removed on withdrawal." },
               "value": { "score": 3, "why": "A student sets language and text size once and gets them on every device." },
               "tags": ["student", "preferences", "privacy"],
               "acceptance": ["With consent, the preferences are stored on the account and applied on another device; without it nothing is stored.", "Withdrawing consent deletes the stored copy, and another person can never read it.", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "evidence": ["packages/platform-server/src/account-preferences-store.js", "packages/platform-server/src/account-preferences.test.js", "packages/platform-server/src/api.js", "packages/ui-student/src/preferences-view.js", "packages/ui-student/src/preferences-copy.js", "packages/ui-student/src/index.js", "packages/ui-student/src/account-preferences-view.test.js"],
+              "notes": "G-039: the owner reviewed the screenshot (the Preferences summary with the notice and the use-account-choices button, English and Spanish) and approved it as \"Approved, push 8.27.48 and open the PR\" on 2026-12-19. Assumptions: the endpoint /v1/platform/account-preferences follows the /v1/platform/profile precedent rather than a registered gateway work unit (the registry is outside scope); only a closed set of display fields and boolean notification choices is stored; saving with the box ticked is the consent, withdrawing deletes the copy, and the audit keeps field names only.",
               "onboarding": "none"
             },
             {

@@ -176,6 +176,6 @@ test('a card is withheld when the connected read behind it was denied, including
 
 test('the connected Home loads the cards reads, quietly, so no extra card is drawn on the wide Home', () => {
   const home = studentModule.platform.routes.home, quiet = home.filter((resource) => resource.quiet).map((resource) => resource.id).sort()
-  assert.deepEqual(quiet, ['highered.academics.degree-progress', 'highered.finances.account-balance', 'highered.registration.schedule', 'proposals'], 'Your requests loads quietly: the Ask panel shows it (8.2.64)')
+  assert.deepEqual(quiet, ['account-preferences', 'highered.academics.degree-progress', 'highered.finances.account-balance', 'highered.registration.schedule', 'proposals'], 'Your requests loads quietly: the Ask panel shows it (8.2.64); the preferences kept on the account load quietly for the Preferences page (8.27.48)')
   for (const card of studentModule.mobile.cards) for (const id of card.reads) assert.ok(id === 'platform.proposals' || home.some((resource) => resource.id === id), `${card.id} reads ${id} on Home`)
 })

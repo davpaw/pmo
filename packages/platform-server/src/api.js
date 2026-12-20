@@ -50,6 +50,7 @@ import { WorkspaceError, createWorkspaceRegistry } from './workspace-registry.js
 import { AssignmentError, createAssignmentStore } from './assignment-store.js'
 import { AuthorizationError, createAuthorizationStore } from './authorization-store.js'
 import { ConsentError, createConsentStore } from './consent-store.js'
+import { ACCOUNT_PREFERENCES_SCOPE, AccountPreferencesError, createAccountPreferencesStore } from './account-preferences-store.js'
 import { AccessReportError, DECIDING_ROLES as ACCESS_REPORT_DECIDERS, createAccessReportReadHandlers, createAccessReportStore } from './access-reports.js'
 import { ALL_DECIDING_ROLES as SUPPORT_DECIDERS, SupportAppointmentError, createSupportAppointmentStore } from './support-appointments.js'
 import { BOOKING_UNIT, CANCEL_UNIT, RESCHEDULE_UNIT, SLOTS_UNIT, createSupportActionHandlers, createSupportPayloadGuards, createSupportReadHandlers } from './support-units.js'
@@ -274,6 +275,7 @@ export const createPlatformApi = ({
   const accessSessions = createAccessSessions({ storage: storage.records, audit, now, limits: sessionLimits })
   const events = createEventLog({ storage: storage.ledger, key: EVENTS_KEY })
   const consent = createConsentStore({ storage: storage.records, audit, now })
+  const accountPreferences = createAccountPreferencesStore({ storage: storage.records, audit, now })
   const authorizations = createAuthorizationStore({ storage: storage.records, audit, now, workUnits })
   // The entries of a person's own access log: every staff and proxy access that names them, with who, what, and why.
   // A proxy's reason is the purpose the student signed. Each entry has the id of its ledger position, so it can be reported.
@@ -1384,7 +1386,37 @@ export const createPlatformApi = ({
     })
     return respond(200, { requests })
   })
-  route('PUT', '/v1/platform/consent', anyone, ({ actor, body }) => respond(200, consent.set(actor.id, body.scopes)), { writes: true, lti: { action: 'self' } })
+  route('PUT', '/v1/platform/consent', anyone, ({ actor, body }) => {
+    const done = consent.set(actor.id, body.scopes)
+    // Withdrawing the agreement to keep preferences on the account deletes the stored copy, whichever way it was withdrawn.
+    if (done.withdrawn.includes(ACCOUNT_PREFERENCES_SCOPE)) accountPreferences.remove(actor.id)
+    return respond(200, done)
+  }, { writes: true, lti: { action: 'self' } })
+
+  // A person's display and notification choices kept on their account (step 8.27.48). The person is the signed-in actor and nothing in the
+  // request names another. Saving is the person's agreement (recorded as consent); reading needs that agreement to still hold; removing
+  // withdraws it and deletes the copy. Nothing outside the closed shape is accepted.
+  const accountPreferencesFor = (actor) => (actor.kind === 'person' ? null : failure(403, 'ACCOUNT_PREFERENCES_PERSON_REQUIRED', 'A signed-in person keeps their own preferences.'))
+  route('GET', '/v1/platform/account-preferences', accountPreferencesFor, ({ actor }) => {
+    const held = consent.scopesFor(actor.id).includes(ACCOUNT_PREFERENCES_SCOPE) ? accountPreferences.get(actor.id) : null
+    return respond(200, { kept: held !== null, ...(held ?? {}) })
+  })
+  route('PUT', '/v1/platform/account-preferences', accountPreferencesFor, ({ actor, body }) => {
+    if (!body || typeof body !== 'object' || Object.keys(body).some((key) => key !== 'preferences')) return failure(400, 'ACCOUNT_PREFERENCES_INVALID', 'Send preferences only.')
+    try {
+      const saved = accountPreferences.set(actor.id, body.preferences)
+      consent.set(actor.id, [...consent.scopesFor(actor.id), ACCOUNT_PREFERENCES_SCOPE])
+      return respond(200, { kept: true, ...saved })
+    } catch (error) {
+      if (error instanceof AccountPreferencesError) return failure(error.status, error.code, error.message)
+      throw error
+    }
+  }, { writes: true, lti: { action: 'self' } })
+  route('DELETE', '/v1/platform/account-preferences', accountPreferencesFor, ({ actor }) => {
+    const removed = accountPreferences.remove(actor.id)
+    consent.set(actor.id, consent.scopesFor(actor.id).filter((scope) => scope !== ACCOUNT_PREFERENCES_SCOPE))
+    return respond(200, { kept: false, removed })
+  }, { writes: true, lti: { action: 'self' } })
 
   // notifications: a person chooses how, where and when to be told (step 7.3.7). Consent for the channel is given through
   // the consent route above; a choice without that consent sends nothing.
