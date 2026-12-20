@@ -23,7 +23,7 @@ const probe = async () => {
       headerLayout: 'rail', id: 'student', role: roleOf('student', 'requests'), routes: [{ id: 'requests', label: 'Requests', icon: 'R' }], views: { requests: () => '' }, reads: {}, grants: [], tour: [],
       platform: { roles: ['student'], domain: { ...apiRequests, viewState: true }, routes: { requests: [requestResources.proposals] } },
     })
-    const words = { 'en-US': { title: /Your requests|Change requests/, draft: 'Draft my request', empty: /no change requests yet/, kinds: 'Ask the assistant about', due: /A decision is due by/, sent: /Sent to the assistant/, what: 'What changes' }, 'es-US': { title: /Your requests|Change requests/, draft: 'Redactar mi solicitud', empty: /Todavía no tiene solicitudes/, kinds: 'Preguntar al asistente sobre', due: /Se espera una decisión antes del/, sent: /Enviado al asistente/, what: 'Qué cambia' } }
+    const words = { 'en-US': { title: /Your requests|Change requests/, draft: 'Draft my request', empty: /no requests yet/, kinds: 'Start a request', due: /Decision due/, sent: /Sent to the assistant/, what: 'What changes' }, 'es-US': { title: /Your requests|Change requests/, draft: 'Redactar mi solicitud', empty: /Todavía no tiene solicitudes\./, kinds: 'Iniciar una solicitud', due: /Decisión para el/, sent: /Enviado al asistente/, what: 'Qué cambia' } }
     for (const [language, dir] of [['en-US', 'ltr'], ['es-US', 'ltr'], ['es-US', 'rtl'], ['en-US', 'rtl']]) {
       const label = `${language}/${dir}/${mode}`, w = words[language]
       localStorage.clear(); const old = document.querySelector('#app'); old.replaceWith(old.cloneNode(false)); document.documentElement.dir = dir
@@ -45,12 +45,12 @@ const probe = async () => {
         const kinds = document.querySelectorAll('[data-request-kind]')
         check(kinds.length === 8, `${label}: ${kinds.length} kinds`)
         for (const kind of kinds) check(kind.querySelector('button[data-action=ask-preset]')?.dataset.text.length > 5, `${label}: a kind has no prefilled ask`)
-        check([...document.querySelectorAll('button')].some(b => b.textContent.includes(w.kinds)), `${label}: kinds not in the student's language`)
+        check(document.querySelector('[data-requests-start] h2')?.textContent.includes(w.kinds), `${label}: kinds not in the student's language`)
       } else {
         check(w.due.test(text()), `${label}: the due line is missing`)
-        check(document.querySelector('[data-step=with]') && /Registrar|registro académico|registrar/i.test(document.querySelector('[data-step=with]').textContent), `${label}: who decides is missing`)
-        check(/Approving records this decision/.test(text()), `${label}: the server's effect is missing`)
-        check(document.querySelector('[data-request-reason]')?.textContent.includes('Section is closed'), `${label}: the reason of the decided request is missing`)
+        check(document.querySelector('[data-requests-group=waiting] [data-request-line]') && /Registrar|registro académico|registrar/i.test(document.querySelector('[data-requests-group=waiting] [data-request-line]').textContent), `${label}: who decides is missing`)
+        check(document.querySelectorAll('[data-requests-group]').length >= 2 && document.querySelectorAll('[data-request] [data-request-ref]').length >= 2, `${label}: the groups or the references are missing`)
+        check(!/schemaVersion|intentId|agentId|workUnitId|Request, policy and audit details/.test(text()), `${label}: a record field name shows by default`)
       }
       fits('list'); named('list')
       // Describe a change in words: a draft with labelled fields and its checks appears, and nothing is sent.

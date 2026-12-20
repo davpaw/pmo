@@ -19,6 +19,8 @@ const proposal = (extra = {}) => ({
   rationale: 'Because.', citations: [], steps: [], ...extra,
 })
 const screen = (proposals, state = EN) => toHtml(apiRequests.render('proposals', { proposals }, state))
+// One request opened, as the detail view draws it (8.10.15: the list holds one line and one action per request).
+const opened = (item, state = EN) => toHtml(apiRequests.render('detail', { proposal: item }, state))
 
 test('every kind names a real, mounted, proposing work unit, and its words exist in both languages with the same keys', () => {
   for (const kind of KINDS) {
@@ -33,21 +35,21 @@ test('every kind names a real, mounted, proposing work unit, and its words exist
 
 test('the empty state lists each kind the student may start with a plain line and a prefilled ask, and only for a student', () => {
   const out = screen([])
-  assert.match(out, /data-requests-empty/); assert.match(out, /You have no change requests yet\./)
+  assert.match(out, /data-requests-empty/); assert.match(out, /You have no requests yet\./)
   for (const kind of KINDS) {
     assert.match(out, new RegExp(`data-request-kind="${kind.id}"`))
     assert.match(out, new RegExp(`data-action="ask-preset" data-text="${requestsText(EN, `kind.${kind.id}.ask`)}"`))
   }
   assert.doesNotMatch(out, /Try: switch to computer science|No requests yet/)
   const spanish = screen([], ES)
-  assert.match(spanish, /Todavía no tiene solicitudes de cambio/); assert.match(spanish, /data-text="Ayúdeme a cambiar mi plan académico"/)
+  assert.match(spanish, /Todavía no tiene solicitudes\./); assert.match(spanish, /data-text="Ayúdeme a cambiar mi plan académico"/)
   const staff = screen([], { ...EN, actor: { id: 'a1', roles: ['advisor'] } })
   assert.match(staff, /data-request-kinds="none"/); assert.doesNotMatch(staff, /data-request-kind=/)
   assert.deepEqual(kindsFor({}), [])
 })
 
 test('an open request says who decides, when a decision is due and what approval does, from the server fields', () => {
-  const out = screen([proposal()])
+  const out = opened(proposal())
   assert.match(out, /data-step="sent">Sent Dec 1, 2026, 3:30 PM/)
   assert.match(out, /data-step="with"[^>]*>With the registrar for a decision/)
   assert.match(out, /data-step="due">A decision is due by Dec 15, 2026, 3:30 PM\. The request expires after that\./)
@@ -58,7 +60,7 @@ test('an open request says who decides, when a decision is due and what approval
 })
 
 test('where the server sends nothing the card says so and invents nothing', () => {
-  const out = screen([proposal({ decision: undefined, expiresAt: undefined, effects: undefined })])
+  const out = opened(proposal({ decision: undefined, expiresAt: undefined, effects: undefined }))
   assert.match(out, /The platform did not name who\./); assert.match(out, /The platform did not state when a reply is expected\./)
   assert.match(out, /The platform did not state what approval changes for this request\./)
   assert.doesNotMatch(out, /A decision is due by/)
@@ -66,19 +68,19 @@ test('where the server sends nothing the card says so and invents nothing', () =
 
 test('a decided request shows its reason from the record, or points to the full record when the list holds none', () => {
   const declined = proposal({ status: 'rejected', history: [{ status: 'drafted', at: 'x' }, { status: 'rejected', at: '2026-12-03T10:00:00Z', detail: 'Section is closed.' }] })
-  const out = screen([declined])
+  const out = opened(declined)
   assert.match(out, /data-step="decided">Declined Dec 3, 2026, 10:00 AM/)
   assert.match(out, /<p data-request-reason>Reason: Section is closed\.<\/p>/)
-  const bare = screen([proposal({ status: 'rejected' })])
+  const bare = opened(proposal({ status: 'rejected' }))
   assert.match(bare, /data-request-reason="open">The reason is in the full record\. Choose Review current details\./)
-  assert.match(screen([proposal({ status: 'approved', approvals: [{ role: 'registrar', rationale: 'Meets policy.', at: '2026-12-02T00:00:00Z' }] })]), /Reason: Meets policy\./)
+  assert.match(opened(proposal({ status: 'approved', approvals: [{ role: 'registrar', rationale: 'Meets policy.', at: '2026-12-02T00:00:00Z' }] })), /Reason: Meets policy\./)
   assert.deepEqual(reasonOf({}), { text: '', at: null })
-  assert.match(screen([proposal({ status: 'approved', approvals: [{ role: 'registrar' }] })]), /Decided by the registrar/)
-  assert.deepEqual([...screen([declined]).matchAll(/name="decision"/g)], [])
+  assert.match(opened(proposal({ status: 'approved', approvals: [{ role: 'registrar' }] })), /Decided by the registrar/)
+  assert.deepEqual([...opened(declined).matchAll(/name="decision"/g)], [])
 })
 
 test('the card reads in Spanish, with dates and the list of deciders formatted for the locale', () => {
-  const out = screen([proposal({ decision: { requiredApprovals: [{ role: 'registrar' }, { role: 'advisor' }] } })], ES)
+  const out = opened(proposal({ decision: { requiredApprovals: [{ role: 'registrar' }, { role: 'advisor' }] } }), ES)
   assert.match(out, /Con registro académico y su asesor para una decisión/)
   assert.match(out, /Se espera una decisión antes del 15 dic 2026/)
   assert.match(out, /Esperando una decisión/); assert.match(out, />Aprobar</); assert.match(out, />Rechazar o retirar</)
@@ -86,7 +88,7 @@ test('the card reads in Spanish, with dates and the list of deciders formatted f
 })
 
 test('server text is escaped and an unknown role is shown as held', () => {
-  const out = screen([proposal({ intent: { goal: '<img src=x onerror=alert(1)>' }, decision: { requiredApprovals: [{ role: '<b>x</b>' }] }, status: 'rejected', history: [{ status: 'rejected', detail: '<script>1</script>' }], effects: [{ notice: '<i>n</i>' }] })])
+  const out = opened(proposal({ intent: { goal: '<img src=x onerror=alert(1)>' }, decision: { requiredApprovals: [{ role: '<b>x</b>' }] }, status: 'rejected', history: [{ status: 'rejected', detail: '<script>1</script>' }], effects: [{ notice: '<i>n</i>' }] }))
   assert.doesNotMatch(out, /<img|<b>x|<script|<i>n/)
 })
 
@@ -163,7 +165,7 @@ test('the request box is the shared text field with its label, limit and hint, a
     assert.match(page, /<label class="ds-field__label" for="requests-need">/)
     assert.match(page, /<textarea class="ds-field__control" id="requests-need" name="need" rows="3" maxlength="\d+" autocomplete="off" aria-describedby="requests-need-hint">/)
     assert.match(page, /<p class="ds-field__hint" id="requests-need-hint">/)
-    assert.equal((page.match(/<h4><span class="ds-pill ds-pill--\w+">/g) || []).length, KINDS.length)
+    assert.equal((page.match(/data-request-kind="/g) || []).length, KINDS.length, 'one row of pills, one per kind')
     assert.doesNotMatch(page, gone)
   }
 })
@@ -184,4 +186,57 @@ test('Home shows one card for requests that need attention, each opening that re
   assert.equal(renderAskRequests(null, EN), '', 'not read: nothing is claimed')
   const failed = toHtml(renderAskRequests(null, { ...EN, resources: { proposals: { status: 'unavailable' } } }))
   assert.match(failed, /could not be loaded/); assert.doesNotMatch(failed, /data-home-request=/)
+})
+
+// Step 8.10.15: one list grouped by what the student must do, one way to start a request, and record details only in debug or UAT mode.
+const mixed = () => [proposal({ id: 'aaaa1111', status: 'approved' }), proposal({ id: 'bbbb2222', status: 'drafted' }), proposal({ id: 'cccc3333' }), proposal({ id: 'dddd4444', status: 'executed', history: [{ status: 'executed', at: '2026-12-12T10:00:00Z' }] }), proposal({ id: 'eeee5555', status: 'rejected', history: [{ status: 'rejected', at: '2026-12-03T10:00:00Z' }] })]
+
+test('requests are grouped by what the student must do, each one card with one status, one line, a reference and one action', () => {
+  const out = screen(mixed())
+  const group = (name) => out.slice(out.indexOf(`data-requests-group="${name}"`)).split('</section>')[0]
+  assert.deepEqual([...out.matchAll(/data-requests-group="(\w+)"/g)].map((item) => item[1]), ['needs', 'waiting', 'done'])
+  assert.match(group('needs'), /data-request="aaaa1111"/); assert.match(group('needs'), /data-request="bbbb2222"/); assert.doesNotMatch(group('needs'), /cccc3333/)
+  assert.match(group('waiting'), /data-request="cccc3333"/)
+  assert.match(group('done'), /data-request="dddd4444"/); assert.match(group('done'), /data-request="eeee5555"/)
+  assert.match(group('needs'), /Approved\. Confirm it to finish\./); assert.match(group('needs'), />Confirm it</); assert.match(group('needs'), />Finish it</)
+  assert.match(group('waiting'), /With the registrar · Decision due Dec 15, 2026, 3:30 PM/)
+  assert.match(group('done'), /Done Dec 12, 2026, 10:00 AM/); assert.match(group('done'), /Declined Dec 3, 2026, 10:00 AM/)
+  for (const id of ['aaaa1111', 'cccc3333', 'eeee5555']) {
+    const card = out.slice(out.indexOf(`data-request="${id}"`)).split('</li>')[0]
+    assert.equal((card.match(/data-action="api-detail"/g) || []).length, 1, 'one action opens the request')
+    assert.equal((card.match(/ds-pill /g) || []).length, 1, 'one status')
+  }
+  assert.match(out, /R-AAAA11/); assert.match(out, /data-action="copy-runtime-id" data-text="R-AAAA11"/)
+  assert.doesNotMatch(out, /name="decision"|data-request-timeline|data-request-effect/, 'the decision form and timeline are in the opened request')
+})
+
+test('starting a request is one card with one row of pills, and the separate Start another request area is gone', () => {
+  const out = screen(mixed())
+  assert.equal((out.match(/data-requests-start/g) || []).length, 1)
+  assert.equal((out.match(/data-request-kinds/g) || []).length, 1)
+  assert.doesNotMatch(out, /Start another request|data-requests-more|Waiting on a decision/)
+  assert.ok(out.indexOf('data-requests-start') < out.indexOf('data-requests-group'))
+})
+
+test('no record field name shows by default; with the debug or UAT switch on the details appear, with it off they are not in the page', () => {
+  const item = proposal({ id: 'p9', agentId: 'student-assistant', intentId: 'int-77f2' })
+  for (const html of [screen([item]), opened(item)]) assert.doesNotMatch(html, /schemaVersion|intentId|agentId|workUnitId|Request, policy and audit details|int-77f2/)
+  for (const runtime of [{ debugMode: true }, { uatMode: true }]) {
+    const on = opened(item, { ...EN, runtime })
+    assert.match(on, /Request, policy and audit details/); assert.match(on, /int-77f2/)
+  }
+  assert.doesNotMatch(opened(item, { ...EN, runtime: { debugMode: false, uatMode: false } }), /Request, policy and audit details/)
+  assert.match(opened(item), /data-request-ref/, 'a copyable reference is always shown')
+})
+
+test('the list reads in Spanish with its dates and statuses', () => {
+  const out = screen(mixed(), ES)
+  for (const word of ['Iniciar una solicitud', 'Necesita su acción', 'Esperando una decisión', 'Hechas', 'Confirmar', 'Terminar', 'Referencia', 'Copiar']) assert.ok(out.includes(word), word)
+  assert.match(out, /Con registro académico · Decisión para el 15 dic 2026/)
+  assert.match(out, /Hecha el 12 dic 2026/); assert.match(out, /Rechazada el 3 dic 2026/)
+})
+
+test('an empty list says so and still starts a request; list text is escaped', () => {
+  assert.match(screen([]), /You have no requests yet\. Choose one above to start\./)
+  assert.doesNotMatch(screen([proposal({ intent: { goal: '<img src=x onerror=alert(1)>' } })]), /<img/)
 })

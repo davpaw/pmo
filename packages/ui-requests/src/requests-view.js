@@ -114,9 +114,10 @@ export const studentRequestCard = (proposal, state) => {
   return decisionCard({
     id: proposal.id, title: decisionTitle(proposal), headingLevel: 4,
     body: html`${renderDecisionHeader(proposal, state)}
+      ${referenceLine(proposal, state)}
       <section aria-label="${text(state, 'card.timeline')}">${timeline(proposal, state)}${effectBlock(proposal, state)}${reasonBlock(proposal, state)}</section>
       ${button({ label: text(state, 'card.details'), data: { action: 'api-detail', id: proposal.id } })}
-      ${proposal.intent ? html`<details><summary>${m(state, 'card.recordDetails')}</summary>${renderApiRecord(proposal, 0, state?.preferences)}</details>` : ''}
+      ${proposal.intent && debugOn(state) ? html`<details><summary>${m(state, 'card.recordDetails')}</summary>${renderApiRecord(proposal, 0, state?.preferences)}</details>` : ''}
       ${decidable ? renderProposalReasoning(proposal, state) : ''}`,
     withForm: decidable, form: { kind: 'api-decision', data: { id: proposal.id, revision: proposal.revision }, maxlength: 2000 },
     reasonId: `reason-${proposal.id}`, reasonName: 'rationale', reasonLabel: text(state, 'card.reasonLabel'), actions,
@@ -156,18 +157,74 @@ export const renderAskRequests = (data, state) => {
   </section>`
 }
 
+/** The record, policy and audit details are for support and testers: they are in the page only when the debug or UAT switch is on. */
+export const debugOn = (state) => Boolean(state?.runtime?.debugMode || state?.runtime?.uatMode)
+
+/** A short reference the student can read to support: the start of the request's id, in capitals. */
+export const referenceOf = (proposal) => `R-${String(proposal?.id ?? '').replace(/[^A-Za-z0-9]/g, '').slice(0, 6).toUpperCase()}`
+
+const referenceLine = (proposal, state) => {
+  const ref = referenceOf(proposal)
+  return html`<p class="muted" data-request-ref>${m(state, 'list.ref')} <strong>${ref}</strong>
+    ${button({ label: text(state, 'list.copy'), data: { action: 'copy-runtime-id', text: ref }, attributes: { 'aria-label': text(state, 'list.copyLabel', { ref }) } })}</p>`
+}
+
+/** Which group a request belongs to, by what the student must do: needs them, is with someone else, or is done. */
+export const groupOf = (proposal) => (FOLLOW_UP[proposal?.status] ? 'needs' : proposal?.status === 'awaiting_approval' ? 'waiting' : 'done')
+
+const statusOf = (proposal) => (['approved'].includes(proposal.status) ? 'approved' : FOLLOW_UP[proposal.status] ? 'draft' : proposal.status === 'awaiting_approval' ? 'waiting'
+  : ['executed', 'rejected', 'expired', 'withdrawn'].includes(proposal.status) ? proposal.status : 'unknown')
+const STATUS_TONES = Object.freeze({ approved: 'ok', draft: 'info', waiting: 'warn', executed: 'ok', rejected: 'danger', expired: 'danger', withdrawn: 'neutral', unknown: 'neutral' })
+
+/** The one plain line that carries the next date that matters. */
+const lineOf = (proposal, state) => {
+  const group = groupOf(proposal)
+  if (group === 'needs') return m(state, `list.line.${proposal.status === 'approved' ? 'approved' : 'draft'}`)
+  if (group === 'waiting') {
+    const deciders = decidersOf(proposal), due = dateOf(state, proposal.expiresAt)
+    return html`${deciders.length ? m(state, 'list.with', { who: listOf(state, deciders) }) : m(state, 'list.withUnknown')} · ${due ? m(state, 'list.due', { when: due }) : m(state, 'list.dueUnknown')}`
+  }
+  const when = dateOf(state, decidedAt(proposal)) || (proposal.status === 'expired' ? dateOf(state, proposal.expiresAt) : '')
+  if (proposal.status === 'withdrawn') return m(state, 'list.withdrawn')
+  if (!when) return m(state, 'list.noDate')
+  return m(state, proposal.status === 'rejected' ? 'list.declinedOn' : proposal.status === 'expired' ? 'list.expiredOn' : 'list.doneOn', { when })
+}
+
+/** One request in the list: a title, one status in words, one line, the reference and one action that opens it. */
+export const requestListCard = (proposal, state) => {
+  const title = decisionTitle(proposal), status = statusOf(proposal), group = groupOf(proposal)
+  const label = group === 'needs' ? (proposal.status === 'approved' ? 'list.confirm' : 'list.finish') : 'list.open'
+  return html`<li class="card stack" data-request="${proposal.id}" data-request-group="${group}">
+    <div class="row row--between"><h3>${title}</h3>${statusPill({ label: text(state, `list.status.${status}`), tone: STATUS_TONES[status] })}</div>
+    <p data-request-line>${lineOf(proposal, state)}</p>
+    <div class="row row--between">${referenceLine(proposal, state)}
+      ${button({ label: text(state, label), kind: group === 'needs' ? 'primary' : undefined, attributes: { 'aria-label': `${text(state, label)}: ${title}` }, data: { action: 'api-detail', id: proposal.id } })}</div>
+  </li>`
+}
+
+/** The one place to start a request: a row of pills for the kinds, then the student's own words and the draft review. */
+const startCard = (state, proposals) => html`<section class="card stack" aria-labelledby="requests-start-title" data-requests-start>
+  <h2 id="requests-start-title">${m(state, 'list.start')}</h2>
+  ${renderKindPills(state)}
+  ${draftSection(state, proposals)}
+</section>`
+
+const renderKindPills = (state) => {
+  const kinds = kindsFor(state)
+  return kinds.length
+    ? html`<ul class="plain row" data-request-kinds style="flex-wrap:wrap;gap:var(--space-2,8px)">${kinds.map((kind) => html`<li data-request-kind="${kind.id}">${button({ label: text(state, `kind.${kind.id}`), data: { action: 'ask-preset', text: text(state, `kind.${kind.id}.ask`), kind: kind.id } })}</li>`)}</ul>`
+    : html`<p data-request-kinds="none">${m(state, 'requests.noKinds')}</p>`
+}
+
+const GROUPS = Object.freeze(['needs', 'waiting', 'done'])
+
 /** The whole connected Requests screen. */
 export const renderRequestsScreen = (data, state) => {
   const proposals = Array.isArray(data?.proposals) ? data.proposals : []
-  const open = proposals.filter(isOpen).slice().reverse(), decided = proposals.filter((item) => !isOpen(item)).slice().reverse()
+  const by = (group) => proposals.filter((item) => groupOf(item) === group).slice().reverse()
   return html`<div class="stack" data-requests-screen="connected">
-    <p>${m(state, 'requests.intro')}</p>
-    ${draftSection(state, proposals)}
-    ${proposals.length === 0 ? html`<section class="stack" aria-labelledby="requests-empty-title" data-requests-empty>
-      <h3 id="requests-empty-title">${m(state, 'requests.empty')}</h3><p>${m(state, 'requests.emptyHelp')}</p>
-      <h4>${m(state, 'requests.kinds')}</h4>${renderKinds(state)}</section>` : html`
-      ${open.length ? html`<section class="stack" aria-labelledby="requests-open-title" data-requests-open><h3 id="requests-open-title">${m(state, 'requests.open')}</h3>${open.map((item) => studentRequestCard(item, state))}</section>` : ''}
-      ${decided.length ? html`<section class="stack" aria-labelledby="requests-decided-title" data-requests-decided><h3 id="requests-decided-title">${m(state, 'requests.decided')}</h3>${decided.map((item) => studentRequestCard(item, state))}</section>` : ''}
-      <details data-requests-more><summary>${m(state, 'requests.startAnother')}</summary>${renderKinds(state)}</details>`}
+    ${startCard(state, proposals)}
+    ${proposals.length === 0 ? html`<p data-requests-empty>${m(state, 'list.empty')}</p>` : GROUPS.map((group) => by(group).length ? html`<section class="stack" aria-labelledby="requests-${group}-title" data-requests-group="${group}">
+      <h2 id="requests-${group}-title">${m(state, `list.${group}`)}</h2><ul class="plain stack">${by(group).map((item) => requestListCard(item, state))}</ul></section>` : '')}
   </div>`
 }

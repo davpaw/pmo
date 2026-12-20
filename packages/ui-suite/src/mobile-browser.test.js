@@ -195,7 +195,7 @@ test('real server identity change clears private drafts, cached answers, grants 
   await server.listen()
   const client = await browser(t)
   await client.command('Page.navigate', { url: `${origin}/identity-probe` })
-  try { await until(() => client.evaluate(`document.querySelector('#app')?.textContent.includes(${JSON.stringify(other.id)}) && Boolean(document.querySelector('textarea[id="reason-${own.id}"]'))`)) }
+  try { await until(() => client.evaluate(`document.querySelector('#app')?.innerHTML.includes(${JSON.stringify(other.id)}) && Boolean(document.querySelector('textarea[id="reason-${own.id}"]'))`)) }
   catch (error) { throw Error(`${error.message}: ${JSON.stringify(await client.evaluate(`({app:document.querySelector('#app')?.textContent.slice(0,1800),actor:window.rolloutStore?.getState().actor,identity:window.rolloutStore?.getState().identity.status,role:window.rolloutStore?.getState().role})`))}`) }
   await client.evaluate(`window.rolloutStore.ask('Plan my next two terms')`)
   await until(() => client.evaluate(`window.rolloutStore.getState().answer?.status === 'loaded'`))

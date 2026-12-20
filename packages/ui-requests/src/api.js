@@ -4,7 +4,7 @@ import { renderApiRecord } from '@highered/ui-kernel'
 import { renderProposalReasoning } from './proposal-reasoning.js'
 import { decisionTitle, renderDecisionHeader } from './decision-header.js'
 import { renderWorkflowReview, workflowReviewAllows, workflowReviewBindings } from './workflow-review.js'
-import { renderRequestsScreen, studentRequestCard } from './requests-view.js'
+import { debugOn, renderRequestsScreen, studentRequestCard } from './requests-view.js'
 import { requestsBindings } from './requests-actions.js'
 import { requestsMessage as m, requestsText as text } from './requests-copy.js'
 import { renderSupportQueue, supportQueueBindings } from './support-queue.js'
@@ -28,7 +28,7 @@ const proposalCard = (proposal, state) => {
     body: html`${renderDecisionHeader(proposal, state)}
       ${decisionFacts(proposal, state)}
       ${button({ label: text(state, 'card.details'), data: { action: 'api-detail', id: proposal.id } })}
-      ${proposal.intent ? html`<details><summary>${m(state, 'card.recordDetails')}</summary>${renderApiRecord(proposal, 0, state?.preferences)}</details>` : ''}
+      ${proposal.intent && debugOn(state) ? html`<details><summary>${m(state, 'card.recordDetails')}</summary>${renderApiRecord(proposal, 0, state?.preferences)}</details>` : ''}
       ${decidable ? renderProposalReasoning(proposal, state) : ''}`,
     withForm: decidable, form: { kind: 'api-decision', data: { id: proposal.id, revision: proposal.revision }, maxlength: 2000 },
     reasonId: `reason-${proposal.id}`, reasonName: 'rationale', reasonLabel: text(state, 'card.reasonLabel'), actions,
