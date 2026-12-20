@@ -4,7 +4,7 @@ import { renderApiRecord } from '@highered/ui-kernel'
 import { renderProposalReasoning } from './proposal-reasoning.js'
 import { decisionTitle, renderDecisionHeader } from './decision-header.js'
 import { renderWorkflowReview, workflowReviewAllows, workflowReviewBindings } from './workflow-review.js'
-import { debugOn, renderRequestsScreen, studentRequestCard } from './requests-view.js'
+import { debugOn, renderAskAnswer, renderRequestsScreen, studentRequestCard } from './requests-view.js'
 import { requestsBindings } from './requests-actions.js'
 import { requestsMessage as m, requestsText as text } from './requests-copy.js'
 import { renderSupportQueue, supportQueueBindings } from './support-queue.js'
@@ -40,8 +40,9 @@ const proposalCard = (proposal, state) => {
 export const apiRequests = Object.freeze({
   // The decision inbox keeps a small view state (which support request needs a confirmation or a reason); it holds no record data.
   viewState: true,
-  allows: (path, method) => workflowReviewAllows(path, method) || (path === '/v1/platform/consent' && method === 'PUT') || (/^\/v1\/platform\/proposals\/[^/?#]+\/(approve|reject|execute)$/.test(path) && method === 'POST') || (/^\/v1\/platform\/access-reports\/[^/?#]+\/decide$/.test(path) && method === 'POST') || (/^\/v1\/platform\/proposals\/[^/?#]+$/.test(path) && method === 'GET') || (/^\/v1\/platform\/support-appointments\/[^/?#]+\/decide$/.test(path) && method === 'POST'),
+  allows: (path, method) => workflowReviewAllows(path, method) || (path === '/v1/platform/consent' && method === 'PUT') || (/^\/v1\/platform\/proposals\/[^/?#]+\/(approve|reject|execute)$/.test(path) && method === 'POST') || (/^\/v1\/platform\/access-reports\/[^/?#]+\/decide$/.test(path) && method === 'POST') || (/^\/v1\/platform\/proposals\/[^/?#]+$/.test(path) && method === 'GET') || (/^\/v1\/platform\/ask-answers\/[a-z][a-z0-9-]{1,39}$/.test(path) && method === 'GET') || (/^\/v1\/platform\/support-appointments\/[^/?#]+\/decide$/.test(path) && method === 'POST'),
   render(id, data, state) {
+    if (id === 'detail' && data.answer) return renderAskAnswer(data.answer, state)
     if (id === 'detail') return data.review ? renderWorkflowReview(data.review, { detail: true, actorId: state.actor?.id }) : state.role === 'student' ? studentRequestCard(data.proposal, state) : proposalCard(data.proposal, state)
     if (id === 'proposals') return renderRequestsScreen(data, state)
     if (id === 'inbox') return html`${renderInboxScreen(data, state, proposalCard)}${renderAccessReportQueue(data, state)}${renderSupportQueue(data, state)}${data.workflowQueue?.length || data.workflowRecent?.length ? html`<section aria-label="Workflow configuration reviews">${(data.workflowQueue || []).map(review => renderWorkflowReview(review))}${(data.workflowRecent || []).map(review => renderWorkflowReview(review))}</section>` : ''}`

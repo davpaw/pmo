@@ -122,3 +122,11 @@ export const decidedAt = (proposal) => {
 export const decidersOf = (proposal) => [...new Set((proposal?.decision?.requiredApprovals ?? []).map((item) => item?.role).filter(Boolean))]
 export const approversOf = (proposal) => [...new Set((proposal?.approvals ?? []).map((item) => item?.role).filter(Boolean))]
 export const effectsOf = (proposal) => (Array.isArray(proposal?.effects) ? proposal.effects.map((item) => item?.notice).filter((notice) => typeof notice === 'string' && notice.trim()) : [])
+
+const normal = (value) => String(value ?? '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim()
+/** The ask type whose words the student said (its title or example, ignoring case and punctuation), or null. Anything else goes to the draft. */
+export const askTypeFor = (text, state) => {
+  const said = normal(text)
+  if (!said) return null
+  return pillsFor(state).pills.find((pill) => pill.kind === 'ask' && [pill.title, pill.text].some((words) => normal(words) === said)) ?? null
+}

@@ -278,7 +278,7 @@ test('the row shows the three kinds with their tags and legend, in the student\'
   assert.match(out, /What&#39;s for dinner|What's for dinner/); assert.match(out, /· Answer/); assert.match(out, /· Ticket/); assert.match(out, /· Change/)
   assert.match(out, /Answer: you get it at once\. Ticket: goes to the office that owns it\. Change: a person decides\./)
   assert.match(out, /You can say the same words to the assistant: “What is for dinner\?”/)
-  assert.match(out, /data-action="ask-preset" data-text="What is for dinner\?"/)
+  assert.match(out, /data-action="ask-answer" data-id="dinner"/)
   assert.doesNotMatch(out, /IT help desk/)
   const spanish = pillsOf(withTypes([DINNER, ROOM, HOUSING], ES))
   assert.match(spanish, /Room issue \(es\)/); assert.match(spanish, /· Respuesta/); assert.match(spanish, /Respuesta: al instante\./)
@@ -298,4 +298,52 @@ test('a type\'s words are escaped, and a missing language falls back to English'
   assert.doesNotMatch(out, /<img/)
   const fr = pillsOf(withTypes([ROOM], { ...EN, preferences: { ...EN.preferences, language: 'fr-FR', locale: 'fr-FR' } }))
   assert.match(fr, /Room issue/)
+})
+
+// Step 8.10.18: an ask is answered at once from its source; its pill and its words read it, and nothing is drafted or created.
+const answerOf = (extra, state = withTypes([DINNER])) => toHtml(apiRequests.render('detail', { answer: { typeId: 'dinner', source: { id: 'dining.menu', kind: 'feed', reference: 'DINING_FEED_REF' }, outcome: 'answered', readAt: '2026-12-20T17:42:00.000Z', ...extra } }, state))
+test('an ask pill reads the answer and does not fill the draft; the read path is allowed and no other', async () => {
+  assert.match(pillsOf(withTypes([DINNER])), /data-action="ask-answer"[^>]*data-id="dinner"|data-id="dinner"[^>]*data-action="ask-answer"/)
+  assert.doesNotMatch(pillsOf(withTypes([DINNER])), /data-action="ask-preset"/)
+  assert.equal(apiRequests.allows('/v1/platform/ask-answers/dinner', 'GET'), true)
+  assert.equal(apiRequests.allows('/v1/platform/ask-answers/dinner', 'POST'), false)
+  assert.equal(apiRequests.allows('/v1/platform/ask-answers/../x', 'GET'), false)
+  const loaded = []
+  await requestsBindings.click['ask-answer']({ loadDetail: (path) => loaded.push(path) }, { dataset: { id: 'dinner' } })
+  assert.deepEqual(loaded, ['/v1/platform/ask-answers/dinner'])
+})
+
+test('the words of an ask are answered at once, ignoring case and punctuation; other words still go to the draft', async () => {
+  const { askTypeFor } = await import('./requests-model.js')
+  const state = withTypes([DINNER, ROOM])
+  for (const said of ["what's for dinner", 'WHAT IS FOR DINNER?', "  What's for dinner!  "]) assert.equal(askTypeFor(said, state)?.id, 'dinner', said)
+  assert.equal(askTypeFor('What is for dinner tomorrow and lunch?', state), null)
+  assert.equal(askTypeFor('Room issue', state), null, 'only an ask is answered at once')
+  assert.equal(askTypeFor('', state), null)
+  const loaded = [], views = []
+  const form = { }
+  const store = { getState: () => ({ ...state, viewState: {} }), setViewState: (patch) => views.push(patch), loadDetail: (path) => { loaded.push(path); return { ok: true } } }
+  const original = globalThis.FormData
+  globalThis.FormData = class { constructor() {} get() { return "What's for dinner" } }
+  try { await requestsBindings.submit['requests-draft'](store, form) } finally { globalThis.FormData = original }
+  assert.deepEqual(loaded, ['/v1/platform/ask-answers/dinner'])
+  assert.equal(views.at(-1).requestsUi.drafted, false, 'no draft is made for an ask')
+})
+
+test('the answer names its source and when it was read, in each language, and escapes what the source sent', () => {
+  const ok = answerOf({ facts: [{ label: 'Main hall · dinner', text: 'Soup, <b>Rice</b>' }], notice: 'Labels are informational.' })
+  assert.match(ok, /data-ask-answer="answered"/); assert.match(ok, /Answered at once/); assert.match(ok, /Main hall · dinner/)
+  assert.match(ok, /Source: dining\.menu/); assert.match(ok, /Read /); assert.match(ok, /Nothing was requested or recorded about you\./)
+  assert.doesNotMatch(ok, /<b>Rice/)
+  const es = answerOf({ facts: [{ label: 'Comedor', text: 'Sopa' }] }, withTypes([DINNER], ES))
+  assert.match(es, /Respuesta al instante/); assert.match(es, /Fuente: dining\.menu/); assert.match(es, /Leído /)
+})
+
+test('with no source connected, nothing found or a failed read, the answer says so, shows no facts and never claims it was read', () => {
+  const notConnected = answerOf({ outcome: 'not-connected', readAt: null })
+  assert.match(notConnected, /data-ask-answer="not-connected"/); assert.match(notConnected, /has not connected this yet/); assert.doesNotMatch(notConnected, /Read |<dl|Nothing was requested/)
+  assert.match(answerOf({ outcome: 'not-connected', readAt: null }, withTypes([DINNER], ES)), /aún no ha conectado esto/)
+  assert.match(answerOf({ outcome: 'nothing-found' }), /Nothing was made up/)
+  assert.match(answerOf({ outcome: 'unavailable', readAt: null }), /Try again/)
+  assert.match(answerOf({ outcome: 'surprise', facts: [{ label: 'x', text: 'y' }] }), /data-ask-answer="unavailable"/)
 })

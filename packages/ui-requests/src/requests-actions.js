@@ -1,4 +1,4 @@
-import { NEED_MAX, checkNeed, emptyRequestsUi, requestsUiOf } from './requests-model.js'
+import { NEED_MAX, askTypeFor, checkNeed, emptyRequestsUi, requestsUiOf } from './requests-model.js'
 
 /**
  * The Requests screen's own actions. Drafting only changes what is shown: the draft lives in the host's view state, which
@@ -13,10 +13,17 @@ export const requestsBindings = {
     'requests-draft': (store, form) => {
       const need = String(new FormData(form).get('need') ?? '').slice(0, NEED_MAX + 200)
       const checked = checkNeed(need)
+      // The words of an ask type are answered at once from its source; the draft path is for everything else.
+      const ask = checked.ok ? askTypeFor(checked.text, store.getState()) : null
+      if (ask) { keep(store, emptyRequestsUi()); return store.loadDetail(`/v1/platform/ask-answers/${encodeURIComponent(ask.id)}`) }
       return keep(store, checked.ok ? { ...emptyRequestsUi(), text: checked.text, drafted: true } : { ...emptyRequestsUi(), text: need, error: checked.code })
     },
   },
   click: {
+    // An ask is a read: nothing is created or kept about the student. The answer is shown below the list.
+    'ask-answer': (store, el) => store.loadDetail(`/v1/platform/ask-answers/${encodeURIComponent(el.dataset.id)}`),
+    // Asking something else puts the student back in the question box.
+    'ask-close': () => { const field = globalThis.document?.getElementById?.('requests-need'); field?.scrollIntoView?.({ block: 'center' }); field?.focus?.(); return { ok: true } },
     // A drafted reason only fills the form's reason box; the registrar edits it and records it by approving or declining.
     'requests-draft-reason': (_store, el) => {
       const field = el.closest('form')?.elements?.rationale

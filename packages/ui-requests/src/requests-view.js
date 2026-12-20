@@ -217,7 +217,7 @@ const renderKindPills = (state) => {
   const label = (pill) => pill.builtIn && !pill.title ? m(state, `kind.${pill.builtInId ?? pill.id}`) : pill.title
   const preset = (pill) => (pill.builtIn && !pill.text ? text(state, `kind.${pill.id}.ask`) : pill.builtInId && pill.kind === 'change' ? text(state, `kind.${pill.builtInId}.ask`) : pill.text)
   const example = pills.find((pill) => pill.kind === 'ask' && pill.text)?.text
-  return html`<ul class="plain row" data-request-kinds="${source}" style="flex-wrap:wrap;gap:var(--space-2,8px)">${pills.map((pill) => html`<li data-request-kind="${pill.id}" data-request-kind-type="${pill.kind}">${button({ label: html`${label(pill)} <small class="muted" data-request-tag>· ${m(state, `list.tag.${pill.kind}`)}</small>`, data: { action: 'ask-preset', text: preset(pill), kind: pill.builtInId ?? pill.id } })}</li>`)}</ul>
+  return html`<ul class="plain row" data-request-kinds="${source}" style="flex-wrap:wrap;gap:var(--space-2,8px)">${pills.map((pill) => html`<li data-request-kind="${pill.id}" data-request-kind-type="${pill.kind}">${button({ label: html`${label(pill)} <small class="muted" data-request-tag>· ${m(state, `list.tag.${pill.kind}`)}</small>`, data: pill.kind === 'ask' ? { action: 'ask-answer', id: pill.id } : { action: 'ask-preset', text: preset(pill), kind: pill.builtInId ?? pill.id } })}</li>`)}</ul>
   ${source === 'college' ? html`<p class="muted" data-request-legend>${m(state, 'list.legend')}</p>${example ? html`<p class="muted" data-request-try>${m(state, 'list.tryAsk', { example })}</p>` : ''}` : ''}`
 }
 
@@ -232,4 +232,30 @@ export const renderRequestsScreen = (data, state) => {
     ${proposals.length === 0 ? html`<p data-requests-empty>${m(state, 'list.empty')}</p>` : GROUPS.map((group) => by(group).length ? html`<section class="stack" aria-labelledby="requests-${group}-title" data-requests-group="${group}">
       <h2 id="requests-${group}-title">${m(state, `list.${group}`)}</h2><ul class="plain stack">${by(group).map((item) => requestListCard(item, state))}</ul></section>` : '')}
   </div>`
+}
+
+/**
+ * The answer to an ask (8.10.18), read at once from the source the college named. It names the source and when it was read; where the
+ * college has not connected one, or the source has nothing, it says so and shows nothing else. Nothing here is a request or a record.
+ */
+const ASK_TONES = Object.freeze({ answered: 'ok', 'nothing-found': 'neutral', 'not-connected': 'warn', unavailable: 'danger' })
+const ASK_LABELS = Object.freeze({ answered: 'ask.answered', 'nothing-found': 'ask.nothing', 'not-connected': 'ask.notConnected', unavailable: 'ask.unavailable' })
+const ASK_BODIES = Object.freeze({ 'not-connected': 'ask.body.notConnected', 'nothing-found': 'ask.body.nothing', unavailable: 'ask.body.unavailable' })
+
+export const renderAskAnswer = (answer, state) => {
+  const outcome = Object.hasOwn(ASK_LABELS, answer?.outcome) ? answer.outcome : 'unavailable'
+  const pill = pillsFor(state).pills.find((item) => item.id === answer?.typeId)
+  const title = pill?.title || String(answer?.typeId ?? '')
+  const when = dateOf(state, answer?.readAt)
+  const facts = outcome === 'answered' && Array.isArray(answer.facts) ? answer.facts : []
+  const source = String(answer?.source?.id ?? '')
+  return html`<section class="card stack" role="status" data-ask-answer="${outcome}" data-ask-type="${String(answer?.typeId ?? '')}">
+    <div class="row row--between"><h3>${title}</h3>${statusPill({ label: text(state, ASK_LABELS[outcome]), tone: ASK_TONES[outcome] })}</div>
+    ${facts.length ? html`<dl class="api-facts">${facts.map((fact) => html`<div><dt>${fact.label}</dt><dd>${fact.text}</dd></div>`)}</dl>` : html`<p>${m(state, ASK_BODIES[outcome])}</p>`}
+    ${outcome === 'answered' && answer.notice ? html`<p class="muted" data-ask-notice>${answer.notice}</p>` : ''}
+    <p class="muted" data-ask-source>${source ? m(state, 'ask.source', { source }) : ''}${when ? html` · ${m(state, 'ask.read', { when })}` : ''}</p>
+    ${outcome === 'answered' ? html`<p class="muted">${m(state, 'ask.noRecord')}</p>` : ''}
+    <div class="row">${outcome === 'answered' || outcome === 'unavailable' ? button({ label: text(state, 'ask.again'), data: { action: 'ask-answer', id: String(answer?.typeId ?? '') } }) : ''}
+      ${button({ label: text(state, 'ask.close'), data: { action: 'ask-close' } })}</div>
+  </section>`
 }

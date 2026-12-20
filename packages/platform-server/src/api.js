@@ -52,6 +52,7 @@ import { AuthorizationError, createAuthorizationStore } from './authorization-st
 import { ConsentError, createConsentStore } from './consent-store.js'
 import { IdPhotoError, createIdPhotoStore } from './id-photo-store.js'
 import { RequestTypesError, createRequestTypesStore } from './request-types-store.js'
+import { createAskAnswers } from './ask-answers.js'
 import { ACCOUNT_PREFERENCES_SCOPE, AccountPreferencesError, channelChoicesFor, createAccountPreferencesStore } from './account-preferences-store.js'
 import { AccessReportError, DECIDING_ROLES as ACCESS_REPORT_DECIDERS, createAccessReportReadHandlers, createAccessReportStore } from './access-reports.js'
 import { ALL_DECIDING_ROLES as SUPPORT_DECIDERS, SupportAppointmentError, createSupportAppointmentStore } from './support-appointments.js'
@@ -180,6 +181,8 @@ export const createPlatformApi = ({
   /** Domain read handlers keyed by work-unit id: ({ actor, subject, query, unit }) => data.
    *  A handler may instead be `{ roles, run }`: only those roles may call it, for reads that are not about the caller. */
   readHandlers = {},
+  /** Setup reference names of the ask feeds the launcher found connected (8.10.18); a feed whose named environment variable is set also counts. Never values. */
+  connectedFeeds = [],
   // Grades from a learning management system (8.81.10). Absent means neither path is configured and nothing is read.
   lmsGrades = {},
   lmsReadApi = undefined,
@@ -2033,6 +2036,13 @@ export const createPlatformApi = ({
     if (requiredConsent && !consent.scopesFor(resolved.subject).includes(requiredConsent)) return failure(403, 'CONSENT_REQUIRED', 'The student’s consent is required before health status is read.')
     return respond(200, { workUnitId: unit.id, data, ...(policy ? { policy } : {}) })
   }
+
+  // An ask type answered at once from its source (8.10.18): a read through the work unit the type names, with nothing created or kept about the student.
+  const askAnswers = createAskAnswers({ requestTypes, performRead, workUnits, connectedFeeds, env: process.env, audit, now })
+  route('GET', '/v1/platform/ask-answers/:id', requireRole('student'), async ({ actor, channel, params, query }) => {
+    const answered = await askAnswers.answer({ actor, channel, typeId: params.id, query })
+    return answered.status === 200 ? respond(200, answered.body, { 'cache-control': 'no-store' }) : answered.body?.code ? failure(answered.status, answered.body.code, answered.body.message) : answered
+  })
 
   /**
    * Drafts a proposal and sends it through policy to approval. A person's request and an agent's draft both end here, so
