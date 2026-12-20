@@ -13,10 +13,10 @@ import { shellText } from './shell-copy.js'
  *   route    optional route of the module the ask is about; it must be one of the module's routes
  *   grant    optional capability the role must hold; the pill is withheld without it
  *   reads    optional ids of the read units behind the ask; the pill is withheld while any is denied to the person
- *   box      optional (step 8.2.21): `true` or { title?, explain?, values?, relevant? } draws the ask as an answer or change box
+ *   box      optional (step 8.2.21): `true` or { title?, values?, relevant? } draws the ask as an answer or change box
  *            (kind decides which) on the screen the ask is about (its route, else the landing screen), but only while the ask is
  *            permitted (grant and reads, as for the pill) and `relevant(state)` is true. `values(state)` returns the few
- *            figures the box shows, [{ label, value }] as text already formatted for the person's locale; `title` and `explain` are
+ *            figures the box shows, [{ label, value }] as text already formatted for the person's locale; `title` is
  *            text or routeLabel messages. A box with no rule is relevant whenever it is permitted. The rule and the figures come from
  *            the module's own records, so the box says only what is true now; a rule that throws counts as not relevant.
  *
@@ -31,24 +31,6 @@ export const MAX_FALLBACK_ASKS = 6
 const KINDS = Object.freeze(['answer', 'change'])
 /** Read states that mean the person may not see the read; an ask behind one is withheld. */
 const WITHHOLD_STATUSES = Object.freeze(['denied', 'session-expired', 'step-up-required'])
-
-/**
- * Page explanation (step 8.2.35, replaced by 8.2.66). A module route used to declare `explain`: text or a route label message of at most
- * MAX_EXPLAIN_WORDS words that "About this page" returns for that screen, so prose can leave the screen and stay reachable by
- * asking. It only explains; it adds no authority (G-037). A notice the person must read before acting stays on screen. A route
- * with no explanation keeps the generic line. The text is escaped when drawn (G-010).
- */
-export const MAX_EXPLAIN_WORDS = 80
-const wordsIn = (value) => String(value).split(/\s+/).filter(Boolean).length
-
-/**
- * Kept only for the role packages whose tests still read their old route explanations (removed by step 8.2.67). The kernel no
- * longer draws or validates them: "About this page" and "Explain this" are answered by the platform (8.2.66).
- */
-export const explanationOf = (routes, routeId, state) => {
-  const route = (routes || []).find((item) => item.id === routeId)
-  return route?.explain === undefined ? '' : routeLabelText(route.explain, state).trim()
-}
 
 /** Throws a clear error when a module's asks declaration is not valid. Called by definePart for role modules. */
 export const checkAsks = (module) => {
@@ -72,7 +54,7 @@ export const checkAsks = (module) => {
       const box = ask.box
       if (!box || typeof box !== 'object' || Array.isArray(box)) throw new Error(`${name} has a box that is not true or an object`)
       for (const key of ['relevant', 'values']) if (box[key] !== undefined && typeof box[key] !== 'function') throw new Error(`${name} has a box ${key} that is not a function of the state`)
-      for (const key of ['title', 'explain']) if (box[key] !== undefined && !isRouteLabel(box[key])) throw new Error(`${name} has a box ${key} that is not text or a route label message`)
+      for (const key of ['title']) if (box[key] !== undefined && !isRouteLabel(box[key])) throw new Error(`${name} has a box ${key} that is not text or a route label message`)
     }
   }
 }

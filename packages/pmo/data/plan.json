@@ -7032,7 +7032,11 @@
             },
             {
               "id": "8.2.69", "title": "Remove the kernel's unused explain exports and box explain validation", "summary": "After 8.2.66 and 8.2.67 nothing reads a route explain or a box explain. Delete MAX_EXPLAIN_WORDS and explanationOf from the ui-kernel exports and asks.js, the box explain key from the asks validation and its documentation, and the routes[].explain note in part.js. Then retarget step 8.2.38's evidence from ui-student/src/explain.js (emptied by 8.2.67) so that file can be deleted.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["8.2.67"],
+              "status": "complete",
+              "completedAt": "2026-12-19",
+              "evidence": ["packages/ui-kernel/src/asks.js", "packages/ui-kernel/src/index.js", "packages/ui-kernel/src/part.js"],
+              "notes": "G-039: no visible UI change; this deletes unused exports and validation. Assumption: ui-student/src/explain.js stays, emptied, because completed step 8.2.38 names it as evidence and completed steps cannot be edited; deleting it needs that evidence retargeted by the PMO owner.",
+              "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["8.2.67"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Deleting unused exports; the risk is a package that still imports one, which the package tests show." },
               "value": { "score": 2, "why": "Leaves no dead explain code or copy in the kernel." },

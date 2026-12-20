@@ -22,7 +22,6 @@ import { checkAsks } from './asks.js'
  *               or demo only; the shell shows it in the View-as entry and the page header (see state-label.js)
  *   mobile      module-only, optional: { cards: [...] }, at most 5 mobile cards (see mobile-cards.js); without it the kernel builds one condensed card from the landing route
  *   asks        module-only, optional: [{ id, title, example, kind?, route?, grant?, reads? }], at most 8 common asks that "What can I do?" answers with as pills (see asks.js); without it the kernel offers one pill per route
- *   routes[].explain  no longer read: "About this page" and "Explain this" are answered by the platform (8.2.66); removed from the role packages by 8.2.67
  *   reads       module-only: { unitId: { label, notLoaded?, noResult?, partial? } } the
  *               platform reads this module's screens show, and how to word each
  */
