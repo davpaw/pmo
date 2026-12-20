@@ -3,6 +3,8 @@
  * the checks shown before anything is sent, and the timeline of an open request from the fields the server sends. Nothing
  * here sends or changes a record; the words are in requests-copy.js (G-036).
  */
+import { activeRequestTypes } from '../../../src/contracts/request-types.js'
+
 export const NEED_MAX = 280
 
 /**
@@ -22,6 +24,40 @@ export const KINDS = Object.freeze([
 
 /** The kinds this person may start: a student session. A session with no student role is offered none. */
 export const kindsFor = (state) => (state?.actor?.roles?.includes('student') ? KINDS : [])
+
+/**
+ * The request types the college recorded (8.10.16), as the Requests screen reads them: `GET /v1/platform/request-types` answering
+ * { types: [...] }. Until the platform serves that read the screen keeps today's governed kinds as change types, so nothing a student
+ * can start today disappears; once it is read, exactly the college's active types are shown and nothing else. A retired or invalid
+ * type is never shown. Only a student sees any.
+ */
+export const REQUEST_TYPES_RESOURCE_ID = 'request-types'
+const languageKey = (state) => state?.preferences?.language ?? 'en-US'
+const wordsIn = (type, state, key) => {
+  const language = languageKey(state), primary = language.split('-')[0]
+  const found = type.words?.[language] ?? Object.entries(type.words ?? {}).find(([tag]) => tag.split('-')[0] === primary)?.[1] ?? type.words?.['en-US']
+  return found?.[key] ?? ''
+}
+
+/** What the platform returned for the types, or null when it has not been read (or the platform does not serve it yet). */
+const readTypes = (state) => {
+  const held = state?.resources?.[REQUEST_TYPES_RESOURCE_ID]
+  if (!held || !['loaded', 'partial'].includes(held.status)) return null
+  const list = held.data?.types ?? held.data?.data?.types
+  return Array.isArray(list) ? list : null
+}
+
+/** The pills for this student: { id, kind: ask | ticket | change, title, text (what the assistant box is filled with), builtIn }. */
+export const pillsFor = (state) => {
+  if (!state?.actor?.roles?.includes('student')) return { source: 'none', pills: [] }
+  const read = readTypes(state)
+  if (!read) return { source: 'built-in', pills: KINDS.map((kind) => ({ id: kind.id, kind: 'change', builtIn: true })) }
+  const pills = activeRequestTypes(read).map((type) => {
+    const builtIn = type.kind === 'change' ? KINDS.find((kind) => kind.unit === type.source) : null
+    return { id: type.id, kind: type.kind, builtIn: Boolean(builtIn), builtInId: builtIn?.id, title: wordsIn(type, state, 'title'), text: type.kind === 'ask' ? wordsIn(type, state, 'example') : wordsIn(type, state, 'title') }
+  })
+  return { source: 'college', pills }
+}
 
 const OPEN = new Set(['drafted', 'policy_checked', 'simulated', 'awaiting_approval', 'approved'])
 export const isOpen = (proposal) => OPEN.has(proposal?.status)

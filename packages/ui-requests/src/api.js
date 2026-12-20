@@ -14,6 +14,7 @@ import { decideAccessReport, renderAccessReportQueue } from './access-reports-vi
 export const requestResources = Object.freeze({
   proposals: { id: 'proposals', label: 'Your requests', path: '/v1/platform/proposals' },
   inbox: { id: 'inbox', label: 'Decision inbox', path: '/v1/platform/inbox' },
+  requestTypes: { id: 'request-types', label: 'Request types', path: '/v1/platform/request-types' },
   consent: { id: 'consent', label: 'Your permissions', path: '/v1/platform/consent' },
   access: { id: 'access', label: 'Who accessed your record', path: '/v1/platform/access-log' },
 })

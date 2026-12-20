@@ -240,3 +240,62 @@ test('an empty list says so and still starts a request; list text is escaped', (
   assert.match(screen([]), /You have no requests yet\. Choose one above to start\./)
   assert.doesNotMatch(screen([proposal({ intent: { goal: '<img src=x onerror=alert(1)>' } })]), /<img/)
 })
+
+// Step 8.10.17: the pills are the request types the college recorded, in the student's language, with the built-in kinds kept until the platform serves them.
+const words = (title, example) => ({ 'en-US': { title, ...(example ? { example } : {}) }, 'es-US': { title: `${title} (es)`, ...(example ? { example: `${example} (es)` } : {}) } })
+const DINNER = { id: 'dinner', kind: 'ask', source: 'dining.menu', words: words("What's for dinner", 'What is for dinner?') }
+const ROOM = { id: 'room-issue', kind: 'ticket', office: 'residence-life', words: words('Room issue') }
+const HOUSING = { id: 'housing', kind: 'change', source: 'highered.housing.housing-preference', words: words('Housing') }
+const CUSTOM = { id: 'parking', kind: 'change', source: 'highered.admissions.interview', words: words('Parking pass') }
+const RETIRED = { id: 'it-help', kind: 'ticket', office: 'it', status: 'retired', retiredAt: '2026-12-20', words: words('IT help desk') }
+const withTypes = (types, state = EN) => ({ ...state, resources: { 'request-types': { status: 'loaded', data: { types } } } })
+const pillsOf = (state) => toHtml(apiRequests.render('proposals', { proposals: [] }, state))
+
+test('until the platform serves the types, today\'s governed kinds stay as change pills; a student sees them and nobody else does', async () => {
+  const { pillsFor } = await import('./requests-model.js')
+  const built = pillsFor(EN)
+  assert.equal(built.source, 'built-in'); assert.deepEqual(built.pills.map((pill) => pill.id), KINDS.map((kind) => kind.id)); assert.ok(built.pills.every((pill) => pill.kind === 'change'))
+  assert.deepEqual(pillsFor({ ...EN, actor: { id: 'a1', roles: ['advisor'] } }), { source: 'none', pills: [] })
+  assert.equal(pillsFor({ ...EN, resources: { 'request-types': { status: 'unavailable' } } }).source, 'built-in', 'a failed read keeps the built-in kinds')
+  assert.equal(pillsFor({ ...EN, resources: { 'request-types': { status: 'loaded', data: { not: 'a list' } } } }).source, 'built-in')
+})
+
+test('once read, exactly the college\'s active types are the pills, in its order, and a retired or invalid type is never shown', async () => {
+  const { pillsFor } = await import('./requests-model.js')
+  const { source, pills } = pillsFor(withTypes([DINNER, RETIRED, ROOM, { id: 'bad', kind: 'ticket' }, HOUSING]))
+  assert.equal(source, 'college'); assert.deepEqual(pills.map((pill) => [pill.id, pill.kind]), [['dinner', 'ask'], ['room-issue', 'ticket'], ['housing', 'change']])
+  assert.equal(pills[0].text, 'What is for dinner?', 'an ask fills the assistant with its example'); assert.equal(pills[1].text, 'Room issue')
+  assert.equal(pills[2].builtInId, 'housing', 'a change on a governed unit the screen already starts keeps its drafting')
+  assert.equal(pillsFor(withTypes([CUSTOM])).pills[0].builtIn, false)
+  assert.deepEqual(pillsFor(withTypes([], EN)).pills, [])
+  assert.deepEqual(pillsFor({ ...withTypes([DINNER]), actor: { id: 'a1', roles: ['advisor'] } }), { source: 'none', pills: [] })
+})
+
+test('the row shows the three kinds with their tags and legend, in the student\'s language', () => {
+  const out = pillsOf(withTypes([DINNER, ROOM, HOUSING, RETIRED]))
+  assert.equal((out.match(/data-request-kind-type="/g) || []).length, 3)
+  assert.deepEqual([...out.matchAll(/data-request-kind-type="(\w+)"/g)].map((item) => item[1]), ['ask', 'ticket', 'change'])
+  assert.match(out, /What&#39;s for dinner|What's for dinner/); assert.match(out, /· Answer/); assert.match(out, /· Ticket/); assert.match(out, /· Change/)
+  assert.match(out, /Answer: you get it at once\. Ticket: goes to the office that owns it\. Change: a person decides\./)
+  assert.match(out, /You can say the same words to the assistant: “What is for dinner\?”/)
+  assert.match(out, /data-action="ask-preset" data-text="What is for dinner\?"/)
+  assert.doesNotMatch(out, /IT help desk/)
+  const spanish = pillsOf(withTypes([DINNER, ROOM, HOUSING], ES))
+  assert.match(spanish, /Room issue \(es\)/); assert.match(spanish, /· Respuesta/); assert.match(spanish, /Respuesta: al instante\./)
+})
+
+test('with no type recorded the row says so and nothing is made up; the built-in row has no legend', () => {
+  const none = pillsOf(withTypes([]))
+  assert.match(none, /data-request-kinds="none-recorded"/); assert.match(none, /Your college has not set up any request types yet\. Nothing can be started here\./)
+  assert.doesNotMatch(none, /data-request-kind="/)
+  assert.match(pillsOf(withTypes([], ES)), /Su universidad aún no ha configurado tipos de solicitud/)
+  assert.doesNotMatch(pillsOf(EN), /data-request-legend/)
+  assert.match(pillsOf(EN), /data-request-kinds="built-in"/)
+})
+
+test('a type\'s words are escaped, and a missing language falls back to English', () => {
+  const out = pillsOf(withTypes([{ ...ROOM, id: 'room-issue', words: { 'en-US': { title: '<img src=x onerror=alert(1)>' }, 'es-US': { title: 'Cuarto' } } }]))
+  assert.doesNotMatch(out, /<img/)
+  const fr = pillsOf(withTypes([ROOM], { ...EN, preferences: { ...EN.preferences, language: 'fr-FR', locale: 'fr-FR' } }))
+  assert.match(fr, /Room issue/)
+})

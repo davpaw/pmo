@@ -10,6 +10,12 @@ import { SUPPORT_QUEUE_MESSAGES } from './support-queue-copy.js'
  */
 export const REQUESTS_MESSAGES = {
   'en-US': {
+    'list.tag.ask': 'Answer',
+    'list.tag.ticket': 'Ticket',
+    'list.tag.change': 'Change',
+    'list.legend': 'Answer: you get it at once. Ticket: goes to the office that owns it. Change: a person decides.',
+    'list.tryAsk': 'You can say the same words to the assistant: “{example}”',
+    'list.noTypes': 'Your college has not set up any request types yet. Nothing can be started here.',
     'list.start': 'Start a request',
     'list.sayOwn': 'Or say it in your own words',
     'list.needs': 'Needs you',
@@ -164,6 +170,12 @@ export const REQUESTS_MESSAGES = {
     'draft.error.refused': 'The assistant could not take that now ({code}). Nothing was sent.',
   },
   'es-US': {
+    'list.tag.ask': 'Respuesta',
+    'list.tag.ticket': 'Ticket',
+    'list.tag.change': 'Cambio',
+    'list.legend': 'Respuesta: al instante. Ticket: va a la oficina responsable. Cambio: lo decide una persona.',
+    'list.tryAsk': 'Puede decirle las mismas palabras al asistente: “{example}”',
+    'list.noTypes': 'Su universidad aún no ha configurado tipos de solicitud. Aquí no se puede iniciar nada.',
     'list.start': 'Iniciar una solicitud',
     'list.sayOwn': 'O dígalo con sus palabras',
     'list.needs': 'Necesita su acción',

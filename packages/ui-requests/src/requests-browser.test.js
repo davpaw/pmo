@@ -21,7 +21,7 @@ const probe = async () => {
     const { mountHost } = await import('@highered/ui-kernel/bootstrap')
     const studentLike = defineModule({
       headerLayout: 'rail', id: 'student', role: roleOf('student', 'requests'), routes: [{ id: 'requests', label: 'Requests', icon: 'R' }], views: { requests: () => '' }, reads: {}, grants: [], tour: [],
-      platform: { roles: ['student'], domain: { ...apiRequests, viewState: true }, routes: { requests: [requestResources.proposals] } },
+      platform: { roles: ['student'], domain: { ...apiRequests, viewState: true }, routes: { requests: mode === 'types' ? [requestResources.proposals, { ...requestResources.requestTypes, quiet: true }] : [requestResources.proposals] } },
     })
     const words = { 'en-US': { title: /Your requests|Change requests/, draft: 'Draft my request', empty: /no requests yet/, kinds: 'Start a request', due: /Decision due/, sent: /Sent to the assistant/, what: 'What changes' }, 'es-US': { title: /Your requests|Change requests/, draft: 'Redactar mi solicitud', empty: /Todavía no tiene solicitudes\./, kinds: 'Iniciar una solicitud', due: /Decisión para el/, sent: /Enviado al asistente/, what: 'Qué cambia' } }
     for (const [language, dir] of [['en-US', 'ltr'], ['es-US', 'ltr'], ['es-US', 'rtl'], ['en-US', 'rtl']]) {
@@ -46,6 +46,13 @@ const probe = async () => {
         check(kinds.length === 8, `${label}: ${kinds.length} kinds`)
         for (const kind of kinds) check(kind.querySelector('button[data-action=ask-preset]')?.dataset.text.length > 5, `${label}: a kind has no prefilled ask`)
         check(document.querySelector('[data-requests-start] h2')?.textContent.includes(w.kinds), `${label}: kinds not in the student's language`)
+      } else if (mode === 'types') {
+        const pills = [...document.querySelectorAll('[data-request-kind]')]
+        check(pills.length === 3 && pills.map(pill => pill.dataset.requestKindType).join() === 'ask,ticket,change', `${label}: the pills are not the college's three active types (${pills.length})`)
+        check(!/IT help desk|Ayuda de TI/.test(text()), `${label}: a retired type is shown`)
+        check(pills.every(pill => pill.querySelector('[data-request-tag]')) && document.querySelector('[data-request-legend]') && document.querySelector('[data-request-try]'), `${label}: the tags, legend or hint are missing`)
+        check(pills[0].textContent.includes(language === 'es-US' ? 'Qué hay de cena' : "What's for dinner"), `${label}: the pill words are not in the student's language`)
+        check(pills.every(pill => pill.querySelector('button[data-action=ask-preset]')?.dataset.text.length > 3), `${label}: a pill has no prefilled words`)
       } else {
         check(w.due.test(text()), `${label}: the due line is missing`)
         check(document.querySelector('[data-requests-group=waiting] [data-request-line]') && /Registrar|registro académico|registrar/i.test(document.querySelector('[data-requests-group=waiting] [data-request-line]').textContent), `${label}: who decides is missing`)
@@ -75,11 +82,11 @@ const probe = async () => {
   } catch (error) { result({ error: error.stack || error.message }) }
 }
 
-for (const mode of ['empty', 'open']) {
+for (const mode of ['empty', 'open', 'types']) {
   test(`the connected Requests screen (${mode}) fits at 200% text in English and Spanish, left to right and right to left, and drafts before it sends, in a real browser`, { skip: !chrome, timeout: 120000 }, async t => {
     const root = fileURLToPath(new URL('..', import.meta.url)), workspace = fileURLToPath(new URL('../../../', import.meta.url))
     let log = []
-    const proposals = mode === 'empty' ? [] : [
+    const proposals = mode !== 'open' ? [] : [
       { id: 'p1', status: 'awaiting_approval', revision: '1.1.0.0', agentId: 'agent', workUnitIds: ['highered.registration.registration-change'], intent: { goal: 'Drop MATH 120' }, createdAt: '2026-12-01T15:30:00Z', expiresAt: '2026-12-15T15:30:00Z', decision: { outcome: 'needs_approval', requiredApprovals: [{ role: 'registrar', policyId: 'a' }] }, effects: [{ workUnitId: 'highered.registration.registration-change', kind: 'outbox', notice: 'Approving records this decision and sends it to the registrar to carry out.' }], steps: [] },
       { id: 'p2', status: 'rejected', revision: '1.2.0.0', agentId: 'agent', workUnitIds: ['highered.support.appointment'], intent: { goal: 'Meet with support' }, createdAt: '2026-11-20T15:30:00Z', expiresAt: '2026-12-04T15:30:00Z', history: [{ status: 'rejected', at: '2026-11-22T10:00:00Z', detail: 'Section is closed.' }], effects: [], steps: [] },
     ]
@@ -93,6 +100,7 @@ for (const mode of ['empty', 'open']) {
         log.push({ method: req.method, path })
         if (path.endsWith('/auth/session')) return send({ actor: { id: 'student-full', roles: ['student'] } })
         if (path === '/v1/platform/proposals') return send({ proposals })
+        if (path === '/v1/platform/request-types') return send({ types: [{ id: 'dinner', kind: 'ask', source: 'dining.menu', words: { 'en-US': { title: "What's for dinner", example: 'What is for dinner?' }, 'es-US': { title: 'Qué hay de cena', example: '¿Qué hay de cena?' } } }, { id: 'room-issue', kind: 'ticket', office: 'residence-life', words: { 'en-US': { title: 'Room issue' }, 'es-US': { title: 'Problema de habitación' } } }, { id: 'housing', kind: 'change', source: 'highered.housing.housing-preference', words: { 'en-US': { title: 'Housing' }, 'es-US': { title: 'Vivienda' } } }, { id: 'it-help', kind: 'ticket', office: 'it', status: 'retired', retiredAt: '2026-12-20', words: { 'en-US': { title: 'IT help desk' }, 'es-US': { title: 'Ayuda de TI' } } }] })
         if (path === '/v1/platform/ai/route') return send({ service: { id: 'highered.registration.registration-change', label: 'Add, drop, or swap a class', effect: 'propose', method: 'POST', path: '/v1/registration/registration-change', parameters: [] } })
         return send({ error: { code: 'NOT_FOUND' } }, 404)
       }

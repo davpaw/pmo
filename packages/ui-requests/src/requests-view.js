@@ -3,7 +3,7 @@ import { renderApiRecord } from '@highered/ui-kernel'
 import { renderProposalReasoning } from './proposal-reasoning.js'
 import { decisionTitle, renderDecisionHeader } from './decision-header.js'
 import { plainOf, requestsMessage as m, requestsText as text } from './requests-copy.js'
-import { NEED_MAX, approversOf, decidedAt, decidersOf, draftFrom, effectsOf, isOpen, kindsFor, reasonOf, requestsUiOf } from './requests-model.js'
+import { NEED_MAX, approversOf, decidedAt, decidersOf, draftFrom, effectsOf, isOpen, kindsFor, pillsFor, reasonOf, requestsUiOf } from './requests-model.js'
 
 /**
  * The student's Requests screen, drawn from the proposals the platform returns: what the student can ask for, a way to say it
@@ -209,11 +209,16 @@ const startCard = (state, proposals) => html`<section class="card stack" aria-la
   ${draftSection(state, proposals)}
 </section>`
 
+/** The one row of pills: the college's request types (or today's governed kinds until the platform serves them), each filling the assistant box with its words. */
 const renderKindPills = (state) => {
-  const kinds = kindsFor(state)
-  return kinds.length
-    ? html`<ul class="plain row" data-request-kinds style="flex-wrap:wrap;gap:var(--space-2,8px)">${kinds.map((kind) => html`<li data-request-kind="${kind.id}">${button({ label: text(state, `kind.${kind.id}`), data: { action: 'ask-preset', text: text(state, `kind.${kind.id}.ask`), kind: kind.id } })}</li>`)}</ul>`
-    : html`<p data-request-kinds="none">${m(state, 'requests.noKinds')}</p>`
+  const { source, pills } = pillsFor(state)
+  if (source === 'none') return html`<p data-request-kinds="none">${m(state, 'requests.noKinds')}</p>`
+  if (!pills.length) return html`<p role="status" class="notice" data-request-kinds="none-recorded">${m(state, 'list.noTypes')}</p>`
+  const label = (pill) => pill.builtIn && !pill.title ? m(state, `kind.${pill.builtInId ?? pill.id}`) : pill.title
+  const preset = (pill) => (pill.builtIn && !pill.text ? text(state, `kind.${pill.id}.ask`) : pill.builtInId && pill.kind === 'change' ? text(state, `kind.${pill.builtInId}.ask`) : pill.text)
+  const example = pills.find((pill) => pill.kind === 'ask' && pill.text)?.text
+  return html`<ul class="plain row" data-request-kinds="${source}" style="flex-wrap:wrap;gap:var(--space-2,8px)">${pills.map((pill) => html`<li data-request-kind="${pill.id}" data-request-kind-type="${pill.kind}">${button({ label: html`${label(pill)} <small class="muted" data-request-tag>· ${m(state, `list.tag.${pill.kind}`)}</small>`, data: { action: 'ask-preset', text: preset(pill), kind: pill.builtInId ?? pill.id } })}</li>`)}</ul>
+  ${source === 'college' ? html`<p class="muted" data-request-legend>${m(state, 'list.legend')}</p>${example ? html`<p class="muted" data-request-try>${m(state, 'list.tryAsk', { example })}</p>` : ''}` : ''}`
 }
 
 const GROUPS = Object.freeze(['needs', 'waiting', 'done'])
