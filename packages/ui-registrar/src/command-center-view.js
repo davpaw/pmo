@@ -3,6 +3,7 @@ import { button } from '@highered/shared-ui'
 import { chip } from '@highered/ui-kernel'
 import { commandCenterOf } from './command-center-model.js'
 import { sayCenter, sayCenterPlain } from './command-center-copy.js'
+import { renderPrepare } from './prepare-view.js'
 
 /**
  * The registrar command center (8.23.17): four indicators with their context, the three questions a registrar needs answered, and
@@ -50,6 +51,7 @@ export const renderCommandCenter = (state) => {
           <td style="text-align:start">${row.route ? button({ label: plain(`action.${row.id}`), data: { action: 'navigate', route: row.route } }) : say(`action.${row.id}`)}</td>
         </tr>`)}</tbody></table></div>` : html`<p class="muted" role="status" data-attention-none>${say('attention.none')}</p>`}
     </section>
+    ${renderPrepare(state, model)}
   </div>`
 }
 const unescape = (text) => String(text).replace(/&(amp|lt|gt|quot|#39);/g, (_m, n) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[n])
