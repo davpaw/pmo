@@ -8564,7 +8564,7 @@
             {
               "id": "8.16.10", "title": "Add the governed policy-change request to the registrar, with the affected-student count and a role-limited list", "summary": "Second slice, replacing the former single step 8.16.9. Register a work unit and proposal type for a policy change request from the Provost to the registrar in src/contracts/gw-mcp-work-units.js (and regenerate the module Atlas). The request carries the change, the simulation summary from the projection step, the affected-student count, and a way into the list of affected students that only a role allowed to see them can open. It is a governed request a person approves: nothing changes until the registrar's own decision. Propose, approve and implement are recorded in the audit trail with who acted at each.",
               "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["8.16.9"],
-              "scope": { "contracts": ["src/contracts/gw-mcp-work-units.js", "src/contracts/gw-mcp-work-units.test.js", "src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"] },
+              "scope": { "contracts": ["src/contracts/gw-mcp-work-units.js", "src/contracts/gw-mcp-work-units.test.js", "src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json", "src/contracts/academic-policies.js"] },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "A hand-off that applied itself would change academic rules without the registrar; it must stay a governed request a person approves." },
               "value": { "score": 5, "why": "The registrar receives what to implement, with the reach of the change and a record of who decided." },
