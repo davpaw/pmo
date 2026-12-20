@@ -13,6 +13,7 @@ import { sayPlain } from './enrollment-copy.js'
 import { sayCenter } from './command-center-copy.js'
 import { renderRecordCorrections } from './correction-view.js'
 import { renderCommandCenter } from './command-center-view.js'
+import { SAMPLE_POLICY_LIST, SAMPLE_POLICY_REQUEST, renderPolicyRequests } from './policy-requests.js'
 
 /** The platform reads the registrar screens show. */
 export const REGISTRAR_READS = Object.freeze({ queue: 'platform.proposals', pipeline: 'highered.enrollment.matriculation' })
@@ -38,7 +39,7 @@ const describeBlocked = (ctx, item) => {
 
 const gatedInbox = readGate(REGISTRAR_READS.queue, renderDecisionInbox)
 /** The registrar's home (8.23.17): the command center first, then the decision list it points into, whose own page heading steps down. */
-const homeView = (state, meta) => html`<div class="stack">${renderCommandCenter(state)}<section class="stack" aria-labelledby="command-decisions" data-registrar-decisions><h2 id="command-decisions">${sayCenter(state)('decisions.title')}</h2>${raw(toHtml(gatedInbox(state, meta)).replace(/<h1(?=[\s>])/g, '<h2').replace(/<\/h1>/g, '</h2>'))}</section></div>`
+const homeView = (state, meta) => html`<div class="stack">${renderCommandCenter(state)}${renderPolicyRequests(state, { requests: [SAMPLE_POLICY_REQUEST], lists: state.policyLists ?? {}, prototype: true, live: false })}<section class="stack" aria-labelledby="command-decisions" data-registrar-decisions><h2 id="command-decisions">${sayCenter(state)('decisions.title')}</h2>${raw(toHtml(gatedInbox(state, meta)).replace(/<h1(?=[\s>])/g, '<h2').replace(/<\/h1>/g, '</h2>'))}</section></div>`
 
 /**
  * Registrar module: decisions that change capacity or records, review of
@@ -93,11 +94,13 @@ export const registrarModule = defineModule({
     ],
   }),
   // The Enrollment screen's own view state: program and term, the holds filter, drafted reasons and the pending confirmation.
-  state: () => ({ enrollmentUi: emptyEnrollmentUi() }),
+  state: () => ({ enrollmentUi: emptyEnrollmentUi(), policyLists: {} }),
   actions: (ctx) => ({
+    /** The prototype's sample list; the connected screen reads the server's list instead. */
+    openPolicyList(id) { if (ctx.get().role !== 'registrar' || id !== SAMPLE_POLICY_REQUEST.id) return { ok: false }; ctx.set({ policyLists: { ...ctx.get().policyLists, [id]: SAMPLE_POLICY_LIST } }); return { ok: true } },
     setEnrollmentUi(ui) { if (ctx.get().role !== 'registrar') return { ok: false }; ctx.set({ enrollmentUi: ui }); return { ok: true } },
   }),
-  bindings: enrollmentBindings,
+  bindings: { ...enrollmentBindings, click: { ...(enrollmentBindings.click ?? {}), 'policy-list-open': (store, el) => store.openPolicyList(el.dataset.id) } },
   tour: [
     'Open the request the executive sent and approve it with a reason.',
     'Review a policy draft from the studio. You cannot review a draft you wrote.',

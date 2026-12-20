@@ -35,6 +35,14 @@ const probe = async () => {
       check(document.querySelectorAll('[data-capacity-table] tbody tr').length === 2 && document.querySelector('[data-course=BIO301] [data-gap]').textContent.trim().length > 0, `${label}: the capacity table is not drawn`)
       check(document.documentElement.scrollWidth <= W + 1, `${label}: horizontal overflow with the capacity table`)
       check(!/undefined|\[object Object\]|NaN/.test(document.querySelector('#main').textContent), `${label}: a raw value is shown`)
+      await until(() => document.querySelector('[data-policy-request=pc1]'))
+      check(text.includes(language === 'es-US' ? 'Cambios de política del Provost' : 'Policy changes from the Provost') || document.querySelector('#main').textContent.includes(language === 'es-US' ? 'Cambios de política del Provost' : 'Policy changes from the Provost'), `${label}: the policy-change section is missing`)
+      check(document.querySelector('[data-policy-request=pc1]').textContent.includes(language === 'es-US' ? 'Una proyección, no una decisión' : 'A projection, not a decision'), `${label}: the projection is not labelled`)
+      check(!document.querySelector('[data-policy-list]'), `${label}: the list is open before the registrar asks`)
+      document.querySelector('[data-policy-request=pc1] [data-action=policy-list-open-live]').click()
+      await until(() => document.querySelector('[data-policy-list]'))
+      check(document.querySelector('[data-policy-list]').textContent.includes('S-0002'), `${label}: the opened list is not shown`)
+      check(document.documentElement.scrollWidth <= W + 1, `${label}: horizontal overflow with the policy request`)
       document.querySelector('[data-attention=record-corrections] [data-action=navigate]').click()
       await until(() => store.getState().route === 'record-corrections')
       for (const control of document.querySelectorAll('#app button')) check(control.textContent.trim() || control.getAttribute('aria-label'), `${label}: an unnamed button`)
@@ -47,6 +55,7 @@ test('the registrar command center fits in English and Spanish, left to right an
   const root = fileURLToPath(new URL('..', import.meta.url))
   const queue = [
     { id: 'c1', title: 'Fix a grade', status: 'awaiting_approval', workUnitIds: ['highered.records.record-correction'], expiresAt: '2000-01-01T00:00:00Z', steps: [] },
+    { id: 'pc1', title: 'Policy change', status: 'awaiting_approval', workUnitIds: ['highered.academics.policy-change'], expiresAt: '2999-01-01T00:00:00Z', steps: [{ workUnitId: 'highered.academics.policy-change', payload: { change: { kind: 'add_prerequisite', courseId: 'BIO301', prerequisiteId: 'BIO201' }, projection: { sectionsInvolved: 2, enrolledNow: 3, affected: { value: 2 }, graduationDelay: { value: null, reason: 'no_degree_requirement_source' }, capacity: { value: null, reason: 'no_forecast_source' }, cost: { value: null, reason: 'no_cost_source' } }, affectedStudents: { count: 2, listPath: '/v1/platform/registrar/policy-impact/students?kind=add_prerequisite&course=BIO301&prerequisite=BIO201&term=F26', listRole: 'registrar' } } }] },
     { id: 'p1', title: 'Release the catalog', status: 'awaiting_approval', workUnitIds: ['highered.catalog.release-publication'], expiresAt: '2999-01-01T00:00:00Z', steps: [] },
   ]
   const server = await createServer({ configFile: false, root, logLevel: 'silent', server: { host: '127.0.0.1', port: 0 }, plugins: [{ name: 'command-fixture', configureServer(vite) { vite.middlewares.use(async (req, res, next) => {
@@ -57,6 +66,7 @@ test('the registrar command center fits in English and Spanish, left to right an
       if (path.endsWith('/auth/session')) return send({ actor: { id: 'registrar-1', roles: ['registrar'] } })
       if (path === '/v1/platform/inbox') return send({ queue, recent: [{ id: 'r1', title: 'Done', status: 'approved', workUnitIds: [], steps: [] }] })
       if (path === '/v1/platform/registrar/course-capacity') return send({ term: 'F26', inputs: { seats: 'available', forecast: 'available', graduating: 'available' }, forecast: { model: { id: 'demand', version: '3' }, dataAsOf: '2026-10-01' }, forecastErrors: [], total: 2, truncated: false, rows: [{ courseId: 'BIO301', sections: 2, seats: 80, enrolled: 2, available: 78, forecastDemand: 99, forecastLow: 90, forecastHigh: 110, gap: -19, graduatingNeed: 19 }, { courseId: 'CS310', sections: 1, seats: 90, enrolled: 0, available: 90, forecastDemand: 84, forecastLow: 80, forecastHigh: 90, gap: 6, graduatingNeed: 0 }] })
+      if (path === '/v1/platform/registrar/policy-impact/students') return send({ label: 'projection', change: { kind: 'add_prerequisite', courseId: 'BIO301', prerequisiteId: 'BIO201' }, students: ['S-0001', 'S-0002'], count: 2, reason: null })
       if (path === '/v1/platform/proposals') return send({ proposals: [] })
       return send({ error: { code: 'NOT_FOUND' } }, 404)
     }

@@ -3,6 +3,7 @@ import { createLifecycleApi, lifecycleResources } from '@highered/ui-lifecycle'
 import { apiRequests, decisionTitle, renderDecisionHeader, renderProposalReasoning, requestResources } from '@highered/ui-requests'
 import { html, lookupInput, raw, toHtml } from '@highered/shared-ui'
 import { renderCommandCenter } from './command-center-view.js'
+import { POLICY_LIST_PREFIX, isPolicyList, policyRequestsOf, renderPolicyList, renderPolicyRequests } from './policy-requests.js'
 import { CAPACITY_RESOURCE } from './capacity-view.js'
 import { sayCenter } from './command-center-copy.js'
 import { renderApiRecord } from '@highered/ui-kernel'
@@ -97,6 +98,14 @@ export const registrarResources = Object.freeze({
   scenarioGate: { id: 'scenario-gate', label: 'Schedule scenario decisions', path: requestResources.inbox.path },
 })
 
+// The affected-student list opens only on the registrar's own action, and only from the path the server put in the request. The answer is
+// held as the host's detail read and drawn as the detail view, so nothing about the students is kept anywhere else.
+const openPolicyList = async (store, el) => {
+  const path = el.dataset.path
+  if (!el.dataset.id || typeof path !== 'string' || !path.startsWith(POLICY_LIST_PREFIX)) return { ok: false, code: 'INVALID_INPUT' }
+  return store.loadDetail(path)
+}
+
 export const createRegistrarApi = () => {
   const governanceApi = createGovernanceApi({ reviewer: true })
   const enrollmentApi = createLifecycleApi({ actions: ['clearHold'] })
@@ -115,6 +124,7 @@ export const createRegistrarApi = () => {
       if (method === 'POST' && path === '/v1/records/record-correction/proposals') return true
       if (method === 'GET' && path === GRADE_REQUESTS_PATH) return true
       if (method === 'GET' && path === CAPACITY_RESOURCE.path) return true
+      if (method === 'GET' && String(path).split('?')[0] === POLICY_LIST_PREFIX) return true
       return false
     },
 
@@ -122,10 +132,11 @@ export const createRegistrarApi = () => {
       if (id === governanceResources.policies.id || id === governanceResources.drafts.id) {
         return governanceApi.render(id, body, state)
       }
+      if (id === 'detail' && isPolicyList(body?.data ?? body)) return renderPolicyList(state, body?.data ?? body)
       if (id === 'detail' && body.workUnitId === 'highered.registration.schedule') return renderScheduleHolds(enrollmentApi, body, state)
       // Connected, the registrar's home is the command center above the decision inbox (8.23.17); the inbox's own headings step down.
       if (id === requestResources.inbox.id) {
-        return html`<div class="stack">${renderCommandCenter(state)}<section class="stack" aria-labelledby="command-decisions" data-registrar-decisions><h2 id="command-decisions">${sayCenter(state)('decisions.title')}</h2>${raw(toHtml(apiRequests.render(id, body, state)).replace(/<h1(?=[\s>])/g, '<h2').replace(/<\/h1>/g, '</h2>'))}</section></div>`
+        return html`<div class="stack">${renderCommandCenter(state)}${renderPolicyRequests(state, { requests: policyRequestsOf(body?.data?.queue ?? body?.queue), live: true })}<section class="stack" aria-labelledby="command-decisions" data-registrar-decisions><h2 id="command-decisions">${sayCenter(state)('decisions.title')}</h2>${raw(toHtml(apiRequests.render(id, body, state)).replace(/<h1(?=[\s>])/g, '<h2').replace(/<\/h1>/g, '</h2>'))}</section></div>`
       }
       // The capacity read is drawn inside the command center from the held resource, never as a card of its own.
       if (id === CAPACITY_RESOURCE.id) return ''
@@ -173,6 +184,7 @@ export const createRegistrarApi = () => {
     bindings: {
       click: {
         ...(apiRequests.bindings.click || {}),
+        'policy-list-open-live': openPolicyList,
         ...(governanceApi.bindings?.click || {}),
         ...(enrollmentApi.bindings?.click || {}),
       },
