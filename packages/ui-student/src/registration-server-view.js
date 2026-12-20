@@ -1,6 +1,6 @@
 import { button, html, statusPill } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
-import { SCHEDULE_UNIT, registrationOf, serverDatesOf, serverOptionsOf } from './registration-model.js'
+import { SCHEDULE_UNIT, generatedOf, registrationOf, serverDatesOf, serverOptionsOf } from './registration-model.js'
 import { compare, eventRow, registrationUiOf } from './registration-view.js'
 import { scheduleMessage } from './schedule-copy.js'
 import { clockText, formattersFor, plainDayText } from './schedule-model.js'
@@ -88,6 +88,26 @@ const optionsCard = (state, registration, model) => {
   </section>`
 }
 
+/**
+ * The options the platform built for this student (8.27.51): proposals beside the college's recorded ones, each rule shown as met, not met
+ * or cannot be checked. When it cannot build any, it says why in words. Saving a pick is the same schedule-plan request as above.
+ */
+const generatedCard = (state, registration, model) => {
+  const generated = generatedOf(state, registration)
+  if (!generated || !serverDatesOf(state, registration).open) return ''
+  const say = t(state), ui = registrationUiOf(state)
+  const body = generated.status === 'generated'
+    ? html`<p class="muted">${say('registration.server.gen.intro', { term: registration.term })}</p>${confirm(state, registration, generated.options, model, ui.pending)}${compare(state, { options: generated.options }, ui.sent, { savedKey: 'registration.server.sentMark', captionKey: 'registration.server.gen.caption' })}`
+    : html`<p role="status" data-generated-reason="${generated.reason ?? 'unknown'}">${say(`registration.server.gen.unavailable.${generated.reason ?? 'error'}`, { rules: generated.ruleIds.join(', ') })}</p>`
+  return html`<section class="stack" aria-labelledby="registration-generated" data-registration-generated="${generated.status}">
+    <h2 id="registration-generated">${say('registration.server.gen.title')} ${statusPill({ label: say('registration.server.gen.proposal'), tone: 'info' })}</h2>
+    ${body}
+    ${generated.withheld ? html`<p class="muted" data-generated-withheld>${say('registration.server.gen.withheld', { count: generated.withheld })}</p>` : ''}
+    ${generated.truncated ? html`<p class="muted">${say('registration.server.gen.truncated')}</p>` : ''}
+    ${generated.status === 'generated' && generated.solverLimit ? html`<p class="muted" data-generated-solver>${say('registration.server.gen.solver')}</p>` : ''}
+  </section>`
+}
+
 export const renderRegistrationConnected = (state) => {
   const say = t(state), code = statusOf(state)
   const head = html`<header><h1 id="registration-title">${say('registration.title')}</h1><p class="muted">${say('registration.server.intro')}</p></header>`
@@ -108,6 +128,7 @@ export const renderRegistrationConnected = (state) => {
     </section>
     ${datesCard(state, registration)}
     ${optionsCard(state, registration, model)}
+    ${generatedCard(state, registration, model)}
     <section class="card" aria-labelledby="registration-classes-title">
       <h2 id="registration-classes-title">${say('registration.server.classes')}</h2>
       ${model.meetings.length ? html`<ul class="plain stack">${model.meetings.map((item) => meeting(state, item))}</ul><p class="muted" data-campus-zone="${model.campus ? 'recorded' : 'unknown'}">${zoneNote(state, model.campus)}</p>` : html`<p class="muted">${say('registration.server.noClasses')}</p>`}

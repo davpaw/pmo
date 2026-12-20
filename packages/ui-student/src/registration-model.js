@@ -78,3 +78,24 @@ export const serverOptionsOf = (state, registration) => {
     rules: option.rules, trace: [],
   }))
 }
+
+/**
+ * The options the platform generated for this student (8.27.51), in the shape the comparison table draws. They are proposals: the
+ * ids are the screen's own (G1, G2, G3) and `planId` is the platform's, which is what a saved pick sends. A rule the platform could not
+ * check carries `met: null` and is shown as such, never as met or not met. Null when the read carries no generated block.
+ */
+export const generatedOf = (state, registration) => {
+  const generated = registration?.generated
+  if (!generated || typeof generated !== 'object') return null
+  const { locale } = formattersFor(state)
+  const options = (generated.status === 'generated' ? generated.options ?? [] : []).map((option, index) => ({
+    id: `G${index + 1}`, planId: option.id, name: scheduleMessage(state, `registration.server.gen.${option.strategy}`), held: true,
+    credits: Number.isFinite(option.credits) ? option.credits : null, sections: option.courses.map((course) => course.sectionId),
+    courses: option.courses.map((course) => {
+      const days = (course.days ?? []).filter((token) => token in WEEKDAYS).map((token) => dayShort(token, locale)).join(' ')
+      return { code: course.courseId, time: days && course.start ? `${days} ${clockText(course.start, locale)}${course.end ? `–${clockText(course.end, locale)}` : ''}` : scheduleMessage(state, 'registration.server.noTime') }
+    }),
+    rules: (option.rules ?? []).map((rule) => ({ id: rule.id, level: rule.level, label: rule.label, met: rule.met === true ? true : rule.met === false ? false : null })), trace: [],
+  }))
+  return { status: generated.status, reason: generated.reason ?? null, ruleIds: generated.ruleIds ?? [], options, withheld: generated.withheldOptions?.length ?? 0, truncated: generated.sectionsTruncated === true, solverLimit: generated.solver?.limit ? true : false }
+}

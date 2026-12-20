@@ -40,7 +40,7 @@ const dates = (state) => {
   </section>`
 }
 
-const metCell = (state, rule) => (rule ? html`<td style="text-align:start">${chip(t(state)(rule.met ? 'registration.met' : 'registration.notMet'), rule.met ? 'ok' : 'warn')}</td>` : html`<td class="muted" style="text-align:start">${t(state)('registration.notChecked')}</td>`)
+const metCell = (state, rule) => (rule?.met === null ? html`<td style="text-align:start" data-rule-result="unchecked">${chip(t(state)('registration.cannotCheck'), 'info')}</td>` : rule ? html`<td style="text-align:start">${chip(t(state)(rule.met ? 'registration.met' : 'registration.notMet'), rule.met ? 'ok' : 'warn')}</td>` : html`<td class="muted" style="text-align:start">${t(state)('registration.notChecked')}</td>`)
 
 const checkLine = (state, item) => html`<li>${chip(t(state)(`registration.check.${item.outcome}`), item.outcome === 'pass' ? 'ok' : 'info')} ${t(state)(`registration.check.${item.id}`)}${item.seats && html` <small>${t(state)('registration.check.seatsLeft', item.seats)}</small>`}</li>`
 

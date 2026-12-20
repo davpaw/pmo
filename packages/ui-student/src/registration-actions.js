@@ -1,5 +1,5 @@
 import { ACTION_PATHS } from './connected-actions.js'
-import { emptyRegistrationUi, registrationOf, serverOptionsOf } from './registration-model.js'
+import { emptyRegistrationUi, generatedOf, registrationOf, serverOptionsOf } from './registration-model.js'
 import { registrationUiOf } from './registration-view.js'
 import { scheduleGroupFor } from './data.js'
 
@@ -10,7 +10,7 @@ import { scheduleGroupFor } from './data.js'
  */
 const keep = (store, ui) => (store.getState().remote ? store.setViewState({ registrationUi: ui }) : store.setRegistrationUi(ui))
 const GOAL = 'Save my schedule plan'
-const connectedOptions = (state) => serverOptionsOf(state, registrationOf(state))
+const connectedOptions = (state) => { const registration = registrationOf(state); return [...serverOptionsOf(state, registration), ...(generatedOf(state, registration)?.options ?? [])] }
 
 export const registrationBindings = {
   click: {
@@ -28,7 +28,7 @@ export const registrationBindings = {
       const state = store.getState(), ui = registrationUiOf(state), registration = registrationOf(state)
       const option = connectedOptions(state).find((item) => item.id === el.dataset.option)
       if (!state.remote || !registration || !option || ui.pending !== option.id) return { ok: false, code: 'NOT_CONFIRMED' }
-      const response = await store.change(ACTION_PATHS.schedulePlan, { payload: { term: registration.term, optionId: option.id, sections: option.sections, ...(option.credits === null ? {} : { credits: option.credits }) }, goal: GOAL })
+      const response = await store.change(ACTION_PATHS.schedulePlan, { payload: { term: registration.term, optionId: option.planId ?? option.id, sections: option.sections, ...(option.credits === null ? {} : { credits: option.credits }) }, goal: GOAL })
       const sent = response?.status === 202, code = response?.body?.error?.code ?? response?.code ?? 'other'
       keep(store, sent ? { pending: null, sent: option.id, notice: { kind: 'sent', id: option.id } } : { ...ui, pending: null, notice: { kind: 'refused', code } })
       return sent ? { ok: true } : { ok: false, code }

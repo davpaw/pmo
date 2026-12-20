@@ -11067,12 +11067,14 @@
             },
             {
               "id": "8.27.51", "title": "Show generated registration options on the connected Registration screen", "summary": "8.27.43 serves generated options with per-rule results, withheld counts and the solver limit, but the connected Registration screen draws only the college-recorded options. Draw the generated options in the comparison table beside the recorded ones, label them as proposals, show per rule whether each option meets it (met, not met or cannot be checked), say plainly when generation is unavailable and why, and keep saving a pick as the existing schedule-plan request that registers nothing.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-student"], "dependsOn": ["8.27.43"],
+              "status": "complete", "completedAt": "2026-12-19", "kind": "build", "modules": ["ui-student"], "dependsOn": ["8.27.43"],
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "A display of proposals the platform already returns; saving a pick registers nothing." },
               "value": { "score": 4, "why": "A student sees options built for their own classes and limits." },
               "tags": ["student", "registration"],
               "acceptance": ["Generated options appear with each rule's result, labelled as proposals, and an unavailable state shows its reason.", "Picking one opens the confirmation and saving it sends only the schedule-plan request, proved by a test.", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "evidence": ["packages/ui-student/src/registration-server-view.js", "packages/ui-student/src/registration-model.js", "packages/ui-student/src/registration-actions.js", "packages/ui-student/src/registration-view.js", "packages/ui-student/src/registration-copy.js", "packages/ui-student/src/registration-generated.test.js", "packages/ui-student/src/connected-registration-browser.test.js"],
+              "notes": "G-039: the owner reviewed the screenshot (Options built for you with the Proposal pill, met / not met / cannot be checked per rule, an unavailable reason, and the Spanish view) and approved it as \"Approved, push 8.27.51 and open the PR\" on 2026-12-19. Assumptions: the built options are a separate card below the college's own, not rows in its table; they use screen ids G1, G2, G3 and a saved pick sends the platform's id with the existing schedule-plan request; nothing is drawn when the read has no generated block or registration is closed.",
               "onboarding": "none"
             },
             {

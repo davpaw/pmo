@@ -30,11 +30,11 @@ const probe = async () => {
       await until(() => document.querySelector('[data-registration=server]') && document.querySelector('[data-registration-status]').dataset.registrationStatus !== 'loading')
       const text = document.querySelector('#main').textContent
       check(!/not yet connected to a service|no se ha conectado|todavía no está conectad/i.test(text), `${language}: the not-connected line is shown on Registration`)
-      check(!(mode === 'dated' ? /BIO 310|CHEM 202|MATH 220|Fall schedule options|Opciones de horario de otoño/ : /BIO 310|CHEM 202|Option A|Opción A|Fall schedule options|Registration closes/).test(text), `${language}: a demonstration fixture is shown`)
+      check(!(mode === 'dated' || mode === 'generated' ? /BIO 310|CHEM 202|MATH 220|Fall schedule options|Opciones de horario de otoño/ : /BIO 310|CHEM 202|Option A|Opción A|Fall schedule options|Registration closes/).test(text), `${language}: a demonstration fixture is shown`)
       check(document.documentElement.scrollWidth <= innerWidth + 1, `${language}/${dir}: horizontal overflow`)
       check(document.querySelectorAll('#main h1').length === 1, `${language}: not exactly one h1`)
       const status = document.querySelector('[data-registration-status]').dataset.registrationStatus
-      if (mode === 'ready' || mode === 'dated') {
+      if (mode === 'ready' || mode === 'dated' || mode === 'generated') {
         check(status === 'ready' && /ENGCMP0203/.test(text) && /SOC0436/.test(text), `${language}: the server's classes are not shown`)
         check(document.querySelector('[data-registration-state=open]'), `${language}: the open state is not shown`)
         check(/15/.test(text), `${language}: the server credits are not shown`)
@@ -61,6 +61,21 @@ const probe = async () => {
         check(plans.length === plansBefore.length + 1 && plans.at(-1).payload.optionId === 'A' && plans.at(-1).payload.sections.length === 2, `${language}: the schedule-plan request was not sent once`)
         check(!document.querySelector('[data-registration-confirm]'), `${language}: the confirmation stays open after sending`)
       }
+      if (mode === 'generated') {
+        const block = document.querySelector('[data-registration-generated=generated]')
+        check(block && /Options built for you|Opciones creadas para usted/.test(block.textContent) && /Proposal|Propuesta/.test(block.textContent), `${language}: the generated options are not shown as proposals`)
+        check(block.querySelectorAll('[data-option-head]').length === 2 && block.querySelector('[data-rule-result=unchecked]'), `${language}: the generated options or a cannot-be-checked rule are missing`)
+        check(document.querySelectorAll('table[data-registration-compare]').length === 2, `${language}: the college's and the built options are not both compared`)
+        const plansBefore = await (await fetch('/plan-calls')).json()
+        block.querySelector('[data-action=registration-pick][data-option=G1]').click()
+        await until(() => document.querySelector('[data-registration-confirm=G1]'))
+        check((await (await fetch('/plan-calls')).json()).length === plansBefore.length, `${language}: picking a built option sent a request before confirmation`)
+        check(document.documentElement.scrollWidth <= innerWidth + 1, `${language}/${dir}: horizontal overflow in the built options`)
+        document.querySelector('[data-action=registration-plan-send]').click()
+        await until(() => document.querySelector('[data-registration-notice=sent]'))
+        const plans = await (await fetch('/plan-calls')).json()
+        check(plans.length === plansBefore.length + 1 && plans.at(-1).payload.optionId === 'gen-mornings', `${language}: the schedule-plan request was not sent once with the platform's id`)
+      }
       if (mode === 'hold') {
         check(document.querySelector('[data-registration-state=hold]') && /Balance due|bursar/.test(text), `${language}: the hold is not shown`)
       } else if (mode === 'none') check(status === 'none', `${language}: no-record state is ${status}`)
@@ -70,7 +85,7 @@ const probe = async () => {
   } catch (error) { result({ error: error.stack || error.message }) }
 }
 
-for (const mode of ['ready', 'hold', 'none', 'dated']) {
+for (const mode of ['ready', 'hold', 'none', 'dated', 'generated']) {
   test(`connected Registration draws the server's registration (${mode}) and never a demonstration fixture or the not-connected line, in English and Spanish at 200% text`, { skip: !chrome, timeout: 90000 }, async t => {
     const root = fileURLToPath(new URL('..', import.meta.url))
         const planCalls = []
@@ -85,13 +100,15 @@ for (const mode of ['ready', 'hold', 'none', 'dated']) {
           const meeting = (id, courseId, start, end) => ({ enrollmentId: 'EN-' + id, credits: 3, id, courseId, number: '01', term: '2026-fall', days: ['M', 'W'], start, end, modality: 'In person', status: 'open', seatsOpen: 5, waitlisted: 0 })
           if (mode === 'none') return send({ data: { found: false, message: 'No registered classes are on file for this person.', registration: null } })
           const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10)
-          const registration = mode !== 'dated' ? null : { term: 'F26', timeZone: 'America/New_York', today: day(0), withheldOptions: [], dates: [
+          const registration = mode !== 'dated' && mode !== 'generated' ? null : { term: 'F26', timeZone: 'America/New_York', today: day(0), ...(mode === 'generated' ? { generated: { status: 'generated', term: 'F26', proposal: true, solver: { limit: 'reference' }, withheldOptions: [], options: [
+            { id: 'gen-mornings', strategy: 'mornings', credits: 6, courses: [{ sectionId: 'S-7', courseId: 'EN101', number: '01', days: ['Tu', 'Th'], start: '08:30', end: '09:45', modality: 'In person' }, { sectionId: 'S-8', courseId: 'PH101', number: '01', days: ['M', 'W'], start: '09:00', end: '09:50', modality: 'In person' }], rules: [{ id: 'load', level: 'must', label: '3 to 9 credits', met: true }, { id: 'nofri', level: 'nice', label: 'No Fridays', met: false }, { id: 'odd', level: 'nice', label: 'A rule nobody can check', met: null }] },
+            { id: 'gen-fewest-days', strategy: 'fewest-days', credits: 4, courses: [{ sectionId: 'S-9', courseId: 'HI101', number: '01', days: ['Tu', 'Th'], start: '13:00', end: '14:15', modality: 'In person' }], rules: [{ id: 'load', level: 'must', label: '3 to 9 credits', met: true }] }] } } : {}), withheldOptions: [], dates: [
             { id: 'advising-check-in', kind: 'appointment', day: day(-20), time: null }, { id: 'registration-opens', kind: 'registration', day: day(-10), time: '08:00' },
             { id: 'payment-due', kind: 'deadline', day: day(12), time: null }, { id: 'registration-closes', kind: 'registration', day: day(30), time: '17:00' }],
           options: [
             { id: 'A', name: 'Mornings', credits: 7, courses: [{ sectionId: 'S-1', courseId: 'CS101', number: '01', days: ['Tu', 'Th'], start: '09:30', end: '10:45', modality: 'In person' }, { sectionId: 'S-2', courseId: 'MA110', number: '01', days: ['M', 'W'], start: '13:00', end: '13:50', modality: 'In person' }], rules: [{ id: 'credits', level: 'must', met: true, label: '12 to 18 credits' }, { id: 'friday', level: 'nice', met: false, label: 'Friday off' }] },
             { id: 'B', name: 'Afternoons', credits: 6, courses: [{ sectionId: 'S-3', courseId: 'CS101', number: '02', days: ['M', 'W', 'F'], start: '13:00', end: '13:50', modality: 'In person' }], rules: [{ id: 'credits', level: 'must', met: false, label: '12 to 18 credits' }, { id: 'friday', level: 'nice', met: false, label: 'Friday off' }] }] }
-          return send({ data: { found: true, studentId: 'S1', credits: 15, registration, canRegister: mode === 'ready' || mode === 'dated', waitlist: [], holds: mode === 'hold' ? [{ code: 'bursar', reason: 'Balance due', blocksRegistration: true }] : [], meetings: [meeting('a', 'ENGCMP0203', '08:00', '08:50'), meeting('b', 'SOC0436', '15:00', '15:50')] } })
+          return send({ data: { found: true, studentId: 'S1', credits: 15, registration, canRegister: mode === 'ready' || mode === 'dated' || mode === 'generated', waitlist: [], holds: mode === 'hold' ? [{ code: 'bursar', reason: 'Balance due', blocksRegistration: true }] : [], meetings: [meeting('a', 'ENGCMP0203', '08:00', '08:50'), meeting('b', 'SOC0436', '15:00', '15:50')] } })
         }
         return send({ error: { code: 'NOT_FOUND' } }, 404)
       }
