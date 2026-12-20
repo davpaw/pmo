@@ -29,7 +29,7 @@ const probe = async () => {
       const label = `${language}/${dir}/${textSize}`
       document.documentElement.dir = dir
       store.setPreferences({ language, locale: language, dir, textSize, timeZone: 'America/New_York' })
-      store.navigate('home'); store.navigate('schedule')
+      store.navigate('home'); store.navigate('schedule'); (await import('/src/schedule-test-helpers.js')).showCalendar(store)
       await until(() => document.querySelector('[data-schedule-view]') && document.querySelector('h1')?.textContent === title, `${label}: the screen did not draw`)
       check(document.querySelectorAll('#app h1').length === 1, `${label}: not one h1`)
       check(document.querySelector('.ds-eyebrow').textContent === term, `${label}: the term label is ${document.querySelector('.ds-eyebrow').textContent}`)

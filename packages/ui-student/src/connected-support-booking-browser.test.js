@@ -88,7 +88,7 @@ const probe = async () => {
       check(JSON.stringify(sent.map(item => item.path)) === JSON.stringify(['/v1/platform/support-appointments', '/v1/platform/support-appointments/sa-000001/reschedule', '/v1/platform/support-appointments/sa-000002/cancel']) && sent.every(item => item.body.confirmed === true), `${label}: the requests sent were ${JSON.stringify(sent)}`)
       fits('changes'); named('changes')
       // The booking appears on the schedule.
-      store.navigate('schedule')
+      store.navigate('schedule'); (await import('/src/schedule-test-helpers.js')).showCalendar(store)
       await until(() => document.querySelector('[data-schedule-appointments]') && document.querySelector('[data-schedule-appointment=sa-000100]'), 'schedule')
       check(words.schedule.test(document.querySelector('[data-schedule-appointments]').textContent), `${label}: the schedule section is not in the student's language`)
       fits('schedule'); named('schedule')

@@ -1,3 +1,4 @@
+import { showCalendar } from './schedule-test-helpers.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
@@ -112,7 +113,7 @@ test('picking a time only opens a review; nothing is sent until the student conf
   assert.match(html, /Waiting for the office/)
   assert.equal(upcomingOf(store.getState()).length, 1)
   // It appears on the schedule, in the student's time zone.
-  store.navigate('schedule'); await store.load()
+  store.navigate('schedule'); showCalendar(store); await store.load()
   const event = eventsFor(store.getState()).find((item) => item.id === 'support-sa-000001')
   assert.deepEqual([event.kind, event.day, event.start, event.end], ['appointment', '2026-12-16', '09:00', '09:30'])
   const shown = page(store)

@@ -4,6 +4,7 @@ import { scheduleMessage } from './schedule-copy.js'
 import { renderDueNotices } from './due-view.js'
 import { renderRegistrationFull } from './registration-view.js'
 import { renderCalendarExport } from './calendar-view.js'
+import { renderScheduleDemo } from './schedule-composed.js'
 import { addDays, eventsFor, formattersFor, flagsOf, itemsOn, plainDayText, registrationOpen, sameZone, shownDay, termLabel, timeRange, todayKey, weekDays } from './schedule-model.js'
 
 /**
@@ -70,7 +71,7 @@ const overlapNote = (state, days, events) => {
   return count ? html`<p role="status" data-overlap-count="${count}">${statusPill({ label: text(state)('schedule.conflictCount', { count }), tone: 'danger' })}</p>` : ''
 }
 
-export const renderSchedule = (state) => {
+export const renderScheduleCalendar = (state) => {
   const t = text(state)
   const view = VIEWS.includes(state.scheduleView) ? state.scheduleView : 'day'
   const key = shownDay(state), today = todayKey(state), events = eventsFor(state)
@@ -78,16 +79,19 @@ export const renderSchedule = (state) => {
   const range = view === 'week'
     ? t('schedule.weekOf', { start: plainDayText(state, days[0], { month: 'long', day: 'numeric' }), end: plainDayText(state, days[6], { month: 'long', day: 'numeric', year: 'numeric' }) })
     : dayText(state, key, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
-  return html`<div class="stack" data-schedule-view="${view}">
-    <header>${eyebrow({ text: termLabel(state, key) })}<h1>${t('schedule.title')}</h1>${sameZone(state) ? '' : html`<p class="muted" data-zone-note>${t('schedule.zoneNote', { zone: formattersFor(state).timeZone, campus: CAMPUS_TIME_ZONE })}</p>`}</header>
+  return { title: t('schedule.title'), body: html`<div class="stack" data-schedule-view="${view}">
+    <header>${eyebrow({ text: termLabel(state, key) })}${sameZone(state) ? '' : html`<p class="muted" data-zone-note>${t('schedule.zoneNote', { zone: formattersFor(state).timeZone, campus: CAMPUS_TIME_ZONE })}</p>`}</header>
     <div class="row row--between">${toggle(state, view)}${moves(state, view)}</div>
     <h2 id="schedule-range" aria-live="polite">${range}</h2>
     ${overlapNote(state, view === 'week' ? days : [key], events)}
     ${view === 'week' ? weekView(state, days, today, events) : dayView(state, key, today, events)}
     ${renderCalendarExport(state)}
     <p>${button({ label: t('schedule.toRegistration'), data: { action: 'navigate', route: 'registration' } })}</p>
-  </div>`
+  </div>` }
 }
+
+/** The Schedule route: the advisor card, My schedule (a class list or this calendar), the alternatives and the roles line (8.27.60). */
+export const renderSchedule = (state) => renderScheduleDemo(state, renderScheduleCalendar(state))
 
 /** The Today card on Home: the student's own day, with a way into the full schedule. */
 export const renderTodayCard = (state) => {

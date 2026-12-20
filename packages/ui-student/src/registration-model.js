@@ -89,7 +89,7 @@ export const generatedOf = (state, registration) => {
   if (!generated || typeof generated !== 'object') return null
   const { locale } = formattersFor(state)
   const options = (generated.status === 'generated' ? generated.options ?? [] : []).map((option, index) => ({
-    id: `G${index + 1}`, planId: option.id, name: scheduleMessage(state, `registration.server.gen.${option.strategy}`), held: true,
+    id: `G${index + 1}`, planId: option.id, strategy: option.strategy ?? null, name: scheduleMessage(state, `registration.server.gen.${option.strategy}`), held: true,
     credits: Number.isFinite(option.credits) ? option.credits : null, sections: option.courses.map((course) => course.sectionId),
     courses: option.courses.map((course) => {
       const days = (course.days ?? []).filter((token) => token in WEEKDAYS).map((token) => dayShort(token, locale)).join(' ')

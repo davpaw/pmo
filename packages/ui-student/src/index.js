@@ -184,7 +184,7 @@ export const studentModule = defineModule({
       // The mobile home's cards (8.27.54) read the schedule, account and degree audit quietly: they load with Home but draw no card on it.
       // Your requests no longer draws a section on Home (8.2.64): the list loads quietly and the Ask panel shows it.
       home: [{ ...requestResources.proposals, quiet: true }, accountPreferencesResource, apiRead('highered.enrollment.offer'), { ...apiRead('highered.housing.housing-request'), label: 'Your housing request' }, { ...apiRead('highered.registration.schedule'), quiet: true }, { ...apiRead(STUDENT_READS.balance), quiet: true }, { ...apiRead(STUDENT_READS.progress), quiet: true }],
-      schedule: [apiRead('highered.registration.schedule'), { ...appointmentsResource, quiet: true }],
+      schedule: [apiRead('highered.registration.schedule'), { ...appointmentsResource, quiet: true }, accountPreferencesResource],
       requests: [requestResources.proposals],
       profile: [profileResource, profileAccessResource],
     },

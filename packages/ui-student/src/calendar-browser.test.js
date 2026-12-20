@@ -36,7 +36,7 @@ const probe = async () => {
       const label = `${language}/${dir}/2`
       document.documentElement.dir = dir
       store.setPreferences({ language, locale: language, dir, textSize: 2, timeZone: 'Asia/Tokyo' })
-      store.navigate('home'); store.navigate('schedule')
+      store.navigate('home'); store.navigate('schedule'); (await import('/src/schedule-test-helpers.js')).showCalendar(store)
       await until(() => document.querySelector('[data-calendar-export]') && document.querySelector('h1')?.textContent === title, `${label}: the screen did not draw`)
       check(document.querySelectorAll('#app h1').length === 1, `${label}: not one h1`)
       const control = document.querySelector('[data-action=schedule-calendar]')

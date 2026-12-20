@@ -33,7 +33,7 @@ const probe = async () => {
       mountHost({ root: document.querySelector('#app'), store })
       check(store.getState().remote === true, 'The host is not connected')
       const label = `${language}/${dir}/${mode}`, words = LANGUAGES[language]
-      store.navigate('schedule')
+      store.navigate('schedule'); (await import('/src/schedule-test-helpers.js')).showCalendar(store)
       await until(() => document.querySelector('#main [data-meeting]') && document.querySelector('[data-calendar-export=connected]') && document.querySelector('[data-schedule-appointment]'))
       const fits = step => check(document.documentElement.scrollWidth <= innerWidth + 1, `${label} ${step}: horizontal overflow (${document.documentElement.scrollWidth} > ${innerWidth})`)
       const card = document.querySelector('[data-calendar-export=connected]'), button = card.querySelector('[data-action=schedule-calendar-server]')

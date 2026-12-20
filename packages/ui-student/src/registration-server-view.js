@@ -140,3 +140,4 @@ export const renderRegistrationConnected = (state) => {
     <p>${button({ label: say('registration.server.schedule'), data: { action: 'navigate', route: 'schedule' } })}</p>
   </div>`
 }
+export { confirm as confirmServer, notice as noticeServer }

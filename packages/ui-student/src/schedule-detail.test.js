@@ -1,3 +1,4 @@
+import { showCalendar } from './schedule-test-helpers.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
@@ -9,7 +10,7 @@ import { renderServerSchedule } from './schedule-view.js'
 
 // Step 8.27.16: the Schedule screen names its term from the shown date, says where each item is, flags overlaps and shows times in the student's zone.
 const clock = () => new Date('2026-12-10T15:00:00Z') // a Thursday, ten in the morning on campus
-const host = (preferences = {}, route = 'schedule') => { const store = createHost({ modules: [studentModule], clock, preferences: { language: 'en-US', locale: 'en-US', timeZone: 'America/New_York', ...preferences } }); store.navigate(route); return store }
+const host = (preferences = {}, route = 'schedule') => { const store = createHost({ modules: [studentModule], clock, preferences: { language: 'en-US', locale: 'en-US', timeZone: 'America/New_York', ...preferences } }); store.navigate(route); if (route === 'schedule') showCalendar(store); return store }
 const page = (store) => renderAppHtml(store.getState(), store.meta)
 
 test('both languages have the same detail messages', () => {

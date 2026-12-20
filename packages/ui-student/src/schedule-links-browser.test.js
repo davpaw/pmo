@@ -21,7 +21,7 @@ const probe = async () => {
     const store = createHost({ modules: [studentModule], preferences: { language: 'en-US', locale: 'en-US', textSize: 1, dir: 'ltr', timeZone: 'America/Chicago' }, platform: { url: location.origin, development: true, online: navigator.onLine } })
     await store.ready
     mountHost({ root: document.querySelector('#app'), store })
-    store.navigate('schedule')
+    store.navigate('schedule'); (await import('/src/schedule-test-helpers.js')).showCalendar(store)
     await until(() => document.querySelector('#main [data-meeting="a"]'))
     const row = () => document.querySelector('#main [data-meeting="a"]')
     // The class number opens the detail from the keyboard (a summary is a button: focus, Enter/Space toggles it).

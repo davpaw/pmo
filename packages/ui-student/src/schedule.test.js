@@ -1,3 +1,4 @@
+import { showCalendar } from './schedule-test-helpers.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
@@ -38,7 +39,7 @@ test('a pending request of the student becomes a deadline event, and someone els
 
 test('Schedule opens on the day view with a way to the week, and the week shows seven days', () => {
   const store = host()
-  store.navigate('schedule')
+  store.navigate('schedule'); showCalendar(store)
   const day = page(store)
   assert.match(day, /data-schedule-view="day"/)
   store.setScheduleView('week')
@@ -49,7 +50,7 @@ test('Schedule opens on the day view with a way to the week, and the week shows 
 
 test('stepping moves a day in the day view and a week in the week view, and Today returns', () => {
   const store = host()
-  store.navigate('schedule')
+  store.navigate('schedule'); showCalendar(store)
   const today = store.getState().scheduleNow.slice(0, 10)
   store.stepSchedule(1)
   assert.notEqual(store.getState().scheduleDate, null)
@@ -67,7 +68,7 @@ test('registration dates and events are their own route, linked from Schedule, a
   assert.doesNotMatch(page(store), /data-today/, 'Today is collapsed until the student opens it')
   store.toggleHomeCard('today')
   assert.match(page(store), /data-today/)
-  store.navigate('schedule')
+  store.navigate('schedule'); showCalendar(store)
   assert.match(page(store), /data-route="registration"/)
   store.navigate('registration')
   const html = page(store)

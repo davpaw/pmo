@@ -100,3 +100,4 @@ export const renderRegistrationFull = (state) => {
     </section>` : html`<p class="notice">${say('registration.closed')}</p>`}
   </div>`
 }
+export { confirm as confirmDemo }

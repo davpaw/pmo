@@ -27,6 +27,7 @@ const probe = async () => {
         mountHost({ root: document.querySelector('#app'), store })
         check(store.getState().remote === true, 'The host is not connected')
         store.navigate(route)
+        if (route === 'schedule') { await until(() => document.querySelector('#main [data-schedule-screen]')); (await import('/src/schedule-test-helpers.js')).showCalendar(store) }
         const label = `${language}/${dir}/${route}/${mode}`
         await until(() => document.querySelector('#main [data-meeting]'))
         const main = document.querySelector('#main'), text = main.textContent

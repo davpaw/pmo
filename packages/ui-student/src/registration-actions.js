@@ -20,7 +20,9 @@ export const registrationBindings = {
       if (!options.some((option) => option.id === el.dataset.option)) return { ok: false, code: 'UNKNOWN_OPTION' }
       return keep(store, { ...registrationUiOf(state), pending: el.dataset.option, notice: null })
     },
-    'registration-cancel': (store) => { const ui = registrationUiOf(store.getState()); return keep(store, { ...emptyRegistrationUi(), sent: ui.sent, compare: ui.compare, dates: ui.dates }) },
+    'registration-cancel': (store) => { const ui = registrationUiOf(store.getState()); return keep(store, { ...emptyRegistrationUi(), sent: ui.sent, compare: ui.compare, dates: ui.dates, ...(ui.classView ? { classView: ui.classView } : {}) }) },
+    // The Schedule screen's list or calendar of my classes. It changes only what is shown.
+    'schedule-class-view': (store, el) => { if (!['list', 'calendar'].includes(el.dataset.view)) return { ok: false, code: 'UNKNOWN_VIEW' }; return keep(store, { ...registrationUiOf(store.getState()), classView: el.dataset.view }) },
     // Show or hide the side-by-side table and the full list of dates. They change only what is shown.
     'registration-compare': (store) => { const ui = registrationUiOf(store.getState()); return keep(store, { ...ui, compare: !ui.compare }) },
     'registration-dates': (store) => { const ui = registrationUiOf(store.getState()); return keep(store, { ...ui, dates: !ui.dates }) },

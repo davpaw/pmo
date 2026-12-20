@@ -1,3 +1,4 @@
+import { showCalendar } from './schedule-test-helpers.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
@@ -13,7 +14,7 @@ import { itemsOn } from './schedule-model.js'
 // Step 8.27.36: Add to my calendar builds an iCalendar file in the browser from what the Schedule screen holds.
 const host = (preferences = {}, now = '2026-12-10T15:00:00Z', route = 'schedule') => {
   const store = createHost({ modules: [studentModule], clock: () => new Date(now), preferences: { language: 'en-US', locale: 'en-US', timeZone: 'America/New_York', ...preferences } })
-  store.navigate(route); return store
+  store.navigate(route); if (route === 'schedule') showCalendar(store); return store
 }
 const unfold = (text) => text.replace(/\r\n[ ]/g, '')
 const linesOf = (text) => unfold(text).split('\r\n').filter(Boolean)
