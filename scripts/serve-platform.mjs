@@ -125,7 +125,9 @@ import { createProgramsReadHandlers } from '../packages/programs/src/index.js'
 import { REGISTRATION_PUBLISHED_ENTITIES, createRegistrationLifecycleOwner, createRegistrationActionRecords, createRegistrationActionHandlers, createRegistrationReadHandlersFromPublished, registrationTablesFromPublished, holdsFromPublished } from '../packages/student-registration/src/index.js'
 import { ACADEMICS_PUBLISHED_ENTITIES, createAcademicsActionRecords, createAcademicsActionHandlers, createAcademicsReadHandlersFromPublished } from '../packages/student-academics/src/index.js'
 import { CATALOG_PUBLISHED_ENTITIES, createCatalogActionRecords, createCatalogActionHandlers, createCatalogReadHandlersFromPublished, createCatalogService } from '../packages/catalog/src/index.js'
-import { createScheduleReadHandlers } from '../packages/schedule-optimizer/src/index.js'
+import { createScheduleReadHandlers, generateStudentOptions, studentRulesFromCalendar } from '../packages/schedule-optimizer/src/index.js'
+import { withGeneratedRegistrationOptions } from '../packages/platform-server/src/registration-options.js'
+import { REGISTRATION_CALENDAR_ENV } from '../packages/student-registration/src/index.js'
 import { RECORDS_PUBLISHED_ENTITIES, createRecordsActionHandlers, createRecordsReadHandlersFromPublished, createRecordsService, createTranscriptExporter, createTranscriptVerificationHandler, recordsTablesFromPublished } from '../packages/student-records/src/index.js'
 import { FINANCE_PUBLISHED_ENTITIES, createFinanceActionHandlers, createFinanceReadHandlersFromPublished, financeTablesFromPublished } from '../packages/finance-operations/src/index.js'
 import { AID_PUBLISHED_ENTITIES, createAidLifecycleOwner, aidTablesFromPublished, createStudentAidReadHandlers, createStudentAidService, createStudentAidActionHandlers, createStudentAidReadHandlersFromPublished } from '../packages/student-aid/src/index.js'
@@ -542,6 +544,17 @@ readHandlers['highered.registration.schedule'] = context => {
   if (!holds.length) return result
   return { ...result, found: true, ...(result.notLoaded ? { notLoaded: false, partial: true, missing: ['schedule'] } : {}), holds, canRegister: !holds.some(row => row.blocksRegistration) }
 }
+// Generated registration options (8.27.50): each student's options come from the published sections, the college's recorded rules
+// (REGISTRATION_CALENDAR_JSON) and the student's own classes. Credits are the published courses'; a course without them has none, and
+// with no recorded credit limit, no rules or a rule that cannot be checked the read says generation is unavailable and why.
+const courseCode = (code) => String(code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+const publishedCredits = (courseId) => {
+  const row = (api?.imports?.datasetRows?.('courses') || []).find((course) => courseCode(course.course_code) === courseCode(courseId))
+  return row && Number.isFinite(Number(row.credits)) && row.credits !== '' && row.credits !== null ? Number(row.credits) : null
+}
+Object.assign(readHandlers, withGeneratedRegistrationOptions(readHandlers, {
+  generate: generateStudentOptions, rulesFrom: studentRulesFromCalendar, calendarSource: () => process.env[REGISTRATION_CALENDAR_ENV], creditsOf: publishedCredits,
+}))
 const campusConnections = createCampusConnections()
 const diningFeed = createDiningBalanceFeed({ read: () => campusConnections.read('dining') })
 const parkingFeed = createParkingCountFeed({ read: () => campusConnections.read('parking') })
@@ -765,6 +778,8 @@ const reminders = createReminderService({
   storage: storage.records,
   offers: () => enrollmentLifecycle.tables().offers || [],
   sms: reminderSms, email: reminderEmail,
+  // A student who kept channel choices on their account is reminded only through those channels (8.27.49).
+  choicesFor: (studentId) => api?.channelChoicesFor?.(studentId) ?? null,
   emailFor: (studentId) => (api?.imports?.datasetRows?.('students') || []).find((row) => row.student_id === studentId)?.email ?? null,
   utcOffsetMinutes: Number.isInteger(reminderOffset) && Math.abs(reminderOffset) <= 14 * 60 ? reminderOffset : 0,
   log: (type, payload) => { try { api.audit.append({ event: createEvent({ type, actor: { kind: 'system', id: 'reminders' }, at: new Date().toISOString(), payload }) }) } catch { /* a ledger that cannot be written stops nothing from being refused */ } },

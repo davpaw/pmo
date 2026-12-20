@@ -50,7 +50,7 @@ import { WorkspaceError, createWorkspaceRegistry } from './workspace-registry.js
 import { AssignmentError, createAssignmentStore } from './assignment-store.js'
 import { AuthorizationError, createAuthorizationStore } from './authorization-store.js'
 import { ConsentError, createConsentStore } from './consent-store.js'
-import { ACCOUNT_PREFERENCES_SCOPE, AccountPreferencesError, createAccountPreferencesStore } from './account-preferences-store.js'
+import { ACCOUNT_PREFERENCES_SCOPE, AccountPreferencesError, channelChoicesFor, createAccountPreferencesStore } from './account-preferences-store.js'
 import { AccessReportError, DECIDING_ROLES as ACCESS_REPORT_DECIDERS, createAccessReportReadHandlers, createAccessReportStore } from './access-reports.js'
 import { ALL_DECIDING_ROLES as SUPPORT_DECIDERS, SupportAppointmentError, createSupportAppointmentStore } from './support-appointments.js'
 import { BOOKING_UNIT, CANCEL_UNIT, RESCHEDULE_UNIT, SLOTS_UNIT, createSupportActionHandlers, createSupportPayloadGuards, createSupportReadHandlers } from './support-units.js'
@@ -2168,6 +2168,8 @@ export const createPlatformApi = ({
     recordOwnerDecision: (owner, id) => serviceEvents.record(owner, id),
     /** Consent a server-side caller (for example an AIRouter egress) must use for this person. */
     consentFor: (subjectId) => consent.scopesFor(subjectId),
+    /** The notification channels a person kept on their account (8.27.49), or null; the reminder service reads it. */
+    channelChoicesFor: channelChoicesFor(accountPreferences),
     /** Trusted gateway seam for an approved action; the proposal service records execution or failure in the audit chain. */
     async executeApprovedProposal(id, { actor, session, channel = 'web' }) {
       const accessRecord=proposals.snapshot().find(row=>row.id===id)

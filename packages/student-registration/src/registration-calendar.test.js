@@ -85,3 +85,21 @@ test('the schedule read carries the registration window, for a student with and 
   const unset = createRegistrationReadHandlersFromPublished(null, { calendar: [] })['highered.registration.schedule']({ subject: 'nobody-at-all' })
   assert.equal(unset.registration, null)
 })
+
+// Step 8.27.50: rules the generator checks per student pass through the parser.
+test('a rule recorded for checking carries its kind and numbers through, without a met statement the college did not make', () => {
+  const rules = [{ id: 'credits', level: 'must', met: true, label: '12 to 18 credits' }, { id: 'cap', level: 'must', kind: 'credits', min: 12, max: 18, label: '12 to 18 credits' }, { id: 'fri', level: 'nice', kind: 'days-off', days: ['F'], label: 'No Fridays' }, { id: 'late', level: 'nice', kind: 'earliest-start', time: '09:00', label: 'After 9' }]
+  const parsed = parseRegistrationCalendar(setting({ options: [{ id: 'A', name: 'Mornings', sections: ['F26-CS101-01'], rules }] }))
+  assert.equal(parsed.ok, true)
+  assert.deepEqual(parsed.windows[0].options[0].rules.map((rule) => rule.kind ?? null), [null, 'credits', 'days-off', 'earliest-start'])
+  assert.deepEqual(parsed.windows[0].options[0].rules[1], { id: 'cap', level: 'must', label: '12 to 18 credits', kind: 'credits', min: 12, max: 18 })
+  const served = registrationFor(parsed.windows, { now: new Date('2026-11-10T12:00:00Z'), sectionOf, creditsOf })
+  assert.deepEqual(served.options[0].rules, [{ id: 'credits', level: 'must', met: true, label: '12 to 18 credits' }], 'the screen shows only what the college stated as met')
+})
+
+test('a rule with no met and no kind is still refused, and a kind the generator does not know is passed on rather than guessed', () => {
+  assert.equal(parseRegistrationCalendar(setting({ options: [{ id: 'A', name: 'x', sections: ['F26-CS101-01'], rules: [{ id: 'x', level: 'must', label: 'x' }] }] })).ok, false)
+  const odd = parseRegistrationCalendar(setting({ options: [{ id: 'A', name: 'x', sections: ['F26-CS101-01'], rules: [{ id: 'x', level: 'must', kind: 'no-pe-on-monday', label: 'x' }] }] }))
+  assert.equal(odd.ok, true)
+  assert.equal(odd.windows[0].options[0].rules[0].kind, 'no-pe-on-monday')
+})

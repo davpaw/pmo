@@ -43,10 +43,26 @@ const validDate = (value) => {
 }
 const validZone = (zone) => { try { new Intl.DateTimeFormat('en-US', { timeZone: zone }); return typeof zone === 'string' } catch { return false } }
 
-/** A rule is the college's own statement: its level, whether the option meets it, and the text it uses for it (held as written). */
+/**
+ * A rule is the college's own statement: its level, the text it uses for it (held as written) and either whether the option meets it
+ * (`met`) or, for a rule the generator checks per student (8.27.50), the fields that make it checkable: `kind` with `min` and `max`
+ * (credits), `days` (days-off) or `time` (earliest-start, latest-end). Those fields are passed through exactly as recorded; whether
+ * they are understood is the generator's call, which makes generation unavailable for a rule it cannot check, never a guess.
+ */
+const RULE_FIELDS = Object.freeze(['kind', 'min', 'max', 'days', 'time'])
+const ruleFields = (rule) => {
+  const out = {}
+  if (typeof rule.kind === 'string' && rule.kind.length <= 32) out.kind = rule.kind
+  for (const key of ['min', 'max']) if (typeof rule[key] === 'number' && Number.isFinite(rule[key])) out[key] = rule[key]
+  if (Array.isArray(rule.days) && rule.days.length <= 7 && rule.days.every((day) => typeof day === 'string' && day.length <= 2)) out.days = [...rule.days]
+  if (typeof rule.time === 'string' && rule.time.length <= 5) out.time = rule.time
+  return out
+}
 const parseRule = (rule) => {
-  if (!rule || typeof rule !== 'object' || !/^[a-z][a-z0-9-]{0,31}$/.test(rule.id ?? '') || !RULE_LEVELS.includes(rule.level) || typeof rule.met !== 'boolean' || !text(rule.label, 120)) return null
-  return { id: rule.id, level: rule.level, met: rule.met, label: rule.label }
+  if (!rule || typeof rule !== 'object' || !/^[a-z][a-z0-9-]{0,31}$/.test(rule.id ?? '') || !RULE_LEVELS.includes(rule.level) || !text(rule.label, 120)) return null
+  const checkable = RULE_FIELDS.some((key) => rule[key] !== undefined)
+  if (typeof rule.met !== 'boolean' && !(checkable && rule.met === undefined && typeof rule.kind === 'string')) return null
+  return { id: rule.id, level: rule.level, ...(typeof rule.met === 'boolean' ? { met: rule.met } : {}), label: rule.label, ...ruleFields(rule) }
 }
 
 const parseOption = (option) => {
@@ -106,7 +122,8 @@ export const registrationFor = (windows, { now = new Date(), sectionOf = () => n
       id: option.id, name: option.name,
       credits: credits.every((value) => Number.isFinite(value)) ? credits.reduce((total, value) => total + value, 0) : null,
       courses: sections.map((section) => ({ sectionId: section.id, courseId: section.courseId, number: section.number, days: section.days, start: section.start, end: section.end, modality: section.modality })),
-      rules: option.rules,
+      // Only the college's own statements are shown with the option; a rule it states for checking per student has no `met` to show.
+      rules: option.rules.filter((rule) => typeof rule.met === 'boolean').map(({ id, level, met, label }) => ({ id, level, met, label })),
     })
   }
   return { term: window.term, timeZone: window.timeZone, today: dayIn(window.timeZone, now), dates: [...window.dates].sort((a, b) => sortKey(a).localeCompare(sortKey(b))), options, withheldOptions: withheld }

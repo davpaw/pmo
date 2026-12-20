@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { REGISTRATION_CALENDAR_ENV, REGISTRATION_CALENDAR_PROMPTS as P, REGISTRATION_CALENDAR_SHAPE, registrationCalendarSetupAdapter as adapter } from './registration-calendar-adapter.js'
+import { REGISTRATION_CALENDAR_ENV, REGISTRATION_CALENDAR_PROMPTS as P, REGISTRATION_CALENDAR_RULE_KINDS, REGISTRATION_CALENDAR_SHAPE, registrationCalendarSetupAdapter as adapter } from './registration-calendar-adapter.js'
 
 test('the registration calendar is not configured until the owning office is named and confirms the dates', () => {
   assert.equal(adapter.install({}).errors.length, 2)
@@ -46,4 +46,14 @@ test('.env.example lists the adapter\'s registration calendar key with a comment
   assert.ok(example, 'has an example line')
   const parsed = JSON.parse(example.slice(example.indexOf('{')))
   for (const term of parsed.terms) for (const date of [term.opens, term.closes, term.advising, term.paymentDue]) assert.match(date, /^2099-/, 'example dates are obviously fake')
+})
+
+test('the rule fields the platform checks are documented in the shape and the instructions, and no limit is invented', () => {
+  const { resources } = adapter.install({ answers: { [P.owner]: 'registrar', [P.confirmed]: 'confirmed' } })
+  assert.deepEqual(Object.keys(REGISTRATION_CALENDAR_RULE_KINDS), ['credits', 'days-off', 'earliest-start', 'latest-end'])
+  const rules = JSON.parse(REGISTRATION_CALENDAR_SHAPE).terms[0].options[0].rules
+  assert.ok(rules.some((rule) => rule.kind === 'credits' && rule.min === 12 && rule.max === 18))
+  assert.ok(rules.some((rule) => rule.kind === 'days-off' && rule.days.includes('F')))
+  assert.match(resources.instructions, /generation is unavailable and why/)
+  assert.match(resources.instructions, /invents no limit/)
 })

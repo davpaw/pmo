@@ -64,7 +64,7 @@ export * from './policy-catalog-adapter.js'
 
 export { institutionSetupAdapter, INSTITUTION_SETUP_ENV, INSTITUTION_SETUP_GUIDE } from './institution-adapter.js'
 
-export { REGISTRATION_CALENDAR_CHANGE, REGISTRATION_CALENDAR_ENV, REGISTRATION_CALENDAR_PROMPTS, REGISTRATION_CALENDAR_SHAPE, registrationCalendarSetupAdapter } from './registration-calendar-adapter.js'
+export { REGISTRATION_CALENDAR_CHANGE, REGISTRATION_CALENDAR_ENV, REGISTRATION_CALENDAR_PROMPTS, REGISTRATION_CALENDAR_RULE_KINDS, REGISTRATION_CALENDAR_SHAPE, registrationCalendarSetupAdapter } from './registration-calendar-adapter.js'
 
 export * from './access-policy-adapter.js'
 export { CCAC_CATALOG_SOURCE, createCatalogExtractionProfile } from './catalog-extraction-setup.js'

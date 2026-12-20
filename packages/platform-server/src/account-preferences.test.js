@@ -85,3 +85,13 @@ test('the reminder service reads only the three channel choices, and nothing whe
   store.remove('p1')
   assert.equal(choices('p1'), null)
 })
+
+test('the server seam the reminder service reads follows the account: kept choices, then none after withdrawal', async () => {
+  const h = createHarness()
+  assert.equal(h.api.channelChoicesFor('student-1'), null)
+  await put(h, 'student-1', { ...PREFS, notifications: { email: false, text: false, inApp: true } })
+  assert.deepEqual(h.api.channelChoicesFor('student-1'), { email: false, text: false, inApp: true })
+  assert.equal(h.api.channelChoicesFor('student-2'), null)
+  await h.call('student-1', 'DELETE', PATH, { body: {} })
+  assert.equal(h.api.channelChoicesFor('student-1'), null)
+})
