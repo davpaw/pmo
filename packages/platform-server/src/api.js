@@ -70,6 +70,7 @@ import { classById, isInstructorOf } from './educator-classes.js'
 import { LmsImportError, createLmsGradeImport } from './lms-grade-import.js'
 import { FINALIZE_UNIT, GradeError, UNLOCK_UNIT, createEducatorGradeReadHandlers, createGradeStore, gradeLockOf } from './educator-grades.js'
 import { createPersonMatcher } from './person-match.js'
+import { policyImpact, validatePolicyChange } from './policy-impact.js'
 import { courseCapacity } from './registrar-capacity.js'
 import { CONTEXTUAL_READ_VERSION, readParametersFor, validateReadQuery } from '../../../src/contracts/contextual-read.js'
 
@@ -1393,6 +1394,13 @@ export const createPlatformApi = ({
   route('GET', '/v1/platform/registrar/course-capacity', requireRole('registrar'), ({ query }) => {
     const inputs = capacityInputs() ?? {}
     return respond(200, courseCapacity({ sectionRows: imports.datasetRows('sections'), enrollmentRows: imports.datasetRows('enrollments'), term: typeof query?.term === 'string' ? query.term : null, forecast: inputs.forecast ?? null, needs: inputs.needs ?? null }))
+  })
+  // Projection of a proposed academic-rule change for the Provost (8.16.9). Counts only; no student is named.
+  route('GET', '/v1/platform/provost/policy-impact', requireRole('executive'), ({ query }) => {
+    const checked = validatePolicyChange(query)
+    if (checked.error) return failure(400, checked.error.code, checked.error.message)
+    const out = policyImpact({ change: checked.change, sectionRows: imports.datasetRows('sections'), enrollmentRows: imports.datasetRows('enrollments'), term: typeof query?.term === 'string' ? query.term : null })
+    return out.error ? failure(404, out.error.code, out.error.message) : respond(200, out)
   })
   route('PUT', '/v1/platform/consent', anyone, ({ actor, body }) => {
     const done = consent.set(actor.id, body.scopes)
