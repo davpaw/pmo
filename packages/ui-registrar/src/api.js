@@ -3,6 +3,7 @@ import { createLifecycleApi, lifecycleResources } from '@highered/ui-lifecycle'
 import { apiRequests, decisionTitle, renderDecisionHeader, renderProposalReasoning, requestResources } from '@highered/ui-requests'
 import { html, lookupInput, raw, toHtml } from '@highered/shared-ui'
 import { renderCommandCenter } from './command-center-view.js'
+import { CAPACITY_RESOURCE } from './capacity-view.js'
 import { sayCenter } from './command-center-copy.js'
 import { renderApiRecord } from '@highered/ui-kernel'
 import { ownedElsewhere } from './enrollment-model.js'
@@ -92,6 +93,7 @@ export const registrarResources = Object.freeze({
   corrections: { id: 'record-corrections', label: 'Records correction requests', path: requestResources.proposals.path },
   gradeRequests: { id: 'grade-requests', label: 'Grade finalize and unlock requests', path: GRADE_REQUESTS_PATH },
   publicationGate: { id: 'publication-gate', label: 'Catalog release decisions', path: requestResources.inbox.path },
+  capacity: CAPACITY_RESOURCE,
   scenarioGate: { id: 'scenario-gate', label: 'Schedule scenario decisions', path: requestResources.inbox.path },
 })
 
@@ -112,6 +114,7 @@ export const createRegistrarApi = () => {
       if (apiRequests.allows(path, method)) return true
       if (method === 'POST' && path === '/v1/records/record-correction/proposals') return true
       if (method === 'GET' && path === GRADE_REQUESTS_PATH) return true
+      if (method === 'GET' && path === CAPACITY_RESOURCE.path) return true
       return false
     },
 
@@ -124,6 +127,8 @@ export const createRegistrarApi = () => {
       if (id === requestResources.inbox.id) {
         return html`<div class="stack">${renderCommandCenter(state)}<section class="stack" aria-labelledby="command-decisions" data-registrar-decisions><h2 id="command-decisions">${sayCenter(state)('decisions.title')}</h2>${raw(toHtml(apiRequests.render(id, body, state)).replace(/<h1(?=[\s>])/g, '<h2').replace(/<\/h1>/g, '</h2>'))}</section></div>`
       }
+      // The capacity read is drawn inside the command center from the held resource, never as a card of its own.
+      if (id === CAPACITY_RESOURCE.id) return ''
       if (id === requestResources.proposals.id || id === 'detail') {
         return apiRequests.render(id, body, state)
       }

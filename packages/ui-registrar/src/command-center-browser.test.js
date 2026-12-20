@@ -31,7 +31,10 @@ const probe = async () => {
       check(document.documentElement.scrollWidth <= W + 1, `${label}: horizontal overflow ${document.documentElement.scrollWidth} > ${W}`)
       check(document.querySelector('[data-stat=risk] dd').textContent.trim() === (language === 'es-US' ? 'No cargado' : 'Not loaded'), `${label}: graduation at risk is not Not loaded`)
       check(document.querySelector('[data-attention=record-corrections][data-rank=critical]') && document.querySelector('[data-attention=publication-gate][data-rank=upcoming]'), `${label}: the attention rows are not ranked`)
-      check(!/undefined|\[object Object\]|NaN/.test(text), `${label}: a raw value is shown`)
+      await until(() => document.querySelector('[data-capacity-table]'))
+      check(document.querySelectorAll('[data-capacity-table] tbody tr').length === 2 && document.querySelector('[data-course=BIO301] [data-gap]').textContent.trim().length > 0, `${label}: the capacity table is not drawn`)
+      check(document.documentElement.scrollWidth <= W + 1, `${label}: horizontal overflow with the capacity table`)
+      check(!/undefined|\[object Object\]|NaN/.test(document.querySelector('#main').textContent), `${label}: a raw value is shown`)
       document.querySelector('[data-attention=record-corrections] [data-action=navigate]').click()
       await until(() => store.getState().route === 'record-corrections')
       for (const control of document.querySelectorAll('#app button')) check(control.textContent.trim() || control.getAttribute('aria-label'), `${label}: an unnamed button`)
@@ -53,6 +56,7 @@ test('the registrar command center fits in English and Spanish, left to right an
       for await (const chunk of req) void chunk
       if (path.endsWith('/auth/session')) return send({ actor: { id: 'registrar-1', roles: ['registrar'] } })
       if (path === '/v1/platform/inbox') return send({ queue, recent: [{ id: 'r1', title: 'Done', status: 'approved', workUnitIds: [], steps: [] }] })
+      if (path === '/v1/platform/registrar/course-capacity') return send({ term: 'F26', inputs: { seats: 'available', forecast: 'available', graduating: 'available' }, forecast: { model: { id: 'demand', version: '3' }, dataAsOf: '2026-10-01' }, forecastErrors: [], total: 2, truncated: false, rows: [{ courseId: 'BIO301', sections: 2, seats: 80, enrolled: 2, available: 78, forecastDemand: 99, forecastLow: 90, forecastHigh: 110, gap: -19, graduatingNeed: 19 }, { courseId: 'CS310', sections: 1, seats: 90, enrolled: 0, available: 90, forecastDemand: 84, forecastLow: 80, forecastHigh: 90, gap: 6, graduatingNeed: 0 }] })
       if (path === '/v1/platform/proposals') return send({ proposals: [] })
       return send({ error: { code: 'NOT_FOUND' } }, 404)
     }

@@ -3,6 +3,7 @@ import { button } from '@highered/shared-ui'
 import { chip } from '@highered/ui-kernel'
 import { commandCenterOf } from './command-center-model.js'
 import { sayCenter, sayCenterPlain } from './command-center-copy.js'
+import { renderCapacity } from './capacity-view.js'
 import { renderPrepare } from './prepare-view.js'
 
 /**
@@ -51,6 +52,7 @@ export const renderCommandCenter = (state) => {
           <td style="text-align:start">${row.route ? button({ label: plain(`action.${row.id}`), data: { action: 'navigate', route: row.route } }) : say(`action.${row.id}`)}</td>
         </tr>`)}</tbody></table></div>` : html`<p class="muted" role="status" data-attention-none>${say('attention.none')}</p>`}
     </section>
+    ${renderCapacity(state)}
     ${renderPrepare(state, model)}
   </div>`
 }

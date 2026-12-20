@@ -51,7 +51,7 @@ export const registrarModule = defineModule({
     roles: ['registrar'],
     domain: registrarApi,
     routes: {
-      inbox: [requestResources.inbox],
+      inbox: [requestResources.inbox, registrarResources.capacity],
       studio: [governanceResources.policies, governanceResources.drafts],
       enrollment: [registrarResources.pipeline],
       'record-corrections': [registrarResources.corrections, registrarResources.gradeRequests],

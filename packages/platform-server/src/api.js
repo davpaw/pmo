@@ -70,6 +70,7 @@ import { classById, isInstructorOf } from './educator-classes.js'
 import { LmsImportError, createLmsGradeImport } from './lms-grade-import.js'
 import { FINALIZE_UNIT, GradeError, UNLOCK_UNIT, createEducatorGradeReadHandlers, createGradeStore, gradeLockOf } from './educator-grades.js'
 import { createPersonMatcher } from './person-match.js'
+import { courseCapacity } from './registrar-capacity.js'
 import { CONTEXTUAL_READ_VERSION, readParametersFor, validateReadQuery } from '../../../src/contracts/contextual-read.js'
 
 /**
@@ -205,6 +206,8 @@ export const createPlatformApi = ({
   modelGateway = createModelGateway({ config: resolveModelConfig({}) }),
   /** Model-driven agents the launcher injects, keyed by name (see agent-ask.js). The server never imports an agent package. */
   agentRunners = {},
+  /** Inputs for the registrar's course-capacity read (8.23.19): () => { forecast?, needs? }. A host supplies an approved demand forecast and the graduating students' remaining required courses; without them the read says they were not available. */
+  capacityInputs = () => ({}),
   /** Reaches Query for cited catalog passages (catalog-retrieval.js). It holds the Query token; without one the routes answer 501. */
   catalogRetrieval = createCatalogRetrieval(),
   campusMaps = createCampusMapService(),
@@ -1385,6 +1388,11 @@ export const createPlatformApi = ({
       return { id: record.id, kind: step.workUnitId === FINALIZE_UNIT ? 'finalize' : 'unlock', status: record.status, revision: revisionOf(record), createdAt: record.createdAt, requestedBy: requesterOf(record), ...educatorGrades.decisionSummary(classId, decidedBefore) }
     })
     return respond(200, { requests })
+  })
+  // Required-course capacity (8.23.19): seats from the published sections, a forecast and graduating needs only when a host supplied them. Counts only; no student is named.
+  route('GET', '/v1/platform/registrar/course-capacity', requireRole('registrar'), ({ query }) => {
+    const inputs = capacityInputs() ?? {}
+    return respond(200, courseCapacity({ sectionRows: imports.datasetRows('sections'), enrollmentRows: imports.datasetRows('enrollments'), term: typeof query?.term === 'string' ? query.term : null, forecast: inputs.forecast ?? null, needs: inputs.needs ?? null }))
   })
   route('PUT', '/v1/platform/consent', anyone, ({ actor, body }) => {
     const done = consent.set(actor.id, body.scopes)
