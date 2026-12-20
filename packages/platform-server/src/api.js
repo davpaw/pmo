@@ -51,6 +51,7 @@ import { AssignmentError, createAssignmentStore } from './assignment-store.js'
 import { AuthorizationError, createAuthorizationStore } from './authorization-store.js'
 import { ConsentError, createConsentStore } from './consent-store.js'
 import { IdPhotoError, createIdPhotoStore } from './id-photo-store.js'
+import { RequestTypesError, createRequestTypesStore } from './request-types-store.js'
 import { ACCOUNT_PREFERENCES_SCOPE, AccountPreferencesError, channelChoicesFor, createAccountPreferencesStore } from './account-preferences-store.js'
 import { AccessReportError, DECIDING_ROLES as ACCESS_REPORT_DECIDERS, createAccessReportReadHandlers, createAccessReportStore } from './access-reports.js'
 import { ALL_DECIDING_ROLES as SUPPORT_DECIDERS, SupportAppointmentError, createSupportAppointmentStore } from './support-appointments.js'
@@ -282,6 +283,7 @@ export const createPlatformApi = ({
   const consent = createConsentStore({ storage: storage.records, audit, now })
   const accountPreferences = createAccountPreferencesStore({ storage: storage.records, audit, now })
   const idPhotos = createIdPhotoStore({ storage: storage.records, audit, now })
+  const requestTypes = createRequestTypesStore({ storage: storage.records, audit, now })
   const authorizations = createAuthorizationStore({ storage: storage.records, audit, now, workUnits })
   // The entries of a person's own access log: every staff and proxy access that names them, with who, what, and why.
   // A proxy's reason is the purpose the student signed. Each entry has the id of its ledger position, so it can be reported.
@@ -1444,6 +1446,21 @@ export const createPlatformApi = ({
     consent.set(actor.id, consent.scopesFor(actor.id).filter((scope) => scope !== ACCOUNT_PREFERENCES_SCOPE))
     return respond(200, { kept: false, removed })
   }, { writes: true, lti: { action: 'self' } })
+
+  // The request types the college published (8.10.20). A student reads only the active ones; the administrator reads and publishes the whole list.
+  route('GET', '/v1/platform/request-types', requireRole('student', PLATFORM_ROLES.ADMIN), ({ actor }) => {
+    const whole = hasRole(actor, PLATFORM_ROLES.ADMIN)
+    return respond(200, whole ? requestTypes.all() : { types: requestTypes.active() }, { 'cache-control': 'no-store' })
+  })
+  route('PUT', '/v1/platform/request-types', requireRole(PLATFORM_ROLES.ADMIN), ({ actor, body }) => {
+    if (!body || typeof body !== 'object' || Object.keys(body).some((key) => key !== 'types')) return failure(400, 'REQUEST_TYPES_INVALID', 'Send types only.')
+    try {
+      return respond(200, requestTypes.publish(body.types, actor.id))
+    } catch (error) {
+      if (error instanceof RequestTypesError) return failure(error.status, error.code, error.message)
+      throw error
+    }
+  }, { writes: true })
 
   // The student's ID card photo (8.27.58). Only the signed-in person's own copy; the reference it returns is what the card request carries.
   const idPhotoFor = (actor) => (actor.kind === 'person' ? null : failure(403, 'ID_PHOTO_PERSON_REQUIRED', 'A signed-in person keeps their own ID photo.'))

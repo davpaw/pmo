@@ -32,6 +32,7 @@ test('setup records the types, offices and feed reference names, and says how a 
   assert.equal(resources.status, 'recorded'); assert.equal(resources.requestTypes.length, 3)
   assert.deepEqual(resources.offices, ['residence-life', 'it']); assert.deepEqual(resources.feedReferences, ['DINING_FEED_REF'])
   assert.deepEqual(resources.credentialReferences, {}); assert.deepEqual(resources.envKeys, ['DINING_FEED_REF'])
+  assert.match(resources.instructions, /PUT \/v1\/platform\/request-types/); assert.match(resources.instructions, /institution administrator publishes/)
   assert.match(resources.instructions, /rotate it/); assert.match(resources.instructions, /revoke the old one/); assert.equal(REQUEST_FEED_ROTATION.includes('records only that name'), true)
 })
 
