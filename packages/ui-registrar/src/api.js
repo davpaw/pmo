@@ -1,7 +1,9 @@
 import { createGovernanceApi, governanceResources } from '@highered/ui-governance'
 import { createLifecycleApi, lifecycleResources } from '@highered/ui-lifecycle'
 import { apiRequests, decisionTitle, renderDecisionHeader, renderProposalReasoning, requestResources } from '@highered/ui-requests'
-import { html, lookupInput } from '@highered/shared-ui'
+import { html, lookupInput, raw, toHtml } from '@highered/shared-ui'
+import { renderCommandCenter } from './command-center-view.js'
+import { sayCenter } from './command-center-copy.js'
 import { renderApiRecord } from '@highered/ui-kernel'
 import { ownedElsewhere } from './enrollment-model.js'
 import { say } from './enrollment-copy.js'
@@ -118,7 +120,11 @@ export const createRegistrarApi = () => {
         return governanceApi.render(id, body, state)
       }
       if (id === 'detail' && body.workUnitId === 'highered.registration.schedule') return renderScheduleHolds(enrollmentApi, body, state)
-      if (id === requestResources.inbox.id || id === requestResources.proposals.id || id === 'detail') {
+      // Connected, the registrar's home is the command center above the decision inbox (8.23.17); the inbox's own headings step down.
+      if (id === requestResources.inbox.id) {
+        return html`<div class="stack">${renderCommandCenter(state)}<section class="stack" aria-labelledby="command-decisions" data-registrar-decisions><h2 id="command-decisions">${sayCenter(state)('decisions.title')}</h2>${raw(toHtml(apiRequests.render(id, body, state)).replace(/<h1(?=[\s>])/g, '<h2').replace(/<\/h1>/g, '</h2>'))}</section></div>`
+      }
+      if (id === requestResources.proposals.id || id === 'detail') {
         return apiRequests.render(id, body, state)
       }
       if (id === lifecycleResources['enrollment.matriculation'].id) {

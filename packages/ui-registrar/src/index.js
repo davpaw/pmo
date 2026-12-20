@@ -1,4 +1,5 @@
 import { defineModule, readGate, roleOf, routeAssistant } from '@highered/ui-kernel'
+import { html, raw, toHtml } from '@highered/shared-ui'
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestResources, requestsPart } from '@highered/ui-requests'
 import { governancePart, governanceResources, renderStudio, studioIntent, studioRoute } from '@highered/ui-governance'
 import { lifecyclePart } from '@highered/ui-lifecycle'
@@ -9,7 +10,9 @@ import { renderEnrollment } from './views-enrollment.js'
 import { enrollmentBindings } from './enrollment-actions.js'
 import { emptyEnrollmentUi, holdsOf, ownedElsewhere } from './enrollment-model.js'
 import { sayPlain } from './enrollment-copy.js'
+import { sayCenter } from './command-center-copy.js'
 import { renderRecordCorrections } from './correction-view.js'
+import { renderCommandCenter } from './command-center-view.js'
 
 /** The platform reads the registrar screens show. */
 export const REGISTRAR_READS = Object.freeze({ queue: 'platform.proposals', pipeline: 'highered.enrollment.matriculation' })
@@ -33,6 +36,10 @@ const describeBlocked = (ctx, item) => {
   }
 }
 
+const gatedInbox = readGate(REGISTRAR_READS.queue, renderDecisionInbox)
+/** The registrar's home (8.23.17): the command center first, then the decision list it points into, whose own page heading steps down. */
+const homeView = (state, meta) => html`<div class="stack">${renderCommandCenter(state)}<section class="stack" aria-labelledby="command-decisions" data-registrar-decisions><h2 id="command-decisions">${sayCenter(state)('decisions.title')}</h2>${raw(toHtml(gatedInbox(state, meta)).replace(/<h1(?=[\s>])/g, '<h2').replace(/<\/h1>/g, '</h2>'))}</section></div>`
+
 /**
  * Registrar module: decisions that change capacity or records, review of
  * policy changes, and the enrollment pipeline with its holds. The registrar
@@ -55,8 +62,8 @@ export const registrarModule = defineModule({
   id: 'registrar',
   requires: [requestsPart, governancePart, lifecyclePart, catalogPart, schedulerPart],
   role: roleOf('registrar', 'inbox'),
-  routes: [decisionInboxRoute, studioRoute, ENROLLMENT_ROUTE, CORRECTIONS_ROUTE, CATALOG_ROUTES.rules, SCHEDULER_ROUTES.gate],
-  views: { inbox: readGate(REGISTRAR_READS.queue, renderDecisionInbox), studio: renderStudio, enrollment: readGate(REGISTRAR_READS.pipeline, renderEnrollment), 'record-corrections': renderRecordCorrections, 'publication-gate': renderPublicationRules, 'scenario-gate': renderScheduleGate },
+  routes: [{ ...decisionInboxRoute, label: 'Command center', icon: '◎' }, studioRoute, ENROLLMENT_ROUTE, CORRECTIONS_ROUTE, CATALOG_ROUTES.rules, SCHEDULER_ROUTES.gate],
+  views: { inbox: homeView, studio: renderStudio, enrollment: readGate(REGISTRAR_READS.pipeline, renderEnrollment), 'record-corrections': renderRecordCorrections, 'publication-gate': renderPublicationRules, 'scenario-gate': renderScheduleGate },
   reads: {
     [REGISTRAR_READS.queue]: {
       label: 'the decision inbox',
