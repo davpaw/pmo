@@ -10837,7 +10837,7 @@
             {
               "id": "8.27.47", "title": "Move the student screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, with a plain string still allowed, but migrated no module, so all 34 role modules stay English in Spanish. Move the student module's route labels to translated messages (en-US and es-US, key parity test) and regenerate the Atlas registry so it records the message keys. The other roles follow in their own UI epics, each one step, using the student change as the pattern.",
               "status": "roadmap", "kind": "build", "modules": ["ui-student", "module-atlas"], "dependsOn": ["8.27.39"],
-              "scope": { "crossModuleReason": "The student module supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "scope": { "crossModuleReason": "The student module supplies the labels and module-atlas regenerates the registry that records route labels.", "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Label wording only; the registry change is generated, not hand-edited." },
               "value": { "score": 3, "why": "A Spanish-speaking student sees navigation in Spanish." },
