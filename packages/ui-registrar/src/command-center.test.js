@@ -91,3 +91,27 @@ test('without the platform read there are no event rows and no not-checked line,
   const bad = { ...connected([]), resources: { 'registrar-attention': { status: 'loaded', data: { items: [{ id: 'holds', rank: 'high', count: 'x' }, { id: 'holds', rank: 'urgent', count: 2 }], notEvaluated: [] } } } }
   assert.deepEqual(commandCenterOf(bad).rows, [])
 })
+
+// Step 8.23.33: failed integrations in the attention table, named, with no screen to open and no record content.
+const INTEGRATIONS = (systems) => ({ ...connected([], 'en-US'), resources: { 'registrar-attention': { status: 'loaded', data: { items: [{ id: 'integrations', event: 'integration.failed', rank: 'upcoming', count: systems.length, systems, windowDays: 30, policy: null }], notEvaluated: [] } } } })
+
+test('a failed integration is an Upcoming row that names the known systems, with plain text for its action and nothing to open', () => {
+  const state = INTEGRATIONS(['dining', 'parking'])
+  const [row] = commandCenterOf(state).rows
+  assert.deepEqual([row.id, row.rank, row.count, row.route, row.systems], ['ev-integrations', 'upcoming', 2, null, ['dining', 'parking']])
+  const out = page(state)
+  assert.match(out, /data-attention="ev-integrations" data-rank="upcoming"/)
+  assert.match(out, /Integrations/); assert.match(out, /2 in 30 days/); assert.match(out, /Dining and Parking|Dining, Parking/); assert.match(out, /Check the system/)
+  const rowHtml = out.slice(out.indexOf('data-attention="ev-integrations"'), out.indexOf('</tr>', out.indexOf('data-attention="ev-integrations"')))
+  assert.doesNotMatch(rowHtml, /<button/, 'there is no screen that resolves it, so nothing looks clickable')
+  const es = page({ ...state, preferences: { language: 'es-US', locale: 'es-US' } })
+  assert.match(es, /Integraciones/); assert.match(es, /2 en 30 días/); assert.match(es, /Comedor/); assert.match(es, /Estacionamiento/); assert.match(es, /Revise el sistema/)
+})
+
+test('a system this screen has no label for is left out of the names, and no name is shown without one', () => {
+  const out = page(INTEGRATIONS(['dining', '<img src=x>', 'payroll']))
+  assert.match(out, /Dining/); assert.doesNotMatch(out, /payroll|&lt;img|<img src/)
+  const none = commandCenterOf(INTEGRATIONS(['payroll'])).rows[0]
+  assert.deepEqual(none.systems, [])
+  assert.doesNotMatch(page(INTEGRATIONS(['payroll'])), /data-systems/)
+})

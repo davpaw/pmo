@@ -10,6 +10,7 @@ const chrome = [process.env.CHROME_PATH, '/Applications/Google Chrome.app/Conten
 
 // Step 8.23.17: the registrar command center on a connected platform, in English and Spanish, left to right and right to left, at 200% text.
 const probe = async () => {
+  const es0 = language => language === 'es-US' ? ['Integraciones', '2 en 30 días', 'Comedor', 'Estacionamiento', 'Revise el sistema'] : ['Integrations', '2 in 30 days', 'Dining', 'Parking', 'Check the system']
   const check = (value, message) => { if (!value) throw Error(message) }
   const until = async fn => { for (let n = 0; n < 300; n++) { if (fn()) return; await new Promise(resolve => setTimeout(resolve, 20)) } throw Error('The page did not settle: ' + document.body.innerText.slice(0, 300)) }
   const result = value => { document.querySelector('#result').textContent = JSON.stringify(value) }
@@ -35,6 +36,9 @@ const probe = async () => {
       check(document.querySelector('[data-attention=ev-holds]').dataset.rank === 'high' && document.querySelector('[data-attention=ev-grades]').dataset.rank === 'upcoming', `${label}: the event rows are not ranked`)
       check(document.querySelector('[data-attention=ev-dropped]').textContent.includes(language === 'es-US' ? '5 en 30 días' : '5 in 30 days'), `${label}: the dropped-course impact is not in the person's language`)
       check(document.querySelector('[data-attention-unevaluated]').textContent.includes(language === 'es-US' ? '4 tipos de evento' : '4 event types'), `${label}: the not-checked line is missing`)
+      const integ = document.querySelector('[data-attention=ev-integrations]')
+      check(integ && integ.dataset.rank === 'upcoming' && !integ.querySelector('button'), `${label}: the integrations row is missing or has a button`)
+      check(es0(language).every(word => integ.textContent.includes(word)), `${label}: the integrations row is not in the person's language`)
       check([...document.querySelectorAll('[data-attention] button')].every(b => b.getBoundingClientRect().height >= 43), `${label}: an attention button is under 44px tall`)
       await until(() => document.querySelector('[data-capacity-table]'))
       check(document.querySelectorAll('[data-capacity-table] tbody tr').length === 2 && document.querySelector('[data-course=BIO301] [data-gap]').textContent.trim().length > 0, `${label}: the capacity table is not drawn`)
@@ -71,7 +75,7 @@ test('the registrar command center fits in English and Spanish, left to right an
       if (path.endsWith('/auth/session')) return send({ actor: { id: 'registrar-1', roles: ['registrar'] } })
       if (path === '/v1/platform/inbox') return send({ queue, recent: [{ id: 'r1', title: 'Done', status: 'approved', workUnitIds: [], steps: [] }] })
       if (path === '/v1/platform/registrar/course-capacity') return send({ term: 'F26', inputs: { seats: 'available', forecast: 'available', graduating: 'available' }, forecast: { model: { id: 'demand', version: '3' }, dataAsOf: '2026-10-01' }, forecastErrors: [], total: 2, truncated: false, rows: [{ courseId: 'BIO301', sections: 2, seats: 80, enrolled: 2, available: 78, forecastDemand: 99, forecastLow: 90, forecastHigh: 110, gap: -19, graduatingNeed: 19 }, { courseId: 'CS310', sections: 1, seats: 90, enrolled: 0, available: 90, forecastDemand: 84, forecastLow: 80, forecastHigh: 90, gap: 6, graduatingNeed: 0 }] })
-      if (path === '/v1/platform/registrar/attention') return send({ windowDays: 30, items: [{ id: 'holds', event: 'registration.hold_placed', rank: 'high', count: 3, policy: { id: 'dataset.holds', version: 1 }, evaluation: 'record-and-monitor' }, { id: 'dropped', event: 'registration.course_dropped', rank: 'upcoming', count: 5, windowDays: 30 }, { id: 'grades', event: 'records.grade_amended', rank: 'upcoming', count: 2, windowDays: 30 }], notEvaluated: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }] })
+      if (path === '/v1/platform/registrar/attention') return send({ windowDays: 30, items: [{ id: 'holds', event: 'registration.hold_placed', rank: 'high', count: 3, policy: { id: 'dataset.holds', version: 1 }, evaluation: 'record-and-monitor' }, { id: 'dropped', event: 'registration.course_dropped', rank: 'upcoming', count: 5, windowDays: 30 }, { id: 'grades', event: 'records.grade_amended', rank: 'upcoming', count: 2, windowDays: 30 }, { id: 'integrations', event: 'integration.failed', rank: 'upcoming', count: 2, systems: ['dining', 'parking'], windowDays: 30, policy: null }], notEvaluated: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }] })
       if (path === '/v1/platform/registrar/policy-impact/students') return send({ label: 'projection', change: { kind: 'add_prerequisite', courseId: 'BIO301', prerequisiteId: 'BIO201' }, students: ['S-0001', 'S-0002'], count: 2, reason: null })
       if (path === '/v1/platform/proposals') return send({ proposals: [] })
       return send({ error: { code: 'NOT_FOUND' } }, 404)
