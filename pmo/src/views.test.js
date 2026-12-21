@@ -6,12 +6,22 @@ import { toHtml } from './ui/index.js'
 import { indexPlan } from './plan.js'
 import { DEFAULT_UI, NAV, answersNeeded, parseRoute, renderRoute } from './views.js'
 
-// Plan and guardrail prose quotes the leak it guards against; neutralise it so the leak check stays meaningful.
-const load = (name) => JSON.parse(readFileSync(fileURLToPath(new URL(`../data/${name}`, import.meta.url)), 'utf8').replaceAll('[object Object]', 'an object placeholder'))
+// Normalize literals already present in fixture prose; keep the rendered-output detector strict.
+const fixtureText = (text) => text.replaceAll('[object Object]', 'an object placeholder').replaceAll('undefined', 'a missing-value literal')
+const load = (name) => JSON.parse(fixtureText(readFileSync(fileURLToPath(new URL(`../data/${name}`, import.meta.url)), 'utf8')))
 const plan = load('plan.json')
 const ctx = { plan, index: indexPlan(plan), catalog: load('catalog.generated.json'), guardrails: load('guardrails.json'), project: load('project.json'), live: null }
 const render = (hash, c = ctx, ui = DEFAULT_UI()) => toHtml(renderRoute(parseRoute(hash), c, ui))
 const leaks = (out) => out.includes('[object Object]') || /undefined/.test(out.replace(/chip chip-warn">undefined/g, ''))
+
+test('fixture source examples cannot masquerade as renderer leaks', () => {
+  const source = JSON.stringify({ summary: "The expression undefined !== 'PENDING' is valid JavaScript; [object Object] is a documented sentinel." })
+  const normalized = JSON.parse(fixtureText(source))
+  assert.equal(leaks(`<p>${normalized.summary}</p>`), false)
+  for (const output of ['<p>undefined</p>', '<p>Hello undefined</p>', '<input value="undefined">', '<p>[object Object]</p>']) assert.equal(leaks(output), true, output)
+  assert.equal(leaks('<span class="chip chip-warn">undefined</span>'), false, 'retain the existing explicit unknown-chip exemption')
+  assert.equal(leaks(`<p>${normalized.summary}</p><input value="undefined">`), true, 'fixture normalization must not hide a placeholder introduced during rendering')
+})
 
 test('every section renders without leaking object placeholders', () => {
   for (const [key] of NAV) {
