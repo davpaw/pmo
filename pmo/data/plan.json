@@ -961,7 +961,7 @@
             },
             {
               "id": "6.1.30", "title": "Keep render leak checks from treating quoted source as a placeholder", "summary": "A host plan can legitimately quote JavaScript containing the missing-value keyword. The generic rendered-output smoke test currently flags any substring occurrence, causing real step detail pages to fail despite correctly escaped prose. Test standalone rendered placeholders and the missing-value keyword attribute values, while preserving object-placeholder checks and the existing explicit the missing-value keyword warning-chip exemption. Add direct positive and negative regression cases; change no production UI or historical plan prose.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "status": "complete", "completedAt": "2026-12-21", "evidence": ["pmo/src/views.test.js"], "notes": "Test-only correction: normalize already-present literal examples in fixture prose before rendering while retaining the strict output detector unchanged. Positive cases cover standalone, embedded and attribute placeholders; mixed normalized prose plus a newly emitted placeholder still fails. No production UI changes.", "kind": "build", "modules": ["pmo"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Test-only correction must continue detecting true placeholder text and attributes." },
               "value": { "score": 4, "why": "Real source examples in plan descriptions must not break the host quality suite." },
