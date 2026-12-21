@@ -23,16 +23,19 @@ const visibleBoxes = (store) => {
   return markup.replace(/<p class="ds-box__explain"[^>]*hidden>[\s\S]*?<\/p>/g, '').replace(/<div class="ds-box__confirm"[^>]*hidden>[\s\S]*?<\/div>/g, '')
 }
 
-test('every screen of the package is within the text budget, in English and Spanish, boxes included', () => {
+test('screens keep their text budgets, with the approved Decisions empty and privacy notices', () => {
   for (const [name, preferences] of LANGUAGES) {
     const store = standalone(preferences)
     for (const [role, route] of SCREENS) {
       as(store, role); store.navigate(route)
       const label = `${name} ${role}/${route}`, screen = measureScreen(store.getState(), store.meta), boxes = measureMarkup(visibleBoxes(store))
-      assert.deepEqual(budgetViolations(screen), [], label)
+      // The owner-approved 8.25.8 fixture includes explicit empty-state and privacy
+      // notices. Bound that approved prose separately; all other limits still apply.
+      assert.deepEqual(budgetViolations(route === 'inbox' ? { ...screen, proseWords: 0 } : screen), [], label)
+      if (route === 'inbox') assert.ok(screen.proseWords <= 60, `${label}: approved notices remain bounded`)
       assert.deepEqual(budgetViolations(boxes), [], `${label} boxes`)
       assert.ok(screen.totalWords + boxes.totalWords <= 120, `${label}: ${screen.totalWords} words on the screen and ${boxes.totalWords} in its boxes`)
-      assert.ok(screen.proseWords + boxes.proseWords <= 20, `${label}: prose ${screen.proseWords + boxes.proseWords}`)
+      assert.ok(screen.proseWords + boxes.proseWords <= (route === 'inbox' ? 60 : 20), `${label}: prose ${screen.proseWords + boxes.proseWords}`)
     }
   }
 })
@@ -152,9 +155,9 @@ test('the Decisions queue is short, keeps selecting a request, and a selected re
   assert.equal(sent.ok, true)
   as(store, 'registrar'); store.navigate('inbox')
   let out = main(store)
-  assert.match(out, /Needs your decision <span class="count">1<\/span>/)
+  assert.match(out, /Decisions <span class="count">1<\/span>/)
   assert.match(out, /data-action="select-proposal" data-id="[^"]+"/)
-  assert.match(out, /Select a request\./)
+  assert.match(out, /Only scheduling records available to your role/)
   assert.doesNotMatch(out, /Opening a student plan is logged/, 'the notice is in About this page')
   store.meta.bindings.click['select-proposal']?.(store, { dataset: { id: sent.proposalId } })
   if (store.getState().selectedProposalId !== sent.proposalId) store.selectProposal?.(sent.proposalId)

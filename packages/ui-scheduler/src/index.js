@@ -29,6 +29,16 @@ export const schedulerPart = definePart({
   onRoleChange: () => ({ scheduleRuleErrors: [], gatePending: null }),
 
   actions: (ctx) => ({
+    /** A returned record proposes typed assumptions only; comments are never commands. */
+    draftReturnedScenario(id) {
+      if (!ctx.can('scenario.simulate')) return ctx.denied()
+      const state = ctx.get(), proposal = state.proposals.find(item => item.id === id && item.kind === 'schedule-scenario' && item.status === 'rejected')
+      const scenario = state.scenarios.find(item => item.proposalId === proposal?.id)
+      if (!scenario || scenario.term !== TERM || !Number.isInteger(scenario.demandPct) || scenario.demandPct < DEMAND_RANGE.min || scenario.demandPct > DEMAND_RANGE.max || !roomsOf(scenario).every(id => scheduleData().rooms().some(room => room.id === id))) return ctx.refuse('WHATIF_INVALID')
+      ctx.set({ draft: { demandPct: 100, rooms: [], search: '', returnedDraft: true }, sendPending: false })
+      return { ok: true }
+    },
+
     /** The scheduler changes the assumptions (Update). Nothing in the schedule changes. One room, or several. */
     setWhatIf({ demandPct, roomOutage = '', roomOutages }) {
       if (!ctx.can('scenario.simulate')) return ctx.denied()
@@ -59,6 +69,7 @@ export const schedulerPart = definePart({
     /** The scheduler opens the confirmation. Nothing is sent until they confirm it. */
     askToSend() {
       if (!ctx.can('scenario.request')) return ctx.denied()
+      if (ctx.get().draft?.returnedDraft) return ctx.refuse('WHATIF_INVALID')
       ctx.set({ sendPending: true })
       return { ok: true }
     },
@@ -71,6 +82,7 @@ export const schedulerPart = definePart({
     /** The scheduler asks the registrar to approve the scenario as it is now. The gate in force now must be met. */
     requestApproval() {
       if (!ctx.can('scenario.request')) return ctx.denied()
+      if (ctx.get().draft?.returnedDraft) return ctx.refuse('WHATIF_INVALID')
       if (ctx.degraded()) return ctx.paused()
       const state = ctx.get()
       const { demandPct } = state.whatIf, roomOutages = roomsOf(state.whatIf)
@@ -144,6 +156,7 @@ export const schedulerPart = definePart({
 
   bindings: {
     click: {
+      'scheduler-return-draft': (store, el) => { const result = store.draftReturnedScenario(el.dataset.id); if (result.ok) store.navigate('scenario'); return result },
       'request-approval': (store) => store.askToSend(),
       'confirm-send': (store) => store.requestApproval(),
       'cancel-send': (store) => store.cancelSend(),

@@ -1,6 +1,7 @@
+import { decisionRecord, schedulingKind } from './decision-record.js'
 import { scheduleReviewFor } from '../../../src/contracts/contextual-read.js'
-import { dateTimeText, numberText, percentText, schedulerMessage } from './copy.js'
-import { html } from '@highered/shared-ui'
+import { numberText, percentText, schedulerMessage } from './copy.js'
+import { html, statusPill } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { DEMAND_RANGE } from './data.js'
@@ -53,17 +54,13 @@ const roomRows = state => {
 }
 const scenarioReady = state => {
  const data = selected(state), descriptor = gateOf(state), availableRooms = roomRows(state)
- return ready(state, scenario.id) && ready(state, gate.id) && validGate(descriptor) && availableRooms !== null
+ return !state.viewState?.schedulerReturnedDraft && ready(state, scenario.id) && ready(state, gate.id) && validGate(descriptor) && availableRooms !== null
   && data && Number.isFinite(data.unassignedPct) && data.unassignedPct <= descriptor.gate.maxUnassignedPct
   && Number.isInteger(data.hardViolations) && data.hardViolations >= 0 && data.hardViolations <= descriptor.gate.maxHardViolations
   && (!data.roomOutage || availableRooms.some(room => room.id === data.roomOutage))
 }
 const say = (state, id, values) => schedulerMessage(state, id, values)
 const gateNote = state => ready(state, gate.id) && validGate(gateOf(state)) ? html`<p data-connected-gate>${say(state, 'read.gate', { limit: percentText(state, gateOf(state).gate.maxUnassignedPct), hard: numberText(state, gateOf(state).gate.maxHardViolations) })}</p>` : html`<p>${copy(state).gate}</p>`
-const reviewNote = (state, item) => {
- const evidence = scheduleReviewFor(item)
- return evidence ? html`<section data-schedule-review><p>${say(state, 'read.result', { pct: percentText(state, evidence.unassignedPct), hard: numberText(state, evidence.hardViolations), limit: percentText(state, evidence.gate.maxUnassignedPct) })}</p><p>${say(state, 'read.recorded', { date: dateTimeText(state, evidence.recordedAt) })}</p></section>` : ''
-}
 const roomPicker = state => {
  const list = roomRows(state)
  if (list === null) return html`<p>${say(state, 'read.roomUnavailable')}</p><input type="hidden" name="roomOutage" value="" />`
@@ -92,7 +89,9 @@ const outcome = state => { const response = outcomes.get(state.actor); return re
 const approvalForm = (data, state) => html`<form data-form="scheduler-propose" data-snapshot="${snapshot(data)}"><label>${copy(state).reason}<textarea name="rationale" required minlength="3" maxlength="2000"></textarea></label><button class="btn" type="submit">${say(state, 'read.send')}</button></form>`
 const card = (item, state, decision) => {
  const t = copy(state), registrar = state.actor?.roles?.includes('registrar')
- return html`<article class="card"><h3>${item.id}</h3>${reviewNote(state, item)}${renderApiRecord({ status: item.status, decision: item.decision, workUnitIds: item.workUnitIds }, 0, state.preferences)}
+ const payload = item.steps?.find(step => step.workUnitId === unit('scenario-approval').id || step.workUnitId === unit('scheduler-handoff').id)?.payload
+ const returned = schedulingKind(item) === 'returned'
+ return html`<article class="card"><h3>${say(state, `decisions.kind.${schedulingKind(item)}`)}</h3>${statusPill({ label: say(state, `connected.status.${['awaiting_approval', 'approved', 'executed', 'rejected', 'expired', 'observed', 'rolled_back'].includes(item.status) ? item.status : 'other'}`), tone: item.status === 'rejected' ? 'warn' : 'neutral' })}${decisionRecord(state, { item, reference: payload?.scenarioProposalId ?? payload?.term, reason: item.rationale, comment: item.approvals?.at(-1)?.rationale, evidence: scheduleReviewFor(item), draft: returned && state.role === 'scheduler' && ready(state, inbox.id) })}
   ${decision && item.status === 'awaiting_approval' && item.revision ? html`<form data-form="scheduler-decision" data-id="${item.id}" data-revision="${item.revision}"><label>${t.reason}<textarea name="rationale" required minlength="3" maxlength="2000"></textarea></label><button class="btn" name="decision" value="approve">${t.approve}</button><button class="btn" name="decision" value="reject">${t.reject}</button></form>` : ''}
   ${decision && registrar && item.status === 'approved' && item.revision && item.steps?.some(step => step.workUnitId === unit('scenario-approval').id && typeof step.payload?.term === 'string') ? html`<form data-form="scheduler-handoff" data-id="${item.id}" data-revision="${item.revision}"><label>${t.reason}<textarea name="rationale" required minlength="3" maxlength="2000"></textarea></label><button class="btn" type="submit">${t.handoff}</button></form>` : ''}
  </article>`
@@ -107,21 +106,32 @@ export const schedulerApi = Object.freeze({
   const t = copy(state), data = body.data ?? body
   if (id === rooms.id) return ''
   if ((id === scenario.id || id === 'detail') && !validScenario(data)) return html`<p>${say(state, 'read.scenarioUnavailable')}</p>`
-  if (id === scenario.id || id === 'detail') return html`${outcome(state)}<h3>${data.basis === 'modeled' ? t.modeled : t.observed}</h3>${id === scenario.id && completeScenario(data) ? renderScenarioConnected(state, data, state.detail?.status === 'loaded' && !state.detail.stale && validScenario(bodyOf(state.detail)) ? bodyOf(state.detail) : null) : renderApiRecord(display(data, state.preferences), 0, state.preferences)}<p>${t.noPublish}</p>${id === scenario.id ? html`${gateNote(state)}${confirmation(state)}` : ''}
+  if (id === scenario.id || id === 'detail') return html`${outcome(state)}<h3>${data.basis === 'modeled' ? t.modeled : t.observed}</h3>${id === scenario.id && completeScenario(data) ? renderScenarioConnected(state, data, state.detail?.status === 'loaded' && !state.detail.stale && validScenario(bodyOf(state.detail)) ? bodyOf(state.detail) : null) : renderApiRecord(display(data, state.preferences), 0, state.preferences)}<p>${t.noPublish}</p>${id === scenario.id ? html`${gateNote(state)}${state.viewState?.schedulerReturnedDraft ? html`<p role="status" data-returned-draft>${say(state, 'decisions.drafted')}</p>` : ''}${confirmation(state)}` : ''}
    ${state.actor?.roles?.includes('scheduler') && ready(state, scenario.id) && validScenario(data) ? html`${id === scenario.id ? html`<form data-form="scheduler-simulate"><label>${t.term}<input name="term" value="${data.term}" readonly /></label><label>${t.demand}<input name="demandPct" type="number" min="${DEMAND_RANGE.min}" max="${DEMAND_RANGE.max}" step="1" value="${state.viewState?.schedulerAssumptions?.demandPct ?? 100}" required /></label>${roomPicker(state)}<button class="btn" type="submit">${t.simulate}</button></form>` : ''}${scenarioReady(state) && selected(state) && snapshot(selected(state)) === snapshot(data) ? approvalForm(data, state) : ''}` : ''}`
   if (id === gate.id) return html`${gateNote(state)}${renderGateConnected(state, rows(state), validGate(data) ? data : null)}`
   if (id === requests.id) return html`${outcome(state)}${(Array.isArray(data.proposals) ? data.proposals : []).filter(scheduling).map(item => card(item, state, false))}<p>${t.noPublish}</p>`
-  if (id === inbox.id) return html`${outcome(state)}${gateNote(state)}<p>${t.noPublish}</p>${rows(state).length ? rows(state).map(item => card(item, state, ready(state, inbox.id))) : html`<p>${t.empty}</p>`}`
+  if (id === inbox.id) return html`${outcome(state)}${gateNote(state)}<p>${t.noPublish}</p>${rows(state).length ? rows(state).map(item => card(item, state, ready(state, inbox.id) && (bodyOf(state.resources[inbox.id])?.queue ?? []).some(queued => queued.id === item.id && queued.revision === item.revision) || ready(state, inbox.id) && state.role === 'registrar' && item.status === 'approved')) : html`<p>${say(state, 'decisions.empty')}</p>`}<footer>${say(state, 'decisions.privacy')}</footer>`
  },
  bindings: {
- click: { 'scheduler-cancel': store => store.setViewState({ schedulerSend: null }) },
+ click: { 'scheduler-return-draft': async (store, el) => {
+   const state = store.getState(), actor = state.actor
+   if (state.role !== 'scheduler' || !actor?.roles?.includes('scheduler') || !ready(state, inbox.id)) return { ok: false, code: 'NOT_READY' }
+   const item = rows(state).find(item => item.id === el.dataset.id && item.revision === el.dataset.revision && schedulingKind(item) === 'returned')
+   const payload = item?.steps?.find(step => step.workUnitId === unit('scenario-approval').id)?.payload
+   if (!payload || typeof payload.term !== 'string' || !Number.isInteger(payload.demandPct) || payload.demandPct < DEMAND_RANGE.min || payload.demandPct > DEMAND_RANGE.max || !(payload.roomOutage == null || typeof payload.roomOutage === 'string' && payload.roomOutage.length <= 80)) return { ok: false, code: 'INVALID_ASSUMPTIONS' }
+   store.navigate('scenario')
+   await store.load()
+   const current = store.getState()
+   if (current.actor !== actor || current.role !== 'scheduler' || !ready(current, scenario.id) || !roomRows(current) || bodyOf(current.resources[scenario.id])?.term !== payload.term) return { ok: false, code: 'NOT_READY' }
+   return store.setViewState({ schedulerSend: null, schedulerReturnedDraft: true, schedulerAssumptions: { demandPct: '100', roomOutage: '' } })
+  }, 'scheduler-cancel': store => store.setViewState({ schedulerSend: null }) },
  change: { 'scheduler-room-search': (store, el) => { const form = el.closest('form'); return store.setViewState({ schedulerRoomSearch: String(el.value).slice(0, 80), schedulerAssumptions: { demandPct: field(form, 'demandPct'), roomOutage: field(form, 'roomOutage') }, schedulerSend: null }) } },
  submit: {
   'scheduler-simulate': (store, form) => {
    const state = store.getState(), demand = Number(field(form, 'demandPct')), term = field(form, 'term'), room = field(form, 'roomOutage')
    if (!state.actor?.roles?.includes('scheduler') || !ready(state, scenario.id)) return { ok: false, code: 'NOT_READY' }
    if ((room && !roomRows(state)?.some(item => item.id === room)) || term !== bodyOf(state.resources[scenario.id])?.term || !Number.isInteger(demand) || demand < DEMAND_RANGE.min || demand > DEMAND_RANGE.max || room.length > 80) return { ok: false, code: 'INVALID_ASSUMPTIONS' }
-   store.setViewState({ schedulerSend: null, schedulerAssumptions: { demandPct: String(demand), roomOutage: room } })
+   store.setViewState({ schedulerSend: null, schedulerReturnedDraft: false, schedulerAssumptions: { demandPct: String(demand), roomOutage: room } })
    return store.loadDetail(`${unit('simulation').api.path}?${new URLSearchParams({ term, demandPct: String(demand), roomOutage: room })}`)
   },
   'scheduler-propose': (store, form) => {
@@ -144,7 +154,7 @@ export const schedulerApi = Object.freeze({
   'scheduler-decision': (store, form, event) => {
    const state = store.getState(), action = event.submitter?.value, rationale = field(form, 'rationale')
    if (!['scheduler', 'registrar'].some(role => state.actor?.roles?.includes(role)) || !ready(state, inbox.id)) return { ok: false, code: 'NOT_READY' }
-   const item = rows(state).find(item => item.id === form.dataset.id && item.revision === form.dataset.revision && item.status === 'awaiting_approval')
+   const item = (bodyOf(state.resources[inbox.id])?.queue ?? []).filter(scheduling).find(item => item.id === form.dataset.id && item.revision === form.dataset.revision && item.status === 'awaiting_approval')
    if (!item) return { ok: false, code: 'PROPOSAL_CHANGED' }
    if (!['approve', 'reject'].includes(action) || rationale.length < 3 || rationale.length > 2000) return { ok: false, code: 'INVALID_INPUT' }
    return once(store, `/v1/platform/proposals/${encodeURIComponent(item.id)}/${action}`, { rationale, baseRevision: item.revision })

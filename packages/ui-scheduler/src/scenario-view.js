@@ -91,6 +91,7 @@ const builder = (state, say) => {
       <div class="field"><label for="what-demand">${say('assume.demand')}</label>
         <input id="what-demand" name="demandPct" type="number" min="${DEMAND_RANGE.min}" max="${DEMAND_RANGE.max}" step="1" value="${draft?.demandPct ?? state.whatIf.demandPct}" aria-describedby="what-demand-help" /></div>
       <p id="what-demand-help" class="small muted">${say('assume.demandHelp', { min: numberText(state, DEMAND_RANGE.min), max: numberText(state, DEMAND_RANGE.max) })}</p>
+      ${draft?.returnedDraft ? html`<p role="status">${say('decisions.drafted')}</p>` : ''}
       ${draft ? html`<p class="small muted" data-draft-pending>${say('assume.draftNote')}</p>` : ''}
       <div><button type="submit" class="btn btn--primary">${say('assume.update')}</button></div>
     </form>
@@ -100,7 +101,7 @@ const builder = (state, say) => {
 const BLOCKER_KEY = (blocker) => (blocker.startsWith('hard-violations') ? 'approve.blocker.hard' : blocker.startsWith('unassigned') ? 'approve.blocker.unassigned' : 'approve.blocker.other')
 
 const approval = (state, say, view) => {
-  const gate = evaluateGate(view, state.scenarioGate), mine = state.role === 'scheduler'
+  const gate = evaluateGate(view, state.scenarioGate), mine = state.role === 'scheduler' && !state.draft?.returnedDraft
   return html`<section class="card stack" aria-labelledby="approve-h" data-approval>
     <h2 id="approve-h">${say('approve.title')}</h2>
     <p>${chip(say(gate.allowed ? 'approve.ready' : 'approve.notReady'), gate.allowed ? 'ok' : 'warn', state.preferences)}${gate.allowed ? '' : html` <span class="small muted">${say('approve.rule', { limit: percentText(state, state.scenarioGate.maxUnassignedPct) })}</span>`}</p>
