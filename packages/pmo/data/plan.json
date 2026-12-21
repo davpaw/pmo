@@ -9887,6 +9887,7 @@
             {
               "id": "8.23.21", "title": "Let the registrar ask the ten operational questions and get an answer from governed reads", "summary": "docs/plans/registrar-information-needs.md (section 6) lists the questions a registrar should be able to ask: which students cannot graduate on time and why, which courses to add or cancel, what changing a prerequisite would do, who qualifies for another credential, what prevents students from registering, which policies create the most exceptions, what is different today compared with yesterday, what decisions are needed this week, and what problems the next 90 days hold. Offer them as pills and as assistant asks (G-037), each answered from a governed work unit with its source, or with a plain statement of what the platform cannot yet answer. Builds on the asks and boxes of 8.2.43.",
               "status": "roadmap", "kind": "build", "modules": ["ui-registrar"], "dependsOn": ["8.2.43"],
+              "scope": { "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"] },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Answers about students are only as good as the reads behind them; an unanswerable question must say so." },
               "value": { "score": 4, "why": "The registrar asks in words and sees a sourced answer." },
@@ -9953,6 +9954,17 @@
               "value": { "score": 4, "why": "Routine, authorized work stops needing a person without weakening authority." },
               "tags": ["registrar", "events", "policy"],
               "acceptance": ["A written decision for each event family states automatic or not, and for each automatic one the policy, the reversal window and the pause control.", "Follow-up build steps are added on a plan branch for any family decided as automatic."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.23.28", "title": "Serve graduation-at-risk, credential eligibility and policy-exception counts to the registrar from governed reads", "summary": "Three of the registrar's ten operational questions (docs/plans/registrar-information-needs.md, section 6) have no governed source: why students cannot graduate on time beyond course capacity, which students have enough credits for another credential, and which academic policies generate the most exceptions. Step 8.23.21 answers each with a plain statement that it is not yet available and names this step. This step adds a platform read for each from the college's recorded degree requirements, completion records and recorded policy exceptions, counts first, with the students named only to the registrar and each opening audited. A read says which inputs it could not evaluate, and the registrar's Ten questions screen then answers from it instead of the statement. Nothing is estimated: with no source recorded the answer stays not available.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "ui-registrar"], "dependsOn": ["8.23.21"],
+              "scope": { "crossModuleReason": "The reads are platform-server and the answers are drawn by ui-registrar." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "A count built on incomplete degree or exception records would read as a fact; each read must name the inputs it lacks and refuse rather than guess." },
+              "value": { "score": 4, "why": "The registrar gets a sourced answer to three questions that today say not available." },
+              "tags": ["registrar", "reads", "ai-first"],
+              "acceptance": ["Each read returns counts first, names students only to the registrar with an audited opening, and says which inputs it could not evaluate.", "With no degree requirements, completion records or recorded exceptions, the Ten questions screen still says not available and names this step.", "The Ten questions screen answers the three questions from the reads when they are served.", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
               "onboarding": "none"
             }
           ]
