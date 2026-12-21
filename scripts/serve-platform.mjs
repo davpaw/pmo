@@ -555,7 +555,9 @@ const publishedCredits = (courseId) => {
 Object.assign(readHandlers, withGeneratedRegistrationOptions(readHandlers, {
   generate: generateStudentOptions, rulesFrom: studentRulesFromCalendar, calendarSource: () => process.env[REGISTRATION_CALENDAR_ENV], creditsOf: publishedCredits,
 }))
-const campusConnections = createCampusConnections()
+// A connected system that fails or sends inconsistent data is told to the platform ledger (8.23.32): the system and the code only, never a payload.
+// `api` is built later in this file; a failure before it exists is dropped, and a ledger fault never changes what a feed returns.
+const campusConnections = createCampusConnections({ onFailure: (failure) => api?.recordIntegrationFailure?.(failure) })
 const diningFeed = createDiningBalanceFeed({ read: () => campusConnections.read('dining') })
 const parkingFeed = createParkingCountFeed({ read: () => campusConnections.read('parking') })
 const campusFeeds = createCampusDirectoryFeeds({ read: (kind) => campusConnections.read(kind) })
