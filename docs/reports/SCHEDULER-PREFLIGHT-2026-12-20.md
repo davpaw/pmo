@@ -41,3 +41,26 @@ Run manifest/extraction tests, persistence metadata tests, PMO views and full PM
 tests on Node 24 including 24.0.0, then full quality. Scheduler plan must merge
 before any implementation starts. 8.25.10 is already complete; 8.25.12 still waits
 on 8.14.33 and 8.25.13 still waits on 8.23.16. Preserve those dependencies.
+
+## Additional baseline scope (proposed 2026-12-21)
+
+The completed run 50727206008 exposes additional source ownership beyond the
+three originally diagnosed failures. Extend 6.1.104 to ui-student, ui-suite,
+platform-server and scripts/serve-platform.mjs before editing them. Correct stale
+clocks in acceptance fixtures with explicit time control and keep expired-offer
+coverage; do not simply remove the deadline assertion. Diagnose Home/Schedule
+browser waits against current server records and retain keyboard/navigation
+assertions. Preserve the program-detail read journey and authorized typed inputs,
+rather than deleting the Theatre-major question. Reproduce the PostgreSQL setup
+and schedule-read failures with independent identities and source publication;
+keep denied-role and cross-subject cases. Backend/test repairs change no visible
+design. A visible production redesign still requires a new G-039 prototype.
+
+The initial 8.25.11 scope omitted its room-source owner and launcher. Existing
+createScheduleReadHandlers lives in schedule-optimizer and is wired by
+scripts/serve-platform.mjs; both must be in scope. Include shared read contracts,
+validator wiring and the onboarding metadata lock affected by registry changes.
+Use the actual service rooms, preserve fail-closed not-loaded behavior and never
+add a second synthetic room list in the platform. This is a correction to the
+plan prepared in #1479; implementation cannot start against the proposed scope
+until this plan change is merged.
