@@ -28,14 +28,14 @@ const world = async () => {
 
 test('what a changed row means: a hold placed or removed, a course dropped, and nothing for a row sent again', () => {
   assert.equal(registrationChangeOf('holds', hold('S1', 'active'), undefined).type, REGISTRATION_EVENT_TYPES.holdPlaced)
-  assert.equal(registrationChangeOf('holds', hold('S1', 'active'), 'released').type, REGISTRATION_EVENT_TYPES.holdPlaced)
-  assert.equal(registrationChangeOf('holds', hold('S1', 'active'), 'active'), null)
-  assert.equal(registrationChangeOf('holds', hold('S1', 'released'), 'active').type, REGISTRATION_EVENT_TYPES.holdRemoved)
+  assert.equal(registrationChangeOf('holds', hold('S1', 'active'), { status: 'released' }).type, REGISTRATION_EVENT_TYPES.holdPlaced)
+  assert.equal(registrationChangeOf('holds', hold('S1', 'active'), { status: 'active' }), null)
+  assert.equal(registrationChangeOf('holds', hold('S1', 'released'), { status: 'active' }).type, REGISTRATION_EVENT_TYPES.holdRemoved)
   assert.equal(registrationChangeOf('holds', hold('S1', 'released'), undefined), null, 'a hold never seen active was not removed')
-  assert.equal(registrationChangeOf('enrollments', enrollment('S1', 'dropped'), 'enrolled').type, REGISTRATION_EVENT_TYPES.courseDropped)
+  assert.equal(registrationChangeOf('enrollments', enrollment('S1', 'dropped'), { status: 'enrolled' }).type, REGISTRATION_EVENT_TYPES.courseDropped)
   assert.equal(registrationChangeOf('enrollments', enrollment('S1', 'dropped'), undefined), null)
-  assert.equal(registrationChangeOf('enrollments', enrollment('S1', 'dropped'), 'dropped'), null)
-  assert.equal(registrationChangeOf('enrollments', enrollment('S1', 'enrolled'), 'dropped'), null)
+  assert.equal(registrationChangeOf('enrollments', enrollment('S1', 'dropped'), { status: 'dropped' }), null)
+  assert.equal(registrationChangeOf('enrollments', enrollment('S1', 'enrolled'), { status: 'dropped' }), null)
   assert.equal(registrationChangeOf('terms', {}, undefined), null)
 })
 
@@ -89,4 +89,26 @@ test('read access is unchanged: the ledger shows an administrator and an auditor
     assert.doesNotMatch(JSON.stringify(feed.body), /ID-CHECK|"S1"/, who)
   }
   for (const who of ['student-1', 'student-2', 'registrar-1', 'advisor-1', 'service-1']) assert.equal((await h.call(who, 'GET', '/v1/platform/audit')).status, 403, who)
+})
+
+// Step 8.23.23: a grade amended after it was recorded.
+const grade = (id, value) => ({ student_id: id, term_code: 'F26', course_code: 'CS101', credits: '3', grade: value })
+
+test('a grade amended is an event that says it happened and who amended it, and never carries either grade', async () => {
+  const { h, seen } = await world()
+  await load(h, 'grades', [grade('S1', 'B+'), grade('S2', 'A-')])
+  assert.equal(seen('x', 'records.grade_amended').length, 0, 'a first recording is not an amendment')
+  await load(h, 'grades', [grade('S1', 'B+')])
+  assert.equal(seen('x', 'records.grade_amended').length, 0, 'a row sent again is not an amendment')
+  await load(h, 'grades', [grade('S1', 'A')])
+  const [event] = seen('x', 'records.grade_amended')
+  assert.deepEqual(event.actor, { kind: 'person', id: 'steward-1' })
+  assert.deepEqual(event.entityRefs, [{ type: 'student', id: 'S1' }, { type: 'course', id: 'F26-CS101' }])
+  assert.equal(event.policyVersions[0].id, 'dataset.grades')
+  assert.deepEqual(event.payload, { termCode: 'F26', courseCode: 'CS101', affectedStudents: 1, workspaceId: 'records', importId: event.payload.importId, cause: 'import_published' })
+  assert.doesNotMatch(JSON.stringify(event), /B\+|"A"|A-|Ana|college\.edu/)
+  const feed = await h.call('auditor-1', 'GET', '/v1/platform/audit', { query: { limit: 500 } })
+  const entry = feed.body.entries.find((item) => item.event.type === 'records.grade_amended')
+  assert.equal(entry.restricted, true)
+  assert.deepEqual(Object.keys(entry.event).sort(), ['at', 'id', 'type'])
 })

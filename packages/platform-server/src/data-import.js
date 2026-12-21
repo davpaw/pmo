@@ -150,7 +150,7 @@ export const createImportStore = ({ storage, audit, now = () => new Date().toISO
       // unchanged adds nothing. One atomic write; a failed write leaves the held dataset as it was.
       // What each row stood at before this publication, so a change the registrar needs to know about can be told from a row sent again.
       const accepted = batch.accepted
-      const standing = accepted.map((row) => dataset(batch.entity).rows[recordKey(batch.entity, row)]?.status)
+      const standing = accepted.map((row) => { const held = dataset(batch.entity).rows[recordKey(batch.entity, row)]; return held && { status: held.status, grade: held.grade } })
       const written = records.apply(batch.entity, batch.accepted.map((row) => ({ key: recordKey(batch.entity, row), values: row })), {
         at: now(), actor: { kind: 'person', id: actor.id }, sourceSystem: batch.source || 'unspecified-import', loadId: batch.id,
       })
