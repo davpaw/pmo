@@ -17,7 +17,7 @@ export async function until(check, label, timeout = 20000) {
   throw Error(`Timed out: ${label}`)
 }
 export const freePort = () => new Promise(resolve => { const server = net.createServer().listen(0, '127.0.0.1', () => { const port = server.address().port; server.close(() => resolve(port)) }) })
-export async function rolloutFixture(t, { demonstration = false, browserOrigin = '' } = {}) {
+export async function rolloutFixture(t, { demonstration = false, browserOrigin = '', requestSpacingMs = 0 } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'highered-suite-rollout-'))
   let child, idp, stopped = false
   t.after(async () => {
@@ -53,8 +53,12 @@ export async function rolloutFixture(t, { demonstration = false, browserOrigin =
   })
   child.stdout.on('data', () => {}); child.stderr.on('data', () => {})
   await until(async () => { assert.equal(child.exitCode, null, 'The isolated launcher must remain running.'); try { return (await fetch(`${url}/v1/platform/health`)).status === 200 } catch { return false } }, 'rollout server startup')
+  // A long multi-role journey shares one real client bucket. Pace its fixture traffic instead of disabling the server limit.
+  let nextRequest = Promise.resolve()
+  const pace = () => { const turn = nextRequest.then(() => requestSpacingMs ? delay(requestSpacingMs) : undefined); nextRequest = turn; return turn }
   const trace = []
   const call = async (identity, method, pathname, body) => {
+    await pace()
     const response = await fetch(url + pathname, { method, headers: { authorization: `Bearer ${tokens[identity]}`, ...(body === undefined ? {} : { 'content-type': 'application/json' }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) })
     trace.push({ identity, method, path: pathname, status: response.status })
     return { status: response.status, body: await response.json() }
@@ -87,6 +91,7 @@ export async function rolloutFixture(t, { demonstration = false, browserOrigin =
     }
   }
   const transport = identity => async (address, options) => {
+    await pace()
     const response = await fetch(address, options)
     trace.push({ identity, method: options.method, path: new URL(address).pathname, status: response.status })
     return response

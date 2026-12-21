@@ -12,7 +12,7 @@ const chrome = [process.env.CHROME_PATH, '/Applications/Google Chrome.app/Conten
 const probe = async () => {
   const check = (value, message) => { if (!value) throw Error(message) }
   const until = async fn => { for (let n = 0; n < 300; n++) { if (fn()) return; await new Promise(resolve => setTimeout(resolve, 20)) } throw Error('The page did not settle') }
-  const result = value => { document.querySelector('#result').textContent = JSON.stringify(value) }
+  const result = value => { document.querySelector('#result').textContent = JSON.stringify({ ...value, width: innerWidth }) }
   try {
     localStorage.clear()
     const { studentModule } = await import('/src/index.js')
@@ -21,7 +21,9 @@ const probe = async () => {
     const store = createHost({ modules: [studentModule], preferences: { language: 'en-US', locale: 'en-US', textSize: 1, dir: 'ltr', timeZone: 'America/Chicago' }, platform: { url: location.origin, development: true, online: navigator.onLine } })
     await store.ready
     mountHost({ root: document.querySelector('#app'), store })
-    store.navigate('schedule'); (await import('/src/schedule-test-helpers.js')).showCalendar(store)
+    store.navigate('schedule')
+    await until(() => document.querySelector('[data-action="schedule-class-view"][data-view="calendar"]'))
+    document.querySelector('[data-action="schedule-class-view"][data-view="calendar"]').click()
     await until(() => document.querySelector('#main [data-meeting="a"]'))
     const row = () => document.querySelector('#main [data-meeting="a"]')
     // The class number opens the detail from the keyboard (a summary is a button: focus, Enter/Space toggles it).
@@ -31,11 +33,10 @@ const probe = async () => {
     summary.click(); check(row().querySelector('details').open, 'The class does not open its detail')
     check(/Posvar Hall, room 204/.test(row().querySelector('details').textContent) && /Dr\. Ana Ng/.test(row().querySelector('details').textContent), 'The detail lacks the instructor or room')
     // The instructor drafts a message: the Ask box holds it and has focus; nothing is sent.
-    const asked = []
     const who = row().querySelector('[data-action="ask-fill"]'); who.focus(); who.click()
-    const field = document.querySelector('#intent-input')
-    await until(() => field.value === 'Message Dr. Ana Ng about ENGCMP0203')
-    check(document.activeElement === field, 'The Ask box does not take focus')
+    const field = () => [...document.querySelectorAll('#intent-input, #mobile-ask-input, #ask-first-input')].find(node => node.offsetParent !== null && node.value === 'Message Dr. Ana Ng about ENGCMP0203')
+    await until(() => field())
+    check(document.activeElement === field(), 'The visible Ask box does not take focus')
     check(!document.querySelector('[data-ask-answer]'), 'The draft was sent')
     // The location opens the map on that building.
     const where = row().querySelector('[data-action="schedule-map"]'); where.focus(); where.click()
@@ -81,9 +82,12 @@ for (const mode of ['published']) {
     socket.addEventListener('message', event => { const data = JSON.parse(event.data), resolve = pending.get(data.id); if (resolve) { pending.delete(data.id); resolve(data.result) } })
     const call = (method, params = {}) => new Promise(resolve => { const id = ++sequence; pending.set(id, resolve); socket.send(JSON.stringify({ id, method, params })) })
     const evaluate = async expression => (await call('Runtime.evaluate', { expression, returnByValue: true })).result?.value
-    await call('Page.navigate', { url: `http://127.0.0.1:${server.httpServer.address().port}/connected-probe?mode=${mode}` })
-    const outcome = JSON.parse(await until(async () => { const value = await evaluate('document.querySelector("#result")?.textContent'); return value && value !== 'PENDING' ? value : null }))
-    assert.equal(outcome.error, undefined, outcome.error)
-    assert.equal(outcome.ok, true)
+    for (const width of [390, 1280]) {
+      await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false })
+      await call('Page.navigate', { url: `http://127.0.0.1:${server.httpServer.address().port}/connected-probe?mode=${mode}` })
+      const outcome = JSON.parse(await until(async () => { const value = await evaluate('document.querySelector("#result")?.textContent'); return value && value !== 'PENDING' && JSON.parse(value).width === width ? value : null }))
+      assert.equal(outcome.error, undefined, `${width}px: ${outcome.error}`)
+      assert.equal(outcome.ok, true)
+    }
   })
 }

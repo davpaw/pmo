@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { toHtml } from '@highered/ui-kernel'
-import { PHOTO_LIMITS, cameraReason, fileProblem, fitSize, startCamera, stopCamera, cameraOn } from './id-photo.js'
+import { PHOTO_LIMITS, cameraReason, fileProblem, fitSize, startCamera, stopCamera, cameraOn, attachCamera } from './id-photo.js'
 import { ID_PHOTO_MESSAGES } from './id-photo-copy.js'
 import { renderIdPhoto } from './id-photo-view.js'
 import { photoActions, PHOTO_PATH } from './id-photo-actions.js'
@@ -89,4 +89,28 @@ test('Send with no held photo sends nothing, and a remove is refused once the of
   const locked = fakeStore([{ status: 409, body: { error: { code: 'ID_PHOTO_LOCKED' } } }])
   assert.equal((await photoActions.remove(locked)).ok, false)
   assert.equal(locked.getState().viewState.acceptanceUi.photo.error, 'photo.error.locked')
+})
+
+
+test('a camera stays attached after a record refresh replaces its video, and stops on navigation', async t => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  const prior = Object.getOwnPropertyDescriptor(globalThis, 'document')
+  let stopped = 0, played = 0
+  const live = { getTracks: () => [{ stop: () => { stopped++ } }] }
+  const video = () => ({ srcObject: null, play: () => { played++; return Promise.resolve() } })
+  let element = video()
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { getElementById: () => element } })
+  t.after(() => { stopCamera(); if (prior) Object.defineProperty(globalThis, 'document', prior); else delete globalThis.document })
+  assert.equal((await startCamera({ mediaDevices: { getUserMedia: async () => live } })).ok, true)
+  assert.equal(attachCamera(), true)
+  assert.equal(element.srcObject, live)
+  element = video()
+  t.mock.timers.tick(500)
+  assert.equal(element.srcObject, live, 'a fresh video receives the already authorized stream')
+  assert.equal(played, 2)
+  assert.equal(stopped, 0, 'a refresh does not stop or reopen the camera')
+  element = null
+  t.mock.timers.tick(500)
+  assert.equal(stopped, 1)
+  assert.equal(cameraOn(), false)
 })

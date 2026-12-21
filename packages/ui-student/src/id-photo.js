@@ -52,7 +52,11 @@ export const startCamera = async (nav = globalThis.navigator) => {
     return { ok: false, reason: cameraReason(error) }
   }
   // The stream stops when the live view is no longer on the page (the student went to another screen) and when the page is hidden.
-  watcher = setInterval(() => { if (!globalThis.document?.getElementById('id-photo-video')) stopCamera() }, 500)
+  watcher = setInterval(() => {
+    const video = globalThis.document?.getElementById('id-photo-video')
+    if (!video) stopCamera()
+    else if (video.srcObject !== stream) attachCamera()
+  }, 500)
   globalThis.addEventListener?.('pagehide', stopCamera, { once: true })
   return { ok: true }
 }

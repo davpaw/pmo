@@ -58,11 +58,17 @@ test('real PostgreSQL browser journeys: student, advisor and registrar', { skip:
     if (!await step('Read the real college and submit a proposal through the browser', async () => {
       await browser.identity(college.origin, journey.requester)
       if (journey.requester === 'student') {
-        await browser.evaluate(`document.querySelector('[data-action="navigate"][data-route="schedule"]').click()`)
-        await until(() => browser.evaluate(`document.body.textContent.includes('F26-CS101-01')`), `${journey.name}: published schedule read`)
         const schedule = await college.call('student', 'GET', '/v1/registration/schedule')
+        assert.equal(schedule.status, 200, JSON.stringify(schedule.body))
         assert.equal(schedule.body.data.credits, 3)
-        assert.deepEqual(schedule.body.data.meetings.map(meeting => meeting.id), ['F26-CS101-01'])
+        assert.deepEqual(schedule.body.data.meetings.map(meeting => [meeting.id, meeting.courseId]), [['F26-CS101-01', 'CS101']])
+        await browser.evaluate(`document.querySelector('[data-action="navigate"][data-route="schedule"]').click()`)
+        try {
+          await until(() => browser.evaluate(`Boolean(document.querySelector('[data-my-schedule] [data-class="CS101"]'))`), `${journey.name}: published schedule read`)
+        } catch (error) {
+          const shown = await browser.evaluate(`({ title:document.querySelector('h1')?.textContent, classes:[...document.querySelectorAll('[data-class]')].map(el=>el.dataset.class) })`)
+          throw Error(`${error.message}; fixture screen: ${JSON.stringify(shown)}`)
+        }
       }
       await until(() => browser.evaluate(`Boolean(document.querySelector('#intent-input'))`), `${journey.name}: request input`)
       await browser.evaluate(`document.querySelector('#intent-input').value=${JSON.stringify(journey.text)};document.querySelector('[data-form="ask"]').requestSubmit()`)

@@ -1326,6 +1326,21 @@
           "upstreamPath": "pmo/src/isolation-delete.test.js"
         }
       ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 81,
+        "commit": "bad31a84d5d566f42d6b1a44247cc91b5c4ad695"
+      },
+      "files": [
+        {
+          "path": "src/views.test.js",
+          "sha256": "2ff1899a83df3bd2f61ee0fbbc99b75fdb0c599b7672d4f1aa3d044139c00f1b",
+          "upstreamPath": "pmo/src/views.test.js"
+        }
+      ]
     }
   ],
   "inventory": {

@@ -25,7 +25,7 @@ const as = async (fixture, roleId, identity) => {
 const read = async (store, utterance, values) => {
   await store.ask(utterance)
   const suggestion = store.getState().suggestion
-  assert.ok(suggestion, `no service was suggested for: ${utterance}`)
+  assert.ok(suggestion, `no service was suggested for ${store.getState().role}: ${utterance}; ${JSON.stringify(store.getState().answer)}`)
   await store.submitSuggestion(values)
   return { suggestion, html: page(store), state: store.getState() }
 }
@@ -36,7 +36,7 @@ const refusal = (result, ...absent) => {
 }
 
 test('the eight connected journeys, against the real launcher with real identities', async (t) => {
-  const fixture = await rolloutFixture(t, { demonstration: true })
+  const fixture = await rolloutFixture(t, { demonstration: true, requestSpacingMs: 510 })
   await fixture.seed()
   const studentId = fixture.identities.student.id, otherId = fixture.identities['student-other'].id
 

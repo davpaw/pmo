@@ -449,16 +449,6 @@
    "reason": "Trimmed for beta by the extractor: the PMO protocol without alpha history."
   },
   {
-   "path": ".rules",
-   "class": "core",
-   "reason": "Workspace rules."
-  },
-  {
-   "path": ".rules.md",
-   "class": "core",
-   "reason": "Workspace rules, visible copy."
-  },
-  {
    "path": ".nvmrc",
    "class": "core",
    "reason": "Node version pin."

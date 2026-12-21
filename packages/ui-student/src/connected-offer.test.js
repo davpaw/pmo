@@ -107,7 +107,8 @@ test('on the connected Home the card comes from the offer read, and a failed rea
   assert.doesNotMatch(down, /Accept my offer/)
 })
 
-test('accepting asks for a confirmation, then sends one request with the offer revision and the opt-in the student gave', async () => {
+test('accepting asks for a confirmation, then sends one request with the offer revision and the opt-in the student gave', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(NOW) })
   const host = await connected({ offer: () => response({ data: OPEN }) })
   const click = host.store.meta.bindings.click
   assert.equal((await click['offer-ask'](host.store, el({ decision: 'accept' }, { smsOn: true, smsNumber: '12345' }))).ok, false, 'a bad number is refused before anything is sent')

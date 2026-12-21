@@ -64,3 +64,109 @@ Use the actual service rooms, preserve fail-closed not-loaded behavior and never
 add a second synthetic room list in the platform. This is a correction to the
 plan prepared in #1479; implementation cannot start against the proposed scope
 until this plan change is merged.
+## Repair investigation (2026-12-21)
+
+The owner authorized the one-time plan-only admin merge of #1479 in the
+conversation. That authorization does not waive checks for implementation PRs.
+The approved design remains revision 1; no production UI changes in this repair.
+
+Metadata review: compare the lock's last commit 7a316c32 against base 5a863044.
+Only two source hashes and metadata identity changed; entity count, persistence
+variants, persistence facts identity and dependencies are unchanged. Source diff:
+8.16.10/c418ed19 registered academic policy-change; 8.10.16/de5acb17 added that
+work unit's sections/enrollments requirements in beta-entities. Both are merged
+features. The lock now acknowledges exactly these source identities. No source
+facts, schemas, mappings or producer logic were changed to bless the drift.
+
+The obsolete manifest entries came from editor rules deleted by 6.1.103; removal
+preserves the original extraction classes for every remaining tracked file.
+
+The completed PR run additionally reports existing out-of-scope UI/e2e failures:
+connected-offer fixtures expired on December 20; student connected Home/Schedule
+browser probes time out; suite journeys do not route a Theatre-major question;
+and a PostgreSQL journey has access-setup/publication failures. These remain
+visible failures. They need a separately scoped follow-up before full quality can
+pass; this repair's modules do not authorize student/suite/platform source edits.
+
+## Verified initial repairs
+
+Upstream PMO PR #81 merged as bad31a84d5d566f42d6b1a44247cc91b5c4ad695.
+Normalize literal examples already in test fixture prose before rendering, while
+keeping the strict rendered-output leak detector unchanged. New positive cases
+still detect actual placeholders in text, attributes and alongside normalized
+prose. No historical plan source example or production UI was edited.
+
+Host verification: all 397 PMO tests pass on Node 24.16 and on Node 24.0.0;
+all 21 targeted manifest/extraction/persistence tests pass. Upstream's full 432
+tests passed locally and CI on Node 20/22/24 before merge. PMO validation, scope,
+diff and remote contribution-receipt checks pass. The full host root group also passes all 736 tests. Full quality and this step's completion remain blocked by
+the additional student/suite/PostgreSQL failures; no completion is claimed.
+
+## Expanded repairs after authorized plan-only merge #1482
+
+The owner explicitly authorized #1482's plan-only merge on 2026-12-21. The repair
+branch was rebased onto its merged scope, preserving all earlier source fixes and
+evidence. No implementation merge or deployment exception was authorized.
+
+- The connected acceptance test now fixes Date at its existing fixture time; the
+  expired-offer cases remain. The failure began when the wall clock passed the
+  fixture's December 20 deadline.
+- Home's camera watcher reattaches the already authorized stream when an async
+  record refresh replaces the live video element. It does not request another
+  stream, send a photo or keep the camera running after navigation. A focused
+  regression checks reattachment and stopping; the complete Home browser journey
+  now passes at its existing widths/languages/directions/text sizes.
+- The eight-role suite fixture hit the unchanged real client rate limit. Its
+  request transport now supports opt-in pacing; this long journey uses 510ms
+  spacing rather than raising the server limit or suppressing 429 responses.
+  All eight journeys, including named and missing programs, pass.
+- The PostgreSQL journey still verifies the exact persisted section and course
+  identifiers through the API. Its browser check now follows the delivered class
+  list (normalized course code CS101) rather than a no-longer-visible section id.
+  All 18 real PostgreSQL browser checks pass against an isolated local instance,
+  including independent approval, MFA refusal, execution, restart and replay.
+- The Schedule links browser test opens Calendar through its actual visible
+  button after the current screen loads, retaining its keyboard/detail/message/
+  map assertions. It passes together with the Home browser journey.
+
+These are behavior/test repairs to existing approved screens; no layout, label,
+role, permission, gate, publication or sending authority was added. Full local
+quality and exact pushed-head CI are being verified before this step is completed.
+
+## Verification and delivery blockers
+
+The complete local `npm test` run finished: root, pmo-entity, release-tools, PMO,
+platform-server, domain and real browser/PostgreSQL groups passed. Its UI group
+reported one governance live-test timeout at the unchanged 40-second limit.
+That same test passed alone (about 18 seconds), and the entire UI group then
+passed in a separate run. The first aggregate command remains failed in the
+record; its failure was not suppressed and the timeout was not increased.
+All 1041 test files are covered by scripts and assigned to exactly one CI group.
+
+GitHub Actions jobs for the pushed repair head did not start (zero executed
+steps). GitHub's check annotation says recent account payments failed or the
+spending limit must be increased. No implementation merge is authorized while
+required checks are unavailable. This step remains roadmap/in progress, with
+committed work owned by draft PR #1481, until exact-head quality can be verified.
+The scheduler read implementation is a separate review-only PR #1486 on this
+ancestor; its successor steps remain subject to the PMO's delivery gates.
+
+## Billing restored and review claim
+
+The owner confirmed billing restored on 2026-12-21. Restarted Actions executes
+jobs normally. On repair head 74142f68, PMO minimum, PMO/root/entity/release/UI/
+domain/platform-server tests, build/validation, secret scan and upstream checks
+pass; end-to-end is still running. Local end-to-end checks already passed. The
+completion record is a review claim, and merge still waits for all required
+checks on the final pushed head. Earlier failed runs remain part of this report.
+
+## Restored CI Schedule regression
+
+Run 50845164547 passed every group except end-to-end. That group failed only
+Schedule links twice at the Ask draft assertion. At an explicit 1280px width,
+the old test reproduces locally: it inspects the hidden intent-input while the
+shell intentionally fills the visible Ask control. The test now verifies the
+visible input value and focus at 390/1280px, retaining no-send and map assertions.
+Viewport-tagged outcomes prevent a previous page result satisfying the next width.
+All three focused real Chrome Schedule checks pass; no production code, assertion
+requirement or timeout was weakened. Exact final-head CI remains required.
