@@ -9938,13 +9938,13 @@
               "onboarding": "none"
             },
             {
-              "id": "8.23.25", "title": "Record transfer transcript arrived and academic requirement changed as events", "summary": "Follows the decision recorded in the notes of step 8.23.20: every event is recorded and evaluated by versioned policy into an attention item; automatic resolution stays off. Add the event for a transfer transcript arriving (with the count of credits awaiting evaluation) and for an academic requirement changing (with the programs and the count of students it touches).",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server"],
-              "effort": { "size": "M" },
-              "risk": { "level": "medium", "notes": "A requirement change affects every student in a program; the event must carry counts and the policy version, not a list of names." },
-              "value": { "score": 4, "why": "Transfer credits and requirement changes are not found out later." },
+              "id": "8.23.25", "title": "Superseded: transfer transcript and requirement events move to 8.23.30 and 8.23.31", "summary": "The platform holds no record of an incoming transfer transcript and no program requirement, so the events planned here cannot be derived (checked when this step was started). Their sources and events are planned in steps 8.23.30 (transfer credits) and 8.23.31 (program requirements). This step stays only because a step cannot be removed from a plan branch without staling the module atlas snapshot, which only a step branch may regenerate; once 8.23.30 and 8.23.31 are complete, close it with a note, or remove it in the plan change that regenerates the atlas.",
+              "status": "roadmap", "kind": "decision", "modules": ["platform-server"], "dependsOn": ["8.23.30", "8.23.31"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "No code change." },
+              "value": { "score": 1, "why": "Keeps the plan consistent until the two replacement steps are done." },
               "tags": ["registrar", "events", "policy"],
-              "acceptance": ["Each event is appended to the ledger with counts, actor, cause and policy version.", "Event payloads carry no name and no restricted field.", "Event read access is unchanged and a test proves another role cannot read them."],
+              "acceptance": ["Steps 8.23.30 and 8.23.31 are complete, and the registrar attention read names them in place of this step."],
               "onboarding": "none"
             },
             {
@@ -9987,6 +9987,28 @@
               "value": { "score": 4, "why": "A cancelled section reaches the registrar at once, with how many students it affects." },
               "tags": ["registrar", "events", "policy"],
               "acceptance": ["A sections file with no status column still loads and every section is active.", "A section changed from active to cancelled appends an event with the section codes and the count of enrolled students and no name, and a repeat records nothing.", "Event read access is unchanged and a test proves another role cannot read the event.", "The sections entity, its descriptor and the data dictionary describe the status and its two values, and the onboarding and catalog tests pass."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.23.30", "title": "Add transfer credits to the college data and record transfer transcript arrived as an event", "summary": "Follows the decision in step 8.23.20 (family d). The platform holds no record of an incoming transfer transcript or of credits awaiting evaluation: transcript_requests is outbound only and no transfer-credit entity exists. Add an optional transfer_credits import entity (student, sending institution, credits, status: awaiting, evaluated or declined, received date) with its descriptor and dictionary entry, and append a transfer transcript arrived event when a published import adds a row with status awaiting. The event carries the count of credits awaiting evaluation for that student, with the actor, cause and version, and no name; it is read only under the existing event read access. Update the not-evaluated entry in the registrar attention read, which named step 8.23.25, to name this step, and draw the new family there. It carries no institution or course.",
+              "status": "roadmap", "kind": "build", "modules": ["customer-onboarding", "platform-server"], "dependsOn": ["8.23.22"],
+              "scope": { "crossModuleReason": "The new import entity belongs to customer-onboarding and the event is recorded by platform-server when the import is published.", "onboardingReason": "The import gains one optional entity; the onboarding modules list and describe every entity from the entity declarations, so no setup or onboarding module changes." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "A new entity must not change how existing files load; the event must carry counts only, never the sending institution or a course." },
+              "value": { "score": 4, "why": "A transfer transcript reaches the registrar when it arrives, with the credits waiting." },
+              "tags": ["registrar", "events", "policy"],
+              "acceptance": ["A college with no transfer credits file loads exactly as before.", "A published row with status awaiting appends an event with the count of credits awaiting evaluation and no name, institution or course, and a repeat records nothing.", "Event read access is unchanged and a test proves another role cannot read the event.", "The registrar attention read evaluates the family and no longer lists it as not evaluated."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.23.31", "title": "Add program requirements to the college data and record academic requirement changed as an event", "summary": "Follows the decision in step 8.23.20 (family d). The platform holds no degree or program requirement: programs carry only a code, title, level and department. Add an optional program_requirements import entity (program, requirement code, kind, credits or courses needed) with its descriptor and dictionary entry, and append an academic requirement changed event when a published import changes a requirement of a program. The event carries the program code and the count of students in that program from the published students record, with the actor, cause and version, and no name; it is read only under the existing event read access. Update the not-evaluated entry in the registrar attention read, which named step 8.23.25, to name this step, and draw the new family there.",
+              "status": "roadmap", "kind": "build", "modules": ["customer-onboarding", "platform-server"], "dependsOn": ["8.23.22"],
+              "scope": { "crossModuleReason": "The new import entity belongs to customer-onboarding and the event is recorded by platform-server when the import is published.", "onboardingReason": "The import gains one optional entity; the onboarding modules list and describe every entity from the entity declarations, so no setup or onboarding module changes." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "A requirement change touches every student in a program, so the count must come from the published students record and the event must carry no list of names." },
+              "value": { "score": 4, "why": "A requirement change reaches the registrar with the number of students it touches." },
+              "tags": ["registrar", "events", "policy"],
+              "acceptance": ["A college with no requirements file loads exactly as before.", "A published change to a program requirement appends an event with the program code and the count of students in it and no name, and a repeat records nothing.", "Event read access is unchanged and a test proves another role cannot read the event.", "The registrar attention read evaluates the family and no longer lists it as not evaluated."],
               "onboarding": "none"
             }
           ]
