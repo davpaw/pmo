@@ -7,8 +7,17 @@ import { workerData } from 'node:worker_threads'
  * request, so the caller sees the reason instead of waiting.
  */
 const { driver, config, signal, port } = workerData
+const DRIVER_MODULES = new Map([
+  [new URL('./pg-driver.js', import.meta.url).href, () => import('./pg-driver.js')],
+  [new URL('./standin-driver.js', import.meta.url).href, () => import('./standin-driver.js')],
+  [new URL('./sync-connection.test-driver.mjs', import.meta.url).href, () => import('./sync-connection.test-driver.mjs')],
+])
 let ready = null
-const open = () => { ready ??= import(driver).then((module) => (module.default || module.connect)(config)); return ready }
+const loadDriver = () => {
+  const load = DRIVER_MODULES.get(driver)
+  return load ? load() : Promise.reject(Object.assign(new Error('Cannot find module in the reviewed database driver mapping.'), { code: 'DB_DRIVER_NOT_REGISTERED' }))
+}
+const open = () => { ready ??= loadDriver().then((module) => (module.default || module.connect)(config)); return ready }
 
 port.on('message', async (message) => {
   let reply
@@ -24,7 +33,7 @@ port.on('message', async (message) => {
   } catch (error) {
     reply = { error: { message: String(error?.message || error), code: error?.code ? String(error.code) : undefined } }
   }
-  port.postMessage(reply)
-  Atomics.store(signal, 0, 1)
+  port.postMessage({ ...reply, requestId: message.requestId })
+  Atomics.store(signal, 0, message.requestId)
   Atomics.notify(signal, 0)
 })

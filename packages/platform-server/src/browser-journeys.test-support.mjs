@@ -11,6 +11,8 @@ import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
 import { createSyncConnection } from './sync-connection.js'
 import { migratePlatformDatabase, openPlatformStorage } from './storage-select.js'
+import { createInstitutionAccess } from './institution-access.js'
+import { journeyResponseRecord } from './browser-journey-status.mjs'
 
 const root = fileURLToPath(new URL('../../../', import.meta.url))
 export const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
@@ -61,6 +63,7 @@ export async function collegeFixture(databaseUrl, cleanup) {
   const env = { HIGHERED_DATABASE_URL: scoped.href, HIGHERED_INSTITUTION_ID: 'browser-test-college', HIGHERED_INSTITUTION_NAME: 'Browser Test College' }
   migratePlatformDatabase({ env })
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'highered-real-journeys-'))
+  const traceFile = path.join(dir, 'response-status.jsonl')
   cleanup.push(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }))
   execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost,IP:127.0.0.1', '-keyout', path.join(dir, 'tls-private.pem'), '-out', path.join(dir, 'ca.pem')], { stdio: 'ignore' })
   const signing = generateKeyPairSync('rsa', { modulusLength: 2048 })
@@ -95,15 +98,19 @@ export async function collegeFixture(databaseUrl, cleanup) {
   await start()
   await publishFixtureAccess({url:apiOrigin,authorToken:tokens['institution-admin'],reviewerToken:tokens['policy-reviewer']})
   const call = async (role, method, pathname, body) => {
-    const response = await fetch(`${apiOrigin}${pathname}`, { method, headers: { authorization: `Bearer ${tokens[role]}`, ...(body === undefined ? {} : { 'content-type': 'application/json' }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) })
+    // Direct assertions and browser traffic share one real client bucket and one fixture pacer.
+    const response = await fetch(`${origin}${pathname}`, { method, headers: { authorization: `Bearer ${tokens[role]}`, ...(body === undefined ? {} : { 'content-type': 'application/json' }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) })
     return { status: response.status, body: await response.json() }
   }
   // Serve the actual suite entry, not a copied screen or fake transport. The loopback proxy is only
   // the test IdP's credential transport; the platform verifies every RS256 signature and MFA claim.
   const config = path.join(dir, 'vite.config.mjs')
-  fs.writeFileSync(config, `const tokens=${JSON.stringify(tokens)};
+  fs.writeFileSync(config, `import fs from 'node:fs';
+    const traceFile=${JSON.stringify(traceFile)},statusRecord=${journeyResponseRecord.toString()};
+    const tokens=${JSON.stringify(tokens)};
     export default {root:${JSON.stringify(path.join(root, 'packages/ui-suite'))},envDir:false,logLevel:'silent',
-      server:{host:'127.0.0.1',port:${browserPort},strictPort:true,fs:{allow:[${JSON.stringify(root)}]},proxy:{'/v1/':{target:${JSON.stringify(apiOrigin)},configure(proxy){proxy.on('proxyReq',(out,request)=>{const identity=/fixture_identity=([^;]+)/.exec(request.headers.cookie||'')?.[1];out.removeHeader('cookie');if(tokens[identity])out.setHeader('authorization','Bearer '+tokens[identity]);});}}}}
+      plugins:[{name:'paced-journey-fixture',configureServer(vite){let pending=Promise.resolve();vite.middlewares.use((request,_response,next)=>{if(!request.url?.startsWith('/v1/'))return next();const turn=pending.then(()=>new Promise(resolve=>setTimeout(resolve,600)));pending=turn;turn.then(()=>next(),next);});}}],
+      server:{host:'127.0.0.1',port:${browserPort},strictPort:true,fs:{allow:[${JSON.stringify(root)}]},proxy:{'/v1/':{target:${JSON.stringify(apiOrigin)},configure(proxy){proxy.on('proxyReq',(out,request)=>{const identity=/fixture_identity=([^;]+)/.exec(request.headers.cookie||'')?.[1];out.removeHeader('cookie');if(tokens[identity])out.setHeader('authorization','Bearer '+tokens[identity]);});proxy.on('proxyRes',(incoming,request)=>fs.appendFileSync(traceFile,JSON.stringify(statusRecord(request.method,request.url,incoming.statusCode))+'\\n'));}}}}
     };`)
   const vite = launchFixtureProcess('npm', ['run', 'dev', '--workspace', '@highered/ui-suite', '--', '--config', config, '--host', '127.0.0.1', '--port', String(browserPort), '--strictPort'], { ...cleanEnvironment(), VITE_PLATFORM_API_URL: origin }, root, cleanup)
   await until(async () => { assert.ok(vite.alive(), 'The real suite development server must remain running.'); try { return (await fetch(origin)).status === 200 } catch { return false } }, 'suite startup')
@@ -111,7 +118,25 @@ export async function collegeFixture(databaseUrl, cleanup) {
     const storage = openPlatformStorage({ env, recordEncryption: false })
     try { return JSON.parse(storage.storage.records.getItem(`${owner}-actions-v1`) || '[]') } finally { storage.close() }
   }
-  return { origin, call, ownerRows, async restart() { await server.stop(); await start() } }
+  const diagnostics = () => {
+    const proxyTrace = fs.existsSync(traceFile) ? fs.readFileSync(traceFile, 'utf8').trim().split('\n').filter(Boolean).map(line => JSON.parse(line)) : []
+    const responses = proxyTrace
+    const statuses = Object.fromEntries([...new Set(responses.map(row => row.status))].map(status => [status, responses.filter(row => row.status === status).length]))
+    const store = openPlatformStorage({ env, recordEncryption: false })
+    let policy
+    try {
+      const facts = JSON.parse(store.storage.ledger.getItem('audit-v1') || '[]').filter(row => ['access_policy.published', 'access_policy.revoked'].includes(row.event.type)).map(row => ({ ...row.event.payload, type: row.event.type.endsWith('published') ? 'published' : 'revoked' }))
+      const state = JSON.parse(store.storage.policy.getItem('institution-access-v1') || '{}')
+      policy = { published: state.published?.length ?? 0, publicationFacts: facts.filter(row => row.type === 'published').length, storedReceiptMatches: null }
+      try {
+        // Read-only use of the production check. No actor or work unit is authorized by this probe.
+        createInstitutionAccess({ storage: store.storage.policy, workUnits: [], knownRoles: [], publicationFacts: () => facts }).decide({})
+        policy.storedReceiptMatches = true
+      } catch (error) { policy.storedReceiptMatches = error.code === 'ACCESS_POLICY_CORRUPT' ? false : null }
+    } finally { store.close() }
+    return { requests: responses.length, statuses, errors: responses.filter(row => row.status >= 400).slice(-12), policy }
+  }
+  return { origin, call, ownerRows, diagnostics, async restart() { await server.stop(); await start() } }
 }
 
 export async function openBrowser(cleanup) {
@@ -131,6 +156,11 @@ export async function openBrowser(cleanup) {
   const command = (method, params = {}) => new Promise((resolve, reject) => { const next = ++id; const timer = setTimeout(() => { pending.delete(next); reject(Error(`Browser command timed out: ${method}`)) }, 15000); pending.set(next, { resolve, reject, timer }); socket.send(JSON.stringify({ id: next, method, params })) })
   const evaluate = async expression => { const result = await command('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (result.exceptionDetails) throw Error(result.exceptionDetails.text); return result.result?.value }
   await command('Page.enable'); await command('Network.enable')
+  cleanup.push(async () => {
+    if (socket.readyState === WebSocket.OPEN) {
+      try { await command('Browser.close') } catch { /* The owned process-group teardown remains the fallback. */ }
+    }
+  })
   return { evaluate, async identity(origin, role) {
     await command('Network.setCookie', { name: 'fixture_identity', value: role, url: origin, httpOnly: true, sameSite: 'Strict' })
     const loaded = new Promise((resolve, reject) => {

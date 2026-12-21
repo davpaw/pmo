@@ -47,7 +47,14 @@ test('real PostgreSQL browser journeys: student, advisor and registrar', { skip:
     let proposal
     const step = async (name, run) => {
       let passed = false
-      await context.test(name, async () => { await run(); passed = true })
+      await context.test(name, async () => {
+        try { await run(); passed = true }
+        catch (error) {
+          let status
+          try { status = college.diagnostics() } catch { status = { diagnostics: 'unavailable' } }
+          throw new Error(`${error.message}; fixture status: ${JSON.stringify(status)}`, { cause: error })
+        }
+      })
       return passed
     }
     const form = () => `[data-form="api-decision"][data-id="${proposal.id}"]`
@@ -96,7 +103,7 @@ test('real PostgreSQL browser journeys: student, advisor and registrar', { skip:
       await until(() => browser.evaluate(`document.body.textContent.includes('STEP_UP_REQUIRED')`), `${journey.name}: MFA refusal`)
       assert.equal(college.ownerRows(journey.owner).some(row => row.proposalId === proposal.id), false)
     })) return
-    await context.test('Verified MFA execution records exactly one owning-service result', async () => {
+    await step('Verified MFA execution records exactly one owning-service result', async () => {
       await browser.identity(college.origin, journey.reviewer)
       await clickDecision('execute')
       await until(async () => (await college.call(journey.reviewer, 'GET', `/v1/platform/proposals/${proposal.id}`)).body.proposal?.status === 'executed', `${journey.name}: durable execution`)
@@ -121,5 +128,10 @@ test('real PostgreSQL browser journeys: student, advisor and registrar', { skip:
       assert.notEqual(replay.status, 200, journey.name)
       assert.deepEqual(college.ownerRows(journey.owner).filter(row => row.proposalId === journey.proposalId).map(row => row.id), [journey.recordId], journey.name)
     }
+    const status = college.diagnostics()
+    assert.equal(status.statuses[429] ?? 0, 0, 'The fixture must respect the unchanged client rate limit.')
+    assert.equal(status.policy.published, 1)
+    assert.equal(status.policy.publicationFacts, 1)
+    assert.equal(status.policy.storedReceiptMatches, true, 'Persisted policy must still match its publication receipt after restart.')
   })
 })

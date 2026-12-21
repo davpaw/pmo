@@ -221,7 +221,8 @@ test('the connection reports a driver that cannot load, and a database that does
   assert.throws(() => missing.query('SELECT 1'), /closed/)
 
   const slow = createSyncConnection({
-    driver: `data:text/javascript,${encodeURIComponent('export default async () => ({ query: () => new Promise(() => {}), end: async () => {} })')}`,
+    driver: new URL('./sync-connection.test-driver.mjs', import.meta.url).href,
+    config: { mode: 'never-answer' },
     timeoutMs: 100,
   })
   assert.throws(() => slow.query('SELECT 1'), /did not answer/)

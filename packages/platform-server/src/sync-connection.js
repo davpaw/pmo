@@ -10,10 +10,10 @@ import { MessageChannel, Worker, receiveMessageOnPort } from 'node:worker_thread
  * worker answers (`Atomics.wait` on a shared flag). Every statement therefore
  * runs on one database session, in order, with real transactions.
  *
- * `driver` is the URL or specifier of a module whose default export is
+ * `driver` is a module URL registered in the worker's reviewed literal mapping, whose default export is
  * `async (config) => ({ query(sql, params) => Promise<{ rows }>, end() })`.
  * The connection string travels in `config` to the worker and nowhere else; it
- * is not put in an error message.
+ * is not put in an error message. Adding an adapter requires a literal mapping entry rather than computed imports.
  */
 const WORKER = new URL('./sync-connection-worker.js', import.meta.url)
 const DEFAULT_TIMEOUT_MS = 30_000
@@ -28,20 +28,30 @@ export const createSyncConnection = ({ driver, config = {}, timeoutMs = DEFAULT_
   worker.unref()
   let closed = false
   let broken = null
+  let sequence = 0
+
+  const stop = (message, code) => {
+    broken = Object.assign(new Error(message), { code })
+    void worker.terminate()
+    throw broken
+  }
 
   const call = (message, waitMs) => {
     if (closed) throw new Error('The database connection is closed.')
     if (broken) throw broken
-    Atomics.store(signal, 0, 0)
-    local.postMessage(message)
-    if (Atomics.wait(signal, 0, 0, waitMs) === 'timed-out') {
-      broken = new Error(`The database did not answer within ${waitMs} ms.`)
-      broken.code = 'DB_TIMEOUT'
-      void worker.terminate()
-      throw broken
+    const requestId = sequence = (sequence + 1) | 0
+    const deadline = performance.now() + waitMs
+    local.postMessage({ ...message, requestId })
+    // A late notification from the previous query must not complete this one.
+    // Keep waiting for this request's completion value, within the original deadline.
+    while (Atomics.load(signal, 0) !== requestId) {
+      const observed = Atomics.load(signal, 0)
+      if (observed === requestId) break
+      const remaining = deadline - performance.now()
+      if (remaining <= 0 || Atomics.wait(signal, 0, observed, remaining) === 'timed-out') stop(`The database did not answer within ${waitMs} ms.`, 'DB_TIMEOUT')
     }
     const reply = receiveMessageOnPort(local)?.message
-    if (!reply) throw new Error('The database connection returned nothing.')
+    if (!reply || reply.requestId !== requestId) stop('The database connection returned an uncorrelated response.', 'DB_PROTOCOL')
     if (reply.error) throw Object.assign(new Error(reply.error.message), reply.error.code ? { code: reply.error.code } : {})
     return reply
   }

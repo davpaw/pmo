@@ -12,7 +12,7 @@ const tempDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'highered-start-'))
 const URL_VALUE = 'postgres://app_user:s3cret-password@db.example.edu:5432/platform'
 const withDatabase = (file) => ({ env: { HIGHERED_DATABASE_URL: URL_VALUE }, driver: STANDIN, config: { file }, timeoutMs: 20_000 })
 // A driver that fails the way a real one can: with the connection string in its message.
-const LEAKY_DRIVER = `data:text/javascript,${encodeURIComponent(`export default async ({ url }) => { throw new Error('connect failed for ' + url + ' (user app_user)') }`)}`
+const LEAKY_DRIVER = new URL('./sync-connection.test-driver.mjs', import.meta.url).href
 
 test('with HIGHERED_DATABASE_URL unset the server opens the file store, as before', () => {
   for (const env of [{}, { HIGHERED_DATABASE_URL: '' }, { HIGHERED_DATABASE_URL: '   ' }]) {
@@ -58,8 +58,8 @@ test('the migration needs the URL and a postgres address, and says so without ec
 
 test('a failure to connect never carries the connection string, the password or the user name out in its message', () => {
   const attempts = [
-    () => openPlatformStorage({ env: { HIGHERED_DATABASE_URL: URL_VALUE }, driver: LEAKY_DRIVER, root: tempDir(), timeoutMs: 20_000 }),
-    () => migratePlatformDatabase({ env: { HIGHERED_DATABASE_URL: URL_VALUE }, driver: LEAKY_DRIVER, timeoutMs: 20_000 }),
+    () => openPlatformStorage({ env: { HIGHERED_DATABASE_URL: URL_VALUE }, driver: LEAKY_DRIVER, config: { mode: 'leaky-open' }, root: tempDir(), timeoutMs: 20_000 }),
+    () => migratePlatformDatabase({ env: { HIGHERED_DATABASE_URL: URL_VALUE }, driver: LEAKY_DRIVER, config: { mode: 'leaky-open' }, timeoutMs: 20_000 }),
   ]
   for (const attempt of attempts) {
     assert.throws(attempt, (error) => {
