@@ -26,29 +26,29 @@ test('a calendar without a term start and end, or with dates out of order, gives
 
 test('without a recorded calendar the panel says so and shows no phase; connected has none yet', () => {
   const out = page(state())
-  assert.match(out, /data-prepare-state="none"/); assert.match(out, /academic calendar has not been provided/)
+  assert.match(out, /data-prepare-state="none"/); assert.match(out, /No calendar recorded/)
   assert.doesNotMatch(out, /data-prepare-phase|data-prepare-checks/)
   assert.match(page(state({ academicCalendar: { termStart: 'soon' } })), /data-prepare-state="unreadable"/)
 })
 
 test('with a recorded calendar it names the phase, the next date and that phase\'s checks, and counts only what was read', () => {
   const out = page(state({ academicCalendar: CAL }))
-  assert.match(out, /data-prepare-phase="registration"/); assert.match(out, /Now: 1 to 3 months before the term/); assert.match(out, /Next: the term starts, January 11, 2027\./)
-  assert.deepEqual([...out.matchAll(/data-check="(\w+)"/g)].map((m) => m[1]), PHASE_CHECKS.registration)
+  assert.match(out, /data-prepare-phase="registration"/); assert.match(out, /Now: 1 to 3 months before the term/); assert.match(out, /Next: the term starts, January 11, 2027/)
+  assert.deepEqual([...out.matchAll(/data-check="(\w+)"/g)].map((m) => m[1]), PHASE_CHECKS.registration.filter((id) => ['studentHolds', 'unregisteredStudents', 'registrationExceptions', 'petitions'].includes(id)), 'only the checks this screen can count are listed; the rest are explained by About this page')
   assert.match(out, /data-check="studentHolds"[^]*Not loaded/, 'a countable figure that was not read is Not loaded')
-  assert.match(out, /data-check="waitlists"[^]*No count is served for this yet/)
+  assert.doesNotMatch(out, /data-check="waitlists"|No count is served/)
   assert.doesNotMatch(out, /data-prepare-demo/)
 })
 
 test('the demonstration host carries a labelled calendar, and a registration exception count comes from the inbox', () => {
   const demo = page({ ...state(), remote: false, proposals: [], applications: [], scheduleNow: '2027-01-20T14:00:00Z' })
-  assert.match(demo, /data-prepare-demo/); assert.match(demo, /dates are made up/); assert.match(demo, /data-prepare-phase="start"/)
+  assert.match(demo, /data-prepare-demo/); assert.match(demo, /Sample dates/); assert.match(demo, /data-prepare-phase="start"/)
   const read = page(state({ academicCalendar: CAL, scheduleNow: '2026-12-20T14:00:00Z', resources: { inbox: { status: 'loaded', data: { queue: [{ id: 'a', workUnitIds: ['x'] }, { id: 'b', workUnitIds: ['y'] }], recent: [] } } } }))
-  assert.match(read, /data-prepare-phase="final"/); assert.match(read, /data-check="registrationExceptions"[^]*Count now: 2/)
+  assert.match(read, /data-prepare-phase="final"/); assert.match(read, /data-check="registrationExceptions"[^]*>2</)
 })
 
 test('Spanish shows the panel in Spanish and both catalogs have the same keys', () => {
   const out = page(state({ academicCalendar: CAL }, 'es-US'))
-  assert.match(out, /Para qué prepararse/); assert.match(out, /Ahora: De 1 a 3 meses antes del período/); assert.match(out, /Siguiente: comienza el período, 11 de enero de 2027/)
+  assert.match(out, /Prepararse/); assert.match(out, /Ahora: 1 a 3 meses antes/); assert.match(out, /Siguiente: comienza el período, 11 de enero de 2027/)
   assert.deepEqual(Object.keys(PREPARE_MESSAGES['es-US']).sort(), Object.keys(PREPARE_MESSAGES['en-US']).sort())
 })

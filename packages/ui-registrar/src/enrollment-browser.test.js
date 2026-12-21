@@ -27,10 +27,10 @@ const probe = async () => {
     const named = label => { for (const control of document.querySelectorAll('#app input:not([type=hidden]), #app textarea, #app select, #app button')) check(control.labels?.length || control.textContent.trim() || control.getAttribute('aria-label'), `${label}: a control has no name`) }
     const inside = (label, node) => check([...node.querySelectorAll('*')].every(item => { const r = item.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 }), `${label}: content leaves the viewport`)
     const COMBOS = [
-      ['en-US', 'ltr', 'Enrollment', 'Seats left', 'Checklist: 0 of 4 items done', 'Reason for clearing (the student sees it)', 'Draft a reason from the evidence on file', 'Review before clearing', 'Confirm clearing the hold for Chen Wei', 'Clear the hold'],
-      ['es-US', 'ltr', 'Matrícula', 'Cupos disponibles', 'Lista: 0 de 4 elementos hechos', 'Motivo para eliminarla (lo ve el estudiante)', 'Redactar un motivo con la evidencia archivada', 'Revisar antes de eliminar', 'Confirmar la eliminación de la retención de Chen Wei', 'Eliminar la retención'],
-      ['es-US', 'rtl', 'Matrícula', 'Cupos disponibles', 'Lista: 0 de 4 elementos hechos', 'Motivo para eliminarla (lo ve el estudiante)', 'Redactar un motivo con la evidencia archivada', 'Revisar antes de eliminar', 'Confirmar la eliminación de la retención de Chen Wei', 'Eliminar la retención'],
-      ['en-US', 'rtl', 'Enrollment', 'Seats left', 'Checklist: 0 of 4 items done', 'Reason for clearing (the student sees it)', 'Draft a reason from the evidence on file', 'Review before clearing', 'Confirm clearing the hold for Chen Wei', 'Clear the hold'],
+      ['en-US', 'ltr', 'Enrollment', 'Seats left', '0 of 4 done', 'Reason (student sees it)', 'Draft a reason', 'Review reason', 'Confirm clearing the hold for Chen Wei', 'Clear the hold'],
+      ['es-US', 'ltr', 'Matrícula', 'Cupos disponibles', '0 de 4 listos', 'Motivo (lo ve el estudiante)', 'Redactar motivo', 'Revisar motivo', 'Confirmar la eliminación de la retención de Chen Wei', 'Eliminar la retención'],
+      ['es-US', 'rtl', 'Matrícula', 'Cupos disponibles', '0 de 4 listos', 'Motivo (lo ve el estudiante)', 'Redactar motivo', 'Revisar motivo', 'Confirmar la eliminación de la retención de Chen Wei', 'Eliminar la retención'],
+      ['en-US', 'rtl', 'Enrollment', 'Seats left', '0 of 4 done', 'Reason (student sees it)', 'Draft a reason', 'Review reason', 'Confirm clearing the hold for Chen Wei', 'Clear the hold'],
     ]
     let run = 0
     for (const [language, dir, title, seats, checklist, reasonLabel, draftLabel, reviewLabel, confirmTitle, clearLabel] of COMBOS) {
@@ -42,8 +42,13 @@ const probe = async () => {
       const app = document.querySelector('#app')
       check(app.querySelectorAll('h1').length === 1, `${label}: not one h1`)
       check(app.textContent.includes(seats) && app.textContent.includes(checklist), `${label}: key content is not in the person's language`)
+      check(run > 0 || !document.querySelector('[data-checklist]') && !document.querySelector('form[data-form=clear-hold]'), `${label}: the checklist or form is on screen before a student is opened`)
+      document.querySelector('[data-action=enrollment-open][data-id=app-sofia]').click()
+      await until(() => document.querySelector('[data-checklist=app-sofia]'), `${label}: Checklist did not open the student`)
       check(document.querySelectorAll('[data-checklist=app-sofia] li').length === 4, `${label}: the checklist items are not all listed`)
       check([...document.querySelectorAll('[data-checklist] li')].every(li => /\S/.test(li.querySelector('small')?.textContent || '')), `${label}: an item has no owner`)
+      document.querySelector('[data-action=enrollment-open][data-id=app-chen]').click()
+      await until(() => document.querySelector('label[for=hold-hold-id]'), `${label}: Clear hold did not open the form`)
       check(document.querySelector('label[for=hold-hold-id]')?.textContent === reasonLabel, `${label}: the reason box is not labelled`)
       check(document.querySelector('[data-enrollment-switch] #enrollment-program') && document.querySelector('[data-enrollment-switch] #enrollment-term'), `${label}: no program and term switcher`)
       fits(label); named(label); inside(label, app)

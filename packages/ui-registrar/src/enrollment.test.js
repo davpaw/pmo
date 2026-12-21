@@ -18,6 +18,8 @@ const page = (store) => renderAppHtml(store.getState(), store.meta)
 const bodyOf = (store) => toHtml(renderEnrollment(store.getState()))
 const form = (dataset, values) => ({ dataset, elements: Object.fromEntries(Object.entries(values).map(([name, value]) => [name, typeof value === 'boolean' ? { checked: value } : { value }])) })
 const el = (dataset, extra = {}) => ({ dataset, ...extra })
+/** A student opened by the Clear hold or Checklist button: only then are the checklist and the reason form on screen. */
+const opened = (store, appId) => store.setEnrollmentUi({ ...store.getState().enrollmentUi, open: appId })
 
 test('the English and Spanish messages have the same keys, and every message the screen asks for exists', () => {
   assert.deepEqual(Object.keys(ENROLLMENT_MESSAGES['es-US']).sort(), Object.keys(ENROLLMENT_MESSAGES['en-US']).sort())
@@ -36,7 +38,7 @@ test('the screen uses design tokens and no hex colours', () => {
   for (const file of readdirSync(dir).filter((name) => /^(views-enrollment|enrollment-.*)\.js$/.test(name))) assert.doesNotMatch(readFileSync(`${dir}${file}`, 'utf8'), /#[0-9a-fA-F]{3,8}\b(?!-)/, file)
 })
 
-test('the screen defines its words, shows the counts and one h1', () => {
+test('the screen shows the counts and one h1, and the glossary is About this page, not on screen', () => {
   const store = standalone()
   store.navigate('enrollment')
   const out = bodyOf(store)
@@ -45,22 +47,25 @@ test('the screen defines its words, shows the counts and one h1', () => {
   assert.match(out, /data-stat="offers">1</)
   assert.match(out, /data-stat="enrolled">1</)
   assert.match(out, /Offers out/)
-  assert.match(out, /Students who are admitted and have an offer/)
-  assert.match(out, /data-enrollment-define/)
+  assert.doesNotMatch(out, /Students who are admitted and have an offer|data-enrollment-define|Holds are kept apart/)
   assert.doesNotMatch(out, /undefined|\[object Object\]|NaN/)
 })
 
 test('a checklist lists its items and who owns each, from the record', () => {
   const store = standalone()
   store.navigate('enrollment')
+  assert.doesNotMatch(bodyOf(store), /data-checklist=/, 'the items are not on screen until a student is opened')
+  assert.match(bodyOf(store), /0 of 4 done/)
+  opened(store, 'app-sofia')
   const out = bodyOf(store)
   const sofia = out.slice(out.indexOf('data-app="app-sofia"'), out.indexOf('data-app="app-chen"'))
-  assert.match(sofia, /Checklist: 0 of 4 items done/)
+  assert.match(sofia, /0 of 4 done/)
   for (const id of ['offer', 'aid', 'health', 'orientation']) assert.match(sofia, new RegExp(`data-item="${id}" data-done="false"`))
   assert.match(sofia, /Accept the offer and pay the \$300 deposit/)
   assert.match(sofia, /Owner: The student/)
-  const chen = out.slice(out.indexOf('data-app="app-chen"'))
-  assert.match(chen, /Checklist: 4 of 4 items done/)
+  opened(store, 'app-chen')
+  const chen = bodyOf(store).slice(bodyOf(store).indexOf('data-app="app-chen"'))
+  assert.match(chen, /4 of 4 done/)
   const state = { ...store.getState(), applications: store.getState().applications.map((app) => (app.id === 'app-sofia' ? { ...app, matric: { health: false, orientation: false }, holds: [] } : app)) }
   assert.match(toHtml(renderEnrollment(state)), /Owner: The student/)
 })
@@ -119,16 +124,20 @@ test('a holds-only filter shows only students with a hold, with the age of each 
   const only = toHtml(renderEnrollment({ ...aged, enrollmentUi: { holdsOnly: true } }))
   assert.doesNotMatch(only, /data-app="app-sofia"/)
   assert.match(only, /data-app="app-chen"/)
-  assert.match(only, /1 hold is open/)
+  assert.match(only, /data-holds-summary>1 hold</)
   assert.match(toHtml(renderEnrollment({ ...state, enrollmentUi: { holdsOnly: true } })), /Age not recorded/)
   const none = toHtml(renderEnrollment({ ...state, applications: state.applications.map((app) => ({ ...app, holds: [] })), enrollmentUi: { holdsOnly: true } }))
-  assert.match(none, /No student in this program and term has an open hold/)
+  assert.match(none, /data-holds-summary>No holds<|No holds/)
 })
 
 test('a reason is drafted from the evidence, is editable, and a hold clears only after the effect is confirmed', () => {
   const store = standalone()
   store.navigate('enrollment')
   const ids = { id: 'app-chen', hold: 'hold-id' }
+  assert.doesNotMatch(bodyOf(store), /data-form="clear-hold"/, 'the reason form is on screen only after Clear hold')
+  enrollmentBindings.click['enrollment-open'](store, el({ id: 'app-chen' }))
+  assert.equal(store.getState().enrollmentUi.open, 'app-chen')
+  assert.match(bodyOf(store), /data-form="clear-hold"/)
   // Drafting writes text into the box and nothing else.
   enrollmentBindings.click['enrollment-draft'](store, el(ids))
   const draft = store.getState().enrollmentUi.drafts['hold-id']
@@ -174,10 +183,13 @@ test('a hold another office owns shows its owner and no clear action, and cannot
   const out = toHtml(renderEnrollment(held))
   const sofia = out.slice(out.indexOf('data-app="app-sofia"'), out.indexOf('data-app="app-chen"'))
   assert.match(sofia, /data-hold-owner-elsewhere="true"/)
-  assert.match(sofia, /This hold belongs to Bursar\. Only that office can clear it/)
-  assert.doesNotMatch(sofia, /<form|<button|<textarea/)
-  // Chen's own hold still has its form.
-  assert.match(out.slice(out.indexOf('data-app="app-chen"')), /data-form="clear-hold"/)
+  assert.match(sofia, /Only Bursar can clear it/)
+  assert.doesNotMatch(sofia, /Clear hold|<form|<textarea|enrollment-draft/)
+  assert.match(sofia, />Checklist</, 'a hold another office owns offers the checklist and no clearing')
+  opened(store, 'app-sofia')
+  assert.doesNotMatch(toHtml(renderEnrollment({ ...held, enrollmentUi: { open: 'app-sofia' } })).slice(out.indexOf('data-app="app-sofia"'), out.indexOf('data-app="app-chen"') + 800), /data-form="clear-hold" data-id="app-sofia"/)
+  // Chen's own hold has its form once the student is opened.
+  assert.match(toHtml(renderEnrollment({ ...held, enrollmentUi: { open: 'app-chen' } })).slice(out.indexOf('data-app="app-chen"')), /data-form="clear-hold"/)
   const calls = []
   const fake = { getState: () => held, setEnrollmentUi: (ui) => calls.push(ui), clearHold: () => calls.push('cleared') }
   enrollmentBindings.submit['clear-hold'](fake, form({ id: 'app-sofia', hold: 'hold-bursar' }, { reason: 'Fine by me' }))
@@ -195,7 +207,7 @@ test('connected, a hold another office owns is listed without a clearance form',
   const state = { preferences: { language: 'en-US', locale: 'en-US' }, identity: { status: 'loaded' }, connection: { online: true }, resources: {}, detail: { status: 'loaded', data: body } }
   const out = toHtml(api.render('detail', body, state))
   assert.match(out, /data-hold-readonly="H1"/)
-  assert.match(out, /This hold belongs to Academic Advising/)
+  assert.match(out, /Only Academic Advising can clear it/)
   assert.doesNotMatch(out, /name="holdId" value="H1"/)
   assert.match(out, /<input type="hidden" name="holdId" value="H2"/)
   assert.match(out, /data-key="clearHold:H2"/)
@@ -209,10 +221,11 @@ test('the screen is in Spanish with the same structure, and records are shown as
   const out = toHtml(renderEnrollment(rec))
   assert.match(out, /<h1>Matrícula<\/h1>/)
   assert.match(out, /Cupos disponibles/)
-  assert.match(out, /Lista: 0 de 4 elementos hechos/)
-  assert.match(out, /Responsable: El estudiante/)
-  assert.match(out, /depósito de \$300/)
-  assert.match(out, /Motivo para eliminarla/)
+  assert.match(out, /0 de 4 listos/)
+  const openedOut = toHtml(renderEnrollment({ ...rec, enrollmentUi: { open: 'app-sofia' } })), openedChen = toHtml(renderEnrollment({ ...rec, enrollmentUi: { open: 'app-chen' } }))
+  assert.match(openedOut, /Responsable: El estudiante/)
+  assert.match(openedOut, /depósito de \$300/)
+  assert.match(openedChen, /Motivo \(lo ve el estudiante\)/)
   assert.match(out, /Identity document not verified/)
   assert.doesNotMatch(out, /<img src=x/)
   assert.match(out, /&lt;img src=x onerror=1&gt;/)

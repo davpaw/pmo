@@ -33,6 +33,8 @@ test('the enrollment page lists the hold and a form to clear it', () => {
   const store = standalone()
   store.navigate('enrollment')
   assert.match(page(store), /Identity document not verified/)
+  assert.doesNotMatch(page(store), /data-form="clear-hold"/, 'the form is on screen only after Clear hold')
+  store.setEnrollmentUi({ ...store.getState().enrollmentUi, open: 'app-chen' })
   assert.match(page(store), /data-form="clear-hold"/)
 })
 
@@ -81,7 +83,7 @@ const stateOf = (store, unit, response, route) => {
 }
 
 const SCREENS = [
-  { route: 'inbox', units: [REGISTRAR_READS.queue], marker: /class="split"/ },
+  { route: 'inbox', units: [REGISTRAR_READS.queue], marker: /data-decisions-screen/ },
   { route: 'enrollment', units: [REGISTRAR_READS.pipeline], marker: /Identity document not verified/ },
 ]
 

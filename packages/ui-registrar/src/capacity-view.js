@@ -31,9 +31,8 @@ export const renderCapacity = (state) => {
   ]
   const plainNumber = (value) => unescape(toHtml(f.number(value)))
   const gap = (row) => (row.gap === null || row.gap === undefined ? html`<span class="muted">${say('notProvided')}</span>` : row.gap < 0 ? chip(plain('gap.shortage', { count: plainNumber(-row.gap) }), 'warn') : chip(plain('gap.surplus', { count: plainNumber(row.gap) }), 'ok'))
-  return wrap(html`<p class="muted">${say('intro', { term: data.term ?? '' })}</p>${notes}
+  return wrap(html`${notes}
     <div class="table-wrap" role="region" tabindex="0" aria-label="${plain('title')}"><table class="data" style="min-inline-size:44rem" data-capacity-table>
-      <caption style="text-align:start" class="muted">${say('caption')}</caption>
       <thead><tr>${['course', 'seats', 'available', 'demand', 'gap', 'need', 'action'].map((id) => html`<th scope="col" style="text-align:start">${say(`col.${id}`)}</th>`)}</tr></thead>
       <tbody>${data.rows.map((row) => html`<tr data-course="${row.courseId}"><th scope="row" style="text-align:start">${row.courseId}</th>
         <td style="text-align:start">${num(row.seats)}</td><td style="text-align:start">${num(row.available)}</td><td style="text-align:start" data-demand>${num(row.forecastDemand)}</td>

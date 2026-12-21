@@ -10,6 +10,8 @@ const uiOf = (store) => enrollmentUiOf(store.getState())
 
 export const enrollmentBindings = {
   click: {
+    // Opening a student shows the checklist and, for a hold this office owns, the reason form. It only changes what is shown.
+    'enrollment-open': (store, el) => { const ui = uiOf(store); return keep(store, { ...ui, open: ui.open === el.dataset.id ? null : String(el.dataset.id ?? '') || null, error: null }) },
     'enrollment-draft': (store, el) => {
       const state = store.getState(), found = findHold(state, el.dataset.id, el.dataset.hold), ui = uiOf(store)
       if (!found || ownedElsewhere(found.hold)) return { ok: false, code: 'NOT_AVAILABLE' }

@@ -11,51 +11,53 @@ export const POLICY_LIST_PREFIX = '/v1/platform/registrar/policy-impact/students
 
 export const POLICY_REQUEST_MESSAGES = {
   'en-US': {
-    'title': 'Policy changes from the Provost',
+    'title': 'Policy changes',
     'intro': 'The Provost proposes; you decide and carry out. Decide each request in the list below. Approving records the decision and sends it to you to carry out; nothing changes by approval alone.',
-    'prototype': 'Prototype: this request and its figures are sample data, not the college’s records.',
-    'none': 'No policy change from the Provost is waiting.',
+    'prototype': 'Sample data',
+    'none': 'None waiting',
     'request': 'Add {prerequisite} as a prerequisite of {course}',
     'from': 'From the Provost',
-    'label': 'A projection, not a decision',
-    'enrolled': 'Students enrolled now: {count}',
-    'sections': 'Sections involved: {count}',
-    'affected': 'Students with no recorded completion of the prerequisite: {count}',
+    'label': 'Projection only',
+    'enrolled': 'Enrolled: {count}',
+    'sections': 'Sections: {count}',
+    'affected': 'Affected: {count}',
     'delay': 'Graduation delay',
     'capacity': 'Capacity',
     'cost': 'Cost',
     'notLoaded': 'not loaded',
+    'unread': 'Not loaded: {list}',
     'reason.no_completion_records': 'No completion records for the prerequisite are published yet.',
     'reason.no_degree_requirement_source': 'No degree-requirement source is connected.',
     'reason.no_forecast_source': 'No forecast source is connected.',
     'reason.no_cost_source': 'No cost source is connected.',
-    'open': 'Open the list of affected students',
-    'listTitle': 'Affected students (opening this list is recorded)',
+    'open': 'Affected students',
+    'listTitle': 'Affected students (opening is recorded)',
     'listEmpty': 'The list is not available: {reason}',
     'listFailed': 'The list could not be opened.',
     'decide': 'Decide this request in the list below.',
   },
   'es-US': {
-    'title': 'Cambios de política del Provost',
+    'title': 'Cambios de política',
     'intro': 'El Provost propone; usted decide y lleva a cabo. Decida cada solicitud en la lista de abajo. Aprobar registra la decisión y se la envía a usted para que la lleve a cabo; la aprobación por sí sola no cambia nada.',
-    'prototype': 'Prototipo: esta solicitud y sus cifras son datos de muestra, no los registros de la universidad.',
-    'none': 'No hay ningún cambio de política del Provost en espera.',
+    'prototype': 'Datos de ejemplo',
+    'none': 'Ninguno en espera',
     'request': 'Agregar {prerequisite} como prerrequisito de {course}',
     'from': 'Del Provost',
-    'label': 'Una proyección, no una decisión',
-    'enrolled': 'Estudiantes matriculados ahora: {count}',
-    'sections': 'Secciones involucradas: {count}',
-    'affected': 'Estudiantes sin finalización registrada del prerrequisito: {count}',
-    'delay': 'Retraso de graduación',
+    'label': 'Solo proyección',
+    'enrolled': 'Matriculados: {count}',
+    'sections': 'Secciones: {count}',
+    'affected': 'Afectados: {count}',
+    'delay': 'Retraso',
     'capacity': 'Capacidad',
     'cost': 'Costo',
     'notLoaded': 'no cargado',
+    'unread': 'No cargado: {list}',
     'reason.no_completion_records': 'Todavía no se publican registros de finalización del prerrequisito.',
     'reason.no_degree_requirement_source': 'No hay una fuente de requisitos de titulación conectada.',
     'reason.no_forecast_source': 'No hay una fuente de pronóstico conectada.',
     'reason.no_cost_source': 'No hay una fuente de costos conectada.',
-    'open': 'Abrir la lista de estudiantes afectados',
-    'listTitle': 'Estudiantes afectados (abrir esta lista queda registrado)',
+    'open': 'Estudiantes afectados',
+    'listTitle': 'Estudiantes afectados (abrir queda registrado)',
     'listEmpty': 'La lista no está disponible: {reason}',
     'listFailed': 'No se pudo abrir la lista.',
     'decide': 'Decida esta solicitud en la lista de abajo.',
@@ -91,7 +93,7 @@ export const renderPolicyList = (state, body) => {
     <h2 id="policy-list-title">${say('request', { course: String(body.change.courseId), prerequisite: String(body.change.prerequisiteId ?? '') })}</h2>
     <p>${statusPill({ label: say('label'), tone: 'info' })}</p>
     <h3>${say('listTitle')}</h3>
-    ${students ? html`<ul>${students.map((student) => html`<li>${student}</li>`)}</ul>` : html`<p>${say('listEmpty', { reason: say(`reason.${body.reason ?? 'no_completion_records'}`) })}</p>`}
+    ${students ? html`<ul>${students.map((student) => html`<li>${student}</li>`)}</ul>` : html`<p role="status">${say('listEmpty', { reason: say(`reason.${body.reason ?? 'no_completion_records'}`) })}</p>`}
   </section>`
 }
 
@@ -110,23 +112,23 @@ export const renderPolicyRequests = (state, { requests = [], lists = {}, prototy
   const figure = (id, entry) => html`<li><strong>${say(id)}</strong> ${entry?.value === null || entry === undefined ? html`${statusPill({ label: say('notLoaded'), tone: 'warn' })} <span class="muted">${say(`reason.${entry?.reason ?? 'no_cost_source'}`)}</span>` : html`${count(entry.value)}`}</li>`
   const card = (request) => {
     const p = request.projection, list = lists[request.id]
+    const unread = [['delay', p.graduationDelay], ['capacity', p.capacity], ['cost', p.cost]].filter(([, entry]) => entry?.value === null || entry === undefined).map(([id]) => say(id))
+    const affected = p.affected?.value === null || p.affected === undefined ? plainOf(say('notLoaded')) : count(p.affected.value)
     return html`<article class="card" data-policy-request="${request.id}">
       <h3>${say('request', { course: request.course, prerequisite: request.prerequisite })}</h3>
       <p>${statusPill({ label: say('from'), tone: 'neutral' })} ${statusPill({ label: say('label'), tone: 'info' })}</p>
       <ul>
         <li>${say('enrolled', { count: count(p.enrolledNow) })}</li>
         <li>${say('sections', { count: count(p.sectionsInvolved) })}</li>
-        ${p.affected?.value === null || p.affected === undefined ? html`<li><strong>${say('affected', { count: plainOf(say('notLoaded')) })}</strong> <span class="muted">${say(`reason.${p.affected?.reason ?? 'no_completion_records'}`)}</span></li>` : html`<li>${say('affected', { count: count(p.affected.value) })}</li>`}
-        ${figure('delay', p.graduationDelay)}${figure('capacity', p.capacity)}${figure('cost', p.cost)}
+        <li>${say('affected', { count: affected })}</li>
       </ul>
+      ${unread.length ? html`<p class="muted" data-policy-unread>${say('unread', { list: plainOf(formats.list(unread.map(plainOf))) })}</p>` : ''}
       ${request.listPath ? html`<div class="row">${button({ label: say('open'), kind: 'quiet', data: { action: live ? 'policy-list-open-live' : 'policy-list-open', id: request.id, path: request.listPath } })}</div>` : ''}
-      ${list ? (list.failed ? html`<p role="alert">${say('listFailed')}</p>` : Array.isArray(list.students) ? html`<div data-policy-list role="status"><h4>${say('listTitle')}</h4><ul>${list.students.map((student) => html`<li>${student}</li>`)}</ul></div>` : html`<p role="status">${say('listEmpty', { reason: say(`reason.${list.reason ?? 'no_completion_records'}`) })}</p>`) : ''}
-      <p class="muted">${say('decide')}</p>
+      ${list ? (list.failed ? html`<p role="alert">${say('listFailed')}</p>` : Array.isArray(list.students) ? html`<div data-policy-list role="status"><h4>${say('listTitle')}</h4><ul>${list.students.map((student) => html`<li>${student}</li>`)}</ul></div>` : html`<p>${say('listEmpty', { reason: say(`reason.${list.reason ?? 'no_completion_records'}`) })}</p>`) : ''}
     </article>`
   }
   return html`<section class="stack" data-policy-requests aria-labelledby="policy-requests-title">
     <h2 id="policy-requests-title">${say('title')}</h2>
-    <p class="muted">${say('intro')}</p>
     ${prototype ? html`<p role="note" data-prototype-note>${say('prototype')}</p>` : ''}
     ${requests.length ? requests.map(card) : html`<p>${say('none')}</p>`}
   </section>`

@@ -7,7 +7,7 @@ import { formatText, sayPlain } from './enrollment-copy.js'
  * writes: clearing a hold stays the module's existing governed `clearHold` action, after the registrar confirms.
  */
 export const PIPELINE_STAGES = Object.freeze(['admitted', 'waitlisted', 'enrolled', 'registered'])
-export const emptyEnrollmentUi = () => ({ program: null, term: null, holdsOnly: false, drafts: {}, pending: null, error: null })
+export const emptyEnrollmentUi = () => ({ program: null, term: null, holdsOnly: false, open: null, drafts: {}, pending: null, error: null })
 export const enrollmentUiOf = (state) => ({ ...emptyEnrollmentUi(), ...state.enrollmentUi })
 
 const distinct = (values) => [...new Set(values.filter(Boolean))]

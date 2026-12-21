@@ -31,7 +31,7 @@ test('inputs that were not available are said so and their cells are Not provide
 })
 
 test('an unread capacity, no published seats, and a bounded list each say so', () => {
-  assert.match(page(state(null)), /data-capacity-state="not-loaded"[^]*has not been read/)
+  assert.match(page(state(null)), /data-capacity-state="not-loaded"[^]*Not loaded/)
   assert.equal(capacityOf(state(null)), null)
   assert.match(page(state(read({ inputs: { seats: 'not_available', forecast: 'not_available', graduating: 'not_available' }, rows: [], total: 0 }))), /data-capacity-state="no-seats"/)
   assert.match(page(state(read({ truncated: true, total: 40 }))), /2 of 40 courses are shown/)
@@ -40,6 +40,6 @@ test('an unread capacity, no published seats, and a bounded list each say so', (
 test('it is part of the command center, and Spanish shows it in Spanish with the same catalog keys', () => {
   assert.match(toHtml(renderCommandCenter(state(read()))), /data-command-capacity/)
   const out = page(state(read(), 'es-US'))
-  assert.match(out, /Capacidad de los cursos obligatorios/); assert.match(out, /Faltan 19/); assert.match(out, /Sobran 6/); assert.match(out, /Pronóstico de demand 3/)
+  assert.match(out, /Capacidad/); assert.match(out, /Faltan 19/); assert.match(out, /Sobran 6/); assert.match(out, /Pronóstico de demand 3/)
   assert.deepEqual(Object.keys(CAPACITY_MESSAGES['es-US']).sort(), Object.keys(CAPACITY_MESSAGES['en-US']).sort())
 })

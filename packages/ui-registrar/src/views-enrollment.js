@@ -28,18 +28,19 @@ const stats = (state, say_, selection, counts, f) => html`<dl class="stats" aria
   <div class="stat stat--ok"><dt>${say_('stat.registered')}</dt><dd data-stat="registered">${f.number(counts.registered)}</dd></div>
 </dl>`
 
-const glossary = (say_) => html`<details data-enrollment-define><summary>${say_('define.title')}</summary>
-  <dl class="plain">${['seats', 'offers', 'waitlisted', 'enrolled', 'registered'].map((id) => html`<dt><strong>${say_(`stat.${id}`)}</strong></dt><dd>${say_(`define.${id}`)}</dd>`)}</dl>
-</details>`
-
 const itemLabel = (state, say_, app, item) => (item.id === 'offer' ? say_('item.offer', { deposit: formatText(state).money(depositOf(app)) }) : ['aid', 'health', 'orientation'].includes(item.id) ? say_(`item.${item.id}`) : item.label)
 
-const checklist = (state, say_, app, f) => {
+const checklist = (state, say_, app, f, open) => {
   const count = checklistCount(app)
   return html`<p class="muted">${say_('checklist.count', { done: formatText(state).number(count.done), total: formatText(state).number(count.total) })}</p>
-  <ul class="plain" aria-label="${say_('checklist.items', { name: app.name })}" data-checklist="${app.id}">${checklistOf(app).map((item) => html`<li data-item="${item.id}" data-done="${String(item.done)}">
-    ${chip(say_(item.done ? 'checklist.done' : 'checklist.open'), item.done ? 'ok' : 'warn', preferencesOf(state))} ${itemLabel(state, say_, app, item)} <small class="muted">${say_('checklist.owner', { owner: item.owner ?? sayPlain(state)('owner.student') })}</small></li>`)}</ul>`
+  ${open ? html`<ul class="plain" aria-label="${say_('checklist.items', { name: app.name })}" data-checklist="${app.id}">${checklistOf(app).map((item) => html`<li data-item="${item.id}" data-done="${String(item.done)}">
+    ${chip(say_(item.done ? 'checklist.done' : 'checklist.open'), item.done ? 'ok' : 'warn', preferencesOf(state))} ${itemLabel(state, say_, app, item)} <small class="muted">${say_('checklist.owner', { owner: item.owner ?? sayPlain(state)('owner.student') })}</small></li>`)}</ul>` : ''}`
 }
+
+const isOpen = (ui, app) => ui.open === app.id || ui.pending?.appId === app.id
+const clearable = (app) => (app.holds ?? []).some((hold) => !ownedElsewhere(hold))
+/** One control per student: it opens the checklist and, for a hold this office may clear, the reason form. */
+const openButton = (say_, app, open) => html`<div class="row"><button type="button" class="btn${clearable(app) && !open ? ' btn--primary' : ''}" data-action="enrollment-open" data-id="${app.id}" aria-expanded="${String(open)}">${say_(open ? 'open.close' : clearable(app) ? 'open.clear' : 'open.checklist')}</button></div>`
 
 const holdAge = (say_, hold, f, nowMs) => {
   const days = holdAgeDays(hold, nowMs)
@@ -74,20 +75,20 @@ const confirmForm = (state, say_, app, hold, ui) => {
   </form>`
 }
 
-const holdBlock = (state, say_, app, hold, ui, f, nowMs) => {
+const holdBlock = (state, say_, app, hold, ui, f, nowMs, open) => {
   const owner = hold.owner ? hold.owner : sayPlain(state)('hold.ownerNone')
   const pending = ui.pending?.appId === app.id && ui.pending.holdId === hold.id
   return html`<div class="stack" data-hold-row="${hold.id}" data-hold-owner-elsewhere="${String(ownedElsewhere(hold))}">
     <p class="notice notice--warn"><strong>${say_('hold.summary', { label: hold.label, owner })}</strong></p>
     <p class="muted" data-hold-age>${holdAge(say_, hold, f, nowMs)}</p>
-    ${ownedElsewhere(hold) ? html`<p data-hold-readonly>${say_('hold.readonly', { owner })}</p>` : pending ? confirmForm(state, say_, app, hold, ui) : reasonForm(state, say_, app, hold, ui)}
+    ${ownedElsewhere(hold) ? html`<p data-hold-readonly>${say_('hold.readonly', { owner })}</p>` : pending ? confirmForm(state, say_, app, hold, ui) : open ? reasonForm(state, say_, app, hold, ui) : ''}
   </div>`
 }
 
 export const renderEnrollment = (state) => {
   const say_ = say(state), ui = enrollmentUiOf(state), selection = selectionOf(state)
   const f = createFormatters(preferencesOf(state)), nowMs = state.enrollmentNow ? Date.parse(state.enrollmentNow) : Date.now()
-  const header = html`<header><h1>${say_('title')}</h1>${selection.loaded ? html`<p class="muted">${say_('intro', { program: selection.program, term: selection.term })}</p>` : ''}</header>${switcher(state, say_, selection, ui)}`
+  const header = html`<header><h1>${say_('title')}</h1></header>${switcher(state, say_, selection, ui)}`
   if (!selection.loaded) {
     return html`<div class="stack" data-enrollment>${header}<section class="card" role="status" data-enrollment-state="not-loaded"><h2>${say_('notLoaded.title')}</h2><p>${say_('notLoaded.body', { program: selection.program, term: selection.term })}</p></section></div>`
   }
@@ -99,16 +100,16 @@ export const renderEnrollment = (state) => {
     ${header}
     ${stats(state, say_, selection, counts, f)}
     ${selection.seatsKnown ? '' : html`<p class="notice notice--warn" role="status" data-seats-not-loaded>${say_('seats.notLoaded')}</p>`}
-    ${glossary(say_)}
     <section class="card" aria-labelledby="pipe-title">
       <h2 id="pipe-title">${say_('pipeline.title')}</h2>
       <p class="muted" data-holds-summary>${say_('filter.summary', { count: holds.length })}</p>
       ${shown.length ? html`<ul class="plain">${shown.map((app) => {
-        const stage = stageOf(app)
+        const stage = stageOf(app), open = isOpen(ui, app)
         return html`<li class="card" data-app="${app.id}">
           <div class="row row--between"><strong>${app.name}</strong>${chip(say_(`stage.${stage.id}`), stage.tone, preferencesOf(state))}</div>
-          ${checklist(state, say_, app, f)}
-          ${(app.holds ?? []).map((hold) => holdBlock(state, say_, app, hold, ui, f, nowMs))}
+          ${checklist(state, say_, app, f, open)}
+          ${(app.holds ?? []).map((hold) => holdBlock(state, say_, app, hold, ui, f, nowMs, open))}
+          ${openButton(say_, app, open)}
         </li>`
       })}</ul>` : html`<p class="muted">${say_(ui.holdsOnly && apps.length ? 'pipeline.noHolds' : 'pipeline.empty')}</p>`}
     </section>

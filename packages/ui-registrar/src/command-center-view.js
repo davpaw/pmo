@@ -25,25 +25,16 @@ export const renderCommandCenter = (state) => {
   const overdue = model.rows.filter((row) => row.rank === 'critical').reduce((total, row) => total + row.count, 0)
   const own = pipeline.ownHolds ?? 0
   return html`<div class="stack" data-command-center>
-    <header><h1 id="command-title">${say('title')}</h1><p class="muted">${say('intro')}</p></header>
+    <header><h1 id="command-title">${say('title')}</h1></header>
     <dl class="stats" aria-label="${plain('stats.label')}" data-command-stats>
       ${stat(state, 'registered', pipeline.registered, pipeline.loaded ? say('ctx.noTarget') : say('ctx.pipelineNone'))}
       ${stat(state, 'notRegistered', pipeline.notRegistered, holds)}
       ${stat(state, 'risk', null, say('ctx.riskNone'))}
       ${stat(state, 'schedule', model.scheduleDecisions, inbox.loaded ? say('ctx.schedule') : say('ctx.inboxNone'))}
     </dl>
-    <section class="card stack" aria-labelledby="command-questions" data-command-questions>
-      <h2 id="command-questions">${say('questions.title')}</h2>
-      <dl class="plain">
-        <dt><strong>${say('q.happened')}</strong></dt><dd>${inbox.recent === null || inbox.recent === 0 ? say('q.happened.none') : say('q.happened.some', { count: inbox.recent })}</dd>
-        <dt><strong>${say('q.coming')}</strong></dt><dd>${!inbox.loaded ? say('q.coming.unknown') : model.waiting ? say('q.coming.some', { count: model.waiting }) : say('q.coming.none')}</dd>
-        <dt><strong>${say('q.missing')}</strong></dt><dd>${own || overdue ? html`${own ? say('q.missing.holds', { count: own }) : ''} ${overdue ? say('q.missing.overdue', { count: overdue }) : ''}` : say('q.missing.none')}</dd>
-      </dl>
-    </section>
     <section class="stack" aria-labelledby="command-attention" data-command-attention>
       <h2 id="command-attention">${say('attention.title')}</h2>
       ${model.rows.length ? html`<div class="table-wrap" role="region" tabindex="0" aria-label="${plain('attention.title')}"><table class="data" style="min-inline-size:40rem">
-        <caption style="text-align:start" class="muted">${say('attention.caption')}</caption>
         <thead><tr><th scope="col" style="text-align:start">${say('col.priority')}</th><th scope="col" style="text-align:start">${say('col.issue')}</th><th scope="col" style="text-align:start">${say('col.impact')}</th><th scope="col" style="text-align:start">${say('col.action')}</th></tr></thead>
         <tbody>${model.rows.map((row) => html`<tr data-attention="${row.id}" data-rank="${row.rank}">
           <td style="text-align:start">${chip(plain(`rank.${row.rank}`), TONE[row.rank])}</td>

@@ -29,9 +29,8 @@ export const renderPrepare = (state, model) => {
   const f = createFormatters(state.preferences ?? {}), counts = countsOf(model)
   const date = (ms) => unescape(toHtml(f.date(new Date(ms).toISOString().slice(0, 10), { month: 'long', day: 'numeric', year: 'numeric' })))
   const next = where.next ? say('prepare.next', { milestone: plain(`milestone.${where.next.id}`), date: date(where.next.at) }) : say('prepare.nextNone')
-  return wrap(html`<p class="muted">${say('prepare.intro')}</p>
-    <p data-prepare-phase="${where.phase}"><strong>${say('prepare.now', { phase: plain(`phase.${where.phase}`) })}</strong>${where.term ? html` <span class="muted">(${where.term})</span>` : ''}</p>
+  return wrap(html`<p data-prepare-phase="${where.phase}"><strong>${say('prepare.now', { phase: plain(`phase.${where.phase}`) })}</strong>${where.term ? html` <span class="muted">(${where.term})</span>` : ''}</p>
     <p>${next}</p>
     ${demo ? html`<p class="muted" data-prepare-demo>${say('prepare.demo')}</p>` : ''}
-    <ul class="plain stack" data-prepare-checks>${PHASE_CHECKS[where.phase].map((id) => html`<li data-check="${id}"><span>${say(`check.${id}`)}</span> <small class="muted" data-check-count>${COUNTABLE.has(id) ? (Number.isFinite(counts[id]) ? say('prepare.count', { count: counts[id] }) : say('prepare.notLoaded')) : say('prepare.noCount')}</small></li>`)}</ul>`)
+    <ul class="plain stack" data-prepare-checks>${PHASE_CHECKS[where.phase].filter((id) => COUNTABLE.has(id)).map((id) => html`<li data-check="${id}"><span>${say(`check.${id}`)}</span> <small class="muted" data-check-count>${Number.isFinite(counts[id]) ? say('prepare.count', { count: counts[id] }) : say('prepare.notLoaded')}</small></li>`)}</ul>`)
 }

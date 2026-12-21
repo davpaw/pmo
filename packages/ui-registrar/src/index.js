@@ -1,7 +1,7 @@
 import { defineModule, readGate, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { html, raw, toHtml } from '@highered/shared-ui'
-import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestResources, requestsPart } from '@highered/ui-requests'
-import { governancePart, governanceResources, renderStudio, studioIntent, studioRoute } from '@highered/ui-governance'
+import { decisionInboxRoute, requestResources, requestsPart } from '@highered/ui-requests'
+import { governancePart, governanceResources, studioIntent, studioRoute } from '@highered/ui-governance'
 import { lifecyclePart } from '@highered/ui-lifecycle'
 import { CATALOG_ROUTES, catalogPart, renderPublicationRules } from '@highered/ui-catalog'
 import { SCHEDULER_ROUTES, renderScheduleGate, schedulerPart } from '@highered/ui-scheduler'
@@ -13,6 +13,9 @@ import { sayPlain } from './enrollment-copy.js'
 import { sayCenter } from './command-center-copy.js'
 import { renderRecordCorrections } from './correction-view.js'
 import { renderCommandCenter } from './command-center-view.js'
+import { REGISTRAR_ASKS, REGISTRAR_INTENT_WORDS, decisionIntent } from './asks.js'
+import { renderRegistrarStudio } from './studio-view.js'
+import { renderRegistrarQueue } from './inbox-view.js'
 import { SAMPLE_POLICY_LIST, SAMPLE_POLICY_REQUEST, renderPolicyRequests } from './policy-requests.js'
 
 /** The platform reads the registrar screens show. */
@@ -37,9 +40,9 @@ const describeBlocked = (ctx, item) => {
   }
 }
 
-const gatedInbox = readGate(REGISTRAR_READS.queue, renderDecisionInbox)
+const gatedInbox = readGate(REGISTRAR_READS.queue, renderRegistrarQueue)
 /** The registrar's home (8.23.17): the command center first, then the decision list it points into, whose own page heading steps down. */
-const homeView = (state, meta) => html`<div class="stack">${renderCommandCenter(state)}${renderPolicyRequests(state, { requests: [SAMPLE_POLICY_REQUEST], lists: state.policyLists ?? {}, prototype: true, live: false })}<section class="stack" aria-labelledby="command-decisions" data-registrar-decisions><h2 id="command-decisions">${sayCenter(state)('decisions.title')}</h2>${raw(toHtml(gatedInbox(state, meta)).replace(/<h1(?=[\s>])/g, '<h2').replace(/<\/h1>/g, '</h2>'))}</section></div>`
+const homeView = (state, meta) => html`<div class="stack">${renderCommandCenter(state)}${renderPolicyRequests(state, { requests: [SAMPLE_POLICY_REQUEST], lists: state.policyLists ?? {}, prototype: true, live: false })}<section class="stack" aria-labelledby="queue-title" data-registrar-decisions>${raw(toHtml(gatedInbox(state, meta)).replace(/<h1(?=[\s>])/g, '<h2').replace(/<\/h1>/g, '</h2>'))}</section></div>`
 
 /**
  * Registrar module: decisions that change capacity or records, review of
@@ -64,7 +67,7 @@ export const registrarModule = defineModule({
   requires: [requestsPart, governancePart, lifecyclePart, catalogPart, schedulerPart],
   role: roleOf('registrar', 'inbox'),
   routes: [{ ...decisionInboxRoute, label: 'Command center', icon: '◎' }, studioRoute, ENROLLMENT_ROUTE, CORRECTIONS_ROUTE, CATALOG_ROUTES.rules, SCHEDULER_ROUTES.gate],
-  views: { inbox: homeView, studio: renderStudio, enrollment: readGate(REGISTRAR_READS.pipeline, renderEnrollment), 'record-corrections': renderRecordCorrections, 'publication-gate': renderPublicationRules, 'scenario-gate': renderScheduleGate },
+  views: { inbox: homeView, studio: renderRegistrarStudio, enrollment: readGate(REGISTRAR_READS.pipeline, renderEnrollment), 'record-corrections': renderRecordCorrections, 'publication-gate': renderPublicationRules, 'scenario-gate': renderScheduleGate },
   reads: {
     [REGISTRAR_READS.queue]: {
       label: 'the decision inbox',
@@ -79,18 +82,19 @@ export const registrarModule = defineModule({
       partial: 'Some enrollment data is not loaded, so seat counts and holds may be short. Do not read a short count as the real one.',
     },
   },
+  asks: REGISTRAR_ASKS,
   grants: ['policy.review', 'enrollment.clear-hold', 'rules.catalog', 'rules.schedule', 'handoff.prepare'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “What needs my decision?” or “Show policy drafts”',
     hint: 'For example: what needs my decision, show policy drafts, or show enrollment.',
     intents: [
-      { id: 'blocked', match: /blocked|why can.?t|who can.?t|cannot register|can.?t register/, route: 'enrollment', describe: describeBlocked },
-      { id: 'enrollment', match: /enroll|hold|registration|matricul|pipeline/, route: 'enrollment' },
-      { id: 'record-corrections', match: /record correction|wrong grade|legal name/, route: 'record-corrections' },
-      { id: 'publication-gate', match: /catalog release|publication|conflict allowed/, route: 'publication-gate' },
-      { id: 'scenario-gate', match: /scenario|unassigned|schedule gate|handoff/, route: 'scenario-gate' },
-      studioIntent,
-      decisionQueueIntent,
+      { id: 'blocked', match: REGISTRAR_INTENT_WORDS.blocked, route: 'enrollment', describe: describeBlocked },
+      { id: 'enrollment', match: REGISTRAR_INTENT_WORDS.enrollment, route: 'enrollment' },
+      { id: 'record-corrections', match: REGISTRAR_INTENT_WORDS.corrections, route: 'record-corrections' },
+      { id: 'publication-gate', match: REGISTRAR_INTENT_WORDS.publication, route: 'publication-gate' },
+      { id: 'scenario-gate', match: REGISTRAR_INTENT_WORDS.scenario, route: 'scenario-gate' },
+      { ...studioIntent, match: REGISTRAR_INTENT_WORDS.studio },
+      decisionIntent,
     ],
   }),
   // The Enrollment screen's own view state: program and term, the holds filter, drafted reasons and the pending confirmation.

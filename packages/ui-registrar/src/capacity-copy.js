@@ -3,7 +3,7 @@ import { createMessages, toHtml } from '@highered/shared-ui'
 /** Whole messages for the required-course capacity table of the registrar command center (G-036, 8.23.19). English and Spanish carry the same keys. */
 export const CAPACITY_MESSAGES = {
   'en-US': {
-    'title': 'Required course capacity',
+    'title': 'Course capacity',
     'intro': 'Seats the college published against the demand forecast for term {term}. A shortage is only computed from a forecast, and it is a forecast, not a fact.',
     'forecast': 'Forecast by {model} {version}, with data as of {date}.',
     'caption': 'Courses with the fewest seats against forecast demand first',
@@ -17,8 +17,8 @@ export const CAPACITY_MESSAGES = {
     'gap.shortage': 'Shortage of {count}',
     'gap.surplus': 'Surplus of {count}',
     'notProvided': 'Not provided',
-    'notLoaded': 'The course capacity has not been read, so nothing is counted.',
-    'noSeats': 'The college has not published sections with seats, so nothing is counted.',
+    'notLoaded': 'Not loaded',
+    'noSeats': 'No seats published',
     'noForecast': 'No approved demand forecast has been supplied, so no shortage or surplus is computed.',
     'refused': 'The supplied demand forecast was refused ({reason}), so no shortage or surplus is computed.',
     'noNeed': 'The graduating students who still need each course are not provided.',
@@ -26,7 +26,7 @@ export const CAPACITY_MESSAGES = {
     'open': 'Open the Scenario gate',
   },
   'es-US': {
-    'title': 'Capacidad de los cursos obligatorios',
+    'title': 'Capacidad',
     'intro': 'Los cupos que publicó la universidad frente al pronóstico de demanda del período {term}. Un faltante solo se calcula a partir de un pronóstico, y es un pronóstico, no un hecho.',
     'forecast': 'Pronóstico de {model} {version}, con datos al {date}.',
     'caption': 'Primero los cursos con menos cupos frente a la demanda pronosticada',
@@ -40,8 +40,8 @@ export const CAPACITY_MESSAGES = {
     'gap.shortage': 'Faltan {count}',
     'gap.surplus': 'Sobran {count}',
     'notProvided': 'No proporcionado',
-    'notLoaded': 'No se ha leído la capacidad de los cursos, así que no se cuenta nada.',
-    'noSeats': 'La universidad no ha publicado secciones con cupos, así que no se cuenta nada.',
+    'notLoaded': 'No cargado',
+    'noSeats': 'Sin cupos publicados',
     'noForecast': 'No se ha proporcionado un pronóstico de demanda aprobado, así que no se calcula ningún faltante ni excedente.',
     'refused': 'Se rechazó el pronóstico de demanda proporcionado ({reason}), así que no se calcula ningún faltante ni excedente.',
     'noNeed': 'No se proporcionan los estudiantes por graduarse que aún necesitan cada curso.',

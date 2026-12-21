@@ -24,16 +24,16 @@ test('only well-formed policy-change requests are shown, and a list path must be
 test('the card labels the projection, says not loaded, and names the student list only as an action', () => {
   const text = flat(toHtml(renderPolicyRequests(state(), { requests: policyRequestsOf([ITEM]) })))
   assert.match(text, /Add BIO201 as a prerequisite of BIO301/)
-  assert.match(text, /From the Provost/); assert.match(text, /A projection, not a decision/)
-  assert.match(text, /Graduation delay\s+not loaded/); assert.match(text, /Open the list of affected students/)
-  assert.match(text, /nothing changes by approval alone/)
+  assert.match(text, /From the Provost/); assert.match(text, /Projection only/)
+  assert.match(text, /Not loaded: Graduation delay, Capacity, and Cost/); assert.match(text, /Affected students/)
+  assert.doesNotMatch(text, /nothing changes by approval alone|The Provost proposes/, 'what approval does is explained by About this page')
   assert.doesNotMatch(text, /S-0001/, 'no student is shown until the registrar opens the list')
-  assert.match(flat(toHtml(renderPolicyRequests(state(), { requests: [] }))), /No policy change from the Provost is waiting/)
+  assert.match(flat(toHtml(renderPolicyRequests(state(), { requests: [] }))), /None waiting/)
 })
 
 test('Spanish carries the same keys and renders', () => {
   assert.deepEqual(Object.keys(POLICY_REQUEST_MESSAGES['es-US']).sort(), Object.keys(POLICY_REQUEST_MESSAGES['en-US']).sort())
-  assert.match(flat(toHtml(renderPolicyRequests(state('es'), { requests: [SAMPLE_POLICY_REQUEST], prototype: true, live: false }))), /Una proyección, no una decisión/)
+  assert.match(flat(toHtml(renderPolicyRequests(state('es'), { requests: [SAMPLE_POLICY_REQUEST], prototype: true, live: false }))), /Solo proyección/)
 })
 
 test('the prototype opens its sample list only for the registrar', async () => {
@@ -69,7 +69,7 @@ test('connected: the request shows from the inbox, the list is read only when th
   await store.meta.bindings.click['policy-list-open-live'](store, { dataset: { id: 'pc1', path: LIST_PATH } }); await settle()
   assert.ok(seen.includes(LIST_PATH))
   const opened = flat(renderAppHtml(store.getState(), store.meta))
-  assert.match(opened, /S-0002/); assert.match(opened, /opening this list is recorded/)
+  assert.match(opened, /S-0002/); assert.match(opened, /opening is recorded/)
   assert.equal(isPolicyList(store.getState().detail?.data), true)
 })
 
