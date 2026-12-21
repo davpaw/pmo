@@ -67,6 +67,16 @@ const probe = async () => {
     check(!document.querySelector('[data-form=scheduler-propose]')&&writes===1,label+': draft did not require Update');fits()
     document.querySelector('[data-form=scheduler-simulate]').requestSubmit();mark('modeled result');await until(()=>document.querySelector('[data-form=scheduler-propose]'))
     check(writes===1,label+': Update sent a proposal');fits()
+    mark('gate comparison');store.navigate('scenario-gate');await until(()=>document.querySelector('[data-gate-review]')&&document.querySelector('[data-action=scheduler-gate-exception]'))
+    check(document.querySelector('[data-gate-rule=unassigned] [data-gate-comparison]').textContent.includes('1'),label+': missing current measured share')
+    check(document.querySelector('[data-gate-rule=hard] [data-gate-comparison]').textContent.includes('0'),label+': missing hard constraint comparison')
+    check(document.querySelector('[data-gate-owner]').textContent.includes(language==='es-US'?'no proporcionados':'not supplied'),label+': invented gate owner')
+    const exception=document.querySelector('[data-action=scheduler-gate-exception]');exception.focus();check(document.activeElement===exception,label+': exception cannot receive keyboard focus');exception.click()
+    await until(()=>document.querySelector('[data-exception-draft] textarea'))
+    const textarea=document.querySelector('[data-exception-draft] textarea');check(textarea.value.includes(language==='es-US'?'Solicito revisar':'Please review'),label+': draft did not translate');textarea.value='Please review the assumptions.';textarea.dispatchEvent(new Event('change',{bubbles:true}))
+    check(document.querySelector('[data-exception-draft] textarea').value==='Please review the assumptions.',label+': draft edits lost')
+    check(!document.querySelector('[data-exception-draft] button')&&!document.querySelector('[data-form=scenario-gate]')&&writes===1,label+': exception gained a send or gate mutation')
+    for(const theme of ['daylight','midnight','access']){store.setTheme(theme);fits()}
 
    } else {
     check(document.querySelector('[data-schedule-review]'),label+': the inbox lacks recorded evidence')

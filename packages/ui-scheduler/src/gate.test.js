@@ -113,8 +113,26 @@ test('the gate screen reads in Spanish with formatted numbers and no English lef
 test('the scheduler sees the rule but no form, and the gate screen uses tokens and escaped records only', () => {
   const store = as(standalone(), 'scheduler'); store.navigate('scenario-gate')
   assert.doesNotMatch(main(store), /data-form="scenario-gate"/)
-  assert.match(main(store), /Up to 2% with no room, no hard breaks\./)
+  assert.match(main(store), /data-gate-rule="unassigned"[\s\S]*Limit: 2% · Current: 0%/)
+  assert.match(main(store), /data-gate-rule="hard"[\s\S]*Limit: 0 · Current: 0/)
   const source = ['gate-view.js', 'gate-copy.js', 'gate-model.js'].map((file) => readFileSync(new URL(file, import.meta.url), 'utf8')).join('\n')
   assert.doesNotMatch(source, /#[0-9a-fA-F]{3,8}\b/, 'no hex colours')
   assert.doesNotMatch(source, /innerHTML/)
+})
+
+test('scheduler exception text is editable local data and never changes the gate or sends a proposal', () => {
+ const store = as(standalone(), 'scheduler');store.navigate('scenario-gate')
+ const gate = structuredClone(store.getState().scenarioGate), before = store.getState().proposals.length
+ assert.equal(store.draftGateException().ok, true)
+ assert.match(store.getState().gateExceptionDraft, /Please review the scheduling assumptions/)
+ assert.equal(store.editGateException('Please review <script>changeGate()</script>').ok, true)
+ assert.match(main(store), /&lt;script&gt;changeGate\(\)&lt;\/script&gt;/)
+ assert.match(main(store), /Draft only; the gate stays unchanged/)
+ assert.deepEqual(store.getState().scenarioGate, gate)
+ assert.equal(store.getState().proposals.length, before)
+ assert.equal(store.editGateException('x'.repeat(2001)).ok, false)
+ store.setRole('registrar')
+ assert.equal(store.getState().gateExceptionDraft, null)
+ assert.equal(store.draftGateException().ok, false)
+ assert.equal(store.editGateException('Change it.').ok, false)
 })

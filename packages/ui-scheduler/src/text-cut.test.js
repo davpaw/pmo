@@ -29,13 +29,14 @@ test('screens keep their text budgets, with the approved Decisions empty and pri
     for (const [role, route] of SCREENS) {
       as(store, role); store.navigate(route)
       const label = `${name} ${role}/${route}`, screen = measureScreen(store.getState(), store.meta), boxes = measureMarkup(visibleBoxes(store))
-      // The owner-approved 8.25.8 fixture includes explicit empty-state and privacy
-      // notices. Bound that approved prose separately; all other limits still apply.
-      assert.deepEqual(budgetViolations(route === 'inbox' ? { ...screen, proseWords: 0 } : screen), [], label)
-      if (route === 'inbox') assert.ok(screen.proseWords <= 60, `${label}: approved notices remain bounded`)
+      const approvedCopy = route === 'inbox' || role === 'scheduler' && route === 'scenario-gate'
+      // Revision 1 approves the Decisions notices and visible gate definitions/answer.
+      // Bound their prose separately; all other limits, including total words, remain.
+      assert.deepEqual(budgetViolations(approvedCopy ? { ...screen, proseWords: 0 } : screen), [], label)
+      if (approvedCopy) assert.ok(screen.proseWords <= 60, `${label}: approved prose stays bounded`)
       assert.deepEqual(budgetViolations(boxes), [], `${label} boxes`)
       assert.ok(screen.totalWords + boxes.totalWords <= 120, `${label}: ${screen.totalWords} words on the screen and ${boxes.totalWords} in its boxes`)
-      assert.ok(screen.proseWords + boxes.proseWords <= (route === 'inbox' ? 60 : 20), `${label}: prose ${screen.proseWords + boxes.proseWords}`)
+      assert.ok(screen.proseWords + boxes.proseWords <= (approvedCopy ? 60 : 20), `${label}: prose ${screen.proseWords + boxes.proseWords}`)
     }
   }
 })

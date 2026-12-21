@@ -1,3 +1,4 @@
+import { gateExceptionText } from './gate-review.js'
 import { schedulerPlatform } from './api.js'
 export { schedulerApi, schedulerResources, scenarioSnapshot } from './api.js'
 import { definePart, defineModule, personOf, roleOf, routeAssistant } from '@highered/ui-kernel'
@@ -25,8 +26,8 @@ export const schedulerPart = definePart({
   requires: [requestsPart],
   errors: SCHEDULER_ERRORS,
 
-  state: () => ({ scenarioGate: DEFAULT_SCENARIO_GATE, whatIf: { demandPct: 100, roomOutage: '', roomOutages: [] }, draft: null, sendPending: false, scenarios: [], handoffs: [], scheduleRuleErrors: [], gatePending: null, gateHistory: [] }),
-  onRoleChange: () => ({ scheduleRuleErrors: [], gatePending: null }),
+  state: () => ({ scenarioGate: DEFAULT_SCENARIO_GATE, whatIf: { demandPct: 100, roomOutage: '', roomOutages: [] }, draft: null, sendPending: false, scenarios: [], handoffs: [], scheduleRuleErrors: [], gatePending: null, gateHistory: [], gateExceptionDraft: null }),
+  onRoleChange: () => ({ scheduleRuleErrors: [], gatePending: null, gateExceptionDraft: null }),
 
   actions: (ctx) => ({
     /** A returned record proposes typed assumptions only; comments are never commands. */
@@ -39,6 +40,19 @@ export const schedulerPart = definePart({
       return { ok: true }
     },
 
+    draftGateException() {
+      if (!ctx.can('scenario.simulate')) return ctx.denied()
+      const state = ctx.get(), draft = gateExceptionText(state, currentView(state), state.scenarioGate)
+      if (!draft) return ctx.refuse('WHATIF_INVALID')
+      ctx.set({ gateExceptionDraft: draft })
+      return { ok: true }
+    },
+    editGateException(text) {
+      if (!ctx.can('scenario.simulate')) return ctx.denied()
+      if (typeof text !== 'string' || text.length > 2000 || typeof ctx.get().gateExceptionDraft !== 'string') return ctx.refuse('WHATIF_INVALID')
+      ctx.set({ gateExceptionDraft: text })
+      return { ok: true }
+    },
     /** The scheduler changes the assumptions (Update). Nothing in the schedule changes. One room, or several. */
     setWhatIf({ demandPct, roomOutage = '', roomOutages }) {
       if (!ctx.can('scenario.simulate')) return ctx.denied()
@@ -157,6 +171,7 @@ export const schedulerPart = definePart({
   bindings: {
     click: {
       'scheduler-return-draft': (store, el) => { const result = store.draftReturnedScenario(el.dataset.id); if (result.ok) store.navigate('scenario'); return result },
+      'scheduler-gate-exception': store => store.draftGateException(),
       'request-approval': (store) => store.askToSend(),
       'confirm-send': (store) => store.requestApproval(),
       'cancel-send': (store) => store.cancelSend(),
@@ -165,6 +180,7 @@ export const schedulerPart = definePart({
       'gate-cancel': (store) => store.cancelScenarioGate(),
     },
     change: {
+      'scheduler-gate-exception-edit': (store, el) => store.editGateException(el.value),
       'room-search': (store, el) => {
         const form = el.closest('[data-scenario-builder]').querySelector('form[data-form="what-if"]'), visible = [...form.elements].filter((el) => 'roomOption' in el.dataset), state = store.getState()
         const kept = (state.draft?.rooms ?? roomsOf(state.whatIf)).filter((room) => !visible.some((box) => box.value === room))

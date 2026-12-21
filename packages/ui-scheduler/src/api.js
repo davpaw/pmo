@@ -1,4 +1,5 @@
 import { decisionRecord, schedulingKind } from './decision-record.js'
+import { gateExceptionText, renderGateReview } from './gate-review.js'
 import { scheduleReviewFor } from '../../../src/contracts/contextual-read.js'
 import { numberText, percentText, schedulerMessage } from './copy.js'
 import { html, statusPill } from '@highered/shared-ui'
@@ -98,6 +99,11 @@ const card = (item, state, decision) => {
 }
 export const schedulerApi = Object.freeze({
  viewState: true,
+ readPath(resource, state) {
+  const draft = state.viewState?.schedulerGateAssumptions
+  if (resource.id !== scenario.id || state.route !== 'scenario-gate' || state.role !== 'scheduler' || !draft || typeof draft.term !== 'string' || !draft.term.trim() || !Number.isInteger(draft.demandPct) || draft.demandPct < DEMAND_RANGE.min || draft.demandPct > DEMAND_RANGE.max || !(draft.roomOutage == null || typeof draft.roomOutage === 'string' && draft.roomOutage.length <= 80)) return resource.path
+  return `${unit('simulation').api.path}?${new URLSearchParams({ term: draft.term, demandPct: String(draft.demandPct), roomOutage: draft.roomOutage ?? '' })}`
+ },
  allows(path, method) {
   if (method === 'GET') return /^\/v1\/schedule-optimizer\/simulation\?term=[^&#]+&demandPct=\d+&roomOutage=[^&#]*$/.test(path)
   return method === 'POST' && ([unit('scenario-approval').api.path, unit('scheduler-handoff').api.path].includes(path) || /^\/v1\/platform\/proposals\/[^/?#]+\/(approve|reject)$/.test(path))
@@ -124,14 +130,23 @@ export const schedulerApi = Object.freeze({
    const current = store.getState()
    if (current.actor !== actor || current.role !== 'scheduler' || !ready(current, scenario.id) || !roomRows(current) || bodyOf(current.resources[scenario.id])?.term !== payload.term) return { ok: false, code: 'NOT_READY' }
    return store.setViewState({ schedulerSend: null, schedulerReturnedDraft: true, schedulerAssumptions: { demandPct: '100', roomOutage: '' } })
+  }, 'scheduler-gate-exception': store => {
+   const state = store.getState(), data = selected(state), descriptor = gateOf(state)
+   if (state.role !== 'scheduler' || !state.actor?.roles?.includes('scheduler') || !ready(state, scenario.id) || !ready(state, gate.id) || !validGate(descriptor)) return { ok: false, code: 'NOT_READY' }
+   const draft = gateExceptionText(state, data, descriptor.gate)
+   return draft === null ? { ok: false, code: 'NOT_READY' } : store.setViewState({ schedulerExceptionDraft: draft })
   }, 'scheduler-cancel': store => store.setViewState({ schedulerSend: null }) },
- change: { 'scheduler-room-search': (store, el) => { const form = el.closest('form'); return store.setViewState({ schedulerRoomSearch: String(el.value).slice(0, 80), schedulerAssumptions: { demandPct: field(form, 'demandPct'), roomOutage: field(form, 'roomOutage') }, schedulerSend: null }) } },
+ change: { 'scheduler-gate-exception-edit': (store, el) => {
+   const state = store.getState()
+   if (state.role !== 'scheduler' || !state.actor?.roles?.includes('scheduler') || typeof state.viewState?.schedulerExceptionDraft !== 'string' || typeof el.value !== 'string' || el.value.length > 2000) return { ok: false, code: 'NOT_READY' }
+   return store.setViewState({ schedulerExceptionDraft: el.value })
+  }, 'scheduler-room-search': (store, el) => { const form = el.closest('form'); return store.setViewState({ schedulerRoomSearch: String(el.value).slice(0, 80), schedulerAssumptions: { demandPct: field(form, 'demandPct'), roomOutage: field(form, 'roomOutage') }, schedulerSend: null }) } },
  submit: {
   'scheduler-simulate': (store, form) => {
    const state = store.getState(), demand = Number(field(form, 'demandPct')), term = field(form, 'term'), room = field(form, 'roomOutage')
    if (!state.actor?.roles?.includes('scheduler') || !ready(state, scenario.id)) return { ok: false, code: 'NOT_READY' }
    if ((room && !roomRows(state)?.some(item => item.id === room)) || term !== bodyOf(state.resources[scenario.id])?.term || !Number.isInteger(demand) || demand < DEMAND_RANGE.min || demand > DEMAND_RANGE.max || room.length > 80) return { ok: false, code: 'INVALID_ASSUMPTIONS' }
-   store.setViewState({ schedulerSend: null, schedulerReturnedDraft: false, schedulerAssumptions: { demandPct: String(demand), roomOutage: room } })
+   store.setViewState({ schedulerSend: null, schedulerReturnedDraft: false, schedulerGateAssumptions: { term, demandPct: demand, roomOutage: room || null }, schedulerAssumptions: { demandPct: String(demand), roomOutage: room } })
    return store.loadDetail(`${unit('simulation').api.path}?${new URLSearchParams({ term, demandPct: String(demand), roomOutage: room })}`)
   },
   'scheduler-propose': (store, form) => {
@@ -170,5 +185,5 @@ export const schedulerApi = Object.freeze({
  } },
 })
 export const schedulerPlatform = role => Object.freeze({ roles: [role], domain: schedulerApi,
- sections: { 'scenario-gate': { render: state => html`<section class="card"><h2>${say(state, 'gate.title')}</h2>${gateNote(state)}${ready(state, inbox.id) ? renderGateConnected(state, rows(state), ready(state, gate.id) && validGate(gateOf(state)) ? gateOf(state) : null) : html`<p>${say(state, 'read.requestsUnavailable')}</p>`}</section>` } },
- routes: role === 'scheduler' ? { scenario: [scenario, { ...gate, quiet: true }, rooms, requests], inbox: [inbox, { ...gate, quiet: true }], 'scenario-gate': [{ ...gate, quiet: true }, { ...inbox, quiet: true }] } : { inbox: [inbox, { ...gate, quiet: true }], 'scenario-gate': [{ ...gate, quiet: true }, { ...inbox, quiet: true }] } })
+ sections: { 'scenario-gate': { render: state => html`<section class="card"><h2>${say(state, 'gate.title')}</h2>${state.role === 'scheduler' ? renderGateReview(state, { result: ready(state, scenario.id) ? selected(state) : null, gate: ready(state, gate.id) && validGate(gateOf(state)) ? gateOf(state).gate : null, canSend: scenarioReady(state), draft: state.viewState?.schedulerExceptionDraft }) : gateNote(state)}${ready(state, inbox.id) ? renderGateConnected(state, rows(state), ready(state, gate.id) && validGate(gateOf(state)) ? gateOf(state) : null) : html`<p>${say(state, 'read.requestsUnavailable')}</p>`}</section>` } },
+ routes: role === 'scheduler' ? { scenario: [scenario, { ...gate, quiet: true }, rooms, requests], inbox: [inbox, { ...gate, quiet: true }], 'scenario-gate': [{ ...gate, quiet: true }, { ...inbox, quiet: true }, { ...scenario, quiet: true }, rooms] } : { inbox: [inbox, { ...gate, quiet: true }], 'scenario-gate': [{ ...gate, quiet: true }, { ...inbox, quiet: true }] } })

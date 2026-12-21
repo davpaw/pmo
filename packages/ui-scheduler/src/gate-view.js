@@ -1,8 +1,9 @@
+import { renderGateReview } from './gate-review.js'
 import { scheduleReviewFor } from '../../../src/contracts/contextual-read.js'
 import { html } from '@highered/shared-ui'
 import { chip, pausedNote } from '@highered/ui-kernel'
 import { SCENARIO_GATE_CEILINGS } from '@highered/schedule-optimizer'
-import { STATUS_CHIP, scenarioStatus } from './data.js'
+import { currentView, evaluateGate, STATUS_CHIP, scenarioStatus } from './data.js'
 import { assumptionText, checkedOf, suggestionLines } from './gate-model.js'
 import { dateTimeText, percentText, sayFor } from './copy.js'
 
@@ -90,11 +91,7 @@ export const renderScheduleGate = (state) => {
       ${assistant(state, say)}
       ${sentList(state, say)}
       ${history(state, say)}`
-      : html`<section class="card stack" aria-labelledby="gate-scheduler-title">
-        <h2 id="gate-scheduler-title">${say('gate.scheduler.title')}</h2>
-        <p>${say('gate.scheduler.rule', { limit })}</p>
-        <p class="muted">${say('gate.scheduler.owner')}</p>
-      </section>`}
+      : renderGateReview(state, { result: currentView(state), gate, canSend: evaluateGate(currentView(state), gate).allowed && !state.draft?.returnedDraft, owner: state.gateHistory[0], draft: state.gateExceptionDraft })}
   </div>`
 }
 
