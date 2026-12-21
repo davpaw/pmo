@@ -21,7 +21,7 @@ export const ATTENTION_WINDOW_DAYS = 30
  * published policy, the reversal window and the pause control, and that changes this table and its test together. The value is read from
  * here, never from an event, a request or a setting.
  */
-export const AUTOMATIC_RESOLUTION = Object.freeze({ holds: false, dropped: false, grades: false, integrations: false, cancelled: false, transcripts: false })
+export const AUTOMATIC_RESOLUTION = Object.freeze({ holds: false, dropped: false, grades: false, integrations: false, cancelled: false, transcripts: false, requirements: false })
 const disposition = (id) => (AUTOMATIC_RESOLUTION[id] === true ? 'automatic' : 'record-and-monitor')
 export const ATTENTION_FAMILIES = Object.freeze([
   { id: 'holds', type: REGISTRATION_EVENT_TYPES.holdPlaced },
@@ -30,10 +30,10 @@ export const ATTENTION_FAMILIES = Object.freeze([
   { id: 'integrations', type: INTEGRATION_FAILED },
   { id: 'cancelled', type: REGISTRATION_EVENT_TYPES.sectionCancelled },
   { id: 'transcripts', type: REGISTRATION_EVENT_TYPES.transferArrived },
+  { id: 'requirements', type: REGISTRATION_EVENT_TYPES.requirementChanged },
 ])
-export const NOT_EVALUATED = Object.freeze([
-  { id: 'requirement-changed', type: 'academics.requirement_changed', step: '8.23.31' },
-])
+// Every event family the registrar's attention items name is evaluated now (steps 8.23.24 to 8.23.31); a later family is listed here until it has a source.
+export const NOT_EVALUATED = Object.freeze([])
 
 const DAY = 86400000
 const holdKey = (event) => `${event.entityRefs.find((ref) => ref.type === 'student')?.id}|${event.entityRefs.find((ref) => ref.type === 'hold')?.id}`

@@ -150,7 +150,7 @@ export const createImportStore = ({ storage, audit, now = () => new Date().toISO
       // unchanged adds nothing. One atomic write; a failed write leaves the held dataset as it was.
       // What each row stood at before this publication, so a change the registrar needs to know about can be told from a row sent again.
       const accepted = batch.accepted
-      const standing = accepted.map((row) => { const held = dataset(batch.entity).rows[recordKey(batch.entity, row)]; return held && { status: held.status, grade: held.grade } })
+      const standing = accepted.map((row) => { const held = dataset(batch.entity).rows[recordKey(batch.entity, row)]; return held && { status: held.status, grade: held.grade, kind: held.kind, credits_needed: held.credits_needed, courses_needed: held.courses_needed } })
       const written = records.apply(batch.entity, batch.accepted.map((row) => ({ key: recordKey(batch.entity, row), values: row })), {
         at: now(), actor: { kind: 'person', id: actor.id }, sourceSystem: batch.source || 'unspecified-import', loadId: batch.id,
       })
@@ -159,7 +159,7 @@ export const createImportStore = ({ storage, audit, now = () => new Date().toISO
       Object.assign(batch, { status: 'published', publishedBy: actor.id, publishedAt: now(), decision: { rationale: why, created, updated, newVersions: changed, unchanged, rejectedLeftOut: batch.summary.rejected }, accepted: [] })
       persist()
       const published = record('import.published', actor, batch, { created, updated, rejectedLeftOut: batch.summary.rejected, datasetVersion: target.version })
-      recordRegistrationChanges({ audit, actor, batch, rows: accepted, standing, cause: published, datasetVersion: target.version, at: batch.publishedAt, enrollmentRows: () => Object.values(dataset('enrollments').rows), transferRows: () => Object.values(dataset('transfer_credits').rows) })
+      recordRegistrationChanges({ audit, actor, batch, rows: accepted, standing, cause: published, datasetVersion: target.version, at: batch.publishedAt, enrollmentRows: () => Object.values(dataset('enrollments').rows), transferRows: () => Object.values(dataset('transfer_credits').rows), studentRows: () => Object.values(dataset('students').rows) })
       return view(batch)
     },
 

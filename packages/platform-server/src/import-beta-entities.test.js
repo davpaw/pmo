@@ -36,7 +36,7 @@ const refusedPublish = async (h, entity, rows) => {
 test('all twelve new entities are listed with a template, a key, a wave within the existing four and their references', async () => {
   const h = createHarness()
   const listing = (await h.call('admin-1', 'GET', '/v1/platform/imports/entities')).body.entities
-  assert.equal(listing.length, 25)
+  assert.equal(listing.length, 26)
   for (const name of NEW_ENTITIES) {
     const entity = listing.find((item) => item.entity === name)
     assert.ok(entity, name)
@@ -114,7 +114,7 @@ test('the reconciliation lists the new entities with their counts, so a steward 
   await loadBase(h)
   await load(h, 'holds', [{ student_id: 'S1', hold_code: 'ADV', hold_type: 'advising', status: 'active' }])
   const rows = (await h.call('admin-1', 'GET', '/v1/platform/imports/reconciliation')).body.entities
-  assert.equal(rows.length, 25)
+  assert.equal(rows.length, 26)
   assert.equal(rows.find((item) => item.entity === 'holds').publishedRows, 1)
   assert.equal(rows.find((item) => item.entity === 'refunds').publishedRows, 0)
 })

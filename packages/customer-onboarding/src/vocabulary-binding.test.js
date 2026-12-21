@@ -15,7 +15,7 @@ test('every status, kind and type column in the 22 templates names a vocabulary 
     return ENTITIES[entity]?.columns.some((item) => item.id === column)
   })
   const moduleOnlyMappings = Object.keys(COLUMN_VOCABULARIES).filter((key) => !templateMappings.includes(key))
-  assert.equal(Object.keys(ENTITIES).length, 25)
+  assert.equal(Object.keys(ENTITIES).length, 26)
   assert.deepEqual(report.columnsMissing, [], 'a column that looks like a status, kind or type has no vocabulary')
   assert.equal(report.columnsBound, report.columnsExpectingVocabulary)
   assert.equal(report.columnsBound, templateMappings.length)
@@ -27,7 +27,7 @@ test('every status, kind and type column in the 22 templates names a vocabulary 
 
 test('where a template already limits a column with oneOf, the registry has exactly those ids in that order', () => {
   const limited = bindAll().bindings.flatMap((item) => item.vocabularies.filter((entry) => entry.templateLimit).map((entry) => ({ entity: item.entity, ...entry })))
-  assert.equal(limited.length, 9, 'the nine columns the templates limit today (sections.status added in 8.23.29, transfer_credits.status in 8.23.30)')
+  assert.equal(limited.length, 10, 'the ten columns the templates limit today (sections.status added in 8.23.29, transfer_credits.status in 8.23.30, program_requirements.kind in 8.23.31)')
   for (const entry of limited) {
     assert.equal(entry.limitMatchesRegistry, true, `${entry.entity}.${entry.column}: ${entry.templateLimit} vs ${entry.vocabulary}`)
     assert.equal(entry.mode, 'closed', `${entry.entity}.${entry.column} is limited today, so it stays closed`)

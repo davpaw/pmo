@@ -15,8 +15,8 @@ const governed = produceGovernedPmoEntityMetadata({ sources, declarations })
 
 test('there is one reviewed enrichment for each of the 22 import entities, with a description for every column', () => {
   assert.equal(ENRICHMENT_VERSION, '2.0.0')
-  assert.equal(declarations.length, 25)
-  assert.equal(declarations.reduce((sum, item) => sum + Object.keys(item.enrichment.fields).length, 0), 154)
+  assert.equal(declarations.length, 26)
+  assert.equal(declarations.reduce((sum, item) => sum + Object.keys(item.enrichment.fields).length, 0), 159)
   for (const item of declarations) {
     assert.equal(item.kind, 'enrichment')
     const entity = baseline.metadata.entities.find((candidate) => candidate.id === item.base.entityId)
@@ -27,7 +27,7 @@ test('there is one reviewed enrichment for each of the 22 import entities, with 
 })
 
 test('the entity browser governance accepts every declaration as current and reports the descriptions', () => {
-  assert.equal(governed.governance.declarations.length, 25)
+  assert.equal(governed.governance.declarations.length, 26)
   assert.ok(governed.governance.declarations.every((item) => item.status === 'current'), JSON.stringify(governed.governance.declarations.filter((item) => item.status !== 'current')))
   const students = governed.governance.entities.find((item) => item.id === 'highered.students.csv') ?? governed.governance.entities.find((item) => JSON.stringify(item).includes('highered.students.csv'))
   assert.ok(students, 'the students entity is in the governance sidecar')
@@ -54,7 +54,7 @@ test('a changed source makes the declarations stale rather than silently describ
   const changed = { ...sources, [P.templates]: `${sources[P.templates]}\n// reviewed change` }
   const stale = produceGovernedPmoEntityMetadata({ sources: changed, declarations })
   const own = (result) => result.governance.declarations.filter((item) => item.index !== null)
-  assert.equal(own(stale).length, 25)
+  assert.equal(own(stale).length, 26)
   assert.ok(own(stale).every((item) => item.status === 'stale-base'), 'every declaration is stale and none is applied')
   assert.equal(own(stale).some((item) => item.status === 'current'), false)
   const rebuilt = entityEnrichmentDeclarations(producePmoEntityMetadata({ sources: changed }).metadata)

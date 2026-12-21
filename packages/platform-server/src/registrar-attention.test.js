@@ -58,11 +58,11 @@ import { ATTENTION_FAMILIES, AUTOMATIC_RESOLUTION } from './registrar-attention.
 
 test('no event family is allowed automatic resolution, every family has a decision, and every item reads record-and-monitor', () => {
   assert.deepEqual(Object.keys(AUTOMATIC_RESOLUTION).sort(), ATTENTION_FAMILIES.map((family) => family.id).sort(), 'every family has its own decision')
-  assert.deepEqual(Object.values(AUTOMATIC_RESOLUTION), [false, false, false, false, false, false])
+  assert.deepEqual(Object.values(AUTOMATIC_RESOLUTION), [false, false, false, false, false, false, false])
   assert.equal(Object.isFrozen(AUTOMATIC_RESOLUTION), true)
   const day = (n) => new Date(NOW - n * 86400000).toISOString()
-  const out = attentionOf([hold('S1', day(1)), ev('registration.course_dropped', 'S1', day(1)), ev('records.grade_amended', 'S1', day(1)), { type: 'integration.failed', entityRefs: [], at: day(1), payload: { system: 'dining' } }, { type: 'registration.section_cancelled', entityRefs: [], at: day(1), payload: { affectedStudents: 12 } }, { type: 'records.transfer_transcript_arrived', entityRefs: [{ type: 'student', id: 'S1' }], at: day(1), payload: { awaitingCredits: 2 } }], { now: NOW })
-  assert.equal(out.items.length, 6)
+  const out = attentionOf([hold('S1', day(1)), ev('registration.course_dropped', 'S1', day(1)), ev('records.grade_amended', 'S1', day(1)), { type: 'integration.failed', entityRefs: [], at: day(1), payload: { system: 'dining' } }, { type: 'registration.section_cancelled', entityRefs: [], at: day(1), payload: { affectedStudents: 12 } }, { type: 'records.transfer_transcript_arrived', entityRefs: [{ type: 'student', id: 'S1' }], at: day(1), payload: { awaitingCredits: 2 } }, { type: 'academics.requirement_changed', entityRefs: [{ type: 'program', id: 'CS' }], at: day(1), payload: { programCode: 'CS', affectedStudents: 40 } }], { now: NOW })
+  assert.equal(out.items.length, 7)
   for (const item of out.items) assert.equal(item.evaluation, 'record-and-monitor', item.id)
   assert.equal(JSON.stringify(out).includes('automatic'), false)
 })
@@ -74,10 +74,17 @@ test('a section cancelled in the window is an Upcoming item with the sections an
   assert.equal(out.notEvaluated.some((item) => item.id === 'section-cancelled'), false)
 })
 
-test('a transfer transcript arrived in the window is an Upcoming item and no longer not evaluated; requirement changed still names 8.23.31', () => {
+test('a transfer transcript arrived in the window is an Upcoming item and no longer not evaluated; nothing is left not evaluated', () => {
   const day = (n) => new Date(NOW - n * 86400000).toISOString()
   const out = attentionOf([{ type: 'records.transfer_transcript_arrived', entityRefs: [{ type: 'student', id: 'S1' }], at: day(2), policyVersions: [{ id: 'dataset.transfer_credits', version: 2 }], payload: { awaitingCredits: 2 } }, { type: 'records.transfer_transcript_arrived', entityRefs: [{ type: 'student', id: 'S2' }], at: day(40), payload: { awaitingCredits: 1 } }], { now: NOW })
   assert.deepEqual(out.items.map((item) => [item.id, item.rank, item.count, item.policy]), [['transcripts', 'upcoming', 1, { id: 'dataset.transfer_credits', version: 2 }]])
-  assert.deepEqual(out.notEvaluated.map((item) => [item.id, item.step]), [['requirement-changed', '8.23.31']])
+  assert.deepEqual(out.notEvaluated.map((item) => [item.id, item.step]), [])
   assert.equal(JSON.stringify(out.items).includes('S1'), false, 'the item names no student')
+})
+
+test('a requirement changed in the window is an Upcoming item that names no student or program', () => {
+  const day = (n) => new Date(NOW - n * 86400000).toISOString()
+  const out = attentionOf([{ type: 'academics.requirement_changed', entityRefs: [{ type: 'program', id: 'CS' }], at: day(3), policyVersions: [{ id: 'dataset.program_requirements', version: 4 }], payload: { programCode: 'CS', affectedStudents: 40 } }], { now: NOW })
+  assert.deepEqual(out.items.map((item) => [item.id, item.rank, item.count, item.policy]), [['requirements', 'upcoming', 1, { id: 'dataset.program_requirements', version: 4 }]])
+  assert.deepEqual(out.notEvaluated, [])
 })

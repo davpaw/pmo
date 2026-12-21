@@ -349,6 +349,12 @@ const VOCABULARIES = [
     value('sent', 'Sent', 'Sent to the recipient.'),
     value('cancelled', 'Cancelled', 'Withdrawn before it was sent.', { legacy: ['canceled'] }),
   ]),
+  vocabulary('program-requirement-kind', 'Program requirement kind', 'closed', 'What kind of requirement a program asks of its students.', [
+    value('core', 'Core', 'Required of every student in the program.'),
+    value('major', 'Major', 'Required for the major.'),
+    value('general', 'General education', 'Met from the general education list.', { legacy: ['gen ed', 'general education'] }),
+    value('elective', 'Elective', 'Met from a free or restricted choice.'),
+  ]),
   vocabulary('transfer-credit-status', 'Transfer credit status', 'closed', 'Where credits from another institution stand.', [
     value('awaiting', 'Awaiting evaluation', 'The transcript arrived and the credits are not evaluated yet.'),
     value('evaluated', 'Evaluated', 'The college evaluated the credits.'),
@@ -443,7 +449,7 @@ export const COLUMN_VOCABULARIES = Object.freeze({
   'incidents.category': 'incident-category',
   'incidents.status': 'incident-status',
   'events.status': 'event-status',
-  'campus_messages.status': 'campus-message-status',  'transcript_requests.status': 'transcript-request-status',  'transfer_credits.status': 'transfer-credit-status',
+  'campus_messages.status': 'campus-message-status',  'transcript_requests.status': 'transcript-request-status',  'transfer_credits.status': 'transfer-credit-status',  'program_requirements.kind': 'program-requirement-kind',
   'release_consents.scope': 'release-scope',
   'id_credentials.card_status': 'card-status',
   'id_credentials.photo_status': 'photo-status',

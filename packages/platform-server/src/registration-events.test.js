@@ -192,3 +192,41 @@ test('read access is unchanged for the transfer event: an administrator and an a
   }
   for (const who of ['student-1', 'registrar-1', 'advisor-1', 'service-1']) assert.equal((await h.call(who, 'GET', '/v1/platform/audit')).status, 403, who)
 })
+
+const REQ = (code, extra = {}) => ({ program_code: 'CS', requirement_code: code, kind: 'core', credits_needed: '12', courses_needed: '4', ...extra })
+
+test('what a requirement row means: a published requirement that is now different, and nothing for a first load, a row sent again or no held row', () => {
+  const of = (row, held) => registrationChangeOf('program_requirements', row, held, { inProgram: () => 40 })
+  const held = { kind: 'core', credits_needed: '12', courses_needed: '4' }
+  assert.equal(of(REQ('R1'), undefined), null)
+  assert.equal(of(REQ('R1'), held), null)
+  assert.equal(of(REQ('R1', { credits_needed: '15' }), held).type, REGISTRATION_EVENT_TYPES.requirementChanged)
+  assert.equal(of(REQ('R1', { kind: 'major' }), held).type, REGISTRATION_EVENT_TYPES.requirementChanged)
+  assert.deepEqual(of(REQ('R1', { courses_needed: '5' }), held).payload, { programCode: 'CS', affectedStudents: 40 })
+})
+
+test('a requirement changing appends one event with the program code and the count of its students and no name; a first load and a repeat record nothing', async () => {
+  const { h, seen } = await world()
+  await load(h, 'program_requirements', [REQ('R1'), REQ('R2', { kind: 'elective' })])
+  assert.equal(seen('x', REGISTRATION_EVENT_TYPES.requirementChanged).length, 0, 'a first load records nothing')
+  await load(h, 'program_requirements', [REQ('R1', { credits_needed: '15' }), REQ('R2', { kind: 'elective' })])
+  const [event, ...more] = seen('x', REGISTRATION_EVENT_TYPES.requirementChanged)
+  assert.equal(more.length, 0)
+  assert.deepEqual(event.actor, { kind: 'person', id: 'steward-1' })
+  assert.deepEqual(event.entityRefs, [{ type: 'program', id: 'CS' }])
+  assert.deepEqual(event.payload, { programCode: 'CS', affectedStudents: 2, workspaceId: 'records', importId: event.payload.importId, cause: 'import_published' })
+  assert.doesNotMatch(JSON.stringify({ refs: event.entityRefs, payload: event.payload }), /"S1"|"S2"|Ana|Computer Science/)
+  await load(h, 'program_requirements', [REQ('R1', { credits_needed: '15' })])
+  assert.equal(seen('x', REGISTRATION_EVENT_TYPES.requirementChanged).length, 1, 'a repeat records nothing')
+})
+
+test('read access is unchanged for the requirement event: an administrator and an auditor see a stub, and no other role reads the ledger feed', async () => {
+  const { h } = await world()
+  await load(h, 'program_requirements', [REQ('R1')]); await load(h, 'program_requirements', [REQ('R1', { courses_needed: '6' })])
+  for (const who of ['admin-1', 'auditor-1']) {
+    const entry = (await h.call(who, 'GET', '/v1/platform/audit', { query: { limit: 500 } })).body.entries.find((item) => item.event.type === REGISTRATION_EVENT_TYPES.requirementChanged)
+    assert.equal(entry.restricted, true, who)
+    assert.deepEqual(Object.keys(entry.event).sort(), ['at', 'id', 'type'], who)
+  }
+  for (const who of ['student-1', 'registrar-1', 'advisor-1', 'service-1']) assert.equal((await h.call(who, 'GET', '/v1/platform/audit')).status, 403, who)
+})

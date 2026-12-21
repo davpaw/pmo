@@ -121,6 +121,11 @@ export const ENTITIES = Object.freeze({
     wave: 4, key: ['student_id', 'term_code'], via: 'csv', title: 'Satisfactory academic progress reviews',
     columns: [col('student_id', 'string', true), col('term_code', 'string', true), col('status', 'string', true), col('gpa', 'number', false, { min: 0 }), col('pace', 'number', false, { min: 0 })],
   },
+  program_requirements: {
+    wave: 4, key: ['program_code', 'requirement_code'], via: 'csv', title: 'Program requirements',
+    // What a program asks of its students. A requirement is met by credits, by courses, or by both.
+    columns: [col('program_code', 'string', true), col('requirement_code', 'string', true), col('kind', 'string', true, { oneOf: ['core', 'major', 'general', 'elective'] }), col('credits_needed', 'number', false, { min: 0 }), col('courses_needed', 'number', false, { min: 0 })],
+  },
   transfer_credits: {
     wave: 4, key: ['student_id', 'transfer_id'], via: 'csv', title: 'Transfer credits',
     // Credits a student brings from another institution. `awaiting` means the transcript arrived and the credits are not evaluated yet.
@@ -156,6 +161,7 @@ export const REFERENCES = Object.freeze({
   transcript_requests: [ref('student_id', 'students')],
   release_consents: [ref('student_id', 'students')],
   transfer_credits: [ref('student_id', 'students')],
+  program_requirements: [ref('program_code', 'programs')],
   id_credentials: [ref('student_id', 'students')],
   payment_plans: [ref('student_id', 'students'), ref('term_code', 'terms')],
   refunds: [ref('student_id', 'students'), ref('term_code', 'terms')],

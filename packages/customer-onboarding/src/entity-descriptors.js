@@ -55,6 +55,7 @@ export const ENTITY_TRAITS = Object.freeze({
   holds: { personal: true, changes: true, lifecycle: ACTIVE_ENDED, class: 'education', effective: { from: 'placed_date', to: 'released_date' } },
   advising_relationships: { personal: true, changes: true, lifecycle: ACTIVE_ENDED, class: 'education', effective: { from: 'start_date', to: 'end_date' } },
   transcript_requests: { personal: true, changes: true, lifecycle: ACTIVE_ONLY, class: 'education', effective: { from: 'requested_date' } },
+  program_requirements: { personal: false, changes: true, lifecycle: ACTIVE_ONLY, class: 'catalog', effective: {} },
   transfer_credits: { personal: true, changes: true, lifecycle: ACTIVE_ONLY, class: 'education', effective: { from: 'received_date' } },
   release_consents: { personal: true, changes: true, lifecycle: ACTIVE_ENDED, class: 'education', effective: { from: 'granted_date', to: 'expires_date' } },
   id_credentials: { personal: true, changes: true, lifecycle: ACTIVE_ENDED, class: 'education', effective: { from: 'issued_date' } },
@@ -84,6 +85,7 @@ export const ENTITY_SUMMARY = Object.freeze({
   holds: 'The holds placed on students, who placed them and whether they stop registration.',
   advising_relationships: 'Which advisor works with which student, and for how long.',
   transcript_requests: 'The transcripts students asked the college to send, and where each request stands.',
+  program_requirements: 'What each program asks of its students: the requirements, their kind and the credits or courses needed.',
   transfer_credits: 'The credits a student brings from another institution, and whether the college has evaluated them.',
   release_consents: 'What students agreed the college may release, to whom and until when.',
   id_credentials: 'The status of each student ID card and its photo, never the card number.',
@@ -267,6 +269,12 @@ export const COLUMN_METADATA = Object.freeze({
   'aid_verifications.status': RES('Where the verification stands: pending, in review, complete or waived.'),
   'aid_verifications.requested_date': RES('The day the verification was requested.', DATE),
   'aid_verifications.documents': RES('The names of the documents asked for, separated by semicolons.'),
+
+  'program_requirements.program_code': PUB('The code of the program the requirement belongs to.'),
+  'program_requirements.requirement_code': PUB('The code that names the requirement within the program.'),
+  'program_requirements.kind': PUB('The kind of requirement: core, major, general education or elective.'),
+  'program_requirements.credits_needed': PUB('The number of credits the requirement asks for.', { unit: 'credits' }),
+  'program_requirements.courses_needed': PUB('The number of courses the requirement asks for.', { unit: 'courses' }),
 
   'transfer_credits.student_id': STUDENT_ID,
   'transfer_credits.transfer_id': PUB('The identifier of the transfer, unique for the student.'),

@@ -80,8 +80,8 @@ test('exact descriptor-to-public-contract comparison covers every schema, constr
 })
 
 test('all imports and logical supplies remain separate; Students is exactly seven import columns', () => {
-  assert.equal(baseline.metadata.entities.length, 36)
-  assert.equal(baseline.metadata.entities.filter(entity => entity.evidenceClass === 'import').length, 25)
+  assert.equal(baseline.metadata.entities.length, 37)
+  assert.equal(baseline.metadata.entities.filter(entity => entity.evidenceClass === 'import').length, 26)
   const students = baseline.metadata.entities.find(entity => entity.id === 'highered.students.csv')
   assert.deepEqual(students.fields.map(field => field.name), ['student_id', 'first_name', 'last_name', 'email', 'program_code', 'term_code', 'status'])
   assert.equal(pmoFieldPresence(baseline.metadata, students.id, 'pronouns'), 'absent-in-variant')
@@ -142,7 +142,7 @@ test('consumers join API namespace to real module/workspace/package, not steward
 test('deterministic output, source comments change identity but never leak comments', () => {
   assert.deepEqual(produce(), baseline)
   const changed = produce({ [P.templates]: '// Safe changed source comment\n' + sources[P.templates] })
-  assert.equal(changed.metadata.entities.length, 36)
+  assert.equal(changed.metadata.entities.length, 37)
   assert.notDeepEqual(changed.metadata, baseline.metadata)
   const before = baseline.metadata.entities.find(entity => entity.id === 'highered.students.csv')
   const after = changed.metadata.entities.find(entity => entity.id === before.id)
@@ -165,7 +165,7 @@ test('partial, unsupported dynamic, constructor drift, conflicts and limits neve
 test('canary rows/examples/defaults/secrets and executable calls are not transmitted or run', () => {
   const canary = 'canary@example.invalid'
   const harmless = produce({ [P.templates]: sources[P.templates] + `\n// ${canary}\nconst hiddenRow = { email: '${canary}' }\nthrow Error('MUST_NOT_RUN')\n` })
-  assert.equal(harmless.metadata.entities.length, 36)
+  assert.equal(harmless.metadata.entities.length, 37)
   assert.doesNotMatch(JSON.stringify(harmless), /canary|MUST_NOT_RUN/)
   for (const key of ['example', 'default', 'rows', 'secret']) {
     const invalid = produce({ [P.templates]: sources[P.templates].replace("col('first_name', 'string', true)", `col('first_name', 'string', true, { ${key}: '${canary}' })`) })
@@ -188,8 +188,8 @@ test('v2 physical layouts and security facts follow the dictionary without defau
   const { deliveredDictionary } = await import('./delivered-dictionary.js')
   const dictionary = deliveredDictionary(), metadata = baseline.metadata
   assert.equal(metadata.version, 2)
-  assert.equal(metadata.physical.length, 50)
-  assert.equal(metadata.security.length, 25)
+  assert.equal(metadata.physical.length, 52)
+  assert.equal(metadata.security.length, 26)
   for (const defined of dictionary.entities) {
     const storage = resolveStorage(dictionary, defined.id), resolved = resolveEntity(dictionary, defined.id).entity
     const table = metadata.physical.find(binding => binding.id === `highered.${defined.id}.table`)
