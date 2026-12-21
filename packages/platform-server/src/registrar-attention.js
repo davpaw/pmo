@@ -1,0 +1,47 @@
+import { REGISTRATION_EVENT_TYPES } from './registration-events.js'
+
+/**
+ * The registrar's attention items, worked out from the events the platform has recorded (step 8.23.24; decision in step 8.23.20).
+ * Each event family is evaluated only as far as a published policy allows: none is published for these families yet, so every item is
+ * record-and-monitor and names the version the event itself carried. Automatic resolution is off for every family. The read counts and
+ * names no student. A family with no event source yet is listed as not evaluated, with the step that adds it, so an empty list never
+ * reads as "nothing is wrong".
+ *
+ * Rank follows each item's own facts: a hold that blocks registration and has not been removed is High (it blocks a student now);
+ * a course dropped or a grade amended in the window has no due time and is Upcoming.
+ */
+export const ATTENTION_WINDOW_DAYS = 30
+export const ATTENTION_FAMILIES = Object.freeze([
+  { id: 'holds', type: REGISTRATION_EVENT_TYPES.holdPlaced },
+  { id: 'dropped', type: REGISTRATION_EVENT_TYPES.courseDropped },
+  { id: 'grades', type: REGISTRATION_EVENT_TYPES.gradeAmended },
+])
+export const NOT_EVALUATED = Object.freeze([
+  { id: 'section-cancelled', type: 'registration.section_cancelled', step: '8.23.29' },
+  { id: 'transfer-transcript', type: 'records.transfer_transcript_arrived', step: '8.23.25' },
+  { id: 'requirement-changed', type: 'academics.requirement_changed', step: '8.23.25' },
+  { id: 'integration-failed', type: 'integration.failed', step: '8.23.26' },
+])
+
+const DAY = 86400000
+const holdKey = (event) => `${event.entityRefs.find((ref) => ref.type === 'student')?.id}|${event.entityRefs.find((ref) => ref.type === 'hold')?.id}`
+const versionOf = (event) => (event.policyVersions?.[0] ? { id: event.policyVersions[0].id ?? event.policyVersions[0].policyId, version: event.policyVersions[0].version } : null)
+
+/** `events` are ledger events, oldest first. */
+export const attentionOf = (events, { now = Date.now(), days = ATTENTION_WINDOW_DAYS } = {}) => {
+  const since = now - days * DAY, items = []
+  const active = new Map()
+  for (const event of events) {
+    if (event.type === REGISTRATION_EVENT_TYPES.holdPlaced && event.payload?.blocksRegistration === true) active.set(holdKey(event), event)
+    else if (event.type === REGISTRATION_EVENT_TYPES.holdRemoved) active.delete(holdKey(event))
+  }
+  if (active.size) {
+    const list = [...active.values()]
+    items.push({ id: 'holds', event: REGISTRATION_EVENT_TYPES.holdPlaced, rank: 'high', count: new Set(list.map((event) => event.entityRefs.find((ref) => ref.type === 'student')?.id)).size, latestAt: list.map((event) => event.at).sort().at(-1), policy: versionOf(list.at(-1)), evaluation: 'record-and-monitor' })
+  }
+  for (const family of ATTENTION_FAMILIES.filter((item) => item.id !== 'holds')) {
+    const recent = events.filter((event) => event.type === family.type && Date.parse(event.at) >= since)
+    if (recent.length) items.push({ id: family.id, event: family.type, rank: 'upcoming', count: recent.length, windowDays: days, latestAt: recent.map((event) => event.at).sort().at(-1), policy: versionOf(recent.at(-1)), evaluation: 'record-and-monitor' })
+  }
+  return { windowDays: days, items, notEvaluated: NOT_EVALUATED.map((family) => ({ ...family, reason: 'no_event_source' })) }
+}

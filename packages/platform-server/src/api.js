@@ -68,6 +68,8 @@ import { createRetentionDisposal } from './retention-disposal.js'
 import { checkEventPayload, cleanEntityRefs } from './event-payload.js'
 import { countHidden, mayView, projectAuditEntry, projectFeedEvent, protectedWorkspacesOfEvent } from './ledger-feed.js'
 import { ImportError, createImportStore } from './data-import.js'
+import { ATTENTION_FAMILIES, attentionOf } from './registrar-attention.js'
+import { REGISTRATION_EVENT_TYPES } from './registration-events.js'
 import { StateError, createStateStore } from './state-store.js'
 import { proposalEffect } from './proposal-effects.js'
 import { classById, isInstructorOf } from './educator-classes.js'
@@ -1403,6 +1405,13 @@ export const createPlatformApi = ({
   route('GET', '/v1/platform/registrar/course-capacity', requireRole('registrar'), ({ query }) => {
     const inputs = capacityInputs() ?? {}
     return respond(200, courseCapacity({ sectionRows: imports.datasetRows('sections'), enrollmentRows: imports.datasetRows('enrollments'), term: typeof query?.term === 'string' ? query.term : null, forecast: inputs.forecast ?? null, needs: inputs.needs ?? null }))
+  })
+  // The registrar's attention items from the events the platform recorded (8.23.24). Counts only; no student is named, and the read says which event families it could not evaluate.
+  route('GET', '/v1/platform/registrar/attention', requireRole('registrar'), ({ actor }) => {
+    const known = new Set([...ATTENTION_FAMILIES.map((family) => family.type), REGISTRATION_EVENT_TYPES.holdRemoved])
+    const out = attentionOf(audit.entries().map((entry) => entry.event).filter((event) => known.has(event.type)), { now: Date.parse(now()) })
+    auditEvent('platform.registrar_attention_read', actor, [], { items: out.items.length })
+    return respond(200, out)
   })
   // Projection of a proposed academic-rule change for the Provost (8.16.9). Counts only; no student is named.
   route('GET', '/v1/platform/provost/policy-impact', requireRole('executive'), ({ query }) => {

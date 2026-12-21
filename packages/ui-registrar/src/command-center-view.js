@@ -39,9 +39,10 @@ export const renderCommandCenter = (state) => {
         <tbody>${model.rows.map((row) => html`<tr data-attention="${row.id}" data-rank="${row.rank}">
           <td style="text-align:start">${chip(plain(`rank.${row.rank}`), TONE[row.rank])}</td>
           <th scope="row" style="text-align:start">${say(`issue.${row.id}`)}</th>
-          <td style="text-align:start">${row.id === 'holds' ? say('impact.holds', { count: row.count }) : html`${say('impact.decisions', { count: row.count })} ${row.earliest === null ? say('impact.noDue') : say(row.rank === 'critical' ? 'impact.late' : 'impact.earliest', { date: day(row.earliest) })}`}</td>
+          <td style="text-align:start">${row.id === 'holds' || row.id === 'ev-holds' ? say('impact.holds', { count: row.count }) : row.days ? say('impact.recent', { count: row.count, days: row.days }) : html`${say('impact.decisions', { count: row.count })} ${row.earliest === null ? say('impact.noDue') : say(row.rank === 'critical' ? 'impact.late' : 'impact.earliest', { date: day(row.earliest) })}`}</td>
           <td style="text-align:start">${row.route ? button({ label: plain(`action.${row.id}`), data: { action: 'navigate', route: row.route } }) : say(`action.${row.id}`)}</td>
         </tr>`)}</tbody></table></div>` : html`<p class="muted" role="status" data-attention-none>${say('attention.none')}</p>`}
+      ${model.unevaluated ? html`<p class="muted" role="status" data-attention-unevaluated>${say('attention.unevaluated', { count: model.unevaluated })}</p>` : ''}
     </section>
     ${renderCapacity(state)}
     ${renderPrepare(state, model)}

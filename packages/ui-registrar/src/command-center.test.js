@@ -62,3 +62,32 @@ test('Spanish shows the same screen in Spanish and both catalogs have the same k
   assert.match(out, /Centro de mando/); assert.match(out, /Requiere su atención/); assert.match(out, /Crítica/); assert.match(out, /Abrir Correcciones/); assert.match(out, /No cargado/)
   assert.deepEqual(Object.keys(COMMAND_MESSAGES['es-US']).sort(), Object.keys(COMMAND_MESSAGES['en-US']).sort())
 })
+
+// Step 8.23.24: attention rows from the events the platform recorded, ranked by their own facts, each opening the screen that decides it.
+const ATTENTION = { windowDays: 30, items: [
+  { id: 'grades', event: 'records.grade_amended', rank: 'upcoming', count: 2, windowDays: 30 },
+  { id: 'holds', event: 'registration.hold_placed', rank: 'high', count: 3 },
+  { id: 'dropped', event: 'registration.course_dropped', rank: 'upcoming', count: 5, windowDays: 30 },
+  { id: 'unknown', rank: 'high', count: 9 }, { id: 'holds', rank: 'critical', count: 1 },
+], notEvaluated: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }] }
+const withAttention = (language) => ({ ...connected([], language), resources: { ...connected([], language).resources, 'registrar-attention': { status: 'loaded', data: ATTENTION } } })
+
+test('the attention table draws the platform event items ranked, each opening its screen, and says how many event types are not checked', () => {
+  const rows = commandCenterOf(withAttention('en-US')).rows.filter((row) => row.id.startsWith('ev-'))
+  assert.deepEqual(rows.map((row) => [row.id, row.rank, row.count, row.route]), [['ev-holds', 'high', 3, 'enrollment'], ['ev-grades', 'upcoming', 2, 'record-corrections'], ['ev-dropped', 'upcoming', 5, 'enrollment']].sort((a, b) => 0))
+  const out = page(withAttention('en-US'))
+  assert.match(out, /data-attention="ev-holds" data-rank="high"/)
+  assert.match(out, /3 students blocked/); assert.match(out, /2 in 30 days/); assert.match(out, /5 in 30 days/)
+  assert.match(out, /4 event types not checked yet/)
+  assert.match(out, /data-route="record-corrections"/)
+  const es = page(withAttention('es-US'))
+  assert.match(es, /Retenciones nuevas/); assert.match(es, /3 estudiantes bloqueados/); assert.match(es, /2 en 30 días/); assert.match(es, /4 tipos de evento sin revisar aún/)
+  assert.doesNotMatch(out + es, /undefined|\[object Object\]|NaN/)
+})
+
+test('without the platform read there are no event rows and no not-checked line, and an unknown or malformed item is left out', () => {
+  assert.equal(commandCenterOf(connected([])).rows.some((row) => row.id.startsWith('ev-')), false)
+  assert.doesNotMatch(page(connected([])), /not checked yet/)
+  const bad = { ...connected([]), resources: { 'registrar-attention': { status: 'loaded', data: { items: [{ id: 'holds', rank: 'high', count: 'x' }, { id: 'holds', rank: 'urgent', count: 2 }], notEvaluated: [] } } } }
+  assert.deepEqual(commandCenterOf(bad).rows, [])
+})

@@ -68,7 +68,7 @@ export const registrarModule = defineModule({
     // The Ten questions screen draws its own answers from these reads (8.23.21); they load for it and are not listed as cards.
     screens: { questions: { reads: [{ ...requestResources.inbox, quiet: true }, registrarResources.capacity, { ...registrarResources.pipeline, quiet: true }] } },
     routes: {
-      inbox: [requestResources.inbox, registrarResources.capacity],
+      inbox: [requestResources.inbox, registrarResources.capacity, registrarResources.attention],
       studio: [governanceResources.policies, governanceResources.drafts],
       enrollment: [registrarResources.pipeline],
       'record-corrections': [registrarResources.corrections, registrarResources.gradeRequests],
