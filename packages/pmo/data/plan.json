@@ -13624,6 +13624,106 @@
           ]
         }
       ]
+    },
+    {
+      "id": "9",
+      "title": "Ephemeral integration",
+      "summary": "Qualify AI-assisted academic policy changes against independent institutional requirements. Measure new harm, recheck dependent evidence and preserve human authority in a synthetic transfer-credit pilot.",
+      "epics": [
+        {
+          "id": "9.1",
+          "title": "Academic integrity contract and reference cases",
+          "summary": "Start with transfer equivalency and degree planning. Use synthetic fixtures only.",
+          "steps": [
+            {
+              "id": "9.1.1", "title": "Define the Ephemeral transfer-credit contract", "summary": "Academic owners define the required laboratory and credit rules. Policy owners supply effective dates, versioning and review authority for the synthetic program.",
+              "status": "roadmap", "kind": "build", "modules": ["student-academics", "policy-engine"],
+              "scope": { "docs": ["docs/plans/EPHEMERAL.md"], "crossModuleReason": "Academic owners define the required laboratory and credit rules. Policy owners supply effective dates, versioning and review authority for the synthetic program." },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Keep this pilot synthetic, tenant isolated and read-only. An AI suggestion cannot change institutional policy, grant access or write a record." },
+              "value": { "score": 5, "why": "The approved fixture contract preserves required lab work, prevents duplicate credit and keeps legitimate equivalents eligible." },
+              "tags": ["ephemeral", "academic-integrity", "shadow-mode"],
+              "tasks": ["Document the boundaries in docs/plans/EPHEMERAL.md and identify an academic approver and a separate policy reviewer.", "Specify allowed, held and unknown outcomes for missing evidence, repeated credit, course substitutions and policy changes."],
+              "acceptance": ["The approved fixture contract preserves required lab work, prevents duplicate credit and keeps legitimate equivalents eligible.", "Missing or conflicting inputs yield review with a reason. Contract changes require independent review. No real students or new grants."],
+              "onboarding": "none"
+            },
+            {
+              "id": "9.1.2", "title": "Build independent reference transcripts and paired outcomes", "summary": "Project synthetic transcript events from records into an isolated institutional twin and compare academic results against independently labeled expectations.",
+              "status": "roadmap", "kind": "build", "modules": ["student-records", "student-academics", "institution-twin"], "dependsOn": ["9.1.1"],
+              "scope": { "docs": ["docs/plans/EPHEMERAL.md"], "crossModuleReason": "Project synthetic transcript events from records into an isolated institutional twin and compare academic results against independently labeled expectations." },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Keep this pilot synthetic, tenant isolated and read-only. An AI suggestion cannot change institutional policy, grant access or write a record." },
+              "value": { "score": 5, "why": "A change helps one learner but creates a lab gap for a second learner. The comparison identifies both without altering either record." },
+              "tags": ["ephemeral", "academic-integrity", "shadow-mode"],
+              "tasks": ["Include valid equivalents, a missing lab, duplicate attempts, stale snapshots, two institutions and two catalog years.", "Replay the same starting events before and after a proposed equivalency change."],
+              "acceptance": ["A change helps one learner but creates a lab gap for a second learner. The comparison identifies both without altering either record.", "Replay is deterministic. Tenant boundaries, catalog year and out-of-order events have regression coverage."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "9.2",
+          "title": "Independent evaluation and requalification",
+          "summary": "Keep the decision separate from the proposing agent and preserve evidence for each revision.",
+          "steps": [
+            {
+              "id": "9.2.1", "title": "Evaluate academic proposals in shadow mode", "summary": "Agent runtime proposes a substitution. An independent academic evaluator uses the effective policy and returns advisory results without changing the existing registrar workflow.",
+              "status": "roadmap", "kind": "build", "modules": ["agent-runtime", "policy-engine", "student-academics"], "dependsOn": ["9.1.2"],
+              "scope": { "docs": ["docs/plans/EPHEMERAL.md"], "crossModuleReason": "Agent runtime proposes a substitution. An independent academic evaluator uses the effective policy and returns advisory results without changing the existing registrar workflow." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Keep this pilot synthetic, tenant isolated and read-only. An AI suggestion cannot change institutional policy, grant access or write a record." },
+              "value": { "score": 5, "why": "A legitimate proposal passes and a missing lab is held even with an authorized agent. Existing authorization remains authoritative." },
+              "tags": ["ephemeral", "academic-integrity", "shadow-mode"],
+              "tasks": ["Bind the evaluation to tenant, academic program, policy revision, record snapshot and caller authority.", "Simulate missing AI, stale evidence and unsupported proposals. Retain redacted reason codes and correlation IDs."],
+              "acceptance": ["A legitimate proposal passes and a missing lab is held even with an authorized agent. Existing authorization remains authoritative.", "Unavailable AI cannot suppress deterministic evaluation. No grant, transcript mutation, student identifier in logs or cross-tenant disclosure."],
+              "onboarding": "none"
+            },
+            {
+              "id": "9.2.2", "title": "Requalify dependent evidence after each revision", "summary": "Trace policy and academic dependencies through the twin. Invalidate affected findings and compare the resulting ledger with full evaluation.",
+              "status": "roadmap", "kind": "build", "modules": ["institution-twin", "policy-engine", "student-academics"], "dependsOn": ["9.2.1"],
+              "scope": { "docs": ["docs/plans/EPHEMERAL.md"], "crossModuleReason": "Trace policy and academic dependencies through the twin. Invalidate affected findings and compare the resulting ledger with full evaluation." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Keep this pilot synthetic, tenant isolated and read-only. An AI suggestion cannot change institutional policy, grant access or write a record." },
+              "value": { "score": 5, "why": "Selective and full checks agree on every pilot case. A changed rule refreshes affected findings while an independent record retains its original evidence." },
+              "tags": ["ephemeral", "academic-integrity", "shadow-mode"],
+              "tasks": ["Record rule, model, detector, response, evidence scope and evaluator versions. Traverse old and new dependencies including cycles.", "Replay the missing-lab failure after a targeted correction. Fall back to full evaluation when dependency coverage is incomplete."],
+              "acceptance": ["Selective and full checks agree on every pilot case. A changed rule refreshes affected findings while an independent record retains its original evidence.", "The corrected proposal preserves the original transfer benefit and closes the lab gap. Unknown, stale or vacuous checks cannot qualify."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "9.3",
+          "title": "Resilience exercises and pilot review",
+          "summary": "Exercise bounded competing AI proposals and prepare a measured decision about future deployment.",
+          "steps": [
+            {
+              "id": "9.3.1", "title": "Exercise adaptive proposals and service continuity", "summary": "Replay finite synthetic workload choices and competing reviewer recommendations against the policy evaluator in the twin. Preserve review capacity across rounds.",
+              "status": "roadmap", "kind": "build", "modules": ["agent-runtime", "policy-engine", "institution-twin"], "dependsOn": ["9.2.2"],
+              "scope": { "docs": ["docs/plans/EPHEMERAL.md"], "crossModuleReason": "Replay finite synthetic workload choices and competing reviewer recommendations against the policy evaluator in the twin. Preserve review capacity across rounds." },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Keep this pilot synthetic, tenant isolated and read-only. An AI suggestion cannot change institutional policy, grant access or write a record." },
+              "value": { "score": 5, "why": "The fixture suite admits zero invalid substitutions and exposes any increase in legitimate holds. Exhaustion yields an explicit escalation without automatic approval." },
+              "tags": ["ephemeral", "academic-integrity", "shadow-mode"],
+              "tasks": ["Compare proposals with governed outcomes using identical fixtures and a fixed seed. Include reviewer outage, recovery and depleted capacity.", "Measure invalid approvals, valid cases held, pending age, reserve consumed and evidence refresh count."],
+              "acceptance": ["The fixture suite admits zero invalid substitutions and exposes any increase in legitimate holds. Exhaustion yields an explicit escalation without automatic approval.", "Policy results remain reproducible with the reviewer offline. The test runner has no production tools or access to learner data."],
+              "onboarding": "none"
+            },
+            {
+              "id": "9.3.2", "title": "Publish Atlas coverage evidence and a pilot decision", "summary": "Link policy findings to existing Atlas role and action coverage and prepare compliance review evidence for an academic pilot decision.",
+              "status": "roadmap", "kind": "build", "modules": ["module-atlas", "compliance", "policy-engine"], "dependsOn": ["9.3.1"],
+              "scope": { "docs": ["docs/plans/EPHEMERAL.md"], "crossModuleReason": "Link policy findings to existing Atlas role and action coverage and prepare compliance review evidence for an academic pilot decision." },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Keep this pilot synthetic, tenant isolated and read-only. An AI suggestion cannot change institutional policy, grant access or write a record." },
+              "value": { "score": 5, "why": "The report links each pilot obligation to a reproducible test, retained evidence or explicit gap. No student data is exposed." },
+              "tags": ["ephemeral", "academic-integrity", "shadow-mode"],
+              "tasks": ["Map tested roles, actions, policy revisions, failure cases and remaining gaps to a machine-readable test report. No screen changes.", "Document baseline versus revised results, owner review, operational limits, disable procedure and separate follow-up for any rollout."],
+              "acceptance": ["The report links each pilot obligation to a reproducible test, retained evidence or explicit gap. No student data is exposed.", "Record a go, revise or stop recommendation for registrar, security and policy review. Disabling shadow evaluation leaves existing decisions unchanged. No live enforcement or deployment."],
+              "onboarding": "none"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
