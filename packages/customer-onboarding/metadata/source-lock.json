@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "metadataSha256": "2b60367ab5094dc7c2cbd684bb5e67550209d1f11d6ad27bd72e21fbdad9f2fd",
+  "metadataSha256": "ac3b352975aca9581f29d41e0cbdcb8302e62b33d6d323ca8d5e74843e546a46",
   "entities": 35,
   "sources": [
     {
       "path": "packages/customer-onboarding/src/templates.js",
-      "sha256": "69ae905d4d72acad318655085175f12353c427a5e92b3b397e03f25aa53fc53b",
+      "sha256": "253b25a4f41c979248e2f182b97ab9923178c12ceeb1a434826de790a1390427",
       "revision": null,
       "schemaVersion": null,
       "status": "supported"
@@ -54,7 +54,7 @@
     },
     {
       "path": "packages/customer-onboarding/metadata/delivered-dictionary.json",
-      "sha256": "bf067c96b7b83fe89429b9be139195cefee88abfd2a74f3ad5672bce4e79c79f",
+      "sha256": "99f764a24e3e4b9f4c256b2e3b810375768b2f066e4925d4920b5b57937f0694",
       "revision": null,
       "schemaVersion": null,
       "status": "supported"
@@ -62,7 +62,7 @@
   ],
   "persistence": {
     "version": 1,
-    "factsSha256": "c99b6784a7ff66ddcc49bdd84ca3a42207899ffbf2f6659a9a9ca5771e59bcd7",
+    "factsSha256": "dd991b8a806b86ce066dd904a1a2179b88bdb7cd4dc8433f6370ed421d5d3085",
     "variants": 24,
     "dependencies": 32,
     "sources": [

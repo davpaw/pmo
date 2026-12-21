@@ -137,6 +137,7 @@ export const COLUMN_METADATA = Object.freeze({
   'sections.room_number': PUB('The room the section meets in, as the college publishes it. Leave it empty when none is published.'),
   'sections.final_date': PUB('The date of the section\'s final exam, as the college publishes it.', { format: 'Date (YYYY-MM-DD)' }),
   'sections.final_start_time': PUB('The campus local time the final exam starts, as the college sends it.', { format: 'Local clock time, 24 hour (HH:MM)' }),
+  'sections.status': PUB('Whether the section is running: active, or cancelled by the department. Leave it empty for an active section; an empty value is read as active.'),
   'sections.final_end_time': PUB('The campus local time the final exam ends, as the college sends it.', { format: 'Local clock time, 24 hour (HH:MM)' }),
 
   'staff.staff_id': ID('The identifier the HR system gives the staff or faculty member.'),

@@ -21,16 +21,16 @@ export const ATTENTION_WINDOW_DAYS = 30
  * published policy, the reversal window and the pause control, and that changes this table and its test together. The value is read from
  * here, never from an event, a request or a setting.
  */
-export const AUTOMATIC_RESOLUTION = Object.freeze({ holds: false, dropped: false, grades: false, integrations: false })
+export const AUTOMATIC_RESOLUTION = Object.freeze({ holds: false, dropped: false, grades: false, integrations: false, cancelled: false })
 const disposition = (id) => (AUTOMATIC_RESOLUTION[id] === true ? 'automatic' : 'record-and-monitor')
 export const ATTENTION_FAMILIES = Object.freeze([
   { id: 'holds', type: REGISTRATION_EVENT_TYPES.holdPlaced },
   { id: 'dropped', type: REGISTRATION_EVENT_TYPES.courseDropped },
   { id: 'grades', type: REGISTRATION_EVENT_TYPES.gradeAmended },
   { id: 'integrations', type: INTEGRATION_FAILED },
+  { id: 'cancelled', type: REGISTRATION_EVENT_TYPES.sectionCancelled },
 ])
 export const NOT_EVALUATED = Object.freeze([
-  { id: 'section-cancelled', type: 'registration.section_cancelled', step: '8.23.29' },
   { id: 'transfer-transcript', type: 'records.transfer_transcript_arrived', step: '8.23.25' },
   { id: 'requirement-changed', type: 'academics.requirement_changed', step: '8.23.25' },
 ])
@@ -55,6 +55,10 @@ export const attentionOf = (events, { now = Date.now(), days = ATTENTION_WINDOW_
     const recent = events.filter((event) => event.type === family.type && Date.parse(event.at) >= since)
     if (family.id === 'integrations' && recent.length) {
       items.push({ id: family.id, event: family.type, rank: 'upcoming', count: new Set(recent.map((event) => event.payload?.system)).size, systems: [...new Set(recent.map((event) => event.payload?.system))].sort(), windowDays: days, latestAt: recent.map((event) => event.at).sort().at(-1), policy: null, evaluation: disposition(family.id) })
+      continue
+    }
+    if (family.id === 'cancelled' && recent.length) {
+      items.push({ id: family.id, event: family.type, rank: 'upcoming', count: recent.length, affectedStudents: recent.reduce((sum, event) => sum + (Number.isFinite(event.payload?.affectedStudents) ? event.payload.affectedStudents : 0), 0), windowDays: days, latestAt: recent.map((event) => event.at).sort().at(-1), policy: versionOf(recent.at(-1)), evaluation: disposition(family.id) })
       continue
     }
     if (recent.length) items.push({ id: family.id, event: family.type, rank: 'upcoming', count: recent.length, windowDays: days, latestAt: recent.map((event) => event.at).sort().at(-1), policy: versionOf(recent.at(-1)), evaluation: disposition(family.id) })

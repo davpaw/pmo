@@ -58,11 +58,18 @@ import { ATTENTION_FAMILIES, AUTOMATIC_RESOLUTION } from './registrar-attention.
 
 test('no event family is allowed automatic resolution, every family has a decision, and every item reads record-and-monitor', () => {
   assert.deepEqual(Object.keys(AUTOMATIC_RESOLUTION).sort(), ATTENTION_FAMILIES.map((family) => family.id).sort(), 'every family has its own decision')
-  assert.deepEqual(Object.values(AUTOMATIC_RESOLUTION), [false, false, false, false])
+  assert.deepEqual(Object.values(AUTOMATIC_RESOLUTION), [false, false, false, false, false])
   assert.equal(Object.isFrozen(AUTOMATIC_RESOLUTION), true)
   const day = (n) => new Date(NOW - n * 86400000).toISOString()
-  const out = attentionOf([hold('S1', day(1)), ev('registration.course_dropped', 'S1', day(1)), ev('records.grade_amended', 'S1', day(1)), { type: 'integration.failed', entityRefs: [], at: day(1), payload: { system: 'dining' } }], { now: NOW })
-  assert.equal(out.items.length, 4)
+  const out = attentionOf([hold('S1', day(1)), ev('registration.course_dropped', 'S1', day(1)), ev('records.grade_amended', 'S1', day(1)), { type: 'integration.failed', entityRefs: [], at: day(1), payload: { system: 'dining' } }, { type: 'registration.section_cancelled', entityRefs: [], at: day(1), payload: { affectedStudents: 12 } }], { now: NOW })
+  assert.equal(out.items.length, 5)
   for (const item of out.items) assert.equal(item.evaluation, 'record-and-monitor', item.id)
   assert.equal(JSON.stringify(out).includes('automatic'), false)
+})
+
+test('a section cancelled in the window is an Upcoming item with the sections and the students it touches, and no longer not evaluated', () => {
+  const day = (n) => new Date(NOW - n * 86400000).toISOString()
+  const out = attentionOf([{ type: 'registration.section_cancelled', entityRefs: [], at: day(2), policyVersions: [{ id: 'dataset.sections', version: 3 }], payload: { affectedStudents: 12 } }, { type: 'registration.section_cancelled', entityRefs: [], at: day(1), policyVersions: [{ id: 'dataset.sections', version: 3 }], payload: { affectedStudents: 5 } }], { now: NOW })
+  assert.deepEqual(out.items.map((item) => [item.id, item.rank, item.count, item.affectedStudents, item.policy]), [['cancelled', 'upcoming', 2, 17, { id: 'dataset.sections', version: 3 }]])
+  assert.equal(out.notEvaluated.some((item) => item.id === 'section-cancelled'), false)
 })

@@ -31,7 +31,7 @@ export const ENTITIES = Object.freeze({
   },
   sections: {
     wave: 2, key: ['term_code', 'course_code', 'section_code'], via: 'csv', title: 'Sections',
-    columns: [col('term_code', 'string', true), col('course_code', 'string', true), col('section_code', 'string', true), col('delivery_mode'), col('capacity', 'number'), col('instructor_id'), col('meeting_days'), col('start_time'), col('end_time'), col('instructor_name'), col('room_building'), col('room_number'), col('final_date'), col('final_start_time'), col('final_end_time')],
+    columns: [col('term_code', 'string', true), col('course_code', 'string', true), col('section_code', 'string', true), col('delivery_mode'), col('capacity', 'number'), col('instructor_id'), col('meeting_days'), col('start_time'), col('end_time'), col('instructor_name'), col('room_building'), col('room_number'), col('final_date'), col('final_start_time'), col('final_end_time'), col('status', 'string', false, { oneOf: ['active', 'cancelled'] })],
   },
   staff: { wave: 2, key: ['staff_id'], via: 'csv', title: 'Staff and faculty', columns: [col('staff_id', 'string', true), col('name', 'string', true), col('email', 'email', true), col('role', 'string', true), col('department')] },
   students: {

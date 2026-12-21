@@ -112,3 +112,43 @@ test('a grade amended is an event that says it happened and who amended it, and 
   assert.equal(entry.restricted, true)
   assert.deepEqual(Object.keys(entry.event).sort(), ['at', 'id', 'type'])
 })
+
+// Step 8.23.29: a section cancelled by a department, with the count of students enrolled in it and no student named.
+const SECTION = (code, status) => ({ term_code: 'F26', course_code: 'CS101', section_code: code, ...(status === undefined ? {} : { status }) })
+
+test('what a changed section means: cancelled after it was published, not a section sent cancelled, active or with no status', () => {
+  const stood = (status) => ({ status })
+  assert.equal(registrationChangeOf('sections', SECTION('A', 'cancelled'), stood(undefined), { enrolled: () => 7 }).payload.affectedStudents, 7)
+  assert.equal(registrationChangeOf('sections', SECTION('A', 'Cancelled'), stood('active')).type, REGISTRATION_EVENT_TYPES.sectionCancelled)
+  assert.equal(registrationChangeOf('sections', SECTION('A', 'cancelled'), undefined), null, 'never seen running')
+  assert.equal(registrationChangeOf('sections', SECTION('A', 'cancelled'), stood('cancelled')), null, 'a repeat')
+  assert.equal(registrationChangeOf('sections', SECTION('A', 'active'), stood('cancelled')), null)
+  assert.equal(registrationChangeOf('sections', SECTION('A'), stood('active')), null)
+})
+
+test('a file with no status column still loads and every section is active; cancelling one appends an event with the section codes and the enrolled count and no student', async () => {
+  const { h, seen } = await world()
+  await load(h, 'sections', [SECTION('A'), SECTION('B')])
+  await load(h, 'enrollments', [enrollment('S1', 'enrolled'), enrollment('S2', 'dropped')])
+  assert.equal(seen('x', REGISTRATION_EVENT_TYPES.sectionCancelled).length, 0)
+  await load(h, 'sections', [SECTION('A', 'cancelled'), SECTION('B', 'active')])
+  const [event, ...more] = seen('x', REGISTRATION_EVENT_TYPES.sectionCancelled)
+  assert.equal(more.length, 0)
+  assert.deepEqual(event.actor, { kind: 'person', id: 'steward-1' })
+  assert.deepEqual(event.entityRefs, [{ type: 'section', id: 'F26-CS101-A' }])
+  assert.deepEqual(event.payload, { termCode: 'F26', courseCode: 'CS101', sectionCode: 'A', affectedStudents: 1, workspaceId: 'records', importId: event.payload.importId, cause: 'import_published' })
+  assert.doesNotMatch(JSON.stringify(event), /"S1"|"S2"|Ana/)
+  await load(h, 'sections', [SECTION('A', 'cancelled')])
+  assert.equal(seen('x', REGISTRATION_EVENT_TYPES.sectionCancelled).length, 1, 'a repeat records nothing')
+})
+
+test('read access is unchanged for the cancelled event: an administrator and an auditor see a stub, and no other role reads the ledger feed', async () => {
+  const { h } = await world()
+  await load(h, 'sections', [SECTION('A')]); await load(h, 'sections', [SECTION('A', 'cancelled')])
+  for (const who of ['admin-1', 'auditor-1']) {
+    const entry = (await h.call(who, 'GET', '/v1/platform/audit', { query: { limit: 500 } })).body.entries.find((item) => item.event.type === REGISTRATION_EVENT_TYPES.sectionCancelled)
+    assert.equal(entry.restricted, true, who)
+    assert.deepEqual(Object.keys(entry.event).sort(), ['at', 'id', 'type'], who)
+  }
+  for (const who of ['student-1', 'registrar-1', 'advisor-1', 'service-1']) assert.equal((await h.call(who, 'GET', '/v1/platform/audit')).status, 403, who)
+})

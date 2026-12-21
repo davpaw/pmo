@@ -27,7 +27,7 @@ test('every status, kind and type column in the 22 templates names a vocabulary 
 
 test('where a template already limits a column with oneOf, the registry has exactly those ids in that order', () => {
   const limited = bindAll().bindings.flatMap((item) => item.vocabularies.filter((entry) => entry.templateLimit).map((entry) => ({ entity: item.entity, ...entry })))
-  assert.equal(limited.length, 7, 'the seven columns the templates limit today')
+  assert.equal(limited.length, 8, 'the eight columns the templates limit today (sections.status added in 8.23.29)')
   for (const entry of limited) {
     assert.equal(entry.limitMatchesRegistry, true, `${entry.entity}.${entry.column}: ${entry.templateLimit} vs ${entry.vocabulary}`)
     assert.equal(entry.mode, 'closed', `${entry.entity}.${entry.column} is limited today, so it stays closed`)

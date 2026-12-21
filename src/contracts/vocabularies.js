@@ -239,6 +239,10 @@ const VOCABULARIES = [
     value('active', 'Active', 'In force.'),
     value('released', 'Released', 'Lifted; no longer blocks anything.'),
   ]),
+  vocabulary('section-status', 'Section status', 'closed', 'Whether a section is running.', [
+    value('active', 'Active', 'The section is offered. An empty value is read as active.'),
+    value('cancelled', 'Cancelled', 'The department cancelled the section; it is no longer offered.'),
+  ]),
   vocabulary('advising-kind', 'Advising relationship kind', 'closed', 'Whether an advisor is the student\'s main advisor.', [
     value('primary', 'Primary', 'The student\'s main advisor.'),
     value('interim', 'Interim', 'A temporary advisor.'),
@@ -415,6 +419,7 @@ export const COLUMN_VOCABULARIES = Object.freeze({
   'compliance_obligations.status': 'compliance-obligation-status',
   'holds.hold_type': 'hold-type',
   'holds.status': 'hold-status',
+  'sections.status': 'section-status',
   'advising_relationships.kind': 'advising-kind',
   'advising_relationships.status': 'advising-status',  'seat_requests.status': 'seat-request-status',
   'housing_buildings.kind': 'housing-building-kind',

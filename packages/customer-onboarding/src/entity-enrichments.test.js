@@ -16,7 +16,7 @@ const governed = produceGovernedPmoEntityMetadata({ sources, declarations })
 test('there is one reviewed enrichment for each of the 22 import entities, with a description for every column', () => {
   assert.equal(ENRICHMENT_VERSION, '2.0.0')
   assert.equal(declarations.length, 24)
-  assert.equal(declarations.reduce((sum, item) => sum + Object.keys(item.enrichment.fields).length, 0), 147)
+  assert.equal(declarations.reduce((sum, item) => sum + Object.keys(item.enrichment.fields).length, 0), 148)
   for (const item of declarations) {
     assert.equal(item.kind, 'enrichment')
     const entity = baseline.metadata.entities.find((candidate) => candidate.id === item.base.entityId)
