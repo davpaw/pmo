@@ -1,3 +1,4 @@
+import { scenarioSnapshot } from './api.js'
 import {readFileSync as readAccessFixture} from 'node:fs'
 // Explicit synthetic policy data is independently reviewed through the real authenticated API.
 const installAccessFixture=async(root,port,output)=>{
@@ -55,14 +56,18 @@ test('real scheduling proposals, independent review and modeled reads never publ
   const record = store.getState().resources['scheduler-scenario']
   assert.equal(record.status, 'loaded')
   const data = record.data.data
-  const snap = data => JSON.stringify({ term: data.term, demandPct: data.demandPct ?? 100, roomOutage: data.roomOutage ?? null })
+  const snap = scenarioSnapshot
   const form = (values, dataset = {}) => ({ dataset, elements: { namedItem: name => ({ value: values[name] || '' }) } })
   const submit = (host, binding, values, dataset, action) => host.meta.bindings.submit[binding](host, form(values, dataset), { submitter: { value: action } })
-  const made = await submit(store, 'scheduler-propose', { rationale: 'Review the recorded baseline scenario.' }, { snapshot: snap(data) })
+  assert.equal((await submit(store, 'scheduler-propose', { rationale: 'Review the recorded baseline scenario.' }, { snapshot: snap(data) })).ok, true)
+  assert.equal(store.getState().viewState.schedulerSend.snapshot, snap(data))
+  const made = await submit(store, 'scheduler-confirm', {}, { snapshot: snap(data) })
   assert.equal(made.status, 202, JSON.stringify(made.body))
   const registrar = host(tokenFor('registrar-demo')); await registrar.ready
   const queued = registrar.getState().resources['scheduler-inbox'].data.queue.find(item => item.id === made.body.proposal.id)
   assert.ok(queued)
+  assert.equal(queued.facts.scheduleReview.unassignedPct, data.unassignedPct)
+  assert.equal(queued.facts.scheduleReview.gate.maxUnassignedPct, 2)
   const approved = await submit(registrar, 'scheduler-decision', { rationale: 'Reviewed the baseline evidence.' }, { id: queued.id, revision: queued.revision }, 'approve')
   assert.equal(approved.status, 200, JSON.stringify(approved.body))
   assert.equal(approved.body.proposal.status, 'approved')

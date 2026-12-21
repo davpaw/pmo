@@ -1,3 +1,4 @@
+import { scheduleReviewFor } from '../../../src/contracts/contextual-read.js'
 import { html } from '@highered/shared-ui'
 import { chip, pausedNote } from '@highered/ui-kernel'
 import { SCENARIO_GATE_CEILINGS } from '@highered/schedule-optimizer'
@@ -102,14 +103,15 @@ const KIND_OF = (item) => ((item.workUnitIds || item.steps?.map((step) => step.w
 
 const connectedItem = (state, say, item) => {
   const step = item.steps?.find((entry) => typeof entry.payload?.term === 'string'), payload = step?.payload
+  const evidence = scheduleReviewFor(item)
   const kind = KIND_OF(item), sender = item.facts?.requestedBy?.id, approval = item.approvals?.at(-1)
   const status = say(`connected.status.${KNOWN_STATUS.has(item.status) ? item.status : 'other'}`)
   const unrecorded = say('connected.unrecorded')
   return html`<li class="card stack" data-request="${item.id}" data-status="${item.status ?? ''}">
     <div class="row row--between"><h4>${say(`connected.kind.${kind}`)}${payload ? html` · ${payload.term} · ${assumptionText(state, say, percentText, { demandPct: payload.demandPct ?? 100, roomOutage: payload.roomOutage || '' })}` : ''}</h4>${chip(status, item.status === 'approved' || item.status === 'executed' ? 'ok' : item.status === 'rejected' ? 'danger' : 'warn', state.preferences)}</div>
     <dl class="impact">
-      <div><dt>${say('sent.unassigned')}</dt><dd data-unassigned>${unrecorded}</dd></div>
-      <div><dt>${say('sent.hard')}</dt><dd data-hard>${unrecorded}</dd></div>
+      <div><dt>${say('sent.unassigned')}</dt><dd data-unassigned>${evidence ? say('sent.unassignedValue', { pct: percentText(state, evidence.unassignedPct), sections: evidence.sections, limit: percentText(state, evidence.gate.maxUnassignedPct) }) : unrecorded}</dd></div>
+      <div><dt>${say('sent.hard')}</dt><dd data-hard>${evidence ? say('sent.hardValue', { count: evidence.hardViolations }) : unrecorded}</dd></div>
       <div><dt>${say('connected.by')}</dt><dd data-sent-by>${sender ?? say('connected.unknown')}${item.createdAt ? html` <small class="muted">${say('sent.sentAt', { date: dateTimeText(state, item.createdAt) })}</small>` : ''}</dd></div>
     </dl>
     ${approval ? html`<p data-decision>${approval.rationale ? say('connected.decidedBy', { by: approval.actorId, reason: approval.rationale }) : say('connected.decidedNoReason', { by: approval.actorId })}</p>` : ''}
@@ -118,16 +120,16 @@ const connectedItem = (state, say, item) => {
 
 /**
  * The connected Scenario gate screen. It draws only what the platform returns: each scheduling request with its assumptions,
- * who sent it, when, where it stands and who decided it. The server holds the limit and does not return it, and it does not record the
- * unassigned share or hard violations on the request, so the screen says so and invents nothing. The kernel supplies the
- * card and its heading.
+ * who sent it, when, where it stands and who decided it. Valid submission evidence supplies the original metrics and limit;
+ * a current descriptor suppresses the unavailable-limit notice. Older requests without recorded evidence remain unknown.
+ * The kernel supplies the card and its heading.
  */
-export const renderGateConnected = (state, requests) => {
+export const renderGateConnected = (state, requests, descriptor = null) => {
   const say = sayFor(state)
   const waiting = requests.filter((item) => item.status === 'awaiting_approval'), decided = requests.filter((item) => item.status !== 'awaiting_approval')
   const group = (id, title, list) => (list.length ? html`<div data-sent-group="${id}"><h3>${say(title)}</h3><ul class="plain stack">${list.map((item) => connectedItem(state, say, item))}</ul></div>` : '')
   return html`<div class="stack" data-gate-screen="connected">
-    <p>${say('connected.limitUnread')}</p>
+    ${!descriptor ? html`<p>${say('connected.limitUnread')}</p>` : ''}
     ${requests.length === 0 ? html`<p class="muted">${say('connected.none')}</p>` : html`${group('waiting', 'connected.waitingTitle', waiting)}${group('decided', 'connected.decidedTitle', decided)}`}
     <p class="small muted">${say('connected.handoffNote')}</p>
   </div>`

@@ -54,3 +54,21 @@ test('the read URL is built from the registry path and encodes every value', () 
   assert.equal(readUrl('/v1/enrollment/offer', { accessReason: 'a b&c=d', subject: 'S1' }), '/v1/enrollment/offer?accessReason=a%20b%26c%3Dd&subject=S1')
   assert.equal(readUrl('/v1/enrollment/offer', {}), '/v1/enrollment/offer')
 })
+
+test('scheduling submission evidence is bounded and bound to the recorded proposal version and assumptions', async () => {
+  const { SCHEDULE_REVIEW_VERSION, validScheduleReview, scheduleReviewFor } = await import('./contextual-read.js')
+  const evidence = { version: SCHEDULE_REVIEW_VERSION, proposalVersion: 1, term: 'college-term', demandPct: 100, roomOutage: null, sections: 100, unassignedPct: 1, hardViolations: 0, gate: { maxHardViolations: 0, maxUnassignedPct: 2 }, policyVersions: [{ id: 'gate', version: 1 }], recordedAt: '2026-12-21T12:00:00Z' }
+  const proposal = { version: 1, facts: { scheduleReview: evidence }, steps: [{ workUnitId: 'highered.schedule-optimizer.scenario-approval', payload: { term: 'college-term' } }] }
+  assert.equal(scheduleReviewFor(proposal), evidence)
+  for (const patch of [{ unassignedPct: 101 }, { unassignedPct: -1 }, { sections: 0 }, { hardViolations: 0.5 }, { gate: { maxHardViolations: 1, maxUnassignedPct: 2 } }, { recordedAt: 'not-a-date' }, { policyVersions: [] }]) assert.equal(validScheduleReview({ ...evidence, ...patch }), false)
+  assert.equal(scheduleReviewFor({ ...proposal, version: 2 }), null)
+  const different = structuredClone(proposal); different.steps[0].payload.roomOutage = 'a-new-room'
+  assert.equal(scheduleReviewFor(different), null)
+})
+
+test('scenario inspection projections accept only the supported view and existing authorization inputs', async () => {
+  const { scheduleReadProjection } = await import('./contextual-read.js')
+  assert.deepEqual(scheduleReadProjection({ term: 'college-term' }), { ok: true, view: 'scenario' })
+  for (const view of ['gate', 'rooms']) assert.deepEqual(scheduleReadProjection({ view, subject: 'staff-1', accessReason: 'Review the schedule.' }), { ok: true, view })
+  for (const query of [{ view: 'publish' }, { view: ['rooms'] }, { view: 'rooms', private: 'secret' }]) assert.equal(scheduleReadProjection(query).ok, false)
+})

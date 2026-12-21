@@ -1,17 +1,21 @@
+import { CONNECTED_MESSAGES } from './connected-copy.js'
+import { scenarioSnapshot } from './api.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
 import { schedulerModule, registrarSchedulerModule, schedulerApi } from './index.js'
 const observed = { basis: 'observed', term: 'server-term', sections: 12345, hardViolations: 0, unassignedPct: 0 }
+const currentGate = { found: true, gate: { maxHardViolations: 0, maxUnassignedPct: 2 }, policyVersions: [{ id: 'college-gate', version: 3 }] }
+const collegeRooms = { rooms: [{ id: 'room-1', building: 'North', capacity: 40 }, { id: 'server-room', building: 'South', capacity: 60 }] }
 const response = (body, status = 200) => ({ status, json: async () => body })
-const snapshot = data => JSON.stringify({ term: data.term, demandPct: data.demandPct ?? 100, roomOutage: data.roomOutage ?? null })
+const snapshot = scenarioSnapshot
 const proposal = extra => ({ id: 'server-proposal', revision: 'r1', status: 'awaiting_approval', workUnitIds: ['highered.schedule-optimizer.scenario-approval'], steps: [{ workUnitId: 'highered.schedule-optimizer.scenario-approval', payload: { term: 'server-term', demandPct: 130, roomOutage: 'server-room' } }], ...extra })
 const rig = (routes = {}, actor = { id: 'scheduler', roles: ['scheduler'] }) => {
  const calls = []
  const store = createHost({ modules: [schedulerModule, registrarSchedulerModule], platform: { url: 'https://college.example', fetchImpl: async (url, options = {}) => {
   const u = new URL(url), path = u.pathname + u.search, method = options.method || 'GET'; calls.push({ path, method, body: options.body ? JSON.parse(options.body) : undefined })
   if (u.pathname === '/v1/platform/auth/session') return response({ actor })
-  let value = routes[method + ' ' + path] ?? routes[path] ?? (path === '/v1/schedule-optimizer/scenario' ? { data: observed } : path === '/v1/platform/inbox' ? { queue: [], recent: [] } : { proposals: [] })
+  let value = routes[method + ' ' + path] ?? routes[path] ?? (path === '/v1/schedule-optimizer/scenario?view=gate' ? { data: currentGate } : path === '/v1/schedule-optimizer/scenario?view=rooms' ? { data: collegeRooms } : path === '/v1/schedule-optimizer/scenario' ? { data: observed } : path === '/v1/platform/inbox' ? { queue: [], recent: [] } : { proposals: [] })
   if (typeof value === 'function') value = await value(options)
   return Array.isArray(value) ? response(value[1], value[0]) : response(value)
  } } })
@@ -41,9 +45,11 @@ test('modeled assumptions come from the server; failed/changed simulations canno
 test('scenario requests keep the server proposal id and never repeat or publish a local schedule', async () => {
  const { store, writes } = rig({ 'POST /v1/schedule-optimizer/scenario-approval': [202, { proposal: proposal() }] }); await store.ready
  const values = { rationale: 'Review the recorded scenario.' }, data = { snapshot: snapshot(observed) }
- const first = await submit(store, 'scheduler-propose', values, data)
+ assert.equal((await submit(store, 'scheduler-propose', values, data)).ok, true)
+ assert.equal(writes().length, 0, 'the draft is not sent before confirmation')
+ const first = await submit(store, 'scheduler-confirm', values, data)
  assert.equal(first.body.proposal.id, 'server-proposal')
- assert.equal(await submit(store, 'scheduler-propose', values, data), first)
+ assert.equal((await submit(store, 'scheduler-confirm', values, data)).code, 'NOT_READY')
  assert.equal(writes().length, 1); assert.deepEqual(writes()[0].body.payload, { term: 'server-term', demandPct: 100, roomOutage: null })
  assert.match(page(store), /server-proposal/); assert.equal(store.getState().resources['scheduler-scenario'].data.data.basis, 'observed')
  store.setConnection(false); assert.equal((await submit(store, 'scheduler-propose', values, data)).code, 'NOT_READY')
@@ -73,12 +79,12 @@ test('gate settings stay server owned and shared language/locale preferences for
  store.setPreferences({ language: 'es-US', locale: 'de-DE', textSize: 1.25, reducedMotion: true })
  assert.match(page(store), /12\.345|Consultar escenario modelado/)
  store.navigate('scenario-gate'); await new Promise(resolve => setTimeout(resolve, 0))
- assert.match(page(store), /El servidor aplica la condición del escenario/); assert.doesNotMatch(page(store), /data-form="scenario-gate"/)
+ assert.match(page(store), /Condiciones actuales/); assert.doesNotMatch(page(store), /data-form="scenario-gate"/)
 })
 test('the connected Scenario gate screen lists server requests with who sent them, says what the server does not record, and invents no limit', async () => {
  const sent = proposal({ createdAt: '2026-10-18T14:00:00.000Z', facts: { requestedBy: { id: 'scheduler-demo' } }, approvals: [{ actorId: 'registrar-demo', role: 'registrar', at: '2026-10-18T15:00:00.000Z', rationale: 'Reviewed the evidence.' }], status: 'approved' })
  const waiting = proposal({ id: 'second', createdAt: '2026-10-19T14:00:00.000Z', facts: { requestedBy: { id: 'scheduler-demo' } } })
- const { store, writes } = rig({ '/v1/platform/inbox': { queue: [waiting, proposal({ id: 'foreign', workUnitIds: ['highered.finances.payment-plan'], steps: [] })], recent: [sent] } }, { id: 'registrar', roles: ['registrar'] }); await store.ready
+ const { store, writes } = rig({ '/v1/schedule-optimizer/scenario?view=gate': { data: { found: false, notLoaded: true } }, '/v1/platform/inbox': { queue: [waiting, proposal({ id: 'foreign', workUnitIds: ['highered.finances.payment-plan'], steps: [] })], recent: [sent] } }, { id: 'registrar', roles: ['registrar'] }); await store.ready
  store.navigate('scenario-gate'); await new Promise(resolve => setTimeout(resolve, 0))
  const out = page(store)
  assert.match(out, /<h2>Scenario gate<\/h2>/)
@@ -112,5 +118,96 @@ test('the connected Scenario screen compares the observed and modeled server sce
  assert.doesNotMatch(out, /data-room-picker/)
  store.setPreferences({ language: 'es-US' }); await new Promise(resolve => setTimeout(resolve, 20))
  assert.match(page(store), /Horario actual[\s\S]*Diferencia/)
+ assert.equal(writes().length, 0)
+})
+
+
+test('confirmation is cancelled by changed measurements, gate evidence or room availability and cancel sends nothing', async () => {
+ let data = { ...observed }, descriptor = structuredClone(currentGate)
+ const { store, writes } = rig({ '/v1/schedule-optimizer/scenario': () => ({ data }), '/v1/schedule-optimizer/scenario?view=gate': () => ({ data: descriptor }) })
+ await store.ready
+ const propose = () => submit(store, 'scheduler-propose', { rationale: 'Review these current measurements.' }, { snapshot: snapshot(data) })
+ const confirm = snap => submit(store, 'scheduler-confirm', {}, { snapshot: snap })
+ await propose()
+ store.meta.bindings.click['scheduler-cancel'](store)
+ assert.equal((await confirm(snapshot(data))).code, 'NOT_READY')
+ await propose()
+ const original = snapshot(data)
+ data = { ...data, unassignedPct: 1 }
+ await store.load()
+ assert.equal((await confirm(original)).code, 'SCENARIO_CHANGED')
+ await propose()
+ descriptor = { ...descriptor, policyVersions: [{ id: 'college-gate', version: 4 }] }
+ await store.load()
+ assert.equal((await confirm(snapshot(data))).code, 'SCENARIO_CHANGED')
+ assert.equal(writes().length, 0)
+ const absent = rig({ '/v1/schedule-optimizer/scenario?view=rooms': [503, { error: { code: 'DOWN' } }] })
+ await absent.store.ready
+ assert.equal((await submit(absent.store, 'scheduler-propose', { rationale: 'Do not send.' }, { snapshot: snapshot(observed) })).code, 'NOT_READY')
+ assert.doesNotMatch(page(absent.store), /data-form="scheduler-propose"/)
+ assert.equal(absent.writes().length, 0)
+})
+
+
+test('connected copy has English/Spanish key and placeholder parity, and malformed room data is unavailable', async () => {
+ assert.deepEqual(Object.keys(CONNECTED_MESSAGES['en-US']).sort(), Object.keys(CONNECTED_MESSAGES['es-US']).sort())
+ const fields = text => [...text.matchAll(/\{(\w+)[},]/g)].map(match => match[1]).sort()
+ for (const key of Object.keys(CONNECTED_MESSAGES['en-US'])) {
+  assert.ok(CONNECTED_MESSAGES['es-US'][key].trim(), key)
+  assert.deepEqual(fields(CONNECTED_MESSAGES['en-US'][key]), fields(CONNECTED_MESSAGES['es-US'][key]), key)
+ }
+ const malformed = rig({ '/v1/schedule-optimizer/scenario?view=rooms': { data: { rooms: [{ id: null }] } } })
+ await malformed.store.ready
+ assert.doesNotMatch(page(malformed.store), /data-form="scheduler-propose"/)
+ assert.match(page(malformed.store), /room list is unavailable/)
+ assert.equal(malformed.writes().length, 0)
+})
+
+test('malformed scenario measurements and assumptions cannot stage a review request', async () => {
+ for (const change of [{ unassignedPct: -1 }, { unassignedPct: 101 }, { hardViolations: -1 }, { term: '' }, { demandPct: 49 }, { roomOutage: [] }]) {
+  const data = { ...observed, ...change }
+  const { store, writes } = rig({ '/v1/schedule-optimizer/scenario': { data } })
+  await store.ready
+  assert.match(page(store), /scenario result is unavailable/)
+  assert.doesNotMatch(page(store), /data-form="scheduler-propose"|data-form="scheduler-confirm"/)
+  assert.equal((await submit(store, 'scheduler-propose', { rationale: 'Review current evidence.' }, { snapshot: snapshot(data) })).code, 'NOT_READY')
+  assert.equal(writes().length, 0)
+ }
+})
+
+test('removing the modeled outage room from the current source invalidates confirmation', async () => {
+ const data = { ...observed, basis: 'modeled', demandPct: 100, roomOutage: 'room-1' }
+ let supplied = collegeRooms
+ const { store, writes } = rig({ '/v1/schedule-optimizer/scenario': { data }, '/v1/schedule-optimizer/scenario?view=rooms': () => ({ data: supplied }) })
+ await store.ready
+ await submit(store, 'scheduler-propose', { rationale: 'Review the modeled outage.' }, { snapshot: snapshot(data) })
+ assert.match(page(store), /data-form="scheduler-confirm"/)
+ supplied = { rooms: collegeRooms.rooms.filter(room => room.id !== 'room-1') }
+ await store.load()
+ assert.doesNotMatch(page(store), /data-form="scheduler-propose"|data-form="scheduler-confirm"/)
+ assert.equal((await submit(store, 'scheduler-confirm', {}, { snapshot: snapshot(data) })).code, 'NOT_READY')
+ assert.equal(writes().length, 0)
+})
+
+test('gate limits without usable policy versions cannot enable submission', async () => {
+ for (const policyVersions of [undefined, [], [{ id: 'college-gate', version: 0 }], [null]]) {
+  const { store, writes } = rig({ '/v1/schedule-optimizer/scenario?view=gate': { data: { ...currentGate, policyVersions } } })
+  await store.ready
+  assert.doesNotMatch(page(store), /data-form="scheduler-propose"|data-form="scheduler-confirm"/)
+  assert.equal((await submit(store, 'scheduler-propose', { rationale: 'Review the current gate.' }, { snapshot: snapshot(observed) })).code, 'NOT_READY')
+  assert.equal(writes().length, 0)
+ }
+})
+
+test('a malformed modeled result cannot replace valid baseline figures', async () => {
+ const base = { ...observed, unassigned: 0, seatsShort: 0, seatUtilisationPct: 70, unassignedSections: [] }
+ const modeled = { ...base, basis: 'modeled', demandPct: 100, roomOutage: 'room-1', unassigned: -7, unassignedPct: -1 }
+ const { store, writes } = rig({ '/v1/schedule-optimizer/scenario': { data: base }, '/v1/schedule-optimizer/simulation?term=server-term&demandPct=100&roomOutage=room-1': { data: modeled } })
+ await store.ready
+ await submit(store, 'scheduler-simulate', { term: 'server-term', demandPct: '100', roomOutage: 'room-1' })
+ const out = page(store)
+ assert.match(out, /scenario result is unavailable/)
+ assert.match(out, /data-metric="unassigned"[\s\S]*data-what>0/)
+ assert.doesNotMatch(out, /data-form="scheduler-propose"|data-what>-7/)
  assert.equal(writes().length, 0)
 })

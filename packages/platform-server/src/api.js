@@ -1,3 +1,4 @@
+import { scenarioGateRead, scenarioReview, SCHEDULE_APPROVAL } from './schedule-review.js'
 import { SIGNED_OUT_PATH, signedOutHeaders, signedOutPage } from './signed-out-page.js'
 import { LOGIN_PAGE_PATH, loginPage, loginPageHeaders, newNonce, pickLanguage } from './login-page.js'
 import { createAtlasKeys } from './atlas-keys.js'
@@ -79,7 +80,7 @@ import { FINALIZE_UNIT, GradeError, UNLOCK_UNIT, createEducatorGradeReadHandlers
 import { createPersonMatcher } from './person-match.js'
 import { policyChangePayload, policyImpact, validatePolicyChange } from './policy-impact.js'
 import { courseCapacity } from './registrar-capacity.js'
-import { CONTEXTUAL_READ_VERSION, readParametersFor, validateReadQuery } from '../../../src/contracts/contextual-read.js'
+import { CONTEXTUAL_READ_VERSION, readParametersFor, scheduleReadProjection, validateReadQuery } from '../../../src/contracts/contextual-read.js'
 
 /**
  * The platform API as a pure function of a request: no sockets, so it is tested
@@ -375,6 +376,7 @@ export const createPlatformApi = ({
     proposalsFor:actor=>proposals.list().filter(record=>canSeeProposal(actor,record)&&canReadDetail(actor,record)),
     audit:(type,actor,payload)=>audit.append({event:createEvent({type,actor:{kind:actor.kind==='system'?'system':'person',id:actor.id},at:now(),payload})}),
   })
+  const gateFor = (actor, subject, scope) => scenarioGateRead({ policies: policies.active(), workUnits, actor, subject, policyScope: policyCatalog.runtimeScope(subject, scope), now: now() })
   const resolveRecordFacts = async (record, actor) => {
     const snapshots = []
     const policyScopes = []
@@ -2039,6 +2041,8 @@ export const createPlatformApi = ({
     const gate = gatewayCheck(context.actor, unit, context.channel)
     if (!gate.allowed) return failure(403, gate.code, gate.reason)
     // A read with declared typed inputs accepts only those inputs, within their bounds. Refused fields are named, never echoed.
+    const projection = unit.id === 'highered.schedule-optimizer.scenario' ? scheduleReadProjection(context.query ?? {}) : { ok: true, view: 'scenario' }
+    if (!projection.ok) return failure(400, 'READ_PARAMETER_INVALID', 'The scheduling read projection is not supported.')
     const typed = validateReadQuery(unit.id, context.query ?? {})
     if (!typed.ok) return failure(400, 'READ_PARAMETER_INVALID', 'One or more inputs for this read are missing or not allowed.', { fields: typed.errors })
     const entry = readHandlers[unit.id] ?? educatorGradeReads[unit.id] ?? accessReportReads[unit.id] ?? supportReads[unit.id]
@@ -2049,8 +2053,8 @@ export const createPlatformApi = ({
     const requiredConsent = HEALTH_READ_CONSENT[unit.id]
     if (requiredConsent && !consent.scopesFor(resolved.subject).includes(requiredConsent)) return failure(403, 'CONSENT_REQUIRED', 'The student’s consent is required before health status is read.', { requiredConsents:[requiredConsent] })
     const handler = typeof entry === 'function' ? entry : entry?.run
-    if (typeof handler !== 'function') return failure(501, 'NOT_IMPLEMENTED', `${unit.label} is planned; no service provides this data yet.`, { workUnitId: unit.id })
-    let data = await handler({ actor: context.actor, subject: resolved.subject, query: context.query, unit, consentScopes: consent.scopesFor(resolved.subject) })
+    if (typeof handler !== 'function' && projection.view !== 'gate') return failure(501, 'NOT_IMPLEMENTED', `${unit.label} is planned; no service provides this data yet.`, { workUnitId: unit.id })
+    let data = projection.view === 'gate' ? gateFor(context.actor, resolved.subject) : await handler({ actor: context.actor, subject: resolved.subject, query: context.query, unit, consentScopes: consent.scopesFor(resolved.subject) })
     const governedReads = policies.active().filter((p) => p.metadata && p.effect !== 'flag')
     if (governedReads.length) {
       const facts = await factsProvider({ unit, subject: resolved.subject, actor: context.actor, payload: {}, data })
@@ -2098,6 +2102,7 @@ export const createPlatformApi = ({
     if (staffOnly[unit.id] && !hasRole(finalActor, ...staffOnly[unit.id])) return failure(403, 'ROLE_REQUIRED', 'This operation belongs to the owning office.')
     // An instructor finalizes or unlocks only a class they teach (8.81.7); another instructor's class is refused like a missing one.
     if (CLASS_GRADE_UNITS.includes(unit.id) && !isInstructorOf(context.actor.id, payload?.classId)) return failure(403, 'NOT_YOUR_CLASS', 'That class is not one you teach.')
+    const scheduleReview = unit.id === SCHEDULE_APPROVAL ? scenarioReview({ measured: serverFacts.server?.schedule, payload, descriptor: gateFor(context.actor, resolved.subject, serverFacts.policyScope), now: now() }) : null
     const drafted = proposals.draft({
       intent,
       agentId: agent.id,
@@ -2105,7 +2110,7 @@ export const createPlatformApi = ({
       rationale,
       citations,
       // requestedBy is set last so no provider or client value can replace it; approval excludes this person.
-      facts: { ...serverFacts, requestedBy: { id: context.actor.id }, ...(policyCatalog.configured() ? { policyScope: policyCatalog.runtimeScope(resolved.subject, serverFacts.policyScope) } : {}) },
+      facts: { ...serverFacts, ...(scheduleReview ? { scheduleReview } : {}), requestedBy: { id: context.actor.id }, ...(policyCatalog.configured() ? { policyScope: policyCatalog.runtimeScope(resolved.subject, serverFacts.policyScope) } : {}) },
     })
     auditEvent('proposal.requested', context.actor, [{ type: 'proposal', id: drafted.id }, { type: 'person', id: resolved.subject }], { workUnitId: unit.id })
     const checked = proposals.checkPolicy(drafted.id)

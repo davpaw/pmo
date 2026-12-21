@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
+import { scenarioSnapshot } from '@highered/ui-scheduler'
 import { suiteModules } from './suite.js'
 import { rolloutFixture, until } from './rollout-fixture.test-support.mjs'
 
@@ -213,7 +214,17 @@ test('all 34 composed roles have a real applicable proposal journey or explicit 
     'catalog-manager': async store => confirmed(await binding(store, 'catalog-api-source-review', { courseId: 'CS101', field: 'title', summary: reason })),
     scheduler: async store => {
       const data = store.getState().resources['scheduler-scenario'].data.data
-      confirmed(await binding(store, 'scheduler-propose', { rationale: reason }, { snapshot: JSON.stringify({ term: data.term, demandPct: data.demandPct ?? 100, roomOutage: data.roomOutage ?? null }) }))
+      const snapshot = scenarioSnapshot(data)
+      const proposals = async () => {
+        const response = await fixture.call('scheduler', 'GET', '/v1/platform/proposals')
+        assert.equal(response.status, 200)
+        return response.body.proposals.map(item => item.id).sort()
+      }
+      const before = await proposals()
+      await binding(store, 'scheduler-propose', { rationale: reason }, { snapshot })
+      assert.equal(store.getState().viewState.schedulerSend.snapshot, snapshot)
+      assert.deepEqual(await proposals(), before, 'Staging a scenario must not submit a proposal.')
+      confirmed(await binding(store, 'scheduler-confirm', {}, { snapshot }))
     },
     'aid-reviewer': async store => {
       await review(store, await prepare('student', 'student-aid/aid-appeal'), 'money-decision')

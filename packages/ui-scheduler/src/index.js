@@ -1,5 +1,5 @@
 import { schedulerPlatform } from './api.js'
-export { schedulerApi, schedulerResources } from './api.js'
+export { schedulerApi, schedulerResources, scenarioSnapshot } from './api.js'
 import { definePart, defineModule, personOf, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { decisionInboxRoute, requestsPart } from '@highered/ui-requests'
 import { DEFAULT_SCENARIO_GATE, applyScenarioGateChange } from '@highered/schedule-optimizer'

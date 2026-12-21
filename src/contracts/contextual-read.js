@@ -81,3 +81,34 @@ export const readUrl = (basePath, query = {}) => {
   const pairs = Object.entries(query).filter(([, value]) => value !== undefined && value !== '').sort(([a], [b]) => a.localeCompare(b))
   return pairs.length ? `${basePath}?${pairs.map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`).join('&')}` : basePath
 }
+
+
+/** Immutable submission evidence. It describes the original check, not a new approval or a live simulation. */
+export const SCHEDULE_REVIEW_VERSION = '2026-12-21.schedule-review.v1'
+export const validScheduleReview = (value) => Boolean(value && value.version === SCHEDULE_REVIEW_VERSION
+  && Number.isInteger(value.proposalVersion) && value.proposalVersion > 0
+  && typeof value.term === 'string' && value.term.length > 0
+  && Number.isInteger(value.demandPct) && value.demandPct >= 50 && value.demandPct <= 200
+  && (value.roomOutage === null || typeof value.roomOutage === 'string')
+  && Number.isInteger(value.sections) && value.sections > 0
+  && Number.isFinite(value.unassignedPct) && value.unassignedPct >= 0 && value.unassignedPct <= 100
+  && Number.isInteger(value.hardViolations) && value.hardViolations >= 0
+  && value.gate?.maxHardViolations === 0 && Number.isFinite(value.gate.maxUnassignedPct) && value.gate.maxUnassignedPct >= 0 && value.gate.maxUnassignedPct <= 100
+  && Number.isFinite(Date.parse(value.recordedAt))
+  && Array.isArray(value.policyVersions) && value.policyVersions.length > 0
+  && value.policyVersions.every(item => typeof item.id === 'string' && Number.isInteger(item.version)))
+export const scheduleReviewFor = (proposal) => {
+  const value = proposal?.facts?.scheduleReview
+  const step = proposal?.steps?.find(item => item.workUnitId === 'highered.schedule-optimizer.scenario-approval')
+  return validScheduleReview(value) && step && (proposal.version ?? 1) === value.proposalVersion
+    && step.payload?.term === value.term && (step.payload.demandPct ?? 100) === value.demandPct
+    && (step.payload.roomOutage || null) === value.roomOutage ? value : null
+}
+
+/** Read-only projections of the existing authorized scenario inspection. They add no new work unit or audience. */
+export const scheduleReadProjection = (query = {}) => {
+  if (query.view === undefined) return { ok: true, view: 'scenario' }
+  if (!['gate', 'rooms'].includes(query.view)) return { ok: false }
+  if (Object.keys(query).some(key => !['view', 'subject', 'accessReason'].includes(key))) return { ok: false }
+  return { ok: true, view: query.view }
+}

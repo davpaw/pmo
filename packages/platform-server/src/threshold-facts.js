@@ -43,7 +43,7 @@ export const createThresholdFactsProvider = ({ readHandlers = {}, services = {},
       }
       if (['highered.schedule-optimizer.scenario-approval', 'highered.schedule-optimizer.scheduler-handoff'].includes(unit.id)) {
         const value = await read('highered.schedule-optimizer.simulation', { term: payload.term, demandPct: payload.demandPct, roomOutage: payload.roomOutage })
-        if (value && value.sections > 0) server.schedule = { hardViolations: finite(value.hardViolations), unassignedPct: finite(value.unassignedPct) }
+        if (value && value.sections > 0) server.schedule = { hardViolations: finite(value.hardViolations), unassignedPct: finite(value.unassignedPct), sections: finite(value.sections), term: value.term, demandPct: value.demandPct ?? payload.demandPct ?? 100, roomOutage: value.roomOutage ?? payload.roomOutage ?? null }
       }
       if (unit.id === 'highered.finances.payment-plan') {
         server.account = { ...server.account, installmentsValid: Number.isInteger(payload.installments) }

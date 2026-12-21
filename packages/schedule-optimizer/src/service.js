@@ -152,7 +152,7 @@ const STAFF_ROLES = ['scheduler', 'registrar', 'advisor', 'institution-admin']
 export const createScheduleReadHandlers = (service = createScheduleService()) => Object.freeze({
   'highered.schedule-optimizer.scenario': {
     roles: STAFF_ROLES,
-    run: ({ query = {} }) => service.scenario(typeof query.term === 'string' ? query.term : undefined),
+    run: ({ query = {} }) => query.view === 'rooms' ? { rooms: service.rooms() } : service.scenario(typeof query.term === 'string' ? query.term : undefined),
   },
   'highered.schedule-optimizer.simulation': {
     roles: STAFF_ROLES,

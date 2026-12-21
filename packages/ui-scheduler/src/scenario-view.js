@@ -149,9 +149,9 @@ const NUMERIC = ['sections', 'unassigned', 'unassignedPct', 'hardViolations', 's
 export const completeScenario = (data) => Boolean(data) && NUMERIC.every((key) => Number.isFinite(data[key]))
 
 /**
- * The connected comparison: the server's observed scenario against its modeled one, drawn only from the fields the server returns.
- * The server lists the sections that lose their room (capped) and does not list sections short of seats, and it has no room read, so
- * rooms are typed as references and a room picker with building and capacity is not offered here.
+ * The connected comparison: the server's observed scenario against its modeled one, drawn only from returned fields.
+ * The server lists the sections that lose their room (capped), but not sections short of seats. The connected API view owns
+ * the separate service-room picker and explicit submission confirmation.
  */
 export const renderScenarioConnected = (state, baseline, modeled) => {
   const say = sayFor(state), what = completeScenario(modeled) ? modeled : baseline

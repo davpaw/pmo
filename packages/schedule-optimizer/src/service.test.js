@@ -140,3 +140,15 @@ test('hard-rule counts name kinds and section ids only, never a person', () => {
   const text = JSON.stringify(small([sect('A', 'R1', 'I-SECRET', meet(['M'], 6 * 60, 7 * 60))]).scenario('2026-fall'))
   assert.doesNotMatch(text, /I-SECRET/)
 })
+
+
+test('the scheduling room read contains only source identifiers, buildings and capacity', () => {
+  const rooms = createScheduleReadHandlers(service)['highered.schedule-optimizer.scenario'].run({ query: { view: 'rooms' } }).rooms
+  assert.ok(rooms.length > 0)
+  for (const room of rooms) {
+    assert.deepEqual(Object.keys(room).sort(), ['building', 'capacity', 'id'])
+    assert.equal(typeof room.id, 'string')
+    assert.equal(typeof room.building, 'string')
+    assert.equal(typeof room.capacity, 'number')
+  }
+})
