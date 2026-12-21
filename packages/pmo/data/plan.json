@@ -4116,6 +4116,17 @@
               "env": { "node": ">=24.0.0", "keys": [], "services": [], "ports": [] },
               "acceptance": ["Identify the nondeterministic extraction/fixture input with a focused regression.", "Identical source extractions retain identical trees and initial commits, clean output, one initial commit, core-only filtering and credential scanning.", "Focused extraction tests, full quality, PMO scope and exact-head finish pass with original failure evidence retained."],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.109", "title": "Reconcile host metadata count fixtures with current imports", "summary": "Requirements: docs/plans/HOST-METADATA-COUNT-FIXTURES.md. Plan PR #1507 CI exposes hard-coded host metadata expectations of 35 entities/24 imports and persistence variants, while the current producer returns 37/26. Independently enumerate the approved source definitions and reconcile the host integration tests without weakening provenance, closed binding, field-layer separation or no-write checks. No visible UI or generic attached-PMO source change.",
+              "status": "roadmap", "kind": "build", "modules": ["customer-onboarding"],
+              "scope": { "extra": ["test/pmo-persistence-browser.test.mjs", "test/pmo-persistence-metadata.test.mjs", "test/pmo-entity-browser.test.mjs"], "docs": ["docs/plans/HOST-METADATA-COUNT-FIXTURES.md"], "onboardingReason": "Only host test expectations for existing metadata/import definitions; no configuration, credential or service changes." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Host fixture expectations only. Preserve independent source oracles and all provenance, HTTP/client and no-write assertions; do not modify the producer to fit stale counts." },
+              "value": { "score": 4, "why": "Restore meaningful required root and entity checks before housing implementation." },
+              "env": { "node": ">=24.0.0", "keys": [], "services": [], "ports": [] },
+              "acceptance": ["Current approved import definitions are independently enumerated and the three stale host expectations are reconciled, including explicit new-import coverage.", "Students field/relationship oracles, ownership, provenance/freshness, layer separation, closed binding, real HTTP/client and no-write checks remain enforced.", "Focused files, root and pmo-entity groups, full quality, PMO scope and exact-head finish are recorded, retaining original failures."],
+              "onboarding": "none"
             }
           ]
         },
@@ -8317,8 +8328,9 @@
               "onboarding": "none"
             },
             {
-              "id": "8.14.33", "title": "Give the housing-coordinator role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot (8.27.28, decided in 8.27.29): ui-campus declares at most five mobile cards for the housing-coordinator role (the first things this role does on a phone) with suggested questions, on the shared mobile shell. Each card opens a screen the role already has in the Atlas; a card that needs a new route stops this step and the route is added first by a step that lists the Atlas contract. Summaries come from the same models as the screens and say when they are demonstration data. If the role has no real phone task, record that and declare no cards (G-037). Wave 3; serial with other steps of ui-campus.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-campus"], "dependsOn": ["8.9.18"],
+              "id": "8.14.33", "title": "Give the housing-coordinator role a mobile home built from AI plus condensed cards", "summary": "Follow the student pilot on the existing shared mobile shell. Requirements: docs/plans/HOUSING-MOBILE-8.14.33.md; fixture revision 1: docs/prototypes/housing-mobile-8.14.33.html. The housing role has actual phone tasks, but adding cards to its sole Housing landing route hides the underlying workflow. Merge prerequisite 8.14.40 first to add a separate Atlas-declared Home route. Then declare three cards (availability, roommate match counts and assigned reviews) opening existing Housing, with the AI section first, summaries from the same authorized reads/models, explicit demonstration labels and unavailable/withheld states. No names, new authority or write operation. New whole en-US/es-US copy, shared locale formatters and saved preferences apply. Use separate worktrees, work serially and record owner prototype approval before implementation. Other campus roles and the existing Housing screen remain unchanged.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-campus"], "dependsOn": ["8.9.18", "8.14.40"],
+              "scope": { "docs": ["docs/plans/HOUSING-MOBILE-8.14.33.md", "docs/prototypes/housing-mobile-8.14.33.html", "docs/prototypes/housing-mobile-8.14.33.png"], "onboardingReason": "Reuse the campus host's existing platform origin, identity and housing/roommate/inbox reads; cards add no configuration or credentials." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
               "value": { "score": 3, "why": "A housing-coordinator on a phone gets the AI section and the few cards that matter, instead of the desktop screens squeezed narrow." },
@@ -8385,6 +8397,17 @@
               "value": { "score": 3, "why": "A Spanish-speaking campus user sees navigation in Spanish." },
               "tags": ["i18n", "role-migration", "serial:atlas-registry"],
               "acceptance": ["Every route label of the package is a translated message and the rail, the compact header, the mobile shell and the assistant show it in the person's language", "The Atlas registry records the message keys, is regenerated with its own script and its test passes without a hand edit", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome", "npm run pmo -- check passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.14.40", "title": "Add a housing coordinator Home route before mobile cards", "summary": "Requirements: docs/plans/HOUSING-MOBILE-8.14.33.md. The housing coordinator currently has one route, housing, also its landing route. A host probe confirms that adding mobile cards there hides the Housing forms and cannot navigate out. Add housing-home first, preserving Housing and its controls. Declare existing dorms workspace ownership in the Atlas contract and regenerate the registry. Fixture revision 1 is docs/prototypes/housing-mobile-8.14.33.html; owner approval must be recorded before implementation.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-campus", "module-atlas"], "dependsOn": ["8.9.18", "6.1.109"],
+              "scope": { "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"], "docs": ["docs/plans/HOUSING-MOBILE-8.14.33.md", "docs/prototypes/housing-mobile-8.14.33.html", "docs/prototypes/housing-mobile-8.14.33.png"], "crossModuleReason": "ui-campus owns the housing routes; module-atlas owns their recorded navigation/workspace registry. This prerequisite adds a local Home route under existing dorms eligibility so cards cannot replace the only Housing workflow.", "onboardingReason": "Reuse the campus host's existing platform origin, identity and housing/roommate/inbox reads. The new local route adds no configuration or credential." },
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Preserve phone access to Housing and existing authorization; change no other campus role or kernel behavior." },
+              "value": { "score": 4, "why": "Make a usable mobile home possible without trapping the coordinator away from Housing." },
+              "env": { "node": ">=24.0.0", "keys": [], "services": [], "ports": [5197] },
+              "acceptance": ["The housing coordinator has housing-home and the existing housing route, with an obvious Home-to-Housing path and return navigation at narrow and wide widths.", "The intermediate Home is usable without mobile cards; existing Housing forms and governed controls remain reachable on a phone.", "The Atlas contract records existing dorms ownership for the new route, the registry is regenerated with its script and role eligibility is unchanged.", "New Home copy is whole en-US/es-US messages; real Chrome passes 320/390/767/1024/1440px, LTR/RTL and 100%/200% text with one h1, named controls, keyboard navigation and no horizontal overflow.", "Package, ui-suite, full quality, PMO scope/upstream and exact-head finish checks are recorded; fixture approval is recorded before implementation."],
               "onboarding": "none"
             }
           ]
