@@ -7441,6 +7441,17 @@
               "tags": ["copy", "ui", "admissions"],
               "acceptance": ["For an application missing the recommendation letter the file rule reads 'Needs review · File completeness · Missing: Recommendation letter'; for a complete file it reads 'Pass · File completeness · All 3 items received' (test, en-US).", "The grade and seat rules read 'Grade average · 3.4 (minimum 3.0)' and 'Seats · 12 left' (or 'None left') with their outcomes unchanged (test).", "The same rules are shown in es-US through message keys with key parity, and no rule name makes a claim that its outcome contradicts (test over every outcome combination).", "The applicant-side view of the file status is checked and any line that makes the same claim is reworded.", "The outcome values, the suggested decision and the audit record are unchanged; existing tests are updated for the new labels in the same change with the reason in the step notes.", "Real Chrome check of the Applications screen for Marcus Tran in en-US and es-US, ltr and rtl, at 200% text and 320px with no overflow."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.9.21", "title": "Investigate and repair the student application-status privacy browser regression", "summary": "The application-status browser privacy assertion fails on current main and on draft PR #1501, reporting that a private reference or another record reached the page after the first own-status read. The precise root cause is not yet verified. Investigate against the supplied PR #1501 and restore the privacy boundary or correct a demonstrably faulty fixture without weakening assertions. This failure blocks the required e2e quality check for catalog step 8.83.3.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student", "ui-kernel"], "dependsOn": ["8.9.14"],
+              "scope": { "crossModuleReason": "The failing student browser test exercises the shared ui-kernel host and application-status presenter; diagnosis and any necessary fix must cover the student test and shared presenter together. Any further module requires a reviewed scope change." },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "The failure may indicate disclosure of private identifiers or another person’s application; preserve authorization, isolation and all privacy assertions." },
+              "value": { "score": 5, "why": "Restores a required privacy verification and unblocks safe delivery without bypassing the quality gate." },
+              "tasks": ["Reproduce the failure on current main and identify precisely what reached the DOM and whether it is fixture contamination or an actual disclosure.", "Repair the proven cause within scope, retaining or strengthening all existing privacy assertions and identity-change coverage.", "Run the browser test and relevant shared host tests plus the full required quality checks."],
+              "acceptance": ["The student status browser test passes at 320px and 1024px without exposing private references or other students’ data, including refusal and identity-change cases.", "The root cause and evidence are recorded, privacy assertions are not weakened, and shared-kernel regressions are covered by focused tests.", "The full required quality and PMO checks pass without waivers or bypasses."],
+              "onboarding": "none"
             }
           ]
         },
