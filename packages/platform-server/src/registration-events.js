@@ -1,0 +1,54 @@
+import { createEvent } from '../../../src/contracts/event.js'
+
+/**
+ * The registration changes the platform can already see in the college's published records (step 8.23.22; decision in step 8.23.20).
+ * When a published import changes a hold or an enrollment, the change is also appended to the ledger as its own event, so the
+ * registrar's attention items can be evaluated from events rather than from a screen:
+ *
+ *   registration.hold_placed    a hold is now active that was not (new, or placed again after it was released)
+ *   registration.hold_removed   a hold that was active is now released
+ *   registration.course_dropped an enrollment that stood is now dropped (a swap is its own event, enrollment.swapped)
+ *
+ * Each event names the person who published the change as its actor, the publication (`import.published`) as its cause, and the
+ * dataset version in force as its version. The student is an entity reference, so the event is read only by those who may read that
+ * student, in the records workspace (event-read-access.js); the payload holds codes and ids only, never a name, a label, an owner or
+ * a free-text note (G-006). A row sent again unchanged is not a change and records nothing. Ids are fixed by publication and record,
+ * so a retry cannot duplicate an event.
+ */
+export const REGISTRATION_EVENT_TYPES = Object.freeze({ holdPlaced: 'registration.hold_placed', holdRemoved: 'registration.hold_removed', courseDropped: 'registration.course_dropped' })
+export const REGISTRATION_EVENT_WORKSPACE = 'records'
+
+const code = (value) => String(value ?? '').replace(/[^A-Za-z0-9._\- ]/g, '').trim().slice(0, 40)
+
+/** What a changed row means, as an event type and its payload, or null when it is no change worth recording. */
+export const registrationChangeOf = (entity, row, before) => {
+  if (entity === 'holds') {
+    if (row.status === 'active' && (before === undefined || before === 'released')) return { type: REGISTRATION_EVENT_TYPES.holdPlaced, refs: [{ type: 'hold', id: code(row.hold_code) }], payload: { holdCode: code(row.hold_code), holdType: code(row.hold_type), blocksRegistration: ['yes', 'true'].includes(String(row.blocks_registration).toLowerCase()) } }
+    if (row.status === 'released' && before === 'active') return { type: REGISTRATION_EVENT_TYPES.holdRemoved, refs: [{ type: 'hold', id: code(row.hold_code) }], payload: { holdCode: code(row.hold_code), holdType: code(row.hold_type) } }
+  }
+  if (entity === 'enrollments' && row.status === 'dropped' && before !== undefined && before !== 'dropped') {
+    return { type: REGISTRATION_EVENT_TYPES.courseDropped, refs: [{ type: 'section', id: `${code(row.term_code)}-${code(row.course_code)}-${code(row.section_code)}` }], payload: { termCode: code(row.term_code), courseCode: code(row.course_code), sectionCode: code(row.section_code) } }
+  }
+  return null
+}
+
+export const recordRegistrationChanges = ({ audit, actor, batch, rows, standing, cause, datasetVersion, at }) => {
+  if (!['holds', 'enrollments'].includes(batch.entity)) return []
+  const written = []
+  for (const [index, row] of rows.entries()) {
+    const key = [row.student_id, ...(batch.entity === 'holds' ? [row.hold_code] : [row.term_code, row.course_code, row.section_code])].join('|')
+    const change = registrationChangeOf(batch.entity, row, standing[index])
+    if (!change || !code(row.student_id)) continue
+    const payload = { ...change.payload, workspaceId: REGISTRATION_EVENT_WORKSPACE, importId: batch.id, cause: 'import_published' }
+    const event = createEvent({
+      id: `event-registration-${batch.id}-${change.type.split('.')[1]}-${key.replace(/[^A-Za-z0-9]/g, '_')}`, type: change.type,
+      entityRefs: [{ type: 'student', id: String(row.student_id) }, ...change.refs.filter((ref) => ref.id)],
+      actor: { kind: 'person', id: actor.id }, at, causedBy: { eventId: cause.id },
+      policyVersions: [{ id: `dataset.${batch.entity}`, version: Number.isInteger(datasetVersion) && datasetVersion >= 1 ? datasetVersion : 1 }],
+      payload,
+    })
+    audit.append({ event })
+    written.push(event)
+  }
+  return written
+}

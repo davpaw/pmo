@@ -1,6 +1,7 @@
 import { createEvent } from '../../../src/contracts/event.js'
 import { ENTITIES, REFERENCES, convertRows, entityNames, recordKey } from '../../customer-onboarding/src/index.js'
 import { createEnvelopeStore } from './record-envelope-store.js'
+import { recordRegistrationChanges } from './registration-events.js'
 
 /**
  * A new customer's data goes in as a staged batch, and only a second person publishes it.
@@ -63,9 +64,11 @@ export const createImportStore = ({ storage, audit, now = () => new Date().toISO
     if (!batch) throw new ImportError('IMPORT_NOT_FOUND', 'No such import.')
     return batch
   }
-  const record = (type, actor, batch, payload = {}) => audit.append({
-    event: createEvent({ type, entityRefs: [{ type: 'import', id: batch.id }], actor: { kind: 'person', id: actor.id }, at: now(), payload: { entity: batch.entity, ...payload } }),
-  })
+  const record = (type, actor, batch, payload = {}) => {
+    const event = createEvent({ type, entityRefs: [{ type: 'import', id: batch.id }], actor: { kind: 'person', id: actor.id }, at: now(), payload: { entity: batch.entity, ...payload } })
+    audit.append({ event })
+    return event
+  }
 
   const checkRows = (rows) => {
     if (!Array.isArray(rows) || !rows.length) throw new ImportError('IMPORT_INVALID', 'Send rows as a non-empty list.')
@@ -145,6 +148,9 @@ export const createImportStore = ({ storage, audit, now = () => new Date().toISO
 
       // Every row is written as a version of its record: a changed row supersedes the old version and a row sent again
       // unchanged adds nothing. One atomic write; a failed write leaves the held dataset as it was.
+      // What each row stood at before this publication, so a change the registrar needs to know about can be told from a row sent again.
+      const accepted = batch.accepted
+      const standing = accepted.map((row) => dataset(batch.entity).rows[recordKey(batch.entity, row)]?.status)
       const written = records.apply(batch.entity, batch.accepted.map((row) => ({ key: recordKey(batch.entity, row), values: row })), {
         at: now(), actor: { kind: 'person', id: actor.id }, sourceSystem: batch.source || 'unspecified-import', loadId: batch.id,
       })
@@ -152,7 +158,8 @@ export const createImportStore = ({ storage, audit, now = () => new Date().toISO
       const target = dataset(batch.entity)
       Object.assign(batch, { status: 'published', publishedBy: actor.id, publishedAt: now(), decision: { rationale: why, created, updated, newVersions: changed, unchanged, rejectedLeftOut: batch.summary.rejected }, accepted: [] })
       persist()
-      record('import.published', actor, batch, { created, updated, rejectedLeftOut: batch.summary.rejected, datasetVersion: target.version })
+      const published = record('import.published', actor, batch, { created, updated, rejectedLeftOut: batch.summary.rejected, datasetVersion: target.version })
+      recordRegistrationChanges({ audit, actor, batch, rows: accepted, standing, cause: published, datasetVersion: target.version, at: batch.publishedAt })
       return view(batch)
     },
 

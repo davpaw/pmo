@@ -1,0 +1,92 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createHarness } from './test-harness.js'
+import { REGISTRATION_EVENT_TYPES, registrationChangeOf } from './registration-events.js'
+
+// Step 8.23.22: a published change to a hold or an enrollment is also an event, with its actor, cause and version, and no name.
+const TERMS = [{ 'Term Code': 'F26', Name: 'Fall 2026', 'Start Date': '2026-08-24', 'End Date': '2026-12-18' }]
+const PROGRAMS = [{ program_code: 'CS', title: 'Computer Science' }]
+const COURSES = [{ course_code: 'CS101', title: 'Intro', credits: '3', subject: 'CS' }]
+const student = (id) => ({ student_id: id, first_name: 'Ana', last_name: 'Ng', email: `${id.toLowerCase()}@college.edu`, program_code: 'CS', term_code: 'F26', status: 'active' })
+const hold = (id, status, extra = {}) => ({ student_id: id, hold_code: 'ID-CHECK', hold_type: 'identity', label: 'Identity not verified for Ana Ng', owner: 'Registrar', placed_date: '2026-09-01', blocks_registration: 'yes', status, ...extra })
+const enrollment = (id, status) => ({ student_id: id, term_code: 'F26', course_code: 'CS101', section_code: 'A', status })
+
+const load = async (h, entity, rows) => {
+  const staged = await h.call('admin-1', 'POST', '/v1/platform/imports', { body: { entity, rows } })
+  assert.equal(staged.status, 201, JSON.stringify(staged.body))
+  const done = await h.call('steward-1', 'POST', `/v1/platform/imports/${staged.body.import.id}/publish`, { body: { rationale: 'Counts match the registrar file.' } })
+  assert.equal(done.status, 200, JSON.stringify(done.body))
+}
+const world = async () => {
+  const h = createHarness()
+  assert.equal((await h.call('admin-1', 'PUT', '/v1/platform/workspaces/declaration', { body: { required: false } })).status, 200)
+  await load(h, 'terms', TERMS); await load(h, 'programs', PROGRAMS); await load(h, 'courses', COURSES); await load(h, 'students', [student('S1'), student('S2')])
+  // The events go to the platform ledger, like the other owner-recorded events; this reads them as written.
+  const seen = (_who, type) => h.api.audit.entries().map((entry) => entry.event).filter((event) => event.type === type)
+  return { h, seen }
+}
+
+test('what a changed row means: a hold placed or removed, a course dropped, and nothing for a row sent again', () => {
+  assert.equal(registrationChangeOf('holds', hold('S1', 'active'), undefined).type, REGISTRATION_EVENT_TYPES.holdPlaced)
+  assert.equal(registrationChangeOf('holds', hold('S1', 'active'), 'released').type, REGISTRATION_EVENT_TYPES.holdPlaced)
+  assert.equal(registrationChangeOf('holds', hold('S1', 'active'), 'active'), null)
+  assert.equal(registrationChangeOf('holds', hold('S1', 'released'), 'active').type, REGISTRATION_EVENT_TYPES.holdRemoved)
+  assert.equal(registrationChangeOf('holds', hold('S1', 'released'), undefined), null, 'a hold never seen active was not removed')
+  assert.equal(registrationChangeOf('enrollments', enrollment('S1', 'dropped'), 'enrolled').type, REGISTRATION_EVENT_TYPES.courseDropped)
+  assert.equal(registrationChangeOf('enrollments', enrollment('S1', 'dropped'), undefined), null)
+  assert.equal(registrationChangeOf('enrollments', enrollment('S1', 'dropped'), 'dropped'), null)
+  assert.equal(registrationChangeOf('enrollments', enrollment('S1', 'enrolled'), 'dropped'), null)
+  assert.equal(registrationChangeOf('terms', {}, undefined), null)
+})
+
+test('publishing a hold appends placed, then removed, each with its actor, its cause and the version in force, and nothing for a repeat', async () => {
+  const { h, seen } = await world()
+  await load(h, 'holds', [hold('S1', 'active'), hold('S2', 'released')])
+  const placed = seen('registrar-1', REGISTRATION_EVENT_TYPES.holdPlaced)
+  assert.equal(placed.length, 1)
+  const [event] = placed
+  assert.deepEqual(event.actor, { kind: 'person', id: 'steward-1' })
+  assert.deepEqual(event.entityRefs, [{ type: 'student', id: 'S1' }, { type: 'hold', id: 'ID-CHECK' }])
+  assert.equal(event.policyVersions.length, 1)
+  assert.equal(event.policyVersions[0].id, 'dataset.holds'); assert.ok(event.policyVersions[0].version >= 1)
+  const published = h.api.audit.entries().map((entry) => entry.event).find((item) => item.id === event.causedBy.eventId)
+  assert.equal(published?.type, 'import.published', 'the cause is the publication that made it a fact')
+  await load(h, 'holds', [hold('S1', 'active')])
+  assert.equal(seen('registrar-1', REGISTRATION_EVENT_TYPES.holdPlaced).length, 1, 'a row sent again records nothing')
+  await load(h, 'holds', [hold('S1', 'released', { released_date: '2026-10-01' })])
+  assert.equal(seen('registrar-1', REGISTRATION_EVENT_TYPES.holdRemoved).length, 1)
+})
+
+test('a course dropped is its own event, only for an enrollment that stood', async () => {
+  const { h, seen } = await world()
+  await load(h, 'sections', [{ term_code: 'F26', course_code: 'CS101', section_code: 'A' }])
+  await load(h, 'enrollments', [enrollment('S1', 'enrolled'), enrollment('S2', 'dropped')])
+  assert.equal(seen('registrar-1', REGISTRATION_EVENT_TYPES.courseDropped).length, 0)
+  await load(h, 'enrollments', [enrollment('S1', 'dropped')])
+  const [dropped] = seen('registrar-1', REGISTRATION_EVENT_TYPES.courseDropped)
+  assert.deepEqual(dropped.payload, { termCode: 'F26', courseCode: 'CS101', sectionCode: 'A', workspaceId: 'records', importId: dropped.payload.importId, cause: 'import_published' })
+  assert.deepEqual(dropped.entityRefs, [{ type: 'student', id: 'S1' }, { type: 'section', id: 'F26-CS101-A' }])
+})
+
+test('no event carries a name, a label, an owner or a note', async () => {
+  const { h } = await world()
+  await load(h, 'holds', [hold('S1', 'active')])
+  const events = h.api.audit.entries().map((entry) => entry.event).filter((event) => event.type.startsWith('registration.'))
+  assert.equal(events.length, 1)
+  assert.doesNotMatch(JSON.stringify(events), /Ana|Ng\b|Identity not verified|Registrar|college\.edu/)
+  assert.deepEqual(Object.keys(events[0].payload).sort(), ['blocksRegistration', 'cause', 'holdCode', 'holdType', 'importId', 'workspaceId'])
+})
+
+test('read access is unchanged: the ledger shows an administrator and an auditor only a stub, and a student or the registrar cannot read the ledger feed', async () => {
+  const { h, seen } = await world()
+  await load(h, 'holds', [hold('S1', 'active')])
+  assert.equal(seen('x', REGISTRATION_EVENT_TYPES.holdPlaced)[0].payload.workspaceId, 'records', 'the events belong to the protected records workspace')
+  for (const who of ['admin-1', 'auditor-1']) {
+    const feed = await h.call(who, 'GET', '/v1/platform/audit', { query: { limit: 500 } })
+    const entry = feed.body.entries.find((item) => item.event.type === REGISTRATION_EVENT_TYPES.holdPlaced)
+    assert.equal(entry.restricted, true, who)
+    assert.deepEqual(Object.keys(entry.event).sort(), ['at', 'id', 'type'], who)
+    assert.doesNotMatch(JSON.stringify(feed.body), /ID-CHECK|"S1"/, who)
+  }
+  for (const who of ['student-1', 'student-2', 'registrar-1', 'advisor-1', 'service-1']) assert.equal((await h.call(who, 'GET', '/v1/platform/audit')).status, 403, who)
+})
