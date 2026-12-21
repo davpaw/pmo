@@ -10,15 +10,15 @@ import { PIPELINE_STAGES, countsOf, holdsOf, ownedElsewhere, selectionOf } from 
  */
 /** The platform's attention items worked out from recorded events (8.23.24). Quiet: the command center draws it, not a card of its own. */
 export const ATTENTION_RESOURCE = Object.freeze({ id: 'registrar-attention', label: 'Attention items from events', path: '/v1/platform/registrar/attention', quiet: true })
-const EVENT_ROWS = Object.freeze({ holds: { id: 'ev-holds', route: 'enrollment' }, dropped: { id: 'ev-dropped', route: 'enrollment' }, grades: { id: 'ev-grades', route: 'record-corrections' }, integrations: { id: 'ev-integrations', route: null } })
+const EVENT_ROWS = Object.freeze({ holds: { id: 'ev-holds', route: 'enrollment' }, dropped: { id: 'ev-dropped', route: 'enrollment' }, grades: { id: 'ev-grades', route: 'record-corrections' }, integrations: { id: 'ev-integrations', route: null }, cancelled: { id: 'ev-cancelled', route: 'enrollment' } })
 /** The systems the platform names that this screen has a label for; any other name is left out, so nothing the read carries is shown unreviewed. */
 export const KNOWN_SYSTEMS = Object.freeze(['dining', 'parking', 'calendar', 'organizations', 'messages', 'reports', 'audiences', 'marketcircle'])
-/** The event items the platform returned, as rows; null when the read has not been made. Only the three known families are drawn. */
+/** The event items the platform returned, as rows; null when the read has not been made. Only the known families are drawn. */
 const eventsOf = (state) => {
   const held = state.resources?.[ATTENTION_RESOURCE.id], data = held?.data?.data ?? held?.data
   if (!data || !Array.isArray(data.items)) return null
   const rows = data.items.filter((item) => EVENT_ROWS[item.id] && Number.isFinite(item.count) && item.count > 0 && ['high', 'upcoming'].includes(item.rank))
-    .map((item) => ({ ...EVENT_ROWS[item.id], rank: item.rank, count: item.count, days: Number.isFinite(item.windowDays) ? item.windowDays : null, earliest: null, ...(item.id === 'integrations' ? { systems: (Array.isArray(item.systems) ? item.systems : []).filter((system) => KNOWN_SYSTEMS.includes(system)) } : {}) }))
+    .map((item) => ({ ...EVENT_ROWS[item.id], rank: item.rank, count: item.count, days: Number.isFinite(item.windowDays) ? item.windowDays : null, earliest: null, ...(item.id === 'cancelled' ? { students: Number.isFinite(item.affectedStudents) && item.affectedStudents >= 0 ? item.affectedStudents : null } : {}), ...(item.id === 'integrations' ? { systems: (Array.isArray(item.systems) ? item.systems : []).filter((system) => KNOWN_SYSTEMS.includes(system)) } : {}) }))
   return { rows, unevaluated: Array.isArray(data.notEvaluated) ? data.notEvaluated.length : 0 }
 }
 const unitsOf = (proposal) => proposal.workUnitIds || proposal.steps?.map((step) => step.workUnitId) || []

@@ -115,3 +115,26 @@ test('a system this screen has no label for is left out of the names, and no nam
   assert.deepEqual(none.systems, [])
   assert.doesNotMatch(page(INTEGRATIONS(['payroll'])), /data-systems/)
 })
+
+// Step 8.23.34: cancelled sections in the attention table, as counts only, opening Enrollment.
+const CANCELLED = (item) => ({ ...connected([], 'en-US'), resources: { 'registrar-attention': { status: 'loaded', data: { items: [{ id: 'cancelled', event: 'registration.section_cancelled', rank: 'upcoming', count: 3, affectedStudents: 48, windowDays: 30, policy: null, ...item }], notEvaluated: [] } } } })
+
+test('cancelled sections are an Upcoming row with the section and student counts, opening Enrollment, and no section, course or student', () => {
+  const state = CANCELLED({})
+  const [row] = commandCenterOf(state).rows
+  assert.deepEqual([row.id, row.rank, row.count, row.students, row.route], ['ev-cancelled', 'upcoming', 3, 48, 'enrollment'])
+  const out = page(state)
+  const rowHtml = out.slice(out.indexOf('data-attention="ev-cancelled"'), out.indexOf('</tr>', out.indexOf('data-attention="ev-cancelled"')))
+  assert.match(rowHtml, /data-rank="upcoming"/); assert.match(rowHtml, /Sections cancelled/); assert.match(rowHtml, /3 in 30 days/); assert.match(rowHtml, /48 students enrolled/)
+  assert.match(rowHtml, /data-route="enrollment"/); assert.match(rowHtml, /Open Enrollment/)
+  assert.doesNotMatch(out, /not checked yet/)
+  const es = page({ ...state, preferences: { language: 'es-US', locale: 'es-US' } })
+  assert.match(es, /Secciones canceladas/); assert.match(es, /3 en 30 días/); assert.match(es, /48 estudiantes matriculados/); assert.match(es, /Abrir Matrícula/)
+  assert.match(page(CANCELLED({ count: 1, affectedStudents: 1 })), /1 student enrolled/)
+})
+
+test('a cancelled row with no student count still draws, and a count that is not a number is left out', () => {
+  assert.equal(commandCenterOf(CANCELLED({ affectedStudents: undefined })).rows[0].students, null)
+  assert.doesNotMatch(page(CANCELLED({ affectedStudents: 'x' })), /students enrolled|NaN|undefined/)
+  assert.equal(commandCenterOf(CANCELLED({ count: 0 })).rows.length, 0)
+})
