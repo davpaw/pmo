@@ -1,3 +1,4 @@
+import { INTEGRATION_FAILED } from './integration-events.js'
 import { REGISTRATION_EVENT_TYPES } from './registration-events.js'
 
 /**
@@ -8,19 +9,20 @@ import { REGISTRATION_EVENT_TYPES } from './registration-events.js'
  * reads as "nothing is wrong".
  *
  * Rank follows each item's own facts: a hold that blocks registration and has not been removed is High (it blocks a student now);
- * a course dropped or a grade amended in the window has no due time and is Upcoming.
+ * a course dropped, a grade amended or an integration that failed in the window has no due time and is Upcoming. An integration item
+ * counts the systems that failed and names them (a system, never a record).
  */
 export const ATTENTION_WINDOW_DAYS = 30
 export const ATTENTION_FAMILIES = Object.freeze([
   { id: 'holds', type: REGISTRATION_EVENT_TYPES.holdPlaced },
   { id: 'dropped', type: REGISTRATION_EVENT_TYPES.courseDropped },
   { id: 'grades', type: REGISTRATION_EVENT_TYPES.gradeAmended },
+  { id: 'integrations', type: INTEGRATION_FAILED },
 ])
 export const NOT_EVALUATED = Object.freeze([
   { id: 'section-cancelled', type: 'registration.section_cancelled', step: '8.23.29' },
   { id: 'transfer-transcript', type: 'records.transfer_transcript_arrived', step: '8.23.25' },
   { id: 'requirement-changed', type: 'academics.requirement_changed', step: '8.23.25' },
-  { id: 'integration-failed', type: 'integration.failed', step: '8.23.26' },
 ])
 
 const DAY = 86400000
@@ -41,6 +43,10 @@ export const attentionOf = (events, { now = Date.now(), days = ATTENTION_WINDOW_
   }
   for (const family of ATTENTION_FAMILIES.filter((item) => item.id !== 'holds')) {
     const recent = events.filter((event) => event.type === family.type && Date.parse(event.at) >= since)
+    if (family.id === 'integrations' && recent.length) {
+      items.push({ id: family.id, event: family.type, rank: 'upcoming', count: new Set(recent.map((event) => event.payload?.system)).size, systems: [...new Set(recent.map((event) => event.payload?.system))].sort(), windowDays: days, latestAt: recent.map((event) => event.at).sort().at(-1), policy: null, evaluation: 'record-and-monitor' })
+      continue
+    }
     if (recent.length) items.push({ id: family.id, event: family.type, rank: 'upcoming', count: recent.length, windowDays: days, latestAt: recent.map((event) => event.at).sort().at(-1), policy: versionOf(recent.at(-1)), evaluation: 'record-and-monitor' })
   }
   return { windowDays: days, items, notEvaluated: NOT_EVALUATED.map((family) => ({ ...family, reason: 'no_event_source' })) }

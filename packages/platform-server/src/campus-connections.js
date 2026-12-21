@@ -1,14 +1,23 @@
 import { CAMPUS_CONNECTIONS, connectionEnvKeys, isConnectionEndpoint, validateCampusFeed } from '../../../src/contracts/campus-connections.js'
 
 /** Server-held credentials. An unset, partial or unconsented connection never contacts a provider. */
-export const createCampusConnections = ({ env = process.env, fetchImpl = globalThis.fetch, now = Date.now, timeoutMs = 5000 } = {}) => {
+/**
+ * `onFailure({ system, code })` is told when a configured system fails or sends something inconsistent (step 8.23.26). It gets the system
+ * and the code only, never a payload, an error list or a response; whatever it throws is ignored so a ledger fault cannot change what a caller sees.
+ */
+export const createCampusConnections = ({ env = process.env, fetchImpl = globalThis.fetch, now = Date.now, timeoutMs = 5000, onFailure = null } = {}) => {
   const configs = Object.fromEntries(Object.keys(CAMPUS_CONNECTIONS).map((id) => {
     const [urlKey, tokenKey, consentKey] = connectionEnvKeys(id)
     const url = env[urlKey]
     const token = env[tokenKey]
     return [id, { url, token, enabled: Boolean(url || token || env[consentKey] === 'true'), ready: isConnectionEndpoint(id, url) && typeof token === 'string' && /^[\x21-\x7e]{1,4096}$/.test(token) && env[consentKey] === 'true' }]
   }))
-  const request = async (id, { payload, idempotencyKey } = {}) => {
+  const request = async (id, options = {}) => {
+    const result = await attempt(id, options)
+    if (!result.ok && !['not_configured', 'invalid_delivery'].includes(result.code) && typeof onFailure === 'function') { try { onFailure({ system: id, code: result.code }) } catch { /* a failure report never changes the answer */ } }
+    return result
+  }
+  const attempt = async (id, { payload, idempotencyKey } = {}) => {
     const config = configs[id]
     const spec = CAMPUS_CONNECTIONS[id]
     if (!config?.ready || !spec) return { ok: false, code: 'not_configured' }

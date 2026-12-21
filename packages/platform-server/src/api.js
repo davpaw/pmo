@@ -68,6 +68,7 @@ import { createRetentionDisposal } from './retention-disposal.js'
 import { checkEventPayload, cleanEntityRefs } from './event-payload.js'
 import { countHidden, mayView, projectAuditEntry, projectFeedEvent, protectedWorkspacesOfEvent } from './ledger-feed.js'
 import { ImportError, createImportStore } from './data-import.js'
+import { createIntegrationFailureRecorder } from './integration-events.js'
 import { ATTENTION_FAMILIES, attentionOf } from './registrar-attention.js'
 import { REGISTRATION_EVENT_TYPES } from './registration-events.js'
 import { StateError, createStateStore } from './state-store.js'
@@ -2285,6 +2286,8 @@ export const createPlatformApi = ({
     audit, eventStore, dictionary, consent, authorizations, accessReports, supportAppointments, assignments, privateWorkspaces, policies, policyCatalog, policyFindings, policyAssurance, institutionAccess, proposals, imports, profiles, state, freeText, retention, workflows, notifications: notifier,
     /** An owner calls after its successful decision is persisted. Disconnected owners are refused, not simulated. */
     recordOwnerDecision: (owner, id) => serviceEvents.record(owner, id),
+    /** A connected system failed or sent inconsistent data (8.23.26): recorded once per system and kind in a quiet period, with no record content. */
+    recordIntegrationFailure: createIntegrationFailureRecorder({ audit, now }),
     /** Consent a server-side caller (for example an AIRouter egress) must use for this person. */
     consentFor: (subjectId) => consent.scopesFor(subjectId),
     /** The notification channels a person kept on their account (8.27.49), or null; the reminder service reads it. */
