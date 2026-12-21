@@ -16,5 +16,9 @@ export const requestTypesListing = (recorded, { languages = DEFAULT_LANGUAGES } 
   const offices = [...new Set(types.filter((type) => type.kind === 'ticket').map((type) => type.office))].sort()
   const feeds = [...new Set(types.filter((type) => type.kind === 'ask' && type.feed).map((type) => type.feed))].sort()
   const active = rows.filter((row) => row.status === 'active').length
-  return { status: 'recorded', types: rows, offices, feeds, text: `${active} active and ${rows.length - active} retired request types; ticket offices: ${offices.join(', ') || 'none'}; feed references: ${feeds.join(', ') || 'none'}.` }
+  const roles = recorded?.officeRoles && typeof recorded.officeRoles === 'object' ? recorded.officeRoles : {}
+  const ticketOffices = offices.map((office) => ({ office, roles: Array.isArray(roles[office]) ? [...roles[office]].sort() : [] }))
+  const retentionMonths = offices.length ? (Number.isInteger(recorded?.retentionMonths) ? recorded.retentionMonths : 12) : null
+  const tickets = offices.length ? ` Tickets are read only by the student and these roles: ${ticketOffices.map((item) => `${item.office} (${item.roles.join(', ') || 'no role set'})`).join('; ')}. Closed tickets are kept ${retentionMonths} months, then removed.` : ''
+  return { status: 'recorded', types: rows, offices, ticketOffices, retentionMonths, feeds, text: `${active} active and ${rows.length - active} retired request types; ticket offices: ${offices.join(', ') || 'none'}; feed references: ${feeds.join(', ') || 'none'}.${tickets}` }
 }

@@ -2,6 +2,7 @@ import { button, createFormatters, decisionCard, html, statusPill, textField } f
 import { renderApiRecord } from '@highered/ui-kernel'
 import { renderProposalReasoning } from './proposal-reasoning.js'
 import { decisionTitle, renderDecisionHeader } from './decision-header.js'
+import { renderOwnTickets, renderTicketForm, renderTicketSent } from './tickets-view.js'
 import { plainOf, requestsMessage as m, requestsText as text } from './requests-copy.js'
 import { NEED_MAX, approversOf, decidedAt, decidersOf, draftFrom, effectsOf, isOpen, kindsFor, pillsFor, reasonOf, requestsUiOf } from './requests-model.js'
 
@@ -206,6 +207,8 @@ export const requestListCard = (proposal, state) => {
 const startCard = (state, proposals) => html`<section class="card stack" aria-labelledby="requests-start-title" data-requests-start>
   <h2 id="requests-start-title">${m(state, 'list.start')}</h2>
   ${renderKindPills(state)}
+  ${pillsFor(state).pills.filter((pill) => pill.kind === 'ticket').map((pill) => renderTicketForm(state, pill))}
+  ${renderTicketSent(state)}
   ${draftSection(state, proposals)}
 </section>`
 
@@ -217,7 +220,7 @@ const renderKindPills = (state) => {
   const label = (pill) => pill.builtIn && !pill.title ? m(state, `kind.${pill.builtInId ?? pill.id}`) : pill.title
   const preset = (pill) => (pill.builtIn && !pill.text ? text(state, `kind.${pill.id}.ask`) : pill.builtInId && pill.kind === 'change' ? text(state, `kind.${pill.builtInId}.ask`) : pill.text)
   const example = pills.find((pill) => pill.kind === 'ask' && pill.text)?.text
-  return html`<ul class="plain row" data-request-kinds="${source}" style="flex-wrap:wrap;gap:var(--space-2,8px)">${pills.map((pill) => html`<li data-request-kind="${pill.id}" data-request-kind-type="${pill.kind}">${button({ label: html`${label(pill)} <small class="muted" data-request-tag>· ${m(state, `list.tag.${pill.kind}`)}</small>`, data: pill.kind === 'ask' ? { action: 'ask-answer', id: pill.id } : { action: 'ask-preset', text: preset(pill), kind: pill.builtInId ?? pill.id } })}</li>`)}</ul>
+  return html`<ul class="plain row" data-request-kinds="${source}" style="flex-wrap:wrap;gap:var(--space-2,8px)">${pills.map((pill) => html`<li data-request-kind="${pill.id}" data-request-kind-type="${pill.kind}">${button({ label: html`${label(pill)} <small class="muted" data-request-tag>· ${m(state, `list.tag.${pill.kind}`)}</small>`, data: pill.kind === 'ask' ? { action: 'ask-answer', id: pill.id } : pill.kind === 'ticket' ? { action: 'ticket-open', id: pill.id } : { action: 'ask-preset', text: preset(pill), kind: pill.builtInId ?? pill.id } })}</li>`)}</ul>
   ${source === 'college' ? html`<p class="muted" data-request-legend>${m(state, 'list.legend')}</p>${example ? html`<p class="muted" data-request-try>${m(state, 'list.tryAsk', { example })}</p>` : ''}` : ''}`
 }
 
@@ -229,6 +232,7 @@ export const renderRequestsScreen = (data, state) => {
   const by = (group) => proposals.filter((item) => groupOf(item) === group).slice().reverse()
   return html`<div class="stack" data-requests-screen="connected">
     ${startCard(state, proposals)}
+    ${renderOwnTickets(data, state)}
     ${proposals.length === 0 ? html`<p data-requests-empty>${m(state, 'list.empty')}</p>` : GROUPS.map((group) => by(group).length ? html`<section class="stack" aria-labelledby="requests-${group}-title" data-requests-group="${group}">
       <h2 id="requests-${group}-title">${m(state, `list.${group}`)}</h2><ul class="plain stack">${by(group).map((item) => requestListCard(item, state))}</ul></section>` : '')}
   </div>`

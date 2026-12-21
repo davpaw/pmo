@@ -53,6 +53,7 @@ import { ConsentError, createConsentStore } from './consent-store.js'
 import { IdPhotoError, createIdPhotoStore } from './id-photo-store.js'
 import { RequestTypesError, createRequestTypesStore } from './request-types-store.js'
 import { createAskAnswers } from './ask-answers.js'
+import { ServiceTicketError, createServiceTicketStore } from './service-tickets-store.js'
 import { ACCOUNT_PREFERENCES_SCOPE, AccountPreferencesError, channelChoicesFor, createAccountPreferencesStore } from './account-preferences-store.js'
 import { AccessReportError, DECIDING_ROLES as ACCESS_REPORT_DECIDERS, createAccessReportReadHandlers, createAccessReportStore } from './access-reports.js'
 import { ALL_DECIDING_ROLES as SUPPORT_DECIDERS, SupportAppointmentError, createSupportAppointmentStore } from './support-appointments.js'
@@ -287,6 +288,7 @@ export const createPlatformApi = ({
   const accountPreferences = createAccountPreferencesStore({ storage: storage.records, audit, now })
   const idPhotos = createIdPhotoStore({ storage: storage.records, audit, now })
   const requestTypes = createRequestTypesStore({ storage: storage.records, audit, now })
+  const serviceTickets = createServiceTicketStore({ storage: storage.records, audit, now, requestTypes })
   const authorizations = createAuthorizationStore({ storage: storage.records, audit, now, workUnits })
   // The entries of a person's own access log: every staff and proxy access that names them, with who, what, and why.
   // A proxy's reason is the purpose the student signed. Each entry has the id of its ledger position, so it can be reported.
@@ -1465,6 +1467,29 @@ export const createPlatformApi = ({
     }
   }, { writes: true })
 
+  // Service tickets (8.10.19): a student raises one; only that student and the owning office read it. No model or agent route reaches it (G-006).
+  const ticketRoute = (run) => (context) => {
+    try { return run(context) } catch (error) {
+      if (error instanceof ServiceTicketError) return failure(error.status, error.code, error.message)
+      throw error
+    }
+  }
+  const NO_STORE = { 'cache-control': 'no-store' }
+  route('GET', '/v1/platform/service-tickets', anyone, ticketRoute(({ actor }) => respond(200, {
+    tickets: hasRole(actor, 'student') ? serviceTickets.listOwn(actor) : [],
+    ...(hasRole(actor, ...serviceTickets.staffRoles()) ? { queue: serviceTickets.queue(actor) } : {}),
+    retentionMonths: serviceTickets.settings().retentionMonths,
+  }, NO_STORE)))
+  route('POST', '/v1/platform/service-tickets', requireRole('student'), ticketRoute(({ actor, body }) => respond(201, { ticket: serviceTickets.create(actor, body) }, NO_STORE)), { writes: true, lti: { action: 'self' } })
+  route('GET', '/v1/platform/service-tickets/:id', anyone, ticketRoute(({ actor, params }) => respond(200, { ticket: serviceTickets.read(actor, params.id) }, NO_STORE)))
+  route('POST', '/v1/platform/service-tickets/:id/note', anyone, ticketRoute(({ actor, params, body }) => respond(200, { ticket: serviceTickets.note(actor, params.id, body?.text) }, NO_STORE)), { writes: true })
+  route('POST', '/v1/platform/service-tickets/:id/close', anyone, ticketRoute(({ actor, params, body }) => respond(200, { ticket: serviceTickets.close(actor, params.id, body?.text) }, NO_STORE)), { writes: true })
+  route('GET', '/v1/platform/service-ticket-settings', requireRole(PLATFORM_ROLES.ADMIN), () => respond(200, serviceTickets.settings(), NO_STORE))
+  route('PUT', '/v1/platform/service-ticket-settings', requireRole(PLATFORM_ROLES.ADMIN), ticketRoute(({ actor, body }) => {
+    if (!body || typeof body !== 'object' || Object.keys(body).some((key) => !['offices', 'retentionMonths'].includes(key))) return failure(400, 'SERVICE_TICKET_SETTINGS_INVALID', 'Send offices and retentionMonths only.')
+    return respond(200, serviceTickets.configure(body, actor.id))
+  }), { writes: true })
+
   // The student's ID card photo (8.27.58). Only the signed-in person's own copy; the reference it returns is what the card request carries.
   const idPhotoFor = (actor) => (actor.kind === 'person' ? null : failure(403, 'ID_PHOTO_PERSON_REQUIRED', 'A signed-in person keeps their own ID photo.'))
   const photoAnswer = (held) => (held ? { held: true, photoRef: held.ref, contentType: held.contentType, size: held.size, storedAt: held.storedAt, locked: held.locked } : { held: false })
@@ -1721,7 +1746,9 @@ export const createPlatformApi = ({
         for (const workspaceId of protectedWorkspacesOf(record)) hidden[workspaceId] = (hidden[workspaceId] || 0) + 1
       }
     }
-    return respond(200, { proposals: visible.slice(-intParam(query.limit, 100, MAX_PAGE)).map(summarize), ...(Object.keys(hidden).length ? { protectedCounts: hidden } : {}) })
+    return respond(200, { proposals: visible.slice(-intParam(query.limit, 100, MAX_PAGE)).map(summarize), ...(Object.keys(hidden).length ? { protectedCounts: hidden } : {}),
+      // A student's own service tickets (8.10.19) ride on the one read the Requests screen already makes.
+      ...(hasRole(actor, 'student') ? { serviceTickets: serviceTickets.listOwn(actor), serviceTicketRetentionMonths: serviceTickets.settings().retentionMonths } : {}) })
   }, { proposals: true })
   route('GET', '/v1/platform/proposals/:id', anyone, ({ actor, params }) => {
     const found = proposalOr404(actor, params.id)
@@ -1760,6 +1787,8 @@ export const createPlatformApi = ({
       ...(hasRole(actor, ...ACCESS_REPORT_DECIDERS) ? { accessReportQueue: accessReports.queue(actor.id) } : {}),
       // Support appointment requests waiting on this person's role (8.27.41): the advisor's advising, the support coach's learning center and tutoring.
       ...(hasRole(actor, ...SUPPORT_DECIDERS) ? { supportAppointmentQueue: supportAppointments.queue(actor.roles ?? [], actor.id) } : {}),
+      // Service tickets of the offices this person's role reads (8.10.19); each read is audited.
+      ...(hasRole(actor, ...serviceTickets.staffRoles()) ? { ticketQueue: serviceTickets.queue(actor) } : {}),
       recent: recent.map((record) => projectProposal(actor, record)),
       ...(workflow.queue.length || workflow.recent.length ? { workflowQueue: workflow.queue, workflowRecent: workflow.recent, workflowDictionary: workflow.dictionary } : {}),
     })

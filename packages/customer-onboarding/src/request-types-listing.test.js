@@ -32,3 +32,13 @@ test('it reads the resources the setup adapter records (types, offices, feed ref
   const list = requestTypesListing(resources)
   assert.equal(list.types.length, 3); assert.deepEqual(list.feeds, resources.feedReferences)
 })
+
+// Step 8.10.19: onboarding lists who reads each office's tickets and how long closed tickets are kept.
+test('onboarding lists the staff roles per ticket office and the retention period, and says tickets are read only by them and the student', () => {
+  const rec = { requestTypes: [{ id: 'room-issue', kind: 'ticket', office: 'residence-life', words: { 'en-US': { title: 'Room' }, 'es-US': { title: 'Cuarto' } } }], officeRoles: { 'residence-life': ['housing-coordinator'] }, retentionMonths: 24 }
+  const listing = requestTypesListing(rec)
+  assert.deepEqual(listing.ticketOffices, [{ office: 'residence-life', roles: ['housing-coordinator'] }]); assert.equal(listing.retentionMonths, 24)
+  assert.match(listing.text, /read only by the student and these roles: residence-life \(housing-coordinator\)/); assert.match(listing.text, /kept 24 months, then removed/)
+  assert.match(requestTypesListing({ ...rec, officeRoles: {}, retentionMonths: undefined }).text, /no role set.*kept 12 months/)
+  assert.doesNotMatch(requestTypesListing({ requestTypes: [] }).text, /Tickets are read/)
+})

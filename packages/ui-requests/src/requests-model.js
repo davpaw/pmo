@@ -54,7 +54,7 @@ export const pillsFor = (state) => {
   if (!read) return { source: 'built-in', pills: KINDS.map((kind) => ({ id: kind.id, kind: 'change', builtIn: true })) }
   const pills = activeRequestTypes(read).map((type) => {
     const builtIn = type.kind === 'change' ? KINDS.find((kind) => kind.unit === type.source) : null
-    return { id: type.id, kind: type.kind, builtIn: Boolean(builtIn), builtInId: builtIn?.id, title: wordsIn(type, state, 'title'), text: type.kind === 'ask' ? wordsIn(type, state, 'example') : wordsIn(type, state, 'title') }
+    return { id: type.id, kind: type.kind, office: type.office, builtIn: Boolean(builtIn), builtInId: builtIn?.id, title: wordsIn(type, state, 'title'), text: type.kind === 'ask' ? wordsIn(type, state, 'example') : wordsIn(type, state, 'title') }
   })
   return { source: 'college', pills }
 }

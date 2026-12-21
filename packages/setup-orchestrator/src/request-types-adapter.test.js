@@ -8,7 +8,7 @@ const words = (title, example) => ({ 'en-US': { title, ...(example ? { example }
 const TICKET = { id: 'room-issue', kind: 'ticket', office: 'residence-life', words: words('Room issue') }
 const ASK = { id: 'dinner', kind: 'ask', source: 'dining.menu', feed: 'DINING_FEED_REF', words: words('Dinner', 'What is for dinner?') }
 const RETIRED = { id: 'it-help', kind: 'ticket', office: 'it', status: 'retired', retiredAt: '2026-12-20', words: words('IT help') }
-const answers = (types, extra = {}) => ({ [P.types]: JSON.stringify(types), [P.current]: '[]', [P.owner]: 'registrar', [P.confirmed]: 'confirmed', [P.offices]: 'residence-life, it', [P.feeds]: 'DINING_FEED_REF', ...extra })
+const answers = (types, extra = {}) => ({ [P.types]: JSON.stringify(types), [P.current]: '[]', [P.owner]: 'registrar', [P.confirmed]: 'confirmed', [P.offices]: 'residence-life, it', [P.officeRoles]: 'residence-life=housing-coordinator, it=support-coach', [P.feeds]: 'DINING_FEED_REF', ...extra })
 const run = (types, extra) => ({ answers: answers(types, extra) })
 
 test('the shipped example is a valid list', () => { assert.deepEqual(requestTypesProblems(JSON.parse(REQUEST_TYPES_SHAPE)), []) })
@@ -17,7 +17,7 @@ test('setup asks for the list, the current list, the approving office and its co
   assert.deepEqual(adapter.getPrompts({ answers: {} }).map((prompt) => prompt.id), [P.types, P.current, P.owner, P.confirmed])
   const base = { [P.types]: '[]', [P.current]: '[]', [P.owner]: 'registrar', [P.confirmed]: 'confirmed' }
   assert.deepEqual(adapter.getPrompts({ answers: base }), [])
-  assert.deepEqual(adapter.getPrompts({ answers: { ...base, [P.types]: JSON.stringify([TICKET, ASK]) } }).map((prompt) => prompt.id), [P.offices, P.feeds])
+  assert.deepEqual(adapter.getPrompts({ answers: { ...base, [P.types]: JSON.stringify([TICKET, ASK]) } }).map((prompt) => prompt.id), [P.offices, P.officeRoles, P.retention, P.feeds])
   assert.deepEqual(adapter.getPrompts({ answers: { ...base, [P.types]: JSON.stringify([ASK]) } }).map((prompt) => prompt.id), [P.feeds])
 })
 
@@ -34,6 +34,20 @@ test('setup records the types, offices and feed reference names, and says how a 
   assert.deepEqual(resources.credentialReferences, {}); assert.deepEqual(resources.envKeys, ['DINING_FEED_REF'])
   assert.match(resources.instructions, /PUT \/v1\/platform\/request-types/); assert.match(resources.instructions, /institution administrator publishes/)
   assert.match(resources.instructions, /rotate it/); assert.match(resources.instructions, /revoke the old one/); assert.equal(REQUEST_FEED_ROTATION.includes('records only that name'), true)
+})
+
+test('service tickets: setup records the staff roles per office and the retention period, defaults it to 12 months, and refuses a bad one', () => {
+  const ok = adapter.install(run([TICKET, ASK]))
+  assert.deepEqual(ok.resources.officeRoles, { 'residence-life': ['housing-coordinator'], it: ['support-coach'] }); assert.equal(ok.resources.retentionMonths, 12)
+  assert.match(ok.resources.instructions, /personal data/); assert.match(ok.resources.instructions, /no model reads one/); assert.match(ok.resources.instructions, /12 months when none is entered/); assert.match(ok.resources.instructions, /service-ticket-settings/)
+  assert.equal(adapter.install(run([TICKET, ASK], { [P.retention]: '24' })).resources.retentionMonths, 24)
+  assert.equal(adapter.install(run([ASK], { [P.offices]: '', [P.officeRoles]: '' })).resources.retentionMonths, null, 'no ticket type, no ticket settings')
+  const errors = (extra) => adapter.install(run([TICKET, ASK], extra)).errors?.join(' ') ?? ''
+  assert.match(errors({ [P.retention]: '0' }), /whole number of months/); assert.match(errors({ [P.retention]: '1.5' }), /whole number of months/); assert.match(errors({ [P.retention]: 'x' }), /whole number of months/)
+  assert.match(errors({ [P.officeRoles]: 'it=support-coach' }), /name the staff roles that read tickets for residence-life/)
+  assert.match(errors({ [P.officeRoles]: 'residence-life' }), /office=role pairs/)
+  assert.match(errors({ [P.officeRoles]: 'residence-life=HousingLead' }), /staff role/)
+  assert.doesNotMatch(adapter.install(run([TICKET, RETIRED], { [P.officeRoles]: 'residence-life=housing-coordinator' })).errors?.join(' ') ?? '', /it:/, 'a retired type needs no roles')
 })
 
 test('a type that fails the contract is refused with the reason', () => {
