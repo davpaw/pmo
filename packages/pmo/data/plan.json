@@ -10010,6 +10010,27 @@
               "tags": ["registrar", "events", "policy"],
               "acceptance": ["A college with no requirements file loads exactly as before.", "A published change to a program requirement appends an event with the program code and the count of students in it and no name, and a repeat records nothing.", "Event read access is unchanged and a test proves another role cannot read the event.", "The registrar attention read evaluates the family and no longer lists it as not evaluated."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.23.32", "title": "Wire campus connection failures to the platform ledger in the launcher", "summary": "Step 8.23.26 records an integration failed event when a campus connection reports a failure, but the launcher builds the connections without telling the platform. Pass onFailure: (failure) => api.recordIntegrationFailure(failure) when scripts/serve-platform.mjs creates the connections, building the platform API first or handing the callback over once it exists, so a live failure of dining, parking, calendar, organizations, audiences or a delivery connection reaches the ledger and the registrar's attention read. The callback receives the system and code only.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["8.23.26"],
+              "scope": { "extra": ["scripts/serve-platform.mjs"] },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "The callback must never change what a feed or a delivery returns, and it receives no payload." },
+              "value": { "score": 3, "why": "A live integration failure reaches the registrar instead of only the caller that hit it." },
+              "tags": ["registrar", "events", "integration"],
+              "acceptance": ["A failing configured connection in the launcher appends one integration failed event for its system, and a repeat inside the quiet period appends none.", "The launcher still starts with no connection configured and records nothing.", "The event carries the system and code only, and the existing launcher and connection tests pass."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.23.33", "title": "Show failed integrations in the registrar command center", "summary": "The registrar attention read lists failing campus systems by name (step 8.23.26), but the command center draws only the families it has a row for. Add an Integrations row to Requires your attention that says how many systems failed or sent inconsistent data in the last 30 days and names them, ranked Upcoming, with no record content. It has no screen that resolves it, so it opens nothing and says so plainly. A prototype on fixture data is approved by the owner before the pull request is pushed (G-039). G-036 (en-US and es-US, formatters, logical CSS, tokens, 44px targets, 200% text, rtl, no overflow at 320px) and G-037 apply.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-registrar"], "dependsOn": ["8.23.26", "8.23.24"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "A system name is shown, never anything the system sent; a name that is not a known system is left out." },
+              "value": { "score": 3, "why": "The registrar sees a failing integration in the same table as everything else that needs attention." },
+              "tags": ["registrar", "events", "integration"],
+              "acceptance": ["The row lists the failing systems by name with the count, ranked Upcoming, in English and Spanish.", "The row shows no record content and a system the read does not name as known is left out.", "A prototype on fixture data is approved by the owner before the pull request is pushed (G-039).", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
             }
           ]
         },
