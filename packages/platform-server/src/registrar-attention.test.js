@@ -52,3 +52,17 @@ test('the route serves the registrar only, from the events a published import re
   const read = h.api.audit.entries().map((entry) => entry.event).filter((event) => event.type === 'platform.registrar_attention_read')
   assert.equal(read.length, 1); assert.deepEqual(read[0].payload, { items: 1 })
 })
+
+// Step 8.23.27: no event family is resolved automatically; each decision is a row in AUTOMATIC_RESOLUTION and changing one is a deliberate change.
+import { ATTENTION_FAMILIES, AUTOMATIC_RESOLUTION } from './registrar-attention.js'
+
+test('no event family is allowed automatic resolution, every family has a decision, and every item reads record-and-monitor', () => {
+  assert.deepEqual(Object.keys(AUTOMATIC_RESOLUTION).sort(), ATTENTION_FAMILIES.map((family) => family.id).sort(), 'every family has its own decision')
+  assert.deepEqual(Object.values(AUTOMATIC_RESOLUTION), [false, false, false, false])
+  assert.equal(Object.isFrozen(AUTOMATIC_RESOLUTION), true)
+  const day = (n) => new Date(NOW - n * 86400000).toISOString()
+  const out = attentionOf([hold('S1', day(1)), ev('registration.course_dropped', 'S1', day(1)), ev('records.grade_amended', 'S1', day(1)), { type: 'integration.failed', entityRefs: [], at: day(1), payload: { system: 'dining' } }], { now: NOW })
+  assert.equal(out.items.length, 4)
+  for (const item of out.items) assert.equal(item.evaluation, 'record-and-monitor', item.id)
+  assert.equal(JSON.stringify(out).includes('automatic'), false)
+})
