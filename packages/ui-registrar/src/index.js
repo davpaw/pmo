@@ -1,4 +1,4 @@
-import { defineModule, readGate, roleOf, routeAssistant } from '@highered/ui-kernel'
+import { defineModule, readGate, roleOf, routeAssistant, routeLabel } from '@highered/ui-kernel'
 import { html, raw, toHtml } from '@highered/shared-ui'
 import { decisionInboxRoute, requestResources, requestsPart } from '@highered/ui-requests'
 import { governancePart, governanceResources, studioIntent, studioRoute } from '@highered/ui-governance'
@@ -13,15 +13,19 @@ import { sayPlain } from './enrollment-copy.js'
 import { sayCenter } from './command-center-copy.js'
 import { renderRecordCorrections } from './correction-view.js'
 import { renderCommandCenter } from './command-center-view.js'
-import { REGISTRAR_ASKS, REGISTRAR_INTENT_WORDS, decisionIntent } from './asks.js'
+import { REGISTRAR_ASKS, REGISTRAR_INTENT_WORDS, REGISTRAR_QUESTION_WORDS, decisionIntent } from './asks.js'
 import { renderRegistrarStudio } from './studio-view.js'
 import { renderRegistrarQueue } from './inbox-view.js'
+import { renderQuestions } from './questions-view.js'
+import { QUESTION_IDS, answerFor } from './questions-model.js'
+import { sayQuestionPlain } from './questions-copy.js'
 import { SAMPLE_POLICY_LIST, SAMPLE_POLICY_REQUEST, renderPolicyRequests } from './policy-requests.js'
 
 /** The platform reads the registrar screens show. */
 export const REGISTRAR_READS = Object.freeze({ queue: 'platform.proposals', pipeline: 'highered.enrollment.matriculation' })
 
 export const ENROLLMENT_ROUTE = Object.freeze({ id: 'enrollment', label: 'Enrollment', icon: '☷' })
+export const QUESTIONS_ROUTE = Object.freeze({ id: 'questions', label: routeLabel('registrar.route.questions', { 'en-US': 'Ten questions', 'es-US': 'Diez preguntas' }), icon: '?' })
 export const CORRECTIONS_ROUTE = Object.freeze({ id: 'record-corrections', label: 'Corrections', icon: '✎' })
 
 const registrarApi = createRegistrarApi()
@@ -40,6 +44,13 @@ const describeBlocked = (ctx, item) => {
   }
 }
 
+/** G-037: the assistant answers one of the ten questions in words, from the same read the screen uses; it only reads. */
+const describeQuestion = (id) => (ctx, item) => {
+  const state = ctx.get(), tell = sayQuestionPlain(state), answer = answerFor(state, id)
+  const line = answer.outcome === 'answered' ? tell(`a.${id}`, { count: answer.count }) : answer.outcome === 'unavailable' ? `${tell('unavailable')}. ${tell('step', { step: answer.step })}` : tell(`out.${answer.outcome}`)
+  return { title: tell(`q.${id}`), lines: [line, ...(answer.outcome === 'answered' ? [tell(`src.${id}`)] : [])], action: { label: tell('title'), route: item.id } }
+}
+
 const gatedInbox = readGate(REGISTRAR_READS.queue, renderRegistrarQueue)
 /** The registrar's home (8.23.17): the command center first, then the decision list it points into, whose own page heading steps down. */
 const homeView = (state, meta) => html`<div class="stack">${renderCommandCenter(state)}${renderPolicyRequests(state, { requests: [SAMPLE_POLICY_REQUEST], lists: state.policyLists ?? {}, prototype: true, live: false })}<section class="stack" aria-labelledby="queue-title" data-registrar-decisions>${raw(toHtml(gatedInbox(state, meta)).replace(/<h1(?=[\s>])/g, '<h2').replace(/<\/h1>/g, '</h2>'))}</section></div>`
@@ -54,6 +65,8 @@ export const registrarModule = defineModule({
   platform: {
     roles: ['registrar'],
     domain: registrarApi,
+    // The Ten questions screen draws its own answers from these reads (8.23.21); they load for it and are not listed as cards.
+    screens: { questions: { reads: [{ ...requestResources.inbox, quiet: true }, registrarResources.capacity, { ...registrarResources.pipeline, quiet: true }] } },
     routes: {
       inbox: [requestResources.inbox, registrarResources.capacity],
       studio: [governanceResources.policies, governanceResources.drafts],
@@ -66,8 +79,8 @@ export const registrarModule = defineModule({
   id: 'registrar',
   requires: [requestsPart, governancePart, lifecyclePart, catalogPart, schedulerPart],
   role: roleOf('registrar', 'inbox'),
-  routes: [{ ...decisionInboxRoute, label: 'Command center', icon: '◎' }, studioRoute, ENROLLMENT_ROUTE, CORRECTIONS_ROUTE, CATALOG_ROUTES.rules, SCHEDULER_ROUTES.gate],
-  views: { inbox: homeView, studio: renderRegistrarStudio, enrollment: readGate(REGISTRAR_READS.pipeline, renderEnrollment), 'record-corrections': renderRecordCorrections, 'publication-gate': renderPublicationRules, 'scenario-gate': renderScheduleGate },
+  routes: [{ ...decisionInboxRoute, label: 'Command center', icon: '◎' }, studioRoute, ENROLLMENT_ROUTE, QUESTIONS_ROUTE, CORRECTIONS_ROUTE, CATALOG_ROUTES.rules, SCHEDULER_ROUTES.gate],
+  views: { inbox: homeView, studio: renderRegistrarStudio, enrollment: readGate(REGISTRAR_READS.pipeline, renderEnrollment), questions: renderQuestions, 'record-corrections': renderRecordCorrections, 'publication-gate': renderPublicationRules, 'scenario-gate': renderScheduleGate },
   reads: {
     [REGISTRAR_READS.queue]: {
       label: 'the decision inbox',
@@ -88,6 +101,7 @@ export const registrarModule = defineModule({
     placeholder: 'Ask, e.g. “What needs my decision?” or “Show policy drafts”',
     hint: 'For example: what needs my decision, show policy drafts, or show enrollment.',
     intents: [
+      ...QUESTION_IDS.map((id) => ({ id: `question-${id}`, match: REGISTRAR_QUESTION_WORDS[id], route: 'questions', describe: describeQuestion(id) })),
       { id: 'blocked', match: REGISTRAR_INTENT_WORDS.blocked, route: 'enrollment', describe: describeBlocked },
       { id: 'enrollment', match: REGISTRAR_INTENT_WORDS.enrollment, route: 'enrollment' },
       { id: 'record-corrections', match: REGISTRAR_INTENT_WORDS.corrections, route: 'record-corrections' },
@@ -98,13 +112,14 @@ export const registrarModule = defineModule({
     ],
   }),
   // The Enrollment screen's own view state: program and term, the holds filter, drafted reasons and the pending confirmation.
-  state: () => ({ enrollmentUi: emptyEnrollmentUi(), policyLists: {} }),
+  state: () => ({ enrollmentUi: emptyEnrollmentUi(), policyLists: {}, questionId: null }),
   actions: (ctx) => ({
     /** The prototype's sample list; the connected screen reads the server's list instead. */
     openPolicyList(id) { if (ctx.get().role !== 'registrar' || id !== SAMPLE_POLICY_REQUEST.id) return { ok: false }; ctx.set({ policyLists: { ...ctx.get().policyLists, [id]: SAMPLE_POLICY_LIST } }); return { ok: true } },
+    askQuestion(id) { if (ctx.get().role !== 'registrar' || !QUESTION_IDS.includes(id)) return { ok: false }; ctx.set({ questionId: id }); return { ok: true } },
     setEnrollmentUi(ui) { if (ctx.get().role !== 'registrar') return { ok: false }; ctx.set({ enrollmentUi: ui }); return { ok: true } },
   }),
-  bindings: { ...enrollmentBindings, click: { ...(enrollmentBindings.click ?? {}), 'policy-list-open': (store, el) => store.openPolicyList(el.dataset.id) } },
+  bindings: { ...enrollmentBindings, click: { ...(enrollmentBindings.click ?? {}), 'policy-list-open': (store, el) => store.openPolicyList(el.dataset.id), 'question-ask': (store, el) => store.askQuestion(el.dataset.id) } },
   tour: [
     'Open the request the executive sent and approve it with a reason.',
     'Review a policy draft from the studio. You cannot review a draft you wrote.',

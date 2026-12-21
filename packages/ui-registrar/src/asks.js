@@ -50,6 +50,7 @@ export const REGISTRAR_ASKS = Object.freeze([
   { id: 'corrections', kind: 'answer', route: 'record-corrections', title: L('registrar.ask.corrections', 'Corrections', 'Correcciones'), example: L('registrar.ask.corrections.example', 'Show record corrections', 'Mostrar correcciones de registros') },
   { id: 'publication', kind: 'answer', route: 'publication-gate', grant: 'rules.catalog', title: L('registrar.ask.publication', 'Publication gate', 'Puerta de publicación'), example: L('registrar.ask.publication.example', 'Show the publication gate', 'Mostrar puerta de publicación') },
   { id: 'gate', kind: 'answer', route: 'scenario-gate', grant: 'rules.schedule', title: L('registrar.ask.gate', 'Scenario gate', 'Puerta de escenarios'), example: L('registrar.ask.gate.example', 'Show the scenario gate', 'Mostrar puerta de escenarios') },
+  { id: 'questions', kind: 'answer', route: 'questions', title: L('registrar.ask.questions', 'Ten questions', 'Diez preguntas'), example: L('registrar.ask.questions.example', 'Which courses to add?', '¿Qué cursos añadir?') },
 ])
 
 /** The same intents the assistant already had, with the words in Spanish too, so a Spanish ask reaches the same screen. */
@@ -61,4 +62,18 @@ export const REGISTRAR_INTENT_WORDS = Object.freeze({
   publication: /catalog release|publication|conflict allowed|publicaci[oó]n|cat[aá]logo/,
   scenario: /scenario|unassigned|schedule gate|handoff|escenario|sin asignar|traspaso/,
   studio: /polic|draft|simulat|reviewer|publish|rule|pol[ií]tica|borrador|simular|revisor|regla/,
+})
+
+/** Words that reach each of the ten questions, in both languages; the more specific questions come before the general intents. */
+export const REGISTRAR_QUESTION_WORDS = Object.freeze({
+  late: /graduat.*(late|on time|risk)|(late|delay).*graduat|gradúa|graduarse.*(tarde|a tiempo)|retraso.*graduaci/,
+  add: /add.*(course|section)|(course|section).*add|añadir.*curso|curso.*añadir|agregar.*curso|curso.*agregar/,
+  cancel: /cancel.*(course|section)|(course|section).*cancel|cancelar.*curso|curso.*cancelar/,
+  prereq: /prerequisite|prerrequisito/,
+  credential: /another credential|second credential|otra credencial/,
+  blocks: /prevent.*regist|blocks? regist|what.*blocking|impide.*inscri/,
+  exceptions: /policies.*exception|exception.*polic|pol[ií]ticas.*excepci|excepciones/,
+  changed: /yesterday|what changed|different today|ayer|qué cambió/,
+  week: /this week|due this week|esta semana/,
+  ninety: /90 days|next three months|ninety|90 d[ií]as/,
 })

@@ -5,6 +5,7 @@ import { html, lookupInput, raw, toHtml } from '@highered/shared-ui'
 import { renderCommandCenter } from './command-center-view.js'
 import { POLICY_LIST_PREFIX, isPolicyList, policyRequestsOf, renderPolicyList, renderPolicyRequests } from './policy-requests.js'
 import { CAPACITY_RESOURCE } from './capacity-view.js'
+import { QUESTION_IDS } from './questions-model.js'
 import { sayCenter } from './command-center-copy.js'
 import { renderApiRecord } from '@highered/ui-kernel'
 import { ownedElsewhere } from './enrollment-model.js'
@@ -185,6 +186,8 @@ export const createRegistrarApi = () => {
       click: {
         ...(apiRequests.bindings.click || {}),
         'policy-list-open-live': openPolicyList,
+        // Connected, the question being shown is the host's own view state; asking only changes what is drawn (8.23.21).
+        'question-ask': (store, el) => (QUESTION_IDS.includes(el.dataset.id) ? store.setViewState({ questionId: el.dataset.id }) : { ok: false, code: 'INVALID_INPUT' }),
         ...(governanceApi.bindings?.click || {}),
         ...(enrollmentApi.bindings?.click || {}),
       },

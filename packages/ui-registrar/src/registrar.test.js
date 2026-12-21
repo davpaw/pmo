@@ -9,11 +9,11 @@ const clock = () => new Date('2026-10-18T14:00:00Z')
 const standalone = () => createHost({ modules: [registrarModule], clock })
 const page = (store) => renderAppHtml(store.getState(), store.meta)
 
-test('the registrar module runs alone with six screens and opens on decisions', () => {
+test('the registrar module runs alone with seven screens and opens on decisions', () => {
   const store = standalone()
   assert.equal(store.getState().role, 'registrar')
   assert.equal(store.getState().route, 'inbox')
-  assert.deepEqual(store.meta.routes.registrar.map((route) => route.id), ['inbox', 'studio', 'enrollment', 'record-corrections', 'publication-gate', 'scenario-gate'])
+  assert.deepEqual(store.meta.routes.registrar.map((route) => route.id), ['inbox', 'studio', 'enrollment', 'questions', 'record-corrections', 'publication-gate', 'scenario-gate'])
   for (const route of ['inbox', 'studio', 'enrollment', 'publication-gate', 'scenario-gate']) {
     store.navigate(route)
     assert.ok(!/undefined|\[object Object\]|NaN/.test(page(store)), route)

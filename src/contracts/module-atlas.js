@@ -62,7 +62,7 @@ export const ROUTE_MODULES = Object.freeze({
   student: Object.freeze({ home: CROSS_MODULE, housing: 'dorms', schedule: 'registration', registration: 'registration', requests: CROSS_MODULE, progress: 'academics', money: 'finances', 'academic-support': 'support', trust: CROSS_MODULE, profile: 'people', map: 'campus-life' }),
   advisor: Object.freeze({ inbox: 'academics' }),
   policy: Object.freeze({ studio: CROSS_MODULE, 'policy-library': CROSS_MODULE, 'policy-drafts': CROSS_MODULE, 'policy-simulation': CROSS_MODULE, 'policy-findings': CROSS_MODULE, 'policy-review': CROSS_MODULE, 'policy-history': CROSS_MODULE }),
-  registrar: Object.freeze({ inbox: 'registration', studio: CROSS_MODULE, enrollment: 'enrollment', 'record-corrections': 'records', 'publication-gate': 'catalog', 'scenario-gate': 'schedule-optimizer' }),
+  registrar: Object.freeze({ inbox: 'registration', studio: CROSS_MODULE, enrollment: 'enrollment', questions: CROSS_MODULE, 'record-corrections': 'records', 'publication-gate': 'catalog', 'scenario-gate': 'schedule-optimizer' }),
   auditor: Object.freeze({ audit: 'compliance' }),
   admin: Object.freeze({ ops: 'operations', studio: CROSS_MODULE }),
   executive: Object.freeze({ forecast: 'reports', 'report-subscriptions': 'reports' }),

@@ -12,7 +12,7 @@ const registrar = (preferences) => { const store = standalone(preferences); asse
 const page = (store) => renderAppHtml(store.getState(), store.meta)
 const words = (text) => String(text).split(/\s+/).filter(Boolean).length
 const LANGUAGES = [['en-US', { language: 'en-US', locale: 'en-US' }], ['es-US', { language: 'es-US', locale: 'es-US' }]]
-const SCREENS = ['inbox', 'studio', 'enrollment', 'record-corrections', 'publication-gate', 'scenario-gate']
+const SCREENS = ['inbox', 'studio', 'enrollment', 'record-corrections', 'publication-gate', 'scenario-gate', 'questions']
 
 /** The boxes as a person sees them: the hidden explanation and confirmation are opened on request, so they are not counted. */
 const visibleBoxes = (store) => {
@@ -57,7 +57,7 @@ test('the module declares at most eight asks, each box shows at most four values
 test('What can I do? gives the registrar their own pills, and every pill reaches the screen it is about, in both languages, changing nothing', () => {
   for (const [name, preferences] of LANGUAGES) {
     const ids = asksFor(registrar(preferences).getState(), registrar(preferences).meta).asks.map((ask) => ask.id)
-    assert.deepEqual(ids, ['decisions', 'holds', 'seats', 'policy', 'corrections', 'publication', 'gate'], name)
+    assert.deepEqual(ids, ['decisions', 'holds', 'seats', 'policy', 'corrections', 'publication', 'gate', 'questions'], name)
     for (const id of ids) {
       // A fresh host for each ask: the assistant rate-limits a burst of asks from one person.
       const store = registrar(preferences), ask = asksFor(store.getState(), store.meta).asks.find((item) => item.id === id)

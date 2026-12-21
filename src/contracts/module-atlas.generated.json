@@ -4140,6 +4140,14 @@
       "href": "#/registrar/studio"
     },
     {
+      "role": "registrar",
+      "id": "questions",
+      "label": {
+        "messageKey": "registrar.route.questions"
+      },
+      "href": "#/registrar/questions"
+    },
+    {
       "role": "admin",
       "id": "studio",
       "label": "Policy studio",
@@ -4148,12 +4156,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "3c387464249bc7ac8cd5bbbc386affb193e89ff7",
-    "committedAt": "2026-12-20T09:48:34-05:00",
-    "sha256": "dd4fec08007d606e4ce348be8595ff51237dfe97b815e3519401efb1fa32d7ca",
+    "commit": null,
+    "committedAt": null,
+    "sha256": "36d18b1820082c524c3d6895dfd2f4c42850196f3173eccaeed9adce4028b3bc",
     "stepCounts": {
-      "complete": 905,
-      "roadmap": 289
+      "complete": 919,
+      "roadmap": 280
     },
     "modules": {
       "admissions": [
@@ -5308,8 +5316,8 @@
         {
           "id": "8.2.43",
           "title": "Cut the text and add asks and boxes in ui-registrar",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-20"
         },
         {
           "id": "8.2.54",
@@ -5326,8 +5334,8 @@
         {
           "id": "8.16.12",
           "title": "Show the registrar the Provost's policy-change request with its simulation summary and let them decide and implement it",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-20"
         },
         {
           "id": "8.21.9",
@@ -5458,12 +5466,18 @@
         {
           "id": "8.23.21",
           "title": "Let the registrar ask the ten operational questions and get an answer from governed reads",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-20"
         },
         {
           "id": "8.23.24",
           "title": "Serve the registrar's attention items from the events and show them in the command center",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.23.28",
+          "title": "Serve graduation-at-risk, credential eligibility and policy-exception counts to the registrar from governed reads",
           "status": "roadmap",
           "completedAt": null
         },
@@ -6288,8 +6302,8 @@
         {
           "id": "8.2.43",
           "title": "Cut the text and add asks and boxes in ui-registrar",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-20"
         },
         {
           "id": "8.2.54",
@@ -6306,8 +6320,8 @@
         {
           "id": "8.16.12",
           "title": "Show the registrar the Provost's policy-change request with its simulation summary and let them decide and implement it",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-20"
         },
         {
           "id": "8.21.9",
@@ -6438,12 +6452,18 @@
         {
           "id": "8.23.21",
           "title": "Let the registrar ask the ten operational questions and get an answer from governed reads",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-20"
         },
         {
           "id": "8.23.24",
           "title": "Serve the registrar's attention items from the events and show them in the command center",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.23.28",
+          "title": "Serve graduation-at-risk, credential eligibility and policy-exception counts to the registrar from governed reads",
           "status": "roadmap",
           "completedAt": null
         },
@@ -7872,8 +7892,8 @@
         {
           "id": "8.27.58",
           "title": "Let a student capture their ID card photo with the device camera, preview and retake it, and send it to the ID office",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-20"
         },
         {
           "id": "8.41.3",
@@ -11678,20 +11698,44 @@
         {
           "id": "8.10.14",
           "title": "Decide what a new request is: an ask, a service ticket or a governed change, and who defines the request types",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-20"
         },
         {
           "id": "8.10.15",
           "title": "Redesign the Requests screen: one clear list, one way to start a request, and the record details only in debug mode",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-20"
         },
         {
           "id": "8.10.16",
-          "title": "Let a student start an ask, a service ticket or a change from one set of pills, for the request types the college defined",
-          "status": "roadmap",
-          "completedAt": null
+          "title": "Record request types in setup: the college defines each ask, ticket or change type with its words, owning office and source, and can retire it",
+          "status": "complete",
+          "completedAt": "2026-12-20"
+        },
+        {
+          "id": "8.10.17",
+          "title": "Show the college's request types as pills and assistant asks, and start a governed change from its pill",
+          "status": "complete",
+          "completedAt": "2026-12-20"
+        },
+        {
+          "id": "8.10.18",
+          "title": "Answer an ask type at once from its source, and say so when the college has not connected one",
+          "status": "complete",
+          "completedAt": "2026-12-20"
+        },
+        {
+          "id": "8.10.19",
+          "title": "Let a student raise a service ticket that reaches only the owning office, with a reference they can follow",
+          "status": "complete",
+          "completedAt": "2026-12-20"
+        },
+        {
+          "id": "8.10.20",
+          "title": "Serve the college's request types to students and put the read on the Requests route",
+          "status": "complete",
+          "completedAt": "2026-12-20"
         }
       ],
       "ui-aid": [
@@ -12328,14 +12372,14 @@
         {
           "id": "8.16.11",
           "title": "Give the Provost a policy-change screen: simulate, review the projection and hand the change to the registrar",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-20"
         },
         {
           "id": "8.16.12",
           "title": "Show the registrar the Provost's policy-change request with its simulation summary and let them decide and implement it",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-20"
         }
       ],
       "ui-governance": [
@@ -12628,8 +12672,8 @@
         {
           "id": "8.2.43",
           "title": "Cut the text and add asks and boxes in ui-registrar",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-20"
         },
         {
           "id": "8.2.44",
@@ -13472,8 +13516,8 @@
         {
           "id": "8.23.21",
           "title": "Let the registrar ask the ten operational questions and get an answer from governed reads",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-20"
         },
         {
           "id": "8.23.22",
@@ -13508,6 +13552,12 @@
         {
           "id": "8.23.27",
           "title": "Decide, for each event family, whether any automatic resolution is allowed",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.23.28",
+          "title": "Serve graduation-at-risk, credential eligibility and policy-exception counts to the registrar from governed reads",
           "status": "roadmap",
           "completedAt": null
         }
@@ -14246,20 +14296,20 @@
         {
           "id": "8.27.58",
           "title": "Let a student capture their ID card photo with the device camera, preview and retake it, and send it to the ID office",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-20"
         },
         {
           "id": "8.27.59",
           "title": "Home page: show pending or follow-up requests on a card, and drop the floating request links",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-20"
         },
         {
           "id": "8.27.60",
           "title": "Student Schedule screen: a trusted schedule advisor with my schedule and three alternatives (primary, ready, standby)",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-20"
         }
       ],
       "ui-suite": [
