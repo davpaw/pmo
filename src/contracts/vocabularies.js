@@ -349,6 +349,11 @@ const VOCABULARIES = [
     value('sent', 'Sent', 'Sent to the recipient.'),
     value('cancelled', 'Cancelled', 'Withdrawn before it was sent.', { legacy: ['canceled'] }),
   ]),
+  vocabulary('transfer-credit-status', 'Transfer credit status', 'closed', 'Where credits from another institution stand.', [
+    value('awaiting', 'Awaiting evaluation', 'The transcript arrived and the credits are not evaluated yet.'),
+    value('evaluated', 'Evaluated', 'The college evaluated the credits.'),
+    value('declined', 'Declined', 'The college did not accept the credits.'),
+  ]),
   vocabulary('release-scope', 'Record release scope', 'open', 'Which records a student has allowed a recipient to see.', [
     value('transcript', 'Transcript', 'The academic transcript.', { legacy: ['transcripts'] }),
     value('grades', 'Grades', 'Course grades.'),
@@ -438,7 +443,7 @@ export const COLUMN_VOCABULARIES = Object.freeze({
   'incidents.category': 'incident-category',
   'incidents.status': 'incident-status',
   'events.status': 'event-status',
-  'campus_messages.status': 'campus-message-status',  'transcript_requests.status': 'transcript-request-status',
+  'campus_messages.status': 'campus-message-status',  'transcript_requests.status': 'transcript-request-status',  'transfer_credits.status': 'transfer-credit-status',
   'release_consents.scope': 'release-scope',
   'id_credentials.card_status': 'card-status',
   'id_credentials.photo_status': 'photo-status',

@@ -1,18 +1,18 @@
 {
   "version": 1,
-  "metadataSha256": "ac3b352975aca9581f29d41e0cbdcb8302e62b33d6d323ca8d5e74843e546a46",
-  "entities": 35,
+  "metadataSha256": "4847ce7ac8ced5b57ff44335fbb78b96e717ce0732fd891e97e5509fbbc70194",
+  "entities": 36,
   "sources": [
     {
       "path": "packages/customer-onboarding/src/templates.js",
-      "sha256": "253b25a4f41c979248e2f182b97ab9923178c12ceeb1a434826de790a1390427",
+      "sha256": "5b6ceadf4c79aaf9f06a79679eda6bafd9b65ee0972e4428ac9d3c4f6c630bd6",
       "revision": null,
       "schemaVersion": null,
       "status": "supported"
     },
     {
       "path": "packages/customer-onboarding/src/beta-entities.js",
-      "sha256": "83ca3e60e8822eec0abaa5f0237e93423e3b15adb38a0a509b453a772f2863a5",
+      "sha256": "56a552fdc8e92c4ede0fcc1b37e875e57609c4b2381189bab4d254082f4e4357",
       "revision": null,
       "schemaVersion": null,
       "status": "supported"
@@ -54,7 +54,7 @@
     },
     {
       "path": "packages/customer-onboarding/metadata/delivered-dictionary.json",
-      "sha256": "99f764a24e3e4b9f4c256b2e3b810375768b2f066e4925d4920b5b57937f0694",
+      "sha256": "dffb1e40eb5f4d8f5257f8f63b56262f891af5aef2c46c0a461bd8563e033bfa",
       "revision": null,
       "schemaVersion": null,
       "status": "supported"
@@ -62,9 +62,9 @@
   ],
   "persistence": {
     "version": 1,
-    "factsSha256": "dd991b8a806b86ce066dd904a1a2179b88bdb7cd4dc8433f6370ed421d5d3085",
-    "variants": 24,
-    "dependencies": 32,
+    "factsSha256": "9246061d70ecf43a73da0a2bf991f04a0936b1a25e3c9f761d997cf050697c4b",
+    "variants": 25,
+    "dependencies": 33,
     "sources": [
       {
         "path": "packages/platform-server/src/postgres-storage.js",

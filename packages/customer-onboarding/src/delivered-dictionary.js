@@ -40,6 +40,7 @@ export const ENTITY_HOMES = Object.freeze({
   holds: ['student-records', 'records'],
   transcript_requests: ['student-records', 'records'],
   release_consents: ['student-records', 'records'],
+  transfer_credits: ['student-records', 'records'],
   advising_relationships: ['advising', 'academic'],
   aid_awards: ['student-aid', 'money'],
   aid_verifications: ['student-aid', 'money'],

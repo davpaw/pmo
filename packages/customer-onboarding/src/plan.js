@@ -48,7 +48,7 @@ export const normalizeProfile = (input = {}) => {
     // Planning estimates for the entities the beta adds: most students have one advisor and one card, a tenth have a hold, a
     // plan or a request, and each staff member has a role and a few training obligations.
     role_assignments: Math.round(students * 0.1), compliance_obligations: 12, holds: Math.round(students * 0.1), advising_relationships: students,
-    transcript_requests: Math.round(students * 0.1), release_consents: Math.round(students * 0.1), id_credentials: students,
+    transcript_requests: Math.round(students * 0.1), release_consents: Math.round(students * 0.1), transfer_credits: Math.round(students * 0.05), id_credentials: students,
     payment_plans: Math.round(students * 0.1), refunds: Math.round(students * 0.05), aid_verifications: Math.round(students * 0.2),
     sap_reviews: Math.round(students * 0.3), compliance_attestations: Math.round(students * 0.1) * 8 }
   const rows = Object.fromEntries(entities.map((name) => [name, count(input.rows?.[name], derived[name], 5_000_000) || derived[name]]))

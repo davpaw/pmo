@@ -11,7 +11,7 @@ const all = describeAllEntities()
 const columns = all.flatMap((entity) => entity.fields.map((field) => ({ entity: entity.id, ...field })))
 
 test('every entity meets the entity design standard: 22 entities, every column described, none missing a required item', () => {
-  assert.equal(all.length, 24)
+  assert.equal(all.length, 25)
   assert.equal(columns.length, Object.values(ENTITIES).reduce((sum, entity) => sum + entity.columns.length, 0))
   for (const entity of all) {
     const result = validateEntityDesign(entity)

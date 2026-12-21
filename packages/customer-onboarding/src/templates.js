@@ -121,6 +121,11 @@ export const ENTITIES = Object.freeze({
     wave: 4, key: ['student_id', 'term_code'], via: 'csv', title: 'Satisfactory academic progress reviews',
     columns: [col('student_id', 'string', true), col('term_code', 'string', true), col('status', 'string', true), col('gpa', 'number', false, { min: 0 }), col('pace', 'number', false, { min: 0 })],
   },
+  transfer_credits: {
+    wave: 4, key: ['student_id', 'transfer_id'], via: 'csv', title: 'Transfer credits',
+    // Credits a student brings from another institution. `awaiting` means the transcript arrived and the credits are not evaluated yet.
+    columns: [col('student_id', 'string', true), col('transfer_id', 'string', true), col('institution'), col('credits', 'number', false, { min: 0 }), col('status', 'string', true, { oneOf: ['awaiting', 'evaluated', 'declined'] }), col('received_date', 'date')],
+  },
   compliance_attestations: {
     wave: 4, key: ['obligation_id', 'staff_id'], via: 'csv', title: 'Compliance attestations',
     columns: [col('obligation_id', 'string', true), col('staff_id', 'string', true), col('status', 'string', true), col('completed_date', 'date')],
@@ -150,6 +155,7 @@ export const REFERENCES = Object.freeze({
   advising_relationships: [ref('student_id', 'students'), ref('advisor_id', 'staff', 'staff_id')],
   transcript_requests: [ref('student_id', 'students')],
   release_consents: [ref('student_id', 'students')],
+  transfer_credits: [ref('student_id', 'students')],
   id_credentials: [ref('student_id', 'students')],
   payment_plans: [ref('student_id', 'students'), ref('term_code', 'terms')],
   refunds: [ref('student_id', 'students'), ref('term_code', 'terms')],

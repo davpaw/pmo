@@ -54,7 +54,7 @@ test('every entity names its source system, who corrects it and how it is suppli
     assert.ok(how.source.length > 3 && how.owner.length > 3, id)
   }
   for (const id of Object.keys(ENTITIES)) assert.equal(ENTITY_SUPPLY[id].kind, 'import', `${id} is an import template`)
-  assert.equal(Object.keys(ENTITIES).length, 24, 'the original ten, the twelve the beta adds and the two the LMS import adds (8.81.10)')
+  assert.equal(Object.keys(ENTITIES).length, 25, 'the original ten, the twelve the beta adds, the two the LMS import adds (8.81.10) and transfer credits (8.23.30)')
 })
 
 test('an entity is imported, derived, authored or not loaded in the beta, and only an import has a template', () => {

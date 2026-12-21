@@ -152,3 +152,43 @@ test('read access is unchanged for the cancelled event: an administrator and an 
   }
   for (const who of ['student-1', 'registrar-1', 'advisor-1', 'service-1']) assert.equal((await h.call(who, 'GET', '/v1/platform/audit')).status, 403, who)
 })
+
+const TRANSFER = (id, tid, status, extra = {}) => ({ student_id: id, transfer_id: tid, institution: 'Northern State College', credits: '12', status, received_date: '2026-12-01', ...extra })
+
+test('what a transfer row means: awaiting evaluation now and not before, and nothing for evaluated, declined or a row that stood', () => {
+  const type = REGISTRATION_EVENT_TYPES.transferArrived
+  const of = (row, held) => registrationChangeOf('transfer_credits', row, held, { awaiting: () => 2 })
+  assert.equal(of(TRANSFER('S1', 'T1', 'awaiting'), undefined).type, type)
+  assert.deepEqual(of(TRANSFER('S1', 'T1', 'awaiting'), undefined).payload, { awaitingCredits: 2 })
+  assert.equal(of(TRANSFER('S1', 'T1', 'awaiting'), { status: 'evaluated' }).type, type)
+  assert.equal(of(TRANSFER('S1', 'T1', 'awaiting'), { status: 'awaiting' }), null)
+  assert.equal(of(TRANSFER('S1', 'T1', 'evaluated'), undefined), null)
+  assert.equal(of(TRANSFER('S1', 'T1', 'declined'), { status: 'awaiting' }), null)
+})
+
+test('a transfer transcript arriving appends one event with the count awaiting for the student and no institution, course or credit value; a repeat records nothing', async () => {
+  const { h, seen } = await world()
+  assert.equal(seen('x', REGISTRATION_EVENT_TYPES.transferArrived).length, 0, 'a college with no transfer credits file records nothing')
+  await load(h, 'transfer_credits', [TRANSFER('S1', 'T1', 'awaiting'), TRANSFER('S1', 'T2', 'awaiting'), TRANSFER('S2', 'T3', 'evaluated')])
+  const events = seen('x', REGISTRATION_EVENT_TYPES.transferArrived)
+  assert.equal(events.length, 2)
+  for (const event of events) {
+    assert.deepEqual(event.actor, { kind: 'person', id: 'steward-1' })
+    assert.deepEqual(event.entityRefs, [{ type: 'student', id: 'S1' }])
+    assert.deepEqual(event.payload, { awaitingCredits: 2, workspaceId: 'records', importId: event.payload.importId, cause: 'import_published' })
+    assert.doesNotMatch(JSON.stringify({ refs: event.entityRefs, payload: event.payload }), /Northern|CS101|12|Ana/)
+  }
+  await load(h, 'transfer_credits', [TRANSFER('S1', 'T1', 'awaiting'), TRANSFER('S1', 'T2', 'evaluated')])
+  assert.equal(seen('x', REGISTRATION_EVENT_TYPES.transferArrived).length, 2, 'a repeat and an evaluation record nothing')
+})
+
+test('read access is unchanged for the transfer event: an administrator and an auditor see a stub, and no other role reads the ledger feed', async () => {
+  const { h } = await world()
+  await load(h, 'transfer_credits', [TRANSFER('S1', 'T1', 'awaiting')])
+  for (const who of ['admin-1', 'auditor-1']) {
+    const entry = (await h.call(who, 'GET', '/v1/platform/audit', { query: { limit: 500 } })).body.entries.find((item) => item.event.type === REGISTRATION_EVENT_TYPES.transferArrived)
+    assert.equal(entry.restricted, true, who)
+    assert.deepEqual(Object.keys(entry.event).sort(), ['at', 'id', 'type'], who)
+  }
+  for (const who of ['student-1', 'registrar-1', 'advisor-1', 'service-1']) assert.equal((await h.call(who, 'GET', '/v1/platform/audit')).status, 403, who)
+})

@@ -98,7 +98,7 @@ export const producePmoEntityMetadata = ({ sources, revisions = {} }) => {
     const templates = template.declaration('ENTITIES'), references = template.declaration('REFERENCES')
     const supply = supplySyntax.declaration('ENTITY_SUPPLY'), needs = supplySyntax.declaration('BETA_UNIT_NEEDS')
     const modules = registrySyntax.declaration('GW_MCP_DOMAIN_MODULES')
-    if (Object.keys(templates.value).length !== 24 || Object.keys(supply.value).length > PMO_ENTITY_BOUNDS.entities) throw Error('Import coverage changed; review allowlist')
+    if (Object.keys(templates.value).length !== 25 || Object.keys(supply.value).length > PMO_ENTITY_BOUNDS.entities) throw Error('Import coverage changed; review allowlist')
     const evidence = (path, syntax, node, id, symbol) => ({ id, path, ...syntax.range(node), symbol, sha256: hash(sources[path]), revision: revisions[path] ?? null, schemaVersion: null })
     const entry = (object, key) => object.entries.find(item => item.key === key)
     const base = (id, name, variant, evidenceClass, coverage) => ({ id, name: publicMetadataText(name), aliases: [], variant, evidenceClass, schemaOwner: null, steward: null, consumers: [], workspaces: [], supply: null, sourceSystem: null, privacy: 'unknown', coverage, evidence: [], fields: [], relationships: [], override: null })

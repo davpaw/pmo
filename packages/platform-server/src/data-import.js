@@ -159,7 +159,7 @@ export const createImportStore = ({ storage, audit, now = () => new Date().toISO
       Object.assign(batch, { status: 'published', publishedBy: actor.id, publishedAt: now(), decision: { rationale: why, created, updated, newVersions: changed, unchanged, rejectedLeftOut: batch.summary.rejected }, accepted: [] })
       persist()
       const published = record('import.published', actor, batch, { created, updated, rejectedLeftOut: batch.summary.rejected, datasetVersion: target.version })
-      recordRegistrationChanges({ audit, actor, batch, rows: accepted, standing, cause: published, datasetVersion: target.version, at: batch.publishedAt, enrollmentRows: () => Object.values(dataset('enrollments').rows) })
+      recordRegistrationChanges({ audit, actor, batch, rows: accepted, standing, cause: published, datasetVersion: target.version, at: batch.publishedAt, enrollmentRows: () => Object.values(dataset('enrollments').rows), transferRows: () => Object.values(dataset('transfer_credits').rows) })
       return view(batch)
     },
 

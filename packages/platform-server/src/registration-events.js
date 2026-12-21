@@ -12,19 +12,22 @@ import { createEvent } from '../../../src/contracts/event.js'
  *   registration.section_cancelled  a section that was published and not cancelled is now cancelled (step 8.23.29); it carries the count of students
  *                                   enrolled in it and no student, so it is about no person
  *
+ *   records.transfer_transcript_arrived  a transfer credits row is now awaiting evaluation that was not (step 8.23.30); it carries the count of
+ *                                   credits awaiting evaluation for that student, never the sending institution, a course or a credit value
+ *
  * Each event names the person who published the change as its actor, the publication (`import.published`) as its cause, and the
  * dataset version in force as its version. The student is an entity reference, so the event is read only by those who may read that
  * student, in the records workspace (event-read-access.js); the payload holds codes and ids only, never a name, a label, an owner or
  * a free-text note (G-006). A row sent again unchanged is not a change and records nothing. Ids are fixed by publication and record,
  * so a retry cannot duplicate an event.
  */
-export const REGISTRATION_EVENT_TYPES = Object.freeze({ holdPlaced: 'registration.hold_placed', holdRemoved: 'registration.hold_removed', courseDropped: 'registration.course_dropped', gradeAmended: 'records.grade_amended', sectionCancelled: 'registration.section_cancelled' })
+export const REGISTRATION_EVENT_TYPES = Object.freeze({ holdPlaced: 'registration.hold_placed', holdRemoved: 'registration.hold_removed', courseDropped: 'registration.course_dropped', gradeAmended: 'records.grade_amended', sectionCancelled: 'registration.section_cancelled', transferArrived: 'records.transfer_transcript_arrived' })
 export const REGISTRATION_EVENT_WORKSPACE = 'records'
 
 const code = (value) => String(value ?? '').replace(/[^A-Za-z0-9._\- ]/g, '').trim().slice(0, 40)
 
 /** What a changed row means, as an event type and its payload, or null when it is no change worth recording. */
-export const registrationChangeOf = (entity, row, held, { enrolled = () => 0 } = {}) => {
+export const registrationChangeOf = (entity, row, held, { enrolled = () => 0, awaiting = () => 0 } = {}) => {
   const before = held?.status
   if (entity === 'holds') {
     if (row.status === 'active' && (before === undefined || before === 'released')) return { type: REGISTRATION_EVENT_TYPES.holdPlaced, refs: [{ type: 'hold', id: code(row.hold_code) }], payload: { holdCode: code(row.hold_code), holdType: code(row.hold_type), blocksRegistration: ['yes', 'true'].includes(String(row.blocks_registration).toLowerCase()) } }
@@ -37,6 +40,10 @@ export const registrationChangeOf = (entity, row, held, { enrolled = () => 0 } =
   if (entity === 'sections' && held && String(row.status ?? '').toLowerCase() === 'cancelled' && String(held.status ?? '').toLowerCase() !== 'cancelled') {
     return { type: REGISTRATION_EVENT_TYPES.sectionCancelled, refs: [{ type: 'section', id: `${code(row.term_code)}-${code(row.course_code)}-${code(row.section_code)}` }], aboutNoOne: true, payload: { termCode: code(row.term_code), courseCode: code(row.course_code), sectionCode: code(row.section_code), affectedStudents: enrolled(row) } }
   }
+  // A transcript that arrived: credits now awaiting evaluation that were not (a new row, or one that stood with another status).
+  if (entity === 'transfer_credits' && String(row.status ?? '').toLowerCase() === 'awaiting' && String(held?.status ?? '').toLowerCase() !== 'awaiting') {
+    return { type: REGISTRATION_EVENT_TYPES.transferArrived, refs: [], payload: { awaitingCredits: awaiting(row) } }
+  }
   // A grade that was recorded and is now a different one. The event says that it happened and to whom, never what the grade was or became.
   if (entity === 'grades' && held && String(held.grade ?? '') !== '' && String(row.grade ?? '') !== String(held.grade)) {
     return { type: REGISTRATION_EVENT_TYPES.gradeAmended, refs: [{ type: 'course', id: `${code(row.term_code)}-${code(row.course_code)}` }], payload: { termCode: code(row.term_code), courseCode: code(row.course_code), affectedStudents: 1 } }
@@ -44,13 +51,14 @@ export const registrationChangeOf = (entity, row, held, { enrolled = () => 0 } =
   return null
 }
 
-export const recordRegistrationChanges = ({ audit, actor, batch, rows, standing, cause, datasetVersion, at, enrollmentRows = () => [] }) => {
-  if (!['holds', 'enrollments', 'grades', 'sections'].includes(batch.entity)) return []
+export const recordRegistrationChanges = ({ audit, actor, batch, rows, standing, cause, datasetVersion, at, enrollmentRows = () => [], transferRows = () => [] }) => {
+  if (!['holds', 'enrollments', 'grades', 'sections', 'transfer_credits'].includes(batch.entity)) return []
   const written = []
   for (const [index, row] of rows.entries()) {
-    const key = [row.student_id, ...(batch.entity === 'holds' ? [row.hold_code] : batch.entity === 'grades' ? [row.term_code, row.course_code] : [row.term_code, row.course_code, row.section_code])].join('|')
+    const key = [row.student_id, ...(batch.entity === 'holds' ? [row.hold_code] : batch.entity === 'grades' ? [row.term_code, row.course_code] : batch.entity === 'transfer_credits' ? [row.transfer_id] : [row.term_code, row.course_code, row.section_code])].join('|')
     const enrolled = (section) => enrollmentRows().filter((item) => item.term_code === section.term_code && item.course_code === section.course_code && item.section_code === section.section_code && String(item.status ?? '').toLowerCase() !== 'dropped').length
-    const change = registrationChangeOf(batch.entity, row, standing[index], { enrolled })
+    const awaiting = (item) => transferRows().filter((other) => other.student_id === item.student_id && String(other.status ?? '').toLowerCase() === 'awaiting').length
+    const change = registrationChangeOf(batch.entity, row, standing[index], { enrolled, awaiting })
     if (!change || (!change.aboutNoOne && !code(row.student_id))) continue
     const payload = { ...change.payload, workspaceId: REGISTRATION_EVENT_WORKSPACE, importId: batch.id, cause: 'import_published' }
     const event = createEvent({

@@ -21,7 +21,7 @@ export const ATTENTION_WINDOW_DAYS = 30
  * published policy, the reversal window and the pause control, and that changes this table and its test together. The value is read from
  * here, never from an event, a request or a setting.
  */
-export const AUTOMATIC_RESOLUTION = Object.freeze({ holds: false, dropped: false, grades: false, integrations: false, cancelled: false })
+export const AUTOMATIC_RESOLUTION = Object.freeze({ holds: false, dropped: false, grades: false, integrations: false, cancelled: false, transcripts: false })
 const disposition = (id) => (AUTOMATIC_RESOLUTION[id] === true ? 'automatic' : 'record-and-monitor')
 export const ATTENTION_FAMILIES = Object.freeze([
   { id: 'holds', type: REGISTRATION_EVENT_TYPES.holdPlaced },
@@ -29,10 +29,10 @@ export const ATTENTION_FAMILIES = Object.freeze([
   { id: 'grades', type: REGISTRATION_EVENT_TYPES.gradeAmended },
   { id: 'integrations', type: INTEGRATION_FAILED },
   { id: 'cancelled', type: REGISTRATION_EVENT_TYPES.sectionCancelled },
+  { id: 'transcripts', type: REGISTRATION_EVENT_TYPES.transferArrived },
 ])
 export const NOT_EVALUATED = Object.freeze([
-  { id: 'transfer-transcript', type: 'records.transfer_transcript_arrived', step: '8.23.25' },
-  { id: 'requirement-changed', type: 'academics.requirement_changed', step: '8.23.25' },
+  { id: 'requirement-changed', type: 'academics.requirement_changed', step: '8.23.31' },
 ])
 
 const DAY = 86400000
