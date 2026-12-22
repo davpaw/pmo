@@ -7445,7 +7445,7 @@
             {
               "id": "8.9.19", "title": "Move the ui-admissions screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-admissions (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
               "status": "roadmap", "kind": "build", "modules": ["ui-admissions", "module-atlas"], "dependsOn": ["8.82.6"],
-              "scope": { "crossModuleReason": "ui-admissions supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "scope": { "crossModuleReason": "ui-admissions supplies the labels and module-atlas regenerates the registry that records route labels.", "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
               "value": { "score": 3, "why": "A Spanish-speaking admissions user sees navigation in Spanish." },
@@ -7629,7 +7629,7 @@
             {
               "id": "8.10.13", "title": "Move the ui-advisor screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-advisor (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
               "status": "roadmap", "kind": "build", "modules": ["ui-advisor", "module-atlas"], "dependsOn": ["8.27.47"],
-              "scope": { "crossModuleReason": "ui-advisor supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "scope": { "crossModuleReason": "ui-advisor supplies the labels and module-atlas regenerates the registry that records route labels.", "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
               "value": { "score": 3, "why": "A Spanish-speaking advisor user sees navigation in Spanish." },
@@ -7852,7 +7852,7 @@
             {
               "id": "8.11.16", "title": "Move the ui-aid screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-aid (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
               "status": "roadmap", "kind": "build", "modules": ["ui-aid", "module-atlas"], "dependsOn": ["8.22.16"],
-              "scope": { "crossModuleReason": "ui-aid supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "scope": { "crossModuleReason": "ui-aid supplies the labels and module-atlas regenerates the registry that records route labels.", "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
               "value": { "score": 3, "why": "A Spanish-speaking aid user sees navigation in Spanish." },
@@ -7928,7 +7928,7 @@
             {
               "id": "8.12.7", "title": "Move the ui-applicant screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-applicant (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
               "status": "roadmap", "kind": "build", "modules": ["ui-applicant", "module-atlas"], "dependsOn": ["8.10.13"],
-              "scope": { "crossModuleReason": "ui-applicant supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "scope": { "crossModuleReason": "ui-applicant supplies the labels and module-atlas regenerates the registry that records route labels.", "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
               "value": { "score": 3, "why": "A Spanish-speaking applicant user sees navigation in Spanish." },
@@ -8424,7 +8424,7 @@
             {
               "id": "8.14.39", "title": "Move the ui-campus screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-campus (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
               "status": "roadmap", "kind": "build", "modules": ["ui-campus", "module-atlas"], "dependsOn": ["8.26.26"],
-              "scope": { "crossModuleReason": "ui-campus supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "scope": { "crossModuleReason": "ui-campus supplies the labels and module-atlas regenerates the registry that records route labels.", "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
               "value": { "score": 3, "why": "A Spanish-speaking campus user sees navigation in Spanish." },
@@ -8615,7 +8615,7 @@
             {
               "id": "8.15.21", "title": "Move the ui-catalog screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-catalog (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
               "status": "roadmap", "kind": "build", "modules": ["ui-catalog", "module-atlas"], "dependsOn": ["8.25.13"],
-              "scope": { "crossModuleReason": "ui-catalog supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "scope": { "crossModuleReason": "ui-catalog supplies the labels and module-atlas regenerates the registry that records route labels.", "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
               "value": { "score": 3, "why": "A Spanish-speaking catalog user sees navigation in Spanish." },
@@ -9139,7 +9139,7 @@
             {
               "id": "8.18.30", "title": "Move the ui-money screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-money (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
               "status": "roadmap", "kind": "build", "modules": ["ui-money", "module-atlas"], "dependsOn": ["8.11.16"],
-              "scope": { "crossModuleReason": "ui-money supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "scope": { "crossModuleReason": "ui-money supplies the labels and module-atlas regenerates the registry that records route labels.", "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
               "value": { "score": 3, "why": "A Spanish-speaking money user sees navigation in Spanish." },
@@ -9379,7 +9379,7 @@
             {
               "id": "8.20.13", "title": "Move the ui-policy screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-policy (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
               "status": "roadmap", "kind": "build", "modules": ["ui-policy", "module-atlas"], "dependsOn": ["8.21.22"],
-              "scope": { "crossModuleReason": "ui-policy supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "scope": { "crossModuleReason": "ui-policy supplies the labels and module-atlas regenerates the registry that records route labels.", "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
               "value": { "score": 3, "why": "A Spanish-speaking policy user sees navigation in Spanish." },
@@ -9712,7 +9712,7 @@
             {
               "id": "8.21.22", "title": "Move the ui-programs screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-programs (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
               "status": "roadmap", "kind": "build", "modules": ["ui-programs", "module-atlas"], "dependsOn": ["8.15.21"],
-              "scope": { "crossModuleReason": "ui-programs supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "scope": { "crossModuleReason": "ui-programs supplies the labels and module-atlas regenerates the registry that records route labels.", "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
               "value": { "score": 3, "why": "A Spanish-speaking programs user sees navigation in Spanish." },
@@ -9883,7 +9883,7 @@
             {
               "id": "8.22.16", "title": "Move the ui-recruiting screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-recruiting (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.\n\nImplementation source: docs/plans/RECRUITING-8.22-DELIVERY.md. Owner approved UI changes 2026-12-22. Use a dedicated worktree for this step.",
               "status": "roadmap", "kind": "build", "modules": ["ui-recruiting", "module-atlas"], "dependsOn": ["8.9.19"],
-              "scope": { "crossModuleReason": "ui-recruiting supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "scope": { "crossModuleReason": "ui-recruiting supplies the labels and module-atlas regenerates the registry that records route labels.", "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
               "value": { "score": 3, "why": "A Spanish-speaking recruiting user sees navigation in Spanish." },
@@ -10088,7 +10088,7 @@
             {
               "id": "8.23.16", "title": "Move the ui-registrar screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-registrar (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
               "status": "roadmap", "kind": "build", "modules": ["ui-registrar", "module-atlas"], "dependsOn": ["8.14.39"],
-              "scope": { "crossModuleReason": "ui-registrar supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "scope": { "crossModuleReason": "ui-registrar supplies the labels and module-atlas regenerates the registry that records route labels.", "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
               "value": { "score": 3, "why": "A Spanish-speaking registrar user sees navigation in Spanish." },
@@ -10658,7 +10658,7 @@
             {
               "id": "8.25.13", "title": "Move the ui-scheduler screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-scheduler (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.\n\nImplementation source (planning-first): docs/plans/SCHEDULER-8.25.8-13.md. Fixture prototype revision 1: docs/prototypes/scheduler-8.25.8-13.html. Owner explicitly approved fixture prototype revision 1 in this conversation on 2026-12-20, covering all five views, roles, translated labels and responsive states. Record this approval in owning step notes before implementation. Work serially in a separate worktree per step. 8.25.10 is already delivered and is not reopened.",
               "status": "roadmap", "kind": "build", "modules": ["ui-scheduler", "module-atlas"], "dependsOn": ["8.23.16"],
-              "scope": { "crossModuleReason": "ui-scheduler supplies the labels and module-atlas regenerates the registry that records route labels.", "docs": ["docs/plans/SCHEDULER-8.25.8-13.md", "docs/prototypes/scheduler-8.25.8-13.html"] },
+              "scope": { "crossModuleReason": "ui-scheduler supplies the labels and module-atlas regenerates the registry that records route labels.", "docs": ["docs/plans/SCHEDULER-8.25.8-13.md", "docs/prototypes/scheduler-8.25.8-13.html"], "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
               "value": { "score": 3, "why": "A Spanish-speaking scheduler user sees navigation in Spanish." },
@@ -10966,7 +10966,7 @@
             {
               "id": "8.26.26", "title": "Move the ui-services screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-services (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
               "status": "roadmap", "kind": "build", "modules": ["ui-services", "module-atlas"], "dependsOn": ["8.18.30"],
-              "scope": { "crossModuleReason": "ui-services supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "scope": { "crossModuleReason": "ui-services supplies the labels and module-atlas regenerates the registry that records route labels.", "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
               "value": { "score": 3, "why": "A Spanish-speaking services user sees navigation in Spanish." },
@@ -13804,7 +13804,7 @@
             {
               "id": "8.82.6", "title": "Move the ui-educator screens to translated route labels", "summary": "8.27.39 let a module give each route label as a translated message, and 8.27.47 did it for the student. Move every route label of ui-educator (all its roles) to translated messages (en-US and es-US, key parity test) using the student change as the pattern, and regenerate the Atlas registry so it records the message keys. Any view in the package that reads route.label directly is changed to use the kernel's translated label. Serial: every route-label step changes the committed Atlas registry, so they run one after another in this order.",
               "status": "roadmap", "kind": "build", "modules": ["ui-educator", "module-atlas"], "dependsOn": ["8.12.7"],
-              "scope": { "crossModuleReason": "ui-educator supplies the labels and module-atlas regenerates the registry that records route labels." },
+              "scope": { "crossModuleReason": "ui-educator supplies the labels and module-atlas regenerates the registry that records route labels.", "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Opt-in change inside one package; the role keeps its data and policy behaviour." },
               "value": { "score": 3, "why": "A Spanish-speaking educator user sees navigation in Spanish." },
