@@ -4127,6 +4127,16 @@
               "env": { "node": ">=24.0.0", "keys": [], "services": [], "ports": [] },
               "acceptance": ["Current approved import definitions are independently enumerated and the three stale host expectations are reconciled, including explicit new-import coverage.", "Students field/relationship oracles, ownership, provenance/freshness, layer separation, closed binding, real HTTP/client and no-write checks remain enforced.", "Focused files, root and pmo-entity groups, full quality, PMO scope and exact-head finish are recorded, retaining original failures."],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.110", "title": "Make transfer-event privacy assertions independent of import UUID text", "summary": "Investigate and repair the transfer-event privacy fixture in packages/platform-server/src/registration-events.test.js. Requirements and reproduced evidence: docs/plans/TRANSFER-EVENT-PRIVACY-UUID.md. A full local 8.14.33 quality run matched the forbidden credit string 12 inside an allowed random import UUID, despite an exact count-only payload. Preserve privacy assertions and production event behavior; compare field meaning or use an unambiguous canary rather than searching short numeric fragments in identifiers. Use its own implementation branch/worktree after this plan is merged.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"],
+              "scope": { "docs": ["docs/plans/TRANSFER-EVENT-PRIVACY-UUID.md"], "onboardingReason": "Test-only assertion repair; existing import setup, credentials and event configuration remain sufficient." },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Test-only scope; retain exact event schema and leakage detection, with no production edits." },
+              "value": { "score": 4, "why": "Random identifiers must not make the required privacy quality gate fail without a disclosure." },
+              "acceptance": ["The previously failing import UUID f3fb5e0c-df12-462c-928e-86d09e56c8db is accepted when the payload remains count-only, without replacing the runtime identifier generator or suppressing failures", "The test still rejects leaked institution, course, student name and credit value, and asserts the exact allowed event refs and payload shape; a positive control proves the forbidden credit disclosure is detected", "Production event generation, import semantics and read authorization remain unchanged", "The focused registration-event tests and the full platform-server test group pass on the same pushed head", "PMO checks, upstream verification and finish identify the owning pushed PR"],
+              "onboarding": "none"
             }
           ]
         },
