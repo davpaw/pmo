@@ -10,7 +10,7 @@ import { PIPELINE_STAGES, countsOf, holdsOf, ownedElsewhere, selectionOf } from 
  */
 /** The platform's attention items worked out from recorded events (8.23.24). Quiet: the command center draws it, not a card of its own. */
 export const ATTENTION_RESOURCE = Object.freeze({ id: 'registrar-attention', label: 'Attention items from events', path: '/v1/platform/registrar/attention', quiet: true })
-const EVENT_ROWS = Object.freeze({ holds: { id: 'ev-holds', route: 'enrollment' }, dropped: { id: 'ev-dropped', route: 'enrollment' }, grades: { id: 'ev-grades', route: 'record-corrections' }, integrations: { id: 'ev-integrations', route: null }, cancelled: { id: 'ev-cancelled', route: 'enrollment' } })
+const EVENT_ROWS = Object.freeze({ holds: { id: 'ev-holds', route: 'enrollment' }, dropped: { id: 'ev-dropped', route: 'enrollment' }, grades: { id: 'ev-grades', route: 'record-corrections' }, integrations: { id: 'ev-integrations', route: null }, cancelled: { id: 'ev-cancelled', route: 'enrollment' }, transcripts: { id: 'ev-transcripts', route: null }, requirements: { id: 'ev-requirements', route: null } })
 /** The systems the platform names that this screen has a label for; any other name is left out, so nothing the read carries is shown unreviewed. */
 export const KNOWN_SYSTEMS = Object.freeze(['dining', 'parking', 'calendar', 'organizations', 'messages', 'reports', 'audiences', 'marketcircle'])
 /** The event items the platform returned, as rows; null when the read has not been made. Only the known families are drawn. */

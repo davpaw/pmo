@@ -138,3 +138,26 @@ test('a cancelled row with no student count still draws, and a count that is not
   assert.doesNotMatch(page(CANCELLED({ affectedStudents: 'x' })), /students enrolled|NaN|undefined/)
   assert.equal(commandCenterOf(CANCELLED({ count: 0 })).rows.length, 0)
 })
+
+// Step 8.23.35: transfer transcripts and requirement changes in the attention table, as counts only, with plain text to say what to do.
+const FAMILIES = (items) => ({ ...connected([], 'en-US'), resources: { 'registrar-attention': { status: 'loaded', data: { items, notEvaluated: [] } } } })
+const TRANSCRIPTS = { id: 'transcripts', event: 'records.transfer_transcript_arrived', rank: 'upcoming', count: 4, windowDays: 30, policy: null }
+const REQUIREMENTS = { id: 'requirements', event: 'academics.requirement_changed', rank: 'upcoming', count: 2, windowDays: 30, policy: null }
+
+test('transfer transcripts and requirement changes are Upcoming rows with a count, plain text for the action and nothing to open', () => {
+  const state = FAMILIES([TRANSCRIPTS, REQUIREMENTS])
+  assert.deepEqual(commandCenterOf(state).rows.map((row) => [row.id, row.rank, row.count, row.route]), [['ev-transcripts', 'upcoming', 4, null], ['ev-requirements', 'upcoming', 2, null]])
+  const out = page(state)
+  const rowOf = (id) => out.slice(out.indexOf(`data-attention="${id}"`), out.indexOf('</tr>', out.indexOf(`data-attention="${id}"`)))
+  assert.match(rowOf('ev-transcripts'), /Transfer transcripts/); assert.match(rowOf('ev-transcripts'), /4 in 30 days/); assert.match(rowOf('ev-transcripts'), /Evaluate the credits/)
+  assert.match(rowOf('ev-requirements'), /Requirements changed/); assert.match(rowOf('ev-requirements'), /2 in 30 days/); assert.match(rowOf('ev-requirements'), /Review the requirement/)
+  for (const id of ['ev-transcripts', 'ev-requirements']) { assert.doesNotMatch(rowOf(id), /<button/, `${id}: nothing looks clickable`); assert.match(rowOf(id), /data-rank="upcoming"/) }
+  assert.doesNotMatch(out, /not checked yet|undefined|NaN/)
+  const es = page({ ...state, preferences: { language: 'es-US', locale: 'es-US' } })
+  assert.match(es, /Transcripciones de transferencia/); assert.match(es, /4 en 30 días/); assert.match(es, /Evalúe los créditos/)
+  assert.match(es, /Requisitos modificados/); assert.match(es, /2 en 30 días/); assert.match(es, /Revise el requisito/)
+})
+
+test('a transcripts or requirements item with no count, or a count of zero, draws no row', () => {
+  assert.equal(commandCenterOf(FAMILIES([{ ...TRANSCRIPTS, count: 0 }, { ...REQUIREMENTS, count: 'x' }])).rows.length, 0)
+})
