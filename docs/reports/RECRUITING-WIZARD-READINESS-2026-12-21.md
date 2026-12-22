@@ -1,4 +1,4 @@
-# Recruiting wizard browser readiness follow-up
+# Recruiting browser readiness follow-up
 
 Observed during refreshed Housing 8.14.33 full local quality on pushed head
 `fdd2eb177a91521d9002dc662aa520045ecce8aa`:
@@ -36,3 +36,22 @@ is planned. Run isolated repeated checks, the Recruiting package and complete UI
 group on the same pushed head; retain failed and passing evidence separately.
 Commit/push, open the implementation PR, update the owning PMO step and run its
 scope/upstream/exact-head finish protocol before reporting delivery.
+
+## Additional Scheduler Home observation
+
+On unchanged pushed Scheduler Home head
+`0316b7235e1c8531e1c171d49200edf55e604b35`, the full local run captured the
+same `Browser did not settle` harness error in two other Recruiting journeys:
+
+- `limits-browser.test.js:40` (approval limits), about 56.4 seconds.
+- `pipeline-browser.test.js:40` (Pipeline and Start a campaign), about 51.2 seconds.
+- Both stacks point to `browser-harness.js:42/55`; no failing layout or workflow
+  assertion established a product defect. The wizard browser journey passed in
+  this run (about 31.1 seconds).
+- All 14 exact-head CI checks passed. The original local log is retained at
+  `/tmp/scheduler-home-14-full.txt`; no aggregate success is claimed.
+
+Include all three Recruiting browser journeys in the same lifecycle diagnosis.
+Preserve their real controls, workflow completion and preference assertions;
+this observation does not authorize product changes or blind timeout increases.
+Independent complete UI-group rerun results will be recorded separately.
