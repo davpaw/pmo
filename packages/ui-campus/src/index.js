@@ -12,6 +12,7 @@ import {
 import { renderAnnouncements, renderDining, renderEvents, renderHousing, renderModeration, renderParking, renderSafety } from './views.js'
 import { campusApi, campusResources } from './api.js'
 import { diningExtrasPart } from './dining-part.js'
+import { announcementDraftPart } from './announcements-part.js'
 import { housingHomeRoute, renderHousingHome } from './housing-home.js'
 import { housingMobile, housingMobileText } from './housing-mobile.js'
 
@@ -125,7 +126,7 @@ export const moderationPart = rulePart({
  */
 export const announcementPart = definePart({
   id: 'campus-announcements',
-  requires: [requestsPart],
+  requires: [requestsPart, announcementDraftPart],
   errors: ANNOUNCE_ERRORS,
 
   state: () => ({ announcements: [], announceErrors: [] }),
@@ -146,7 +147,7 @@ export const announcementPart = definePart({
       const announcement = { id: ctx.newId('ann'), ...clean, reach, proposalId: null }
       const proposal = announcementProposal({ id: ctx.newId('prop'), announcement, reach, screen: screenAnnouncement(clean), now: ctx.nowIso() })
       announcement.proposalId = proposal.id
-      ctx.set({ announcements: [announcement, ...state.announcements], announceErrors: [], ...ctx.services.requests.propose(proposal), ...ctx.flash('Sent to student affairs') })
+      ctx.set({ announcements: [announcement, ...state.announcements], announceErrors: [], annDraft: { title: '', body: '', audience: 'all-students', sentence: '', proposedFor: null }, annAssist: null, ...ctx.services.requests.propose(proposal), ...ctx.flash('Sent to student affairs') })
       return { ok: true, announcementId: announcement.id, proposalId: proposal.id }
     },
   }),

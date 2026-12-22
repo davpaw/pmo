@@ -6,6 +6,7 @@ import { FINE_RULE_LIMITS, PARKING_RULE_LIMITS } from '@highered/parking'
 import { DISCLOSURE_RULE_LIMITS, SAFETY_RULE_LIMITS } from '@highered/safety'
 import { ANNOUNCEMENT_AUDIENCES, ANNOUNCEMENT_LIMITS, MODERATION_RULE_LIMITS } from '@highered/campus-life'
 import { diningMessage, plainOf } from './dining-copy.js'
+import { announcementMessage } from './announcements-copy.js'
 import {
   AUDIENCE_LABEL, STATUS_CHIP, announcementStatus, campusLifeData, crewSummary, diningData, disclosureSummary, fineSummary, gateSample,
   housingData, moderationData, parkingData, roommateSummary, safetyData,
@@ -224,30 +225,69 @@ export const renderEvents = (state) => {
 }
 
 export const renderAnnouncements = (state) => {
+  const m = (id, values) => announcementMessage(state, id, values)
+  const format = createFormatters(state.preferences)
+  const n = (value) => plainOf(format.number(value))
+  const when = (value) => plainOf(format.dateTime(value))
   const author = state.role === 'events-moderator'
   const service = campusLifeData()
+  const total = service.reach('all-students')
+  const draft = state.annDraft ?? { title: '', body: '', audience: 'all-students' }
+  const screened = draft.title.trim() !== '' || draft.body.trim() !== '' ? service.screenAnnouncement({ title: draft.title, body: draft.body }) : null
+  const terms = screened ? plainOf(format.list(screened.hits)) : ''
+  const assist = state.annAssist
+  const timeline = (item) => {
+    const proposal = state.proposals.find((entry) => entry.id === item.proposalId)
+    const decided = proposal?.decision
+    const closed = proposal && proposal.status !== 'pending'
+    return html`<ol class="plain" data-announcement-timeline aria-label="${m('timeline.label')}">
+      <li>${m('timeline.sent', { when: proposal?.requestedAt ? when(proposal.requestedAt) : '' })}</li>
+      ${closed
+    ? html`<li>${m(proposal.status === 'approved' ? 'timeline.approved' : 'timeline.declined', { by: decided?.by ?? '', when: decided?.at ? when(decided.at) : '' })}</li>
+      ${proposal.status === 'approved' ? '' : html`<li data-decline-reason>${decided?.reason ? m('timeline.reason', { reason: decided.reason }) : m('timeline.noReason')}</li>`}`
+    : html`<li>${m('timeline.awaiting')}</li>`}
+    </ol>`
+  }
   return html`<section aria-labelledby="ann-h">
-    <h2 id="ann-h">Announcements</h2>
+    <h2 id="ann-h">${m('title')}</h2>
     ${pausedNote(state)}
     ${errorsOf(state.announceErrors)}
-    ${author ? html`<form class="card" data-form="announcement">
-      <h3>Draft an announcement</h3>
+    ${author ? html`<form class="card" data-form="announcement-assist">
+      <h3>${m('assist.title')}</h3>
+      <div class="fields"><div class="field"><label for="ann-sentence">${m('assist.label')}</label><textarea id="ann-sentence" name="sentence" rows="2" maxlength="${ANNOUNCEMENT_LIMITS.bodyMax}">${draft.sentence ?? ''}</textarea></div></div>
+      <p class="small muted">${m('assist.note')}</p>
+      ${assist ? html`<div class="notice" role="status" data-assist-result>${assist.empty ? m('assist.empty') : html`<strong>${m('assist.proposed')}</strong><p>${m(`assist.reason.${assist.audience}`, { count: n(assist.count), total: n(assist.total) })}</p>`}</div>` : ''}
+      ${button({ label: m('assist.button'), type: 'submit' })}
+    </form>
+    <form class="card" data-form="announcement">
+      <h3>${m('draft.title')}</h3>
       <div class="fields">
-        <div class="field"><label for="ann-title">Title</label><input id="ann-title" name="title" type="text" maxlength="${ANNOUNCEMENT_LIMITS.titleMax}" autocomplete="off" /></div>
-        <div class="field"><label for="ann-body">Message</label><textarea id="ann-body" name="body" rows="4" maxlength="${ANNOUNCEMENT_LIMITS.bodyMax}"></textarea></div>
-        <div class="field"><label for="ann-audience">Audience</label>
-          <select id="ann-audience" name="audience">${ANNOUNCEMENT_AUDIENCES.map((audience) => html`<option value="${audience}">${AUDIENCE_LABEL[audience]} · reaches ${service.reach(audience)}</option>`)}</select></div>
+        <div class="field"><label for="ann-title">${m('draft.heading')}</label><input id="ann-title" name="title" type="text" maxlength="${ANNOUNCEMENT_LIMITS.titleMax}" autocomplete="off" value="${draft.title}" data-change="announcement-draft" /></div>
+        <div class="field"><label for="ann-body">${m('draft.body')}</label><textarea id="ann-body" name="body" rows="4" maxlength="${ANNOUNCEMENT_LIMITS.bodyMax}" data-change="announcement-draft">${draft.body}</textarea></div>
+        <div class="field"><label for="ann-audience">${m('draft.audience')}</label>
+          <select id="ann-audience" name="audience" data-change="announcement-draft">${ANNOUNCEMENT_AUDIENCES.map((audience) => html`<option value="${audience}" ${audience === draft.audience ? 'selected' : ''}>${m(`audience.${audience}`)}</option>`)}</select></div>
       </div>
-      <p class="small muted">Student affairs approves it after seeing the audience size and the screening result. You cannot approve your own announcement.</p>
-      ${button({ label: 'Send to student affairs', kind: 'primary', type: 'submit' })}
+      <p class="small muted" data-audience-reach>${m('draft.reach', { count: n(service.reach(draft.audience)), total: n(total) })}</p>
+      <div class="notice" data-screening role="status">
+        <strong>${m('screen.title')}</strong>
+        <p class="small">${m('screen.checked')}</p>
+        <p data-screening-result>${screened === null ? m('screen.waiting') : screened.risk === 'none' ? m('screen.none') : m(screened.risk === 'high' ? 'screen.high' : 'screen.low', { terms })}</p>
+        <p class="small muted">${m('screen.note')}</p>
+      </div>
+      <div class="notice" data-preview>
+        <strong>${m('preview.title')}</strong>
+        ${screened === null ? html`<p class="small muted">${m('preview.empty')}</p>` : html`<p><strong>${draft.title}</strong></p><p>${draft.body}</p><p class="small muted">${m('preview.audience', { audience: plainOf(m(`audience.${draft.audience}`)) })}</p>`}
+      </div>
+      <p class="small muted">${m('draft.note')}</p>
+      ${button({ label: m('draft.send'), kind: 'primary', type: 'submit' })}
     </form>` : ''}
     <div class="card">
-      <h3>Announcements</h3>
+      <h3>${m('list.title')}</h3>
       ${state.announcements.length === 0
-    ? html`<p class="small muted">No announcement has been drafted yet.</p>`
+    ? html`<p class="small muted">${m('list.empty')}</p>`
     : html`<ul class="plain">${state.announcements.map((item) => {
-      const [text, tone] = STATUS_CHIP[announcementStatus(state, item.proposalId)]
-      return html`<li class="row row--between" data-announcement="${item.id}"><span>${item.title} · ${AUDIENCE_LABEL[item.audience]} · reaches ${item.reach}</span>${statusPill({ label: text, tone: tone })}</li>`
+      const status = announcementStatus(state, item.proposalId)
+      return html`<li data-announcement="${item.id}"><div class="row row--between"><span>${item.title} · ${m('list.reaches', { audience: plainOf(m(`audience.${item.audience}`)), count: n(item.reach) })}</span>${statusPill({ label: m(`status.${status}`), tone: STATUS_CHIP[status][1] })}</div>${timeline(item)}</li>`
     })}</ul>`}
     </div>
   </section>`
