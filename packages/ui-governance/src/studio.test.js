@@ -382,3 +382,54 @@ test('the Simulation lab is in Spanish with the same keys', () => {
   for (const key of keys) assert.notEqual(toHtml(es.m(key, args)), toHtml(en.m(key, args)), key)
   for (const key of ['labFlip.released', 'labFlip.flagged']) assert.notEqual(toHtml(es.m(key, { limit: 'x' })), toHtml(en.m(key, { limit: 'x' })), key)
 })
+
+// Step 8.20.16: an owner confirms or dismisses a suggested finding with a reason; a reader cannot; decided findings stay listed; a draft links back.
+const ownerMeta = { grants: { author: ['policy.author'], reader: ['policy.review'] } }
+const decide = (preferences, extra = {}, role = 'author') => toHtml(renderStudioFindings({ ...state(preferences, extra.drafts || []), role, findingDecisions: [], ...extra }, ownerMeta))
+const decided = { id: 'conflict-pol-overload-pol-transfer', outcome: 'dismissed', reason: 'They are meant to differ.', role: 'author', by: 'Priya', at: '2026-10-18T14:00:00Z' }
+
+test('an owner sees a required-reason form with confirm and dismiss; each suggestion cites the policies compared and the assistant origin', () => {
+  const out = decide({})
+  assert.match(out, /Open findings \(4\)/)
+  assert.equal((out.match(/data-form="finding-decision"/g) || []).length, 4)
+  assert.match(out, /<textarea id="fr-conflict-pol-overload-pol-transfer" name="reason" rows="2" required minlength="10"/)
+  assert.match(out, /value="confirm"/);assert.match(out, /value="dismiss"/)
+  assert.match(out, /data-origin="assistant">Proposed by the assistant by comparing: Credit overload review, Transfer credit review\./)
+  assert.match(out, /Policies compared<\/dt><dd>Credit overload review, Transfer credit review/)
+  assert.match(out, /does not say that any policy complies or does not comply/)
+  assert.doesNotMatch(out, /is compliant|is covered/)
+})
+test('a reader without the author grant sees no decision form and is told an owner decides', () => {
+  const out = decide({}, {}, 'reader')
+  assert.doesNotMatch(out, /data-form="finding-decision"|finding-reopen|data-form="finding-draft"/)
+  assert.match(out, /data-reader-note>Only a policy owner confirms or dismisses a finding\./)
+  assert.doesNotMatch(toHtml(renderStudioFindings(state({}, []))), /data-form="finding-decision"/, 'no meta means no owner')
+})
+test('a dismissed finding moves to the decided list with who, when and why, and can be reopened', () => {
+  const out = decide({}, { findingDecisions: [decided] })
+  assert.match(out, /Open findings \(3\)/);assert.match(out, /Decided finding \(1\)/)
+  assert.match(out, /data-decided="dismissed"/)
+  assert.match(out, /data-decision="dismissed">[\s\S]*Dismissed[\s\S]*Decided by Priya on Oct 18, 2026/)
+  assert.match(out, /Reason: They are meant to differ\./)
+  assert.match(out, /data-action="finding-reopen" data-id="conflict-pol-overload-pol-transfer"/)
+  assert.match(decide({ language: 'es-US' }, { findingDecisions: [decided] }), /Hallazgo decidido \(1\)[\s\S]*Descartado[\s\S]*Decidido por Priya el [\s\S]*Motivo: They are meant to differ\./)
+})
+test('a confirmed finding offers one draft form for each policy compared, prefilled with the other limit, and links back once started', () => {
+  const confirmed = { ...decided, outcome: 'confirmed', reason: 'The limits should match.' }
+  const out = decide({}, { findingDecisions: [confirmed] })
+  assert.equal((out.match(/data-form="finding-draft"/g) || []).length, 2)
+  assert.match(out, /data-form="finding-draft" data-id="conflict-pol-overload-pol-transfer" data-policy="pol-overload"/)
+  assert.match(out, /Start a draft for Credit overload review/)
+  const started = decide({}, { findingDecisions: [confirmed], drafts: [{ ...mineDraft(), findingId: confirmed.id }] })
+  assert.doesNotMatch(started, /data-form="finding-draft"|finding-reopen/)
+  assert.match(started, /A draft was started from this finding: Credit overload review, Draft\./)
+  assert.match(toHtml(renderStudioDrafts(state({}, [{ ...mineDraft(), findingId: confirmed.id }]), ownerMeta)), /data-from-finding="conflict-pol-overload-pol-transfer">Started from the finding: Two policies set different credit limits/)
+})
+test('the decision copy has the same keys in both languages', () => {
+  const en = studioMessages({}), es = studioMessages({ language: 'es-US' })
+  for (const key of ['fndOpenHeading', 'fndOpenNone', 'fndDecidedHeading', 'fndDecidedNone', 'fndAssistant', 'fndCompared', 'fndReason', 'fndReasonHint', 'fndConfirmButton', 'fndDismissButton', 'fndReaderNote', 'fndDecisionHeading', 'fnd.confirmed', 'fnd.dismissed', 'fndDecidedBy', 'fndReasonLine', 'fndReopen', 'fndReopenNote', 'fndStartHeading', 'fndStartNote', 'fndDraftValue', 'fndDraftFor', 'fndDraftStarted', 'fndFromFinding', 'fndSeeFinding', 'fndStartButton', 'fndBlockingNote', 'fndOpenDrafts']) {
+    const params = { count: 2, policies: 'a', by: 'b', date: 'c', reason: 'd', name: 'e', status: 'f', title: 'g' }
+    assert.notEqual(toHtml(es.m(key, params)), toHtml(en.m(key, params)), key)
+    assert.doesNotMatch(toHtml(es.m(key, params)), /\{|\}/, key)
+  }
+})

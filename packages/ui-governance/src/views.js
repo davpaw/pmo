@@ -1,7 +1,7 @@
 import { createFormatters, decisionCard, html, raw, statusPill, toHtml, button } from '@highered/shared-ui'
 import { pausedNote, renderTimeline, roleLabel } from '@highered/ui-kernel'
 import { studioMessages } from './studio-copy.js'
-import { POLICIES, REVIEW_DUE_DAYS, flaggedAt, flippedCases, policyById, reviewDueAt } from './policies.js'
+import { FINDING_REASON_MIN, POLICIES, REVIEW_DUE_DAYS, flaggedAt, flippedCases, policyById, reviewDueAt, suggestedFindings } from './policies.js'
 
 const pill = ([label, tone = 'neutral']) => statusPill({ label, tone })
 const DRAFT_STEPS = Object.freeze(['draft', 'simulated', 'in-review', 'approved', 'published'])
@@ -94,6 +94,11 @@ const renderDraftActions = (state, draft, policy, { author, reviewer }, t) => {
   return ''
 }
 
+const findingTitle = (id, t) => {
+  const finding = suggestedFindings().find((entry) => entry.id === id)
+  if (!finding) return id
+  return label(finding.kind === 'conflict' ? t.m('fndConflictTitle') : t.m('fndNoSourceTitle', { name: t.policyText(finding.policies[0]).name }))
+}
 const renderDraft = (state, draft, can, t) => {
   const policy = policyById(draft.policyId)
   const words = t.policyText(policy)
@@ -103,6 +108,7 @@ const renderDraft = (state, draft, can, t) => {
     status: { label: label(t.m(`step.${draft.status}`)), tone: DRAFT_TONE[draft.status] },
     body: html`${renderStepper(draft, t)}
     ${draft.origin === 'words' && html`<p class="notice" data-origin="words">${pill([label(t.m('proposedBadge')), 'info'])} ${t.m('proposalNote', { words: draft.statedChange })}</p>`}
+    ${draft.findingId && html`<p class="notice" data-from-finding="${draft.findingId}">${t.m('fndFromFinding', { title: findingTitle(draft.findingId, t) })}</p>`}
     ${renderSimulation(policy, draft, t)}
     ${renderAssessment(policy, draft, t)}
     ${draft.approvals.length > 0 && html`<h3>${t.m('reviews')}</h3><ul>${draft.approvals.map((entry) => html`<li>${entry.by} (${roleLabel(entry.role)}): ${entry.note}</li>`)}</ul>`}
@@ -203,6 +209,7 @@ export const renderStudioDrafts = (state, meta) => {
       <div class="row row--between"><h2 id="mine-${draft.id}">${t.m(`draftTitle.${policy.param.unit}`, { name: words.name, from: t.number(draft.currentValue), to: draft.newValue })}</h2>
         <span>${pill([label(t.m(`step.${draft.status}`)), DRAFT_TONE[draft.status]])} ${pill([label(t.m('draftSample')), 'neutral'])}</span></div>
       <p class="muted">${words.label}</p>
+      ${draft.findingId ? html`<p data-from-finding="${draft.findingId}">${t.m('fndFromFinding', { title: findingTitle(draft.findingId, t) })}</p><div class="row">${button({ label: label(t.m('fndSeeFinding')), data: { action: 'navigate', route: 'policy-findings' } })}</div>` : ''}
       <dl class="compare">
         <div><dt>${t.m('valueNow')}</dt><dd>${t.m(unit, { value: draft.currentValue })}</dd></div>
         <div><dt>${t.m('valueProposed')}</dt><dd>${t.m(unit, { value: draft.newValue })}</dd></div>
@@ -231,50 +238,98 @@ export const renderStudioDrafts = (state, meta) => {
 }
 
 /**
- * The Findings tab of the standalone studio (8.20.7): possible gaps and conflicts drawn from the sample policies. Every finding is a
- * suggestion marked not assessed; nothing here confirms, dismisses or states compliance, and a framework tag is never shown as coverage.
+ * The Findings tab of the standalone studio (8.20.7, 8.20.16): possible gaps and conflicts the assistant proposes by comparing the
+ * sample policies. Every finding is a suggestion marked not assessed and names the policies compared; nothing here states compliance,
+ * and a framework tag is never shown as coverage. A policy owner confirms or dismisses a finding with a required reason; the decision
+ * keeps who and when. A dismissed finding stays in the decided list and can be reopened; a confirmed one starts a draft that links back.
  */
 const SEVERITY_TONE = Object.freeze({ warning: 'warn', info: 'info' })
-const suggestFindings = (t) => {
-  const found = []
-  const byUnit = POLICIES.filter((policy) => policy.param.unit === 'credits')
-  for (const [index, first] of byUnit.entries()) {
-    for (const second of byUnit.slice(index + 1)) {
-      if (first.param.value !== second.param.value) found.push({ id: `conflict-${first.id}-${second.id}`, severity: 'warning', policies: [first, second], title: t.m('fndConflictTitle'), detail: t.m('fndConflictDetail', { first: t.policyText(first).name, firstValue: t.s('unitValue.credits', { value: first.param.value }), second: t.policyText(second).name, secondValue: t.s('unitValue.credits', { value: second.param.value }) }) })
-    }
+const OPEN_DRAFT = Object.freeze(['draft', 'simulated', 'in-review', 'approved'])
+const suggestFindings = (t) => suggestedFindings().map((finding) => {
+  if (finding.kind === 'conflict') {
+    const [first, second] = finding.policies
+    return { ...finding, title: t.m('fndConflictTitle'), detail: t.m('fndConflictDetail', { first: t.policyText(first).name, firstValue: t.s('unitValue.credits', { value: first.param.value }), second: t.policyText(second).name, secondValue: t.s('unitValue.credits', { value: second.param.value }) }) }
   }
-  for (const policy of POLICIES) found.push({ id: `source-${policy.id}`, severity: 'info', policies: [policy], title: t.m('fndNoSourceTitle', { name: t.policyText(policy).name }), detail: t.m('fndNoSourceDetail') })
-  return found
-}
-export const renderStudioFindings = (state) => {
+  const [policy] = finding.policies
+  return { ...finding, title: t.m('fndNoSourceTitle', { name: t.policyText(policy).name }), detail: t.m('fndNoSourceDetail') }
+})
+export const renderStudioFindings = (state, meta) => {
   const t = studioMessages(state.preferences)
+  const f = createFormatters(state.preferences)
+  const owner = Boolean(meta) && (meta.grants[state.role] || []).includes('policy.author')
   const found = suggestFindings(t)
+  const decisions = state.findingDecisions || []
+  const decisionOf = (id) => decisions.find((entry) => entry.id === id)
+  const names = (finding) => finding.policies.map((policy) => t.policyText(policy).name).join(', ')
+  const draftForm = (finding, policy) => {
+    const current = state.policies.find((entry) => entry.id === policy.id)
+    const other = finding.policies.find((entry) => entry.id !== policy.id)
+    const suggested = other ? state.policies.find((entry) => entry.id === other.id).value : current.value
+    const name = t.policyText(policy).name
+    if (state.drafts.some((draft) => draft.policyId === policy.id && OPEN_DRAFT.includes(draft.status))) return html`<p>${name}: ${pill([label(t.m('draftOpen')), 'info'])}</p>`
+    return html`<form class="fields" data-form="finding-draft" data-id="${finding.id}" data-policy="${policy.id}">
+      <div class="field"><label for="fd-${finding.id}-${policy.id}">${t.m('fndDraftValue', { name })}</label>
+        <input id="fd-${finding.id}-${policy.id}" name="value" type="number" inputmode="numeric" step="1" min="${policy.param.min}" max="${policy.param.max}" value="${suggested}" required /></div>
+      ${button({ label: label(t.m('fndDraftFor', { name })), type: 'submit' })}</form>`
+  }
+  const decisionArea = (finding, decision) => {
+    const linked = state.drafts.find((draft) => draft.findingId === finding.id)
+    if (!decision) {
+      return owner
+        ? html`<form class="fields" data-form="finding-decision" data-id="${finding.id}">
+            <div class="field"><label for="fr-${finding.id}">${t.m('fndReason')}</label>
+              <textarea id="fr-${finding.id}" name="reason" rows="2" required minlength="${FINDING_REASON_MIN}" maxlength="500" aria-describedby="frh-${finding.id}"></textarea>
+              <p class="muted" id="frh-${finding.id}">${t.m('fndReasonHint', { count: t.number(FINDING_REASON_MIN) })}</p></div>
+            <div class="row">${button({ label: label(t.m('fndConfirmButton')), type: 'submit', name: 'decision', value: 'confirm', kind: 'primary' })}${button({ label: label(t.m('fndDismissButton')), type: 'submit', name: 'decision', value: 'dismiss' })}</div></form>`
+        : html`<p class="muted" data-reader-note>${t.m('fndReaderNote')}</p>`
+    }
+    return html`<h3>${t.m('fndDecisionHeading')}</h3>
+      <p data-decision="${decision.outcome}">${pill([label(t.m(`fnd.${decision.outcome}`)), decision.outcome === 'confirmed' ? 'ok' : 'neutral'])} ${t.m('fndDecidedBy', { by: decision.by, date: label(f.dateTime(decision.at)) })}</p>
+      <p>${t.m('fndReasonLine', { reason: decision.reason })}</p>
+      ${decision.outcome === 'confirmed' ? (linked
+        ? html`<p>${t.m('fndDraftStarted', { name: t.policyText(policyById(linked.policyId)).name, status: t.s(`step.${linked.status}`) })}</p><div class="row">${button({ label: label(t.m('fndOpenDrafts')), data: { action: 'navigate', route: 'policy-drafts' } })}</div>`
+        : owner ? html`<h3>${t.m('fndStartHeading')}</h3><p class="muted">${t.m('fndStartNote')}</p>${finding.policies.map((policy) => draftForm(finding, policy))}` : '') : ''}
+      ${owner && !linked ? html`<div class="row">${button({ label: label(t.m('fndReopen')), data: { action: 'finding-reopen', id: finding.id } })}</div><p class="muted">${t.m('fndReopenNote')}</p>` : ''}`
+  }
   const card = (finding) => {
+    const decision = decisionOf(finding.id)
     const drafted = state.drafts.filter((draft) => finding.policies.some((policy) => policy.id === draft.policyId))
-    return html`<article class="card" data-finding="${finding.id}" aria-labelledby="find-${finding.id}">
-      <div class="row row--between"><h2 id="find-${finding.id}">${finding.title}</h2>
+    return html`<article class="card" data-finding="${finding.id}" data-decided="${decision ? decision.outcome : 'open'}" aria-labelledby="find-${finding.id}">
+      <div class="row row--between"><h3 id="find-${finding.id}">${finding.title}</h3>
         <span>${pill([label(t.m(`fndSev.${finding.severity}`)), SEVERITY_TONE[finding.severity]])} ${pill([label(t.m('fndSuggested')), 'neutral'])}</span></div>
       <p>${finding.detail}</p>
+      <p data-origin="assistant">${t.m('fndAssistant', { policies: names(finding) })}</p>
       <dl class="compare">
         <div><dt>${t.m('fndSeverity')}</dt><dd>${t.m(`fndSev.${finding.severity}`)}</dd></div>
-        <div><dt>${t.m('fndPolicy')}</dt><dd>${finding.policies.map((policy) => t.policyText(policy).name).join(', ')}</dd></div>
+        <div><dt>${t.m('fndCompared')}</dt><dd>${names(finding)}</dd></div>
         <div><dt>${t.m('fndRule')}</dt><dd>${finding.policies.map((policy) => t.policyText(policy).label).join(', ')}</dd></div>
-        <div><dt>${t.m('fndSource')}</dt><dd>${finding.id.startsWith('source-') ? t.m('fndSourceNone') : finding.policies.map((policy) => t.s(`authority.${policy.authority}`)).join('; ')}</dd></div>
+        <div><dt>${t.m('fndSource')}</dt><dd>${finding.kind === 'source' ? t.m('fndSourceNone') : finding.policies.map((policy) => t.s(`authority.${policy.authority}`)).join('; ')}</dd></div>
         <div><dt>${t.m('fndFramework')}</dt><dd>${t.m('fndFrameworkNone')}</dd></div>
         <div><dt>${t.m('fndAssessed')}</dt><dd>${t.m('fndAssessedNone')}</dd></div>
       </dl>
       <h3>${t.m('fndDraft')}</h3>
       ${drafted.length ? html`<ul class="plain">${drafted.map((draft) => html`<li>${t.m('fndDraftLine', { name: t.policyText(policyById(draft.policyId)).name, status: t.s(`step.${draft.status}`) })}</li>`)}</ul>` : html`<p class="muted">${t.m('fndDraftNone')}</p>`}
-      <div class="row">${button({ label: label(t.m('fndOpenPolicy')), data: { action: 'navigate', route: 'studio' } })}${drafted.length ? button({ label: label(t.m('openDraft')), data: { action: 'navigate', route: 'policy-drafts' } }) : button({ label: label(t.m('fndStartDraft')), kind: 'primary', data: { action: 'navigate', route: 'studio' } })}</div>
+      <div class="row">${button({ label: label(t.m('fndOpenPolicy')), data: { action: 'navigate', route: 'studio' } })}${drafted.length ? button({ label: label(t.m('fndOpenDrafts')), data: { action: 'navigate', route: 'policy-drafts' } }) : ''}</div>
       <p class="muted">${t.m('fndLinkNote')}</p>
+      ${decisionArea(finding, decision)}
     </article>`
   }
+  const open = found.filter((finding) => !decisionOf(finding.id))
+  const decided = found.filter((finding) => decisionOf(finding.id))
   return html`<div class="stack">
     <header class="page-head"><div><h1>${t.m('fndTitle')}</h1><p class="muted">${t.m('fndSub')}</p></div></header>
     ${pausedNote(state)}
     <section class="stack" data-sample="synthetic" aria-label="${label(t.m('fndSuggested'))}">
       <p role="status" data-assessment="none">${t.m('fndNotAssessed')}</p>
-      ${found.length ? html`<p><strong>${t.m('fndCount', { count: found.length })}</strong></p>${found.map(card)}` : html`<section class="card"><p>${t.m('fndNone')}</p></section>`}
+      ${found.length ? html`<p><strong>${t.m('fndCount', { count: found.length })}</strong></p>` : html`<section class="card"><p>${t.m('fndNone')}</p></section>`}
+      <section class="stack" aria-labelledby="fnd-open-title" data-findings="open">
+        <h2 id="fnd-open-title">${t.m('fndOpenHeading', { count: open.length })}</h2>
+        ${open.length ? open.map(card) : html`<section class="card"><p class="muted">${t.m('fndOpenNone')}</p></section>`}
+      </section>
+      <section class="stack" aria-labelledby="fnd-decided-title" data-findings="decided">
+        <h2 id="fnd-decided-title">${t.m('fndDecidedHeading', { count: decided.length })}</h2>
+        ${decided.length ? decided.map(card) : html`<section class="card"><p class="muted">${t.m('fndDecidedNone')}</p></section>`}
+      </section>
       <p class="muted">${t.m('fndConfirm')}</p>
     </section>
   </div>`

@@ -60,6 +60,8 @@ window.store=createHost({modules:[policyModule],platform:{url:location.origin,de
   else if(u.pathname==='/v1/platform/policies/rollback'){body={draft:{id:'draft-rollback',status:'draft'}};status=201}
   else if(u.pathname.endsWith('/scenarios')){window.saved['draft-browser']={draftId:'draft-browser',revision:(window.saved['draft-browser']?.revision||0)+1,scenarios:data.scenarios,at:data.at,replay:data.replay};body={scenarioSet:window.saved['draft-browser']}}
   else if(u.pathname.endsWith('/compare'))body={report};
+  else if(u.pathname.includes('/policy-findings/')&&u.pathname.endsWith('/decision')){const f=window.apiFindings[0];if(data.decision==='reopen'){delete f.decision;f.status='open'}else{f.decision={outcome:data.decision==='confirm'?'confirmed':'dismissed',reason:data.reason,byId:window.actorId,at:'2026-12-21T10:00:00.000Z'};if(data.decision==='dismiss')f.status='dismissed'}f.revision++;body={finding:f}}
+  else if(u.pathname.includes('/policy-findings/')&&u.pathname.endsWith('/draft')){const f=window.apiFindings[0];f.correctiveDraftId='draft-linked';f.revision++;window.apiDrafts.push({id:'draft-linked',revision:1,author:{id:window.actorId},policy:{id:'release',title:'Release policy',version:4},status:'draft',reviews:[],requiredReviews:1,assuranceStale:false,fromFinding:{id:f.id,draftId:'draft-mine'}});body={finding:f,draft:window.apiDrafts.at(-1)};status=201}
   else {const d=window.apiDrafts[0];if(u.pathname.endsWith('/simulate'))d.simulation={analysis:report};if(u.pathname.endsWith('/submit'))d.status='in_review';if(u.pathname.endsWith('/review')){d.status='approved';d.reviews.push({actorId:window.actorId,decision:data.decision})}if(u.pathname.endsWith('/publish'))d.status='published';body={draft:d}}
  }
  else if(u.pathname==='/v1/platform/policy-assurance')body={schemaVersion:'2026-12-06.policy-assurance.v1',at:'2026-12-06',canReassess:true,counts:{policies:1,findings:1,overdueReviews:1,staleSimulations:1},queues:[{policyId:'release',version:2,title:'Server-owned release policy',reason:'overdue-review',dueAt:'2026-12-01',ownerId:'author'}],ownerQueue:[],coverage:{universe:'unknown',denominator:0,reports:[]},reminders:[{policyId:'release',version:2,title:'Server-owned release policy',reason:'overdue-review',status:'failed',error:'INBOX_DELIVERY_FAILED'}],monitor:{configured:true,enabled:true,timezone:'UTC'},unassessed:['External sources require review.']};
@@ -252,6 +254,43 @@ test('browser Findings tab shows severity, policy, rule and source and says it p
   assert.equal(await p.evaluate(`document.documentElement.scrollWidth<=window.innerWidth+1`),true,`${label}: fits 320px`)
   assert.equal(await p.evaluate(`[...document.querySelectorAll('#app main button')].every(b=>!b.offsetParent||b.getBoundingClientRect().height>=43)`),true,`${label}: targets are 44px`)
  }
+})
+
+test('browser Findings: the owner decides with a required reason, a dismissal stays in the decided list and can be reopened, a confirmation starts a linked draft, and a reader cannot decide (8.20.16)',{skip:chrome?false:'Chrome is not installed',timeout:120000},async t=>{
+ const page=await launch(t),p=await page()
+ await p.send('Emulation.setDeviceMetricsOverride',{width:320,height:800,deviceScaleFactor:1,mobile:false})
+ const id='a'.repeat(32)
+ await p.evaluate(`window.apiFindings.push({schemaVersion:'2026-12-05.policy-finding.v1',id:'${id}',draftId:'draft-mine',sourceId:'f',type:'coverage-warning',severity:'warning',blocking:false,policyVersions:['release@3'],scope:{},evidence:{requirementId:'req-7',message:'Requirement req-7: uncovered.'},ownerId:null,dueAt:null,status:'open',revision:1,canDecide:true,binding:'${'b'.repeat(64)}',observedAt:'2026-12-20T15:30:00.000Z',history:[],actions:[]})`)
+ const fit=async label=>{
+  assert.equal(await p.evaluate(`document.documentElement.scrollWidth<=window.innerWidth+1`),true,`${label}: fits 320px`)
+  assert.equal(await p.evaluate(`[...document.querySelectorAll('#app main button')].every(b=>!b.offsetParent||b.getBoundingClientRect().height>=43)`),true,`${label}: targets are 44px`)
+ }
+ for(const [language,dir,decided,reopen,start] of [['en','ltr','Decided finding (1)','Reopen this finding','Start a draft from this finding'],['es','rtl','Hallazgo decidido (1)','Reabrir este hallazgo','Iniciar un borrador a partir de este hallazgo']]){
+  const label=`${language}/${dir}`,card=`[data-finding="${id}"]`
+  await p.evaluate(`window.posted=[];window.apiDrafts=[];var f=window.apiFindings[0];delete f.decision;delete f.correctiveDraftId;f.status='open';f.revision=1;f.canDecide=true;document.documentElement.dir='${dir}';window.store.setPreferences({language:'${language}',locale:'${language==='es'?'es-US':'en-US'}',dir:'${dir}',textSize:2});window.store.navigate('policy-findings')`)
+  await p.wait(`document.querySelector('${card}[data-decided=open] form[data-form=policy-finding-decision]')`)
+  await fit(label)
+  assert.equal(await p.evaluate(`document.querySelector('${card} textarea[name=reason]').required`),true,`${label}: the reason is required`)
+  await p.evaluate(`document.querySelector('${card} textarea[name=reason]').value='Tracked in another report.';document.querySelector('${card} button[value=dismiss]').click()`)
+  await p.wait(`document.querySelector('[data-findings=decided] ${card}[data-decided=dismissed]')`)
+  assert.deepEqual(await p.evaluate(`window.posted.map(x=>[x.path.split('/').slice(-1)[0],x.body.decision,x.body.reason,x.body.expectedRevision])`),[['decision','dismiss','Tracked in another report.',1]],`${label}: the dismissal was posted with its reason and revision`)
+  const text=await p.evaluate(`document.querySelector('#app main').textContent`)
+  for(const word of [decided,'Tracked in another report.',reopen,'author']) assert.ok(text.includes(word),`${label}: ${word}`)
+  await fit(label)
+  await p.evaluate(`document.querySelector('${card} [data-action=policy-finding-reopen]').click()`)
+  await p.wait(`document.querySelector('[data-findings=open] ${card}[data-decided=open]')`)
+  await p.evaluate(`document.querySelector('${card} textarea[name=reason]').value='This is a real gap.';document.querySelector('${card} button[value=confirm]').click()`)
+  await p.wait(`document.querySelector('${card}[data-decided=confirmed] [data-action=policy-finding-draft]')`)
+  assert.ok((await p.evaluate(`document.querySelector('#app main').textContent`)).includes(start),`${label}: offers a draft`)
+  await fit(label)
+  await p.evaluate(`document.querySelector('${card} [data-action=policy-finding-draft]').click()`)
+  await p.wait(`window.store.getState().route==='policy-drafts' && document.querySelector('[data-from-finding="${id}"]')`)
+  assert.deepEqual(await p.evaluate(`window.posted.slice(-1).map(x=>[x.path.split('/').slice(-1)[0],x.body.expectedRevision])`),[['draft',4]],`${label}: the draft request carries the revision`)
+  await fit(label)
+ }
+ await p.evaluate(`var f=window.apiFindings[0];delete f.decision;delete f.correctiveDraftId;f.status='open';f.canDecide=false;window.store.navigate('policy-findings')`)
+ await p.wait(`document.querySelector('${`[data-finding="${id}"]`} [data-reader-note]')`)
+ assert.equal(await p.evaluate(`!document.querySelector('[data-form=policy-finding-decision]')`),true,'a reader sees no decision form')
 })
 
 test('browser History tab lists versions with author, reviewers and reason, compares two and proposes a rollback only as a draft at 320px and 200% text in English and Spanish, left to right and right to left',{skip:chrome?false:'Chrome is not installed',timeout:120000},async t=>{

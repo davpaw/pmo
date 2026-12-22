@@ -106,7 +106,7 @@ export const createPolicyWorkspace = () => ({
  viewState:true,
  allowsRead:(path,method)=>method==='POST'&&path==='/v1/platform/policies/compare',
  allows(path,method) {
-  if (method==='POST' && (path==='/v1/platform/policy-assurance/reassess'||path==='/v1/platform/policies/rollback'||path==='/v1/platform/policy-findings/refresh'||/^\/v1\/platform\/policy-findings\/[a-f0-9]{32}\/actions$/.test(path)||/^\/v1\/platform\/policies\/drafts\/[a-zA-Z0-9_-]+\/(revise|scenarios)$/.test(path)))return true
+  if (method==='POST' && (path==='/v1/platform/policy-assurance/reassess'||path==='/v1/platform/policies/rollback'||path==='/v1/platform/policy-findings/refresh'||/^\/v1\/platform\/policy-findings\/[a-f0-9]{32}\/(actions|decision|draft)$/.test(path)||/^\/v1\/platform\/policies\/drafts\/[a-zA-Z0-9_-]+\/(revise|scenarios)$/.test(path)))return true
   if (method!=='GET') return lifecycle.allows(path,method)
   if(path==='/v1/platform/policy-assurance'||path==='/v1/platform/policy-findings'||/^\/v1\/platform\/policies\/drafts\/[a-zA-Z0-9_-]+\/scenarios$/.test(path))return true
   if (path==='/v1/platform/policies/drafts') return true

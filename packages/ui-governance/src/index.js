@@ -3,7 +3,7 @@ export { createGovernanceApi, governanceResources } from './api.js'
 import { definePart, personOf } from '@highered/ui-kernel'
 import { html, toHtml, button } from '@highered/shared-ui'
 import {
-  POLICIES, assessPolicyChange, isValidValue, policyById, proposalFromWords, reviewersRequired, simulatePolicy,
+  POLICIES, FINDING_REASON_MIN, assessPolicyChange, isValidValue, policyById, proposalFromWords, reviewersRequired, simulatePolicy, suggestedFindings,
 } from './policies.js'
 import { renderStudio, renderStudioDrafts, renderStudioFindings, renderStudioHistory, renderStudioLab, renderStudioLibrary, renderStudioReview, LIBRARY_FILTERS } from './views.js'
 
@@ -142,6 +142,9 @@ export const GOVERNANCE_ERRORS = Object.freeze({
   INVARIANT_VIOLATION: { title: 'A safeguard check failed', message: 'This value breaks a hard limit on the policy, so it cannot go to review.', action: 'Change the value so every safeguard check passes, then simulate again.' },
   ALREADY_REVIEWED: { title: 'Already reviewed', message: 'You have already recorded a review on this draft.', action: 'Another reviewer is needed.' },
   NO_PROPOSAL: { title: 'Could not read that as a change', message: 'The sentence needs to name a policy and one whole number, for example: raise the credit overload limit to 20.', action: 'Rewrite it, or start a draft from the policy itself.' },
+  ALREADY_DECIDED: { title: 'Already decided', message: 'This finding already has an owner decision.', action: 'Reopen it first if you want to decide again.' },
+  DRAFT_LINKED: { title: 'A draft was started from it', message: 'A draft that links back to this finding is open, so the decision stays.', action: 'Finish or reject that draft first.' },
+  NOT_CONFIRMED: { title: 'Confirm the finding first', message: 'A draft can be started only from a finding its owner has confirmed.', action: 'Confirm the finding, then start the draft.' },
   STALE_DRAFT: { title: 'Policy has changed', message: 'The policy was updated after this draft was written.', action: 'Start a new draft from the current version.' },
 })
 
@@ -163,6 +166,7 @@ export const governancePart = definePart({
   state: () => ({
     policies: POLICIES.map((policy) => ({ id: policy.id, value: policy.param.value, version: policy.version })),
     drafts: [],
+    findingDecisions: [],
     historyAt: '',
     libraryFilters: {},
   }),
@@ -172,6 +176,7 @@ export const governancePart = definePart({
     const updateDraft = (id, change) => ctx.get().drafts.map((draft) => (draft.id === id ? { ...draft, ...change(draft) } : draft))
     const stamp = (draft, label) => [...draft.timeline, { at: ctx.nowIso(), label }]
     const currentValue = (policyId) => ctx.get().policies.find((entry) => entry.id === policyId)
+    const decisionOf = (id) => (ctx.get().findingDecisions ?? []).find((entry) => entry.id === id)
     const { denied, refuse, paused, degraded, flash, record } = ctx
 
     const actions = {
@@ -196,11 +201,57 @@ export const governancePart = definePart({
         return { ok: true }
       },
 
-      createDraft(policyId, value) {
+      /**
+       * A policy owner's decision on a suggested finding: confirm it or dismiss it, with a required reason. The decision keeps who and
+       * when, and goes to the ledger. A reader cannot decide. Nothing here changes a policy.
+       */
+      decideFinding(id, outcome, reason) {
+        if (!ctx.can('policy.author')) return denied()
+        if (!['confirm', 'dismiss'].includes(outcome)) return { ok: false, code: 'UNKNOWN_DECISION' }
+        const finding = suggestedFindings().find((entry) => entry.id === id)
+        if (!finding) return { ok: false, code: 'NOT_FOUND' }
+        if (degraded()) return paused()
+        if (decisionOf(id)) return refuse('ALREADY_DECIDED')
+        const why = ctx.reasonOf(reason)
+        if (why.length < FINDING_REASON_MIN) return ctx.fail('ACCESS_REASON_REQUIRED', { flash: flash(`A reason of at least ${FINDING_REASON_MIN} characters is required.`, 'warn').flash })
+        const role = ctx.role()
+        const entry = { id, outcome: outcome === 'confirm' ? 'confirmed' : 'dismissed', reason: why, role, by: personOf(role), at: ctx.nowIso() }
+        ctx.set({
+          findingDecisions: [...(ctx.get().findingDecisions ?? []), entry],
+          ...record(`policy.finding-${entry.outcome}`, finding.policies[0].id, `${finding.policies.map((policy) => policy.name).join(' / ')}: ${why}`),
+          ...flash(entry.outcome === 'confirmed' ? 'Finding confirmed. You can start a draft from it.' : 'Finding dismissed. It stays in the decided list.'),
+        })
+        return { ok: true }
+      },
+
+      /** A dismissed finding, or a confirmed one with no draft yet, goes back to the open list. The reopening is recorded. */
+      reopenFinding(id) {
+        if (!ctx.can('policy.author')) return denied()
+        const entry = decisionOf(id)
+        if (!entry) return { ok: false, code: 'NOT_FOUND' }
+        if (degraded()) return paused()
+        if (ctx.get().drafts.some((draft) => draft.findingId === id)) return refuse('DRAFT_LINKED')
+        const finding = suggestedFindings().find((item) => item.id === id)
+        ctx.set({
+          findingDecisions: (ctx.get().findingDecisions ?? []).filter((item) => item.id !== id),
+          ...record('policy.finding-reopened', finding.policies[0].id, `${finding.policies.map((policy) => policy.name).join(' / ')}: earlier ${entry.outcome} decision withdrawn`),
+          ...flash('Finding reopened. It is back in the open list.'),
+        })
+        return { ok: true }
+      },
+
+      createDraft(policyId, value, findingId) {
         if (!ctx.can('policy.author')) return denied()
         const policy = policyById(policyId)
         if (!policy) return { ok: false, code: 'NOT_FOUND' }
         if (degraded()) return paused()
+        // A draft started from a finding keeps the link back to it, and only a confirmed finding that concerns this policy can start one.
+        if (findingId) {
+          const finding = suggestedFindings().find((item) => item.id === findingId)
+          if (!finding || !finding.policies.some((item) => item.id === policyId)) return { ok: false, code: 'NOT_FOUND' }
+          if (decisionOf(findingId)?.outcome !== 'confirmed') return refuse('NOT_CONFIRMED')
+          if (ctx.get().drafts.some((draft) => draft.findingId === findingId)) return refuse('DRAFT_LINKED')
+        }
         const next = Number(value)
         const current = currentValue(policyId)
         if (!isValidValue(policy, next)) return refuse('OUT_OF_RANGE')
@@ -209,9 +260,10 @@ export const governancePart = definePart({
         const draft = {
           id: ctx.newId('draft'), policyId, baseVersion: current.version, currentValue: current.value, newValue: next,
           authorRole: ctx.role(), status: 'draft', simulation: null, assessment: null, required: null, approvals: [], rejection: null,
-          timeline: [{ at: ctx.nowIso(), label: `${personOf(ctx.role())} started a draft: ${policy.param.label} ${current.value} to ${next}` }],
+          ...(findingId ? { findingId } : {}),
+          timeline: [{ at: ctx.nowIso(), label: `${personOf(ctx.role())} started a draft: ${policy.param.label} ${current.value} to ${next}${findingId ? ' (from a confirmed finding)' : ''}` }],
         }
-        ctx.set({ drafts: [...ctx.get().drafts, draft], ...record('policy.draft', policyId, `${policy.name}: ${current.value} to ${next} ${policy.param.unit}`), ...flash('Draft started. Simulate it next.') })
+        ctx.set({ drafts: [...ctx.get().drafts, draft], ...record('policy.draft', policyId, `${policy.name}: ${current.value} to ${next} ${policy.param.unit}${findingId ? ` (from finding ${findingId})` : ''}`), ...flash('Draft started. Simulate it next.') })
         return { ok: true, id: draft.id }
       },
 
@@ -357,6 +409,7 @@ export const governancePart = definePart({
       'library-filters-clear': (store) => store.setLibraryFilters({}),
       /** A rollback is only ever a new draft: it still has to be simulated, reviewed and published. */
       'rollback-draft': (store, el) => { if (store.createDraft(el.dataset.id, el.dataset.value)?.ok) store.navigate('policy-drafts') },
+      'finding-reopen': (store, el) => store.reopenFinding(el.dataset.id),
     },
     submit: {
       'propose-draft': (store, form) => store.proposeDraft(form.elements.words.value),
@@ -370,6 +423,8 @@ export const governancePart = definePart({
         return store.simulateDraft(form.dataset.id)
       },
       'draft-value': (store, form) => store.setDraftValue(form.dataset.id, form.elements.value.value),
+      'finding-decision': (store, form, event) => store.decideFinding(form.dataset.id, event.submitter?.value, form.elements.reason.value),
+      'finding-draft': (store, form) => { const made = store.createDraft(form.dataset.policy, form.elements.value.value, form.dataset.id); if (made?.ok) store.navigate('policy-drafts'); return made },
       review: (store, form, event) => store.reviewDraft(form.dataset.id, event.submitter?.value, form.elements.note.value),
     },
   },

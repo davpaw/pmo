@@ -53,6 +53,45 @@ const probe = async () => {
       await until(() => store.getState().route === 'policy-drafts', `${label}: the draft link did not open the drafts tab`)
       check(store.getState().drafts.every((draft) => draft.status === 'draft'), `${label}: following a link changed a draft`)
     }
+    // 8.20.16: the owner decides with real clicks, in both languages and directions, at 200% text.
+    const CONFLICT = 'conflict-pol-overload-pol-transfer'
+    for (const [language, dir] of [['en-US', 'ltr'], ['es-US', 'rtl']]) {
+      const label = `decide/${language}/${dir}/${W}`
+      document.documentElement.dir = dir
+      store.reset()
+      store.setPreferences({ language, locale: language, dir, textSize: 2 })
+      store.navigate('policy-findings')
+      const card = () => document.querySelector(`[data-finding=${CONFLICT}]`)
+      await until(() => card(), `${label}: the finding did not draw`)
+      check(card().querySelector('[data-origin=assistant]')?.textContent.includes(card().querySelectorAll('dd')[1].textContent), `${label}: the assistant note does not cite the policies compared`)
+      check(!/complies|cumple con/.test(card().textContent.replace(/does not say that any policy complies or does not comply|No afirma que ninguna política cumpla o incumpla/, '')), `${label}: a compliance statement`)
+      fits(label); named(label); inside(label)
+      card().querySelector('textarea[name=reason]').value = 'short'
+      card().querySelector('button[value=dismiss]').click()
+      await new Promise((resolve) => setTimeout(resolve, 80))
+      check(store.getState().findingDecisions.length === 0, `${label}: a reason under ten characters was accepted`)
+      card().querySelector('textarea[name=reason]').value = 'They are meant to differ.'
+      card().querySelector('button[value=dismiss]').click()
+      await until(() => card()?.dataset.decided === 'dismissed', `${label}: the dismissal did not draw`)
+      check(document.querySelector(`[data-findings=decided] [data-finding=${CONFLICT}]`), `${label}: the dismissed finding is not in the decided list`)
+      check(card().textContent.includes('They are meant to differ.'), `${label}: the reason is not shown`)
+      check(store.getState().findingDecisions[0].by && store.getState().findingDecisions[0].at, `${label}: who and when are missing`)
+      fits(label); named(label); inside(label)
+      card().querySelector('[data-action=finding-reopen]').click()
+      await until(() => card()?.dataset.decided === 'open', `${label}: the finding was not reopened`)
+      card().querySelector('textarea[name=reason]').value = 'The limits should match.'
+      card().querySelector('button[value=confirm]').click()
+      await until(() => card()?.dataset.decided === 'confirmed', `${label}: the confirmation did not draw`)
+      const form = card().querySelector('form[data-form=finding-draft][data-policy=pol-overload]')
+      check(form, `${label}: a confirmed finding offers no draft`)
+      fits(label); named(label); inside(label)
+      form.querySelector('input[name=value]').value = '20'
+      form.querySelector('button[type=submit]').click()
+      await until(() => store.getState().route === 'policy-drafts', `${label}: starting the draft did not open My drafts`)
+      await until(() => document.querySelector(`[data-from-finding=${CONFLICT}]`), `${label}: the draft does not link back to the finding`)
+      check(store.getState().drafts[0].findingId === CONFLICT && store.getState().drafts[0].status === 'draft', `${label}: the draft is not a plain linked draft`)
+      fits(label); named(label); inside(label)
+    }
     result({ ok: true })
   } catch (error) { result({ error: error.stack }) }
 }

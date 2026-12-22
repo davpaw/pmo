@@ -22,7 +22,9 @@ export const createPolicyFindings=({storage,policies,catalog,now=()=>new Date().
   const review=actor?.kind==='person'&&actor.roles?.includes('policy-reviewer')&&actor.id!==row.author.id&&catalog.can(actor,row.policy,'review')&&!stale(record,row)
   return [...(write?['assign','link-draft']:[]),...(write&&actor.id===row.author.id&&['draft','in_review','approved'].includes(row.status)?['retest']:[]),...(review&&!record.blocking?['dismiss','accept-risk']:[])]
  }
- const display=(actor,record,row)=>({...copy(record),status:stale(record,row)?'stale':record.status==='accepted'&&Date.parse(record.acceptance?.expiresAt)<=Date.parse(now())?'open':record.status,actions:actions(actor,record,row)})
+ // The owner of a finding: a person holding the author role with write scope on its policy, and the assigned owner when one is recorded.
+ const owns=(actor,record,row)=>Boolean(row)&&actor?.kind==='person'&&actor.roles?.includes('policy-author')&&catalog.can(actor,row.policy,'write')&&(!record.ownerId||record.ownerId===actor.id)
+ const display=(actor,record,row)=>({...copy(record),status:stale(record,row)?'stale':record.status==='accepted'&&Date.parse(record.acceptance?.expiresAt)<=Date.parse(now())?'open':record.status,actions:actions(actor,record,row),canDecide:owns(actor,record,row)})
  const event=(type,actor,payload)=>audit(`policy.finding_${type}`,actor,payload)
  const api={
   reconcile(actor){return policyLock(()=>transaction(state=>{
@@ -60,6 +62,54 @@ export const createPolicyFindings=({storage,policies,catalog,now=()=>new Date().
    return{collected}
   }))},
   refresh(actor){person(actor,'policy-author');let collected=0,staleReports=0;for(const row of policies.listDrafts())if(catalog.can(actor,row.policy,'write')){if(row.assuranceStale){staleReports++;continue}collected+=api.ingest(actor,row.id).collected}event('collected',actor,{collected,staleReports});return{collected,staleReports}},
+  /**
+   * The owner's decision on a finding: confirm it, dismiss it with a reason, or reopen it. The reason, who and when stay on the
+   * record and in the ledger. A decision never clears a finding for another record, and a blocking finding can be confirmed but not dismissed.
+   */
+  decide(actor,id,input){const out=policyLock(()=>transaction(state=>{
+   const record=state.rows.find(row=>row.id===id);if(!record)fail('POLICY_SCOPE_REQUIRED','The finding is outside your assigned scope.')
+   const row=draft(actor,record.draftId)
+   if(!['confirm','dismiss','reopen'].includes(input?.decision))fail('DECISION_INVALID','Decide confirm, dismiss or reopen.')
+   if(!owns(actor,record,row))fail('ROLE_REQUIRED','Only the policy owner decides a finding.')
+   if(!Number.isSafeInteger(input.expectedRevision)||record.revision!==input.expectedRevision)fail('REVISION_CONFLICT','The finding changed; reload it.')
+   const reason=typeof input.reason==='string'?input.reason.trim():''
+   if(input.decision!=='reopen'&&(reason.length<10||reason.length>2000))fail('RATIONALE_REQUIRED','Record a reason of at least ten characters.')
+   if(stale(record,row))fail('ASSURANCE_STALE','The evidence changed; reassess before deciding.')
+   const open=['open','assigned'].includes(record.status)&&!record.decision
+   if(input.decision==='confirm'){if(!open)fail('INVALID_STATE','Only an open, undecided finding can be confirmed.');record.decision={outcome:'confirmed',reason,byId:actor.id,at:now()}}
+   if(input.decision==='dismiss'){
+    if(!open)fail('INVALID_STATE','Only an open, undecided finding can be dismissed.')
+    if(record.blocking)fail('POLICY_INVALID','Blocking findings cannot be dismissed.')
+    record.decision={outcome:'dismissed',reason,byId:actor.id,at:now()};record.status='dismissed'
+   }
+   if(input.decision==='reopen'){
+    if(!(record.status==='dismissed'||(record.decision?.outcome==='confirmed'&&!record.correctiveDraftId)))fail('INVALID_STATE','Only a dismissed finding, or a confirmed one with no draft started, can be reopened.')
+    delete record.decision;delete record.rationale;record.status='open'
+   }
+   record.revision++;record.history.push({action:`owner-${input.decision==='reopen'?'reopened':input.decision==='confirm'?'confirmed':'dismissed'}`,actorId:actor.id,at:now(),...(reason?{reason}:{})})
+   const result=display(actor,record,row)
+   return{result,payload:{findingId:id,draftId:record.draftId,decision:input.decision,revision:record.revision,status:result.status,policyVersions:record.policyVersions}}
+  }));event('decision',actor,out.payload);return out.result},
+  /** A confirmed finding starts a draft that links back to it. The draft is only a draft: a person simulates, reviews and publishes it. */
+  startDraft(actor,id,input){
+   const record0=load().rows.find(row=>row.id===id);if(!record0)fail('POLICY_SCOPE_REQUIRED','The finding is outside your assigned scope.')
+   const row=draft(actor,record0.draftId)
+   if(!owns(actor,record0,row))fail('ROLE_REQUIRED','Only the policy owner starts a draft from a finding.')
+   if(!Number.isSafeInteger(input?.expectedRevision)||record0.revision!==input.expectedRevision)fail('REVISION_CONFLICT','The finding changed; reload it.')
+   if(record0.decision?.outcome!=='confirmed')fail('INVALID_STATE','Confirm the finding before starting a draft from it.')
+   if(record0.correctiveDraftId)fail('INVALID_STATE','A draft was already started from this finding.')
+   if(stale(record0,row))fail('ASSURANCE_STALE','The evidence changed; reassess before starting a draft.')
+   const note=typeof input.changeNote==='string'&&input.changeNote.trim()?input.changeNote.trim().slice(0,500):`Addresses finding ${record0.type} (${id.slice(0,8)}), confirmed by its owner.`
+   const made=policies.draft({actor,policy:row.policy,changeNote:note,fromFinding:{id,draftId:record0.draftId}})
+   const out=policyLock(()=>transaction(state=>{
+    const record=state.rows.find(item=>item.id===id)
+    if(!record||record.revision!==input.expectedRevision||record.correctiveDraftId)fail('REVISION_CONFLICT','The finding changed while the draft was started; open the new draft from the drafts list.')
+    record.correctiveDraftId=made.id;record.revision++;record.history.push({action:'owner-draft-started',actorId:actor.id,at:now(),draftId:made.id})
+    const result=display(actor,record,row)
+    return{finding:result,draft:made,payload:{findingId:id,draftId:record.draftId,correctiveDraftId:made.id,revision:record.revision}}
+   }))
+   event('draft_started',actor,out.payload);return{finding:out.finding,draft:out.draft}
+  },
   act(actor,id,input){
    let state=load(),record=state.rows.find(row=>row.id===id);if(!record)fail('POLICY_SCOPE_REQUIRED','The finding is outside your assigned scope.')
    let current=draft(actor,record.draftId)

@@ -192,3 +192,22 @@ export const flippedCases = (policy, currentValue, newValue) => {
   for (const value of policy.cases) if ((value > currentValue) !== (value > newValue)) counts.set(value, (counts.get(value) || 0) + 1)
   return [...counts].sort((a, b) => a[0] - b[0]).map(([value, count]) => ({ value, count, outcome: value > newValue ? 'flagged' : 'released' }))
 }
+
+/**
+ * Findings the assistant proposes by comparing the sample policies (8.20.16): two policies that set different credit limits, and a
+ * policy that records no source. They are suggestions for a policy owner to decide, never a statement that a policy complies.
+ * The ids are stable so a decision can be recorded against one.
+ */
+export const suggestedFindings = () => {
+  const found = []
+  const byUnit = POLICIES.filter((policy) => policy.param.unit === 'credits')
+  for (const [index, first] of byUnit.entries()) {
+    for (const second of byUnit.slice(index + 1)) {
+      if (first.param.value !== second.param.value) found.push({ id: `conflict-${first.id}-${second.id}`, kind: 'conflict', severity: 'warning', policies: [first, second] })
+    }
+  }
+  for (const policy of POLICIES) found.push({ id: `source-${policy.id}`, kind: 'source', severity: 'info', policies: [policy] })
+  return found
+}
+/** A reason for an owner's decision on a finding is at least this long, as on the server. */
+export const FINDING_REASON_MIN = 10

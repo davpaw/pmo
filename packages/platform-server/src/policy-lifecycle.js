@@ -246,10 +246,11 @@ export const createPolicyRegistry = ({
       return true
     },
 
-    draft({ actor, policy, changeNote } = {}) {
+    draft({ actor, policy, changeNote, fromFinding } = {}) {
       requireRole(actor, POLICY_AUTHOR_ROLE, 'author a policy change')
-      const record = build(actor, policy, changeNote)
-      emit('policy.drafted', actor, record.policy, { draftId: record.id, changeNote: record.changeNote })
+      // A draft started from a confirmed finding keeps the link back to it (8.20.16).
+      const record = build(actor, policy, changeNote, fromFinding ? { fromFinding: { id: text(fromFinding.id), draftId: text(fromFinding.draftId) } } : {})
+      emit('policy.drafted', actor, record.policy, { draftId: record.id, changeNote: record.changeNote, ...(fromFinding ? { findingId: text(fromFinding.id) } : {}) })
       return clone(record)
     },
 

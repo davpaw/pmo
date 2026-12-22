@@ -386,3 +386,50 @@ test('Findings without records says they are not assessed, in Spanish too, and a
  const bad=toHtml(renderPolicyFindings({schemaVersion:'x',rows:[],at:'2026-12-05'},fstate()))
  assert.match(bad,/<h1>Findings<\/h1>[\s\S]*role="alert"/)
 })
+
+// Step 8.20.16: the owner decides a finding with a required reason; a reader cannot; dismissed findings stay in a decided list; a confirmed one starts a linked draft.
+const body=rows=>({schemaVersion:POLICY_FINDING_VERSION,rows,at:'2026-12-05T00:00:00Z',coverage:'bounded-reports'})
+test('an owner sees the decision form with a required reason; a blocking finding offers no dismissal',()=>{
+ const open=toHtml(renderPolicyFindings(body([{...rec,canDecide:true,status:'open',revision:3},{...rec,id:'b'.repeat(32),blocking:true,severity:'blocking',canDecide:true,status:'open',revision:1}]),fstate()))
+ assert.match(open,/data-findings="open"[\s\S]*Open findings \(2\)/)
+ assert.match(open,/Decided findings \(0\)/)
+ assert.match(open,/data-form="policy-finding-decision" data-id="a{32}" data-revision="3"/)
+ assert.match(open,/<textarea name="reason" rows="2" required minlength="10"/)
+ assert.equal((open.match(/value="confirm"/g)||[]).length,2)
+ assert.equal((open.match(/value="dismiss"/g)||[]).length,1,'only the non-blocking finding can be dismissed')
+ assert.match(open,/A blocking finding can be confirmed but not dismissed\./)
+ assert.match(open,/Suggested, not assessed/)
+ assert.doesNotMatch(open,/compliant|complies with/)
+})
+test('a reader sees no decision form, only that an owner decides',()=>{
+ const page=toHtml(renderPolicyFindings(body([{...rec,canDecide:false,status:'open',revision:3}]),fstate()))
+ assert.doesNotMatch(page,/data-form="policy-finding-decision"/)
+ assert.match(page,/data-reader-note[^>]*>Only a policy owner confirms or dismisses a finding/)
+})
+test('a dismissed finding stays in the decided list with who, when and why, and the owner can reopen it',()=>{
+ const dismissed={...rec,status:'dismissed',revision:4,canDecide:true,decision:{outcome:'dismissed',reason:'Tracked in another report.',byId:'owner-1',at:'2026-12-06T10:00:00Z'}}
+ const page=toHtml(renderPolicyFindings(body([dismissed]),fstate()))
+ assert.match(page,/Open findings \(0\)/);assert.match(page,/Decided finding \(1\)/)
+ assert.match(page,/data-decided="dismissed"/);assert.match(page,/data-decision="dismissed">Dismissed · Decided by owner-1 on/)
+ assert.match(page,/Reason: Tracked in another report\./)
+ assert.match(page,/data-action="policy-finding-reopen" data-id="a{32}" data-revision="4"/)
+ assert.doesNotMatch(toHtml(renderPolicyFindings(body([{...dismissed,canDecide:false}]),fstate())),/policy-finding-reopen/)
+})
+test('a confirmed finding offers a draft that links back; once started it offers none and says where it is',()=>{
+ const confirmed={...rec,revision:4,canDecide:true,decision:{outcome:'confirmed',reason:'A real gap in coverage.',byId:'owner-1',at:'2026-12-06T10:00:00Z'}}
+ const page=toHtml(renderPolicyFindings(body([confirmed]),fstate()))
+ assert.match(page,/data-action="policy-finding-draft" data-id="a{32}" data-revision="4"/)
+ assert.match(page,/data-action="policy-finding-reopen"/)
+ const started=toHtml(renderPolicyFindings(body([{...confirmed,correctiveDraftId:'draft-9',revision:5}]),fstate()))
+ assert.doesNotMatch(started,/policy-finding-draft|policy-finding-reopen/)
+ assert.match(started,/data-action="policy-edit-draft" data-id="draft-9"/)
+ assert.match(toHtml(renderPolicyDrafts({drafts:[{...draft,status:'draft',fromFinding:{id:'a'.repeat(32),draftId:'draft-1'},author:{id:'me'}}]},{...state,route:'policy-drafts',actor:{id:'me'},viewState:{}})),/data-from-finding="a{32}"[^>]*>Started from the finding: /)
+})
+test('the decision bindings post the reason, who decided is the server\'s, and a started draft opens My drafts',async()=>{
+ const calls=[],store={change:async(path,body)=>{calls.push([path,body]);return{status:201}},navigate:async route=>calls.push(['navigate',route])}
+ const form={dataset:{id:'f1',revision:'3'},elements:{namedItem:key=>({reason:{value:'  Tracked elsewhere.  '}}[key])}}
+ await policyAuthoringBindings.submit['policy-finding-decision'](store,form,{submitter:{value:'dismiss'}})
+ await policyAuthoringBindings.click['policy-finding-reopen'](store,{dataset:{id:'f1',revision:'4'}})
+ await policyAuthoringBindings.click['policy-finding-draft'](store,{dataset:{id:'f1',revision:'5'}})
+ assert.deepEqual(calls,[['/v1/platform/policy-findings/f1/decision',{decision:'dismiss',reason:'Tracked elsewhere.',expectedRevision:3}],['/v1/platform/policy-findings/f1/decision',{decision:'reopen',expectedRevision:4}],['/v1/platform/policy-findings/f1/draft',{expectedRevision:5}],['navigate','policy-drafts']])
+})

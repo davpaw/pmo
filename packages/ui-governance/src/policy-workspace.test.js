@@ -144,3 +144,10 @@ test('the connected Simulation lab names the tab, says the run is live and does 
  assert.match(es,/<h1>Laboratorio de simulación<\/h1>/)
  assert.match(es,/En vivo:/)
 })
+
+test('the owner decision and linked-draft routes are reachable only for a finding id and only by POST (8.20.16)', () => {
+ const api=createPolicyWorkspace(),id='a'.repeat(32)
+ for(const tail of ['decision','draft','actions'])assert.equal(api.allows(`/v1/platform/policy-findings/${id}/${tail}`,'POST'),true,tail)
+ for(const path of [`/v1/platform/policy-findings/${id}/decision`,`/v1/platform/policy-findings/${id}/draft`])assert.equal(api.allows(path,'GET'),false,'not a read')
+ for(const path of ['/v1/platform/policy-findings/short/decision',`/v1/platform/policy-findings/${id}/decision/x`,`/v1/platform/policy-findings/${id}/publish`,`/v1/platform/policy-findings/${id.toUpperCase()}/decision`])assert.equal(api.allows(path,'POST'),false,path)
+})
