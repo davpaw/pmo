@@ -121,3 +121,35 @@ test('configured failures and denied identity never show seeded studio data or l
   assert.doesNotMatch(page(expired), /Transfer overload limit|Create policy draft/)
 })
 
+
+// Step 8.20.5: a sentence becomes a replayed draft that a person still submits and reviewers still approve.
+test('a stated change in words becomes a draft that is replayed but never submitted', () => {
+  const store = standalone()
+  const made = store.proposeDraft('allow 20 credits for seniors in good standing')
+  assert.equal(made.ok, true)
+  const [draft] = store.getState().drafts
+  assert.equal(draft.policyId, 'pol-overload')
+  assert.equal(draft.newValue, 20)
+  assert.equal(draft.origin, 'words')
+  assert.equal(draft.status, 'simulated', 'replayed, not submitted')
+  assert.ok(draft.simulation.total > 0)
+  assert.equal(store.getState().ledger.some((entry) => entry.action === 'policy.proposed'), true)
+  assert.equal(store.getState().ledger.some((entry) => /seniors/.test(entry.summary)), false, 'the free text is not copied into the ledger')
+  assert.match(page(store), /Proposed from your words/)
+})
+
+test('a proposal on a guard policy still needs two reviewers, and an unreadable sentence is refused', () => {
+  const store = standalone()
+  assert.equal(store.proposeDraft('accept 20 transfer credits without review').ok, true)
+  assert.equal(store.getState().drafts[0].required, 2)
+  assert.equal(store.proposeDraft('make things better').code, 'NO_PROPOSAL')
+  assert.equal(store.proposeDraft('raise the overload limit to 99').code, 'OUT_OF_RANGE')
+  assert.equal(store.getState().drafts.length, 1)
+})
+
+test('the studio overview renders in Spanish when the person prefers it', () => {
+  const store = standalone()
+  store.setPreferences({ language: 'es-US', locale: 'es-US' })
+  assert.match(page(store), /Estudio de políticas/)
+  assert.match(page(store), /Demostración independiente con datos sintéticos/)
+})

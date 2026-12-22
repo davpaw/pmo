@@ -1,110 +1,137 @@
-import { decisionCard, html, raw, statusPill, button } from '@highered/shared-ui'
-import { pausedNote, renderTimeline, roleLabel, when } from '@highered/ui-kernel'
-import { AUTHORITY_LABEL, POLICIES, policyById, reviewerReason } from './policies.js'
+import { createFormatters, decisionCard, html, raw, statusPill, toHtml, button } from '@highered/shared-ui'
+import { pausedNote, renderTimeline, roleLabel } from '@highered/ui-kernel'
+import { studioMessages } from './studio-copy.js'
+import { POLICIES, flaggedAt, policyById } from './policies.js'
 
 const pill = ([label, tone = 'neutral']) => statusPill({ label, tone })
-const DRAFT_STEPS = Object.freeze(['Draft', 'Simulated', 'In review', 'Approved', 'Published'])
+const DRAFT_STEPS = Object.freeze(['draft', 'simulated', 'in-review', 'approved', 'published'])
 const DRAFT_INDEX = Object.freeze({ draft: 0, simulated: 1, 'in-review': 2, approved: 3, published: 4, rejected: 2 })
-const DRAFT_CHIP = Object.freeze({
-  draft: ['Draft', 'neutral'], simulated: ['Simulated', 'info'], 'in-review': ['In review', 'warn'],
-  approved: ['Approved', 'ok'], published: ['Published', 'ok'], rejected: ['Rejected', 'danger'],
-})
-const DIRECTION_CHIP = Object.freeze({ looser: ['Looser: more cases get through', 'warn'], stricter: ['Stricter: fewer cases get through', 'info'], same: ['No change', 'neutral'] })
+const DRAFT_TONE = Object.freeze({ draft: 'neutral', simulated: 'info', 'in-review': 'warn', approved: 'ok', published: 'ok', rejected: 'danger' })
+const DIRECTION_TONE = Object.freeze({ looser: 'warn', stricter: 'info', same: 'neutral' })
+const CHECK_TONE = Object.freeze({ pass: 'ok', unaffected: 'neutral', fail: 'danger', preexisting: 'warn' })
+const text = (fragment) => toHtml(fragment)
+// A status pill takes plain label text; a message is escaped markup, so it goes through a template to be escaped once.
+const label = (fragment) => text(fragment).replaceAll('&amp;', '&').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&#39;', "'")
 
-const renderStepper = (draft) => {
+const renderStepper = (draft, t) => {
   const current = DRAFT_INDEX[draft.status]
-  return html`<ol class="steps" aria-label="Draft progress">
-    ${DRAFT_STEPS.map((label, index) => html`<li class="${index < current || draft.status === 'published' ? 'is-done' : index === current ? 'is-current' : ''}" ${index === current && draft.status !== 'published' ? raw('aria-current="step"') : ''}>
-      ${index < current || draft.status === 'published' ? '✓ ' : ''}${label}</li>`)}
+  return html`<ol class="steps" aria-label="${label(t.m('progress'))}">
+    ${DRAFT_STEPS.map((step, index) => html`<li class="${index < current || draft.status === 'published' ? 'is-done' : index === current ? 'is-current' : ''}" ${index === current && draft.status !== 'published' ? raw('aria-current="step"') : ''}>
+      ${index < current || draft.status === 'published' ? '✓ ' : ''}${t.m(`step.${step}`)}</li>`)}
   </ol>`
 }
 
-const CHECK_CHIP = Object.freeze({
-  pass: ['Holds', 'ok'], unaffected: ['Not touched', 'neutral'], fail: ['Broken', 'danger'], preexisting: ['Already broken before', 'warn'],
-})
-
 /** Safeguard checks and what depends on the rule: what a reviewer needs before deciding. */
-const renderAssessment = (policy, draft) => {
+const renderAssessment = (policy, draft, t) => {
   const report = draft.assessment
   if (!report) return ''
   const need = report.requalification
-  return html`<section aria-label="Safeguard checks">
-    <h3>Safeguard checks</h3>
-    <p class="muted">${AUTHORITY_LABEL[policy.authority]}. Purpose: ${policy.objective}</p>
+  const words = t.policyText(policy)
+  const checkTitle = (result) => (result.id === 'guardrail' ? words.guardrailTitle : t.m(`check.${result.id}.title`))
+  const checkDetail = (result) => (result.id === 'guardrail' ? (result.status === 'pass' ? t.m('check.holds', { top: t.number(result.top) }) : t.m('check.broken', { count: result.found, top: t.number(result.top) })) : t.m(`check.${result.id}.detail`))
+  const steps = [
+    ...(need.reopen ? [t.m('stepReopen', { count: need.reopen })] : []),
+    ...(words.related.length ? [t.m('stepRelated', { count: words.related.length, names: words.related.join(', ') })] : []),
+    ...(need.artifacts.length ? [t.m('stepRequalify', { count: need.artifacts.length })] : []),
+  ]
+  return html`<section aria-label="${label(t.m('checks'))}">
+    <h3>${t.m('checks')}</h3>
+    <p class="muted">${t.m('purpose', { authority: t.s(`authority.${policy.authority}`), objective: words.objective })}</p>
     <ul class="plain">
-      ${report.results.map((result) => html`<li data-check="${result.id}" data-status="${result.status}"><div>${pill(CHECK_CHIP[result.status])} <strong>${result.title}</strong>
-        <p class="muted">${result.detail}</p></div></li>`)}
+      ${report.results.map((result) => html`<li data-check="${result.id}" data-status="${result.status}"><div>${pill([label(t.m(`check.${result.status}`)), CHECK_TONE[result.status]])} <strong>${checkTitle(result)}</strong>
+        <p class="muted">${checkDetail(result)}</p></div></li>`)}
     </ul>
-    ${report.blocking && html`<p class="notice notice--warn" role="alert">A safeguard check failed, so this change cannot be submitted. Change the value and simulate again.</p>`}
-    <h3>What depends on this rule</h3>
+    ${report.blocking && html`<p class="notice notice--warn" role="alert">${t.m('blocked')}</p>`}
+    <h3>${t.m('depends')}</h3>
     <dl class="compare">
-      <div><dt>Work it governs</dt><dd>${need.workUnits.join(', ')}</dd></div>
-      <div><dt>Approver queues</dt><dd>${need.roles.join(', ')}</dd></div>
-      <div><dt>Open cases that would change</dt><dd>${need.reopen} of ${need.openTotal}</dd></div>
+      <div><dt>${t.m('governs')}</dt><dd>${words.workUnits.join(', ')}</dd></div>
+      <div><dt>${t.m('queues')}</dt><dd>${words.roles.join(', ')}</dd></div>
+      <div><dt>${t.m('reopen')}</dt><dd>${t.m('reopenOf', { reopen: t.number(need.reopen), total: t.number(need.openTotal) })}</dd></div>
     </dl>
-    ${need.artifacts.length > 0 && html`<ul>${need.artifacts.map((item) => html`<li>${item.type}: ${item.title}</li>`)}</ul>`}
-    ${need.steps.length > 0 ? html`<ol>${need.steps.map((step) => html`<li>${step}</li>`)}</ol>` : html`<p class="muted">Nothing else needs re-checking.</p>`}
+    ${words.artifacts.length > 0 && html`<ul>${words.artifacts.map((item) => html`<li>${item.type}: ${item.title}</li>`)}</ul>`}
+    ${steps.length > 0 ? html`<ol>${steps.map((step) => html`<li>${step}</li>`)}</ol>` : html`<p class="muted">${t.m('nothingElse')}</p>`}
   </section>`
 }
 
-const renderSimulation = (policy, draft) => {
+const reasonKey = (policy, sim) => (policy.guard ? 'guard' : policy.authority === 'statute' ? 'statute' : sim.direction === 'looser' ? 'looser' : 'stricter')
+
+const renderSimulation = (policy, draft, t) => {
   const sim = draft.simulation
-  if (!sim) return html`<p class="muted">Not simulated yet. Replay the change against past cases before it can go to review.</p>`
-  return html`<h3>Replay on ${sim.total} ${policy.caseNoun}</h3>
+  if (!sim) return html`<p class="muted">${t.m('notSimulated')}</p>`
+  return html`<h3>${t.m(`p.${policy.id}.replayTitle`, { total: t.number(sim.total) })}</h3>
     <dl class="compare">
-      <div><dt>Now: ${policy.flagged}</dt><dd>${sim.before}</dd></div>
-      <div><dt>After: ${policy.flagged}</dt><dd>${sim.after}</dd></div>
-      <div><dt>Cases that differ</dt><dd>${sim.changed}</dd></div>
+      <div><dt>${t.m(`p.${policy.id}.now`)}</dt><dd>${t.number(sim.before)}</dd></div>
+      <div><dt>${t.m(`p.${policy.id}.after`)}</dt><dd>${t.number(sim.after)}</dd></div>
+      <div><dt>${t.m('differ')}</dt><dd>${t.number(sim.changed)}</dd></div>
     </dl>
-    <p>${pill(DIRECTION_CHIP[sim.direction])} <span class="muted">Counts only. No names or records are shown.</span></p>
-    <p><strong>Needs ${draft.required} ${draft.required === 1 ? 'reviewer' : 'reviewers'}.</strong> ${reviewerReason(policy, sim)}</p>`
+    <p>${pill([label(t.m(`direction.${sim.direction}`)), DIRECTION_TONE[sim.direction]])} <span class="muted">${t.m('countsOnly')}</span></p>
+    <p><strong>${t.m('needs', { count: draft.required })}</strong> ${t.m(`reason.${reasonKey(policy, sim)}`)}</p>`
 }
 
-const renderDraftActions = (state, draft, policy, { author, reviewer }) => {
+const renderDraftActions = (state, draft, policy, { author, reviewer }, t) => {
   const reviewed = draft.approvals.some((entry) => entry.role === state.role)
+  const words = t.policyText(policy)
   if (author && ['draft', 'simulated'].includes(draft.status)) {
     return html`<form class="fields" data-form="draft-value" data-id="${draft.id}">
-        <div class="field"><label for="val-${draft.id}">${policy.param.label} (${policy.param.min} to ${policy.param.max} ${policy.param.unit})</label>
+        <div class="field"><label for="val-${draft.id}">${t.m(`saveLabel.${policy.param.unit}`, { label: words.label, min: t.number(policy.param.min), max: policy.param.max })}</label>
           <input id="val-${draft.id}" name="value" type="number" inputmode="numeric" step="1" min="${policy.param.min}" max="${policy.param.max}" value="${draft.newValue}" required /></div>
-        ${button({ label: 'Save value', type: 'submit' })}
+        ${button({ label: label(t.m('save')), type: 'submit' })}
       </form>
       <div class="row">
-        ${button({ label: draft.status === 'draft' ? 'Run simulation' : 'Run simulation again', kind: draft.status === 'draft' ? 'primary' : 'secondary', data: { action: 'simulate-draft', id: draft.id } })}
-        ${draft.status === 'simulated' && !draft.assessment?.blocking ? html`${button({ label: 'Submit for review', kind: 'primary', data: { action: 'submit-draft', id: draft.id } })}` : html`<span class="muted">${draft.assessment?.blocking ? 'Fix the failed safeguard check to unlock review.' : 'Run the simulation to unlock review.'}</span>`}
+        ${button({ label: label(t.m(draft.status === 'draft' ? 'run' : 'again')), kind: draft.status === 'draft' ? 'primary' : 'secondary', data: { action: 'simulate-draft', id: draft.id } })}
+        ${draft.status === 'simulated' && !draft.assessment?.blocking ? html`${button({ label: label(t.m('submit')), kind: 'primary', data: { action: 'submit-draft', id: draft.id } })}` : html`<span class="muted">${t.m(draft.assessment?.blocking ? 'fixBlocked' : 'runFirst')}</span>`}
       </div>`
   }
   if (author && draft.status === 'in-review') {
-    return html`<p class="notice">Waiting for ${draft.required - draft.approvals.length} more ${draft.required - draft.approvals.length === 1 ? 'reviewer' : 'reviewers'}. You wrote this draft, so you cannot review it.</p>`
+    return html`<p class="notice">${t.m('waiting', { count: draft.required - draft.approvals.length })}</p>`
   }
   if (author && draft.status === 'approved') {
-    return html`<div class="row">${button({ label: html`Publish version ${state.policies.find((entry) => entry.id === draft.policyId).version + 1}`, kind: 'primary', data: { action: 'publish-draft', id: draft.id } })}</div>`
+    return html`<div class="row">${button({ label: label(t.m('publish', { n: t.number(state.policies.find((entry) => entry.id === draft.policyId).version + 1) })), kind: 'primary', data: { action: 'publish-draft', id: draft.id } })}</div>`
   }
   if (reviewer && draft.status === 'in-review' && reviewed) {
-    return html`<p class="notice">You have recorded your review. ${draft.required - draft.approvals.length} more needed.</p>`
+    return html`<p class="notice">${t.m('recorded', { count: draft.required - draft.approvals.length })}</p>`
   }
   return ''
 }
 
-const renderDraft = (state, draft, can) => {
+const renderDraft = (state, draft, can, t) => {
   const policy = policyById(draft.policyId)
+  const words = t.policyText(policy)
   const reviewing = can.reviewer && draft.status === 'in-review' && !draft.approvals.some((entry) => entry.role === state.role) && !can.author
   return decisionCard({
-    id: `draft-${draft.id}`, title: html`${policy.name}: ${draft.currentValue} to ${draft.newValue} ${policy.param.unit}`, headingLevel: 3,
-    status: (([label, tone]) => ({ label, tone }))(DRAFT_CHIP[draft.status]),
-    body: html`${renderStepper(draft)}
-    ${renderSimulation(policy, draft)}
-    ${renderAssessment(policy, draft)}
-    ${draft.approvals.length > 0 && html`<h3>Reviews</h3><ul>${draft.approvals.map((entry) => html`<li>${entry.by} (${roleLabel(entry.role)}): ${entry.note}</li>`)}</ul>`}
-    ${draft.rejection && html`<p class="notice notice--warn">${draft.rejection.by} rejected this: ${draft.rejection.note}</p>`}
-    ${reviewing ? '' : renderDraftActions(state, draft, policy, can)}
-    <details><summary>History</summary>${renderTimeline(draft.timeline)}</details>`,
+    id: `draft-${draft.id}`, title: t.m(`draftTitle.${policy.param.unit}`, { name: words.name, from: t.number(draft.currentValue), to: draft.newValue }), headingLevel: 3,
+    status: { label: label(t.m(`step.${draft.status}`)), tone: DRAFT_TONE[draft.status] },
+    body: html`${renderStepper(draft, t)}
+    ${draft.origin === 'words' && html`<p class="notice" data-origin="words">${pill([label(t.m('proposedBadge')), 'info'])} ${t.m('proposalNote', { words: draft.statedChange })}</p>`}
+    ${renderSimulation(policy, draft, t)}
+    ${renderAssessment(policy, draft, t)}
+    ${draft.approvals.length > 0 && html`<h3>${t.m('reviews')}</h3><ul>${draft.approvals.map((entry) => html`<li>${entry.by} (${roleLabel(entry.role)}): ${entry.note}</li>`)}</ul>`}
+    ${draft.rejection && html`<p class="notice notice--warn">${t.m('rejectedBy', { by: draft.rejection.by, note: draft.rejection.note })}</p>`}
+    ${reviewing ? '' : renderDraftActions(state, draft, policy, can, t)}
+    <details><summary>${t.m('history')}</summary>${renderTimeline(draft.timeline, state.preferences)}</details>`,
     withForm: reviewing, form: { kind: 'review', data: { id: draft.id }, maxlength: 500 },
-    reasonId: `note-${draft.id}`, reasonName: 'note', reasonLabel: 'Reason (the author and the ledger record it)',
-    actions: [{ id: 'approve', label: 'Approve', kind: 'approve' }, { id: 'reject', label: 'Reject', kind: 'decline' }],
+    reasonId: `note-${draft.id}`, reasonName: 'note', reasonLabel: label(t.m('reasonLabel')),
+    actions: [{ id: 'approve', label: label(t.m('approve')), kind: 'approve' }, { id: 'reject', label: label(t.m('reject')), kind: 'decline' }],
   })
 }
 
+/** The label that says, before anything else, that this screen shows sample data and publishes nothing. */
+export const renderStudioBanner = (state) => {
+  const t = studioMessages(state.preferences)
+  return html`<p role="status" data-source="synthetic">${t.m('banner')} <span class="muted">${t.m('bannerDetail')}</span></p>`
+}
+
+/** Fixture history plus any version this session published, newest first. */
+const changesOf = (policy, state) => {
+  const published = state.drafts
+    .filter((draft) => draft.policyId === policy.id && draft.status === 'published')
+    .map((draft) => ({ at: draft.timeline.at(-1).at, version: draft.baseVersion + 1, from: draft.currentValue, to: draft.newValue, by: 'author' }))
+  return [...published.reverse(), ...policy.changes].slice(0, 2)
+}
+
 export const renderStudio = (state, meta) => {
+  const t = studioMessages(state.preferences)
+  const f = createFormatters(state.preferences)
   const grants = meta.grants[state.role] || []
   const can = { author: grants.includes('policy.author'), reviewer: grants.includes('policy.review') }
   const { author } = can
@@ -112,31 +139,47 @@ export const renderStudio = (state, meta) => {
   const sorted = state.drafts.slice().reverse()
   const needsReview = state.drafts.filter((draft) => draft.status === 'in-review' && !draft.approvals.some((entry) => entry.role === state.role)).length
   return html`<div class="stack">
-    <header class="page-head"><div><h1>Policy studio</h1>
-      <p class="muted">${author ? 'Draft a change, replay it on past cases, then send it for review.' : `Review changes written by others. ${needsReview} waiting for you.`}</p></div></header>
+    <header class="page-head"><div><h1>${t.m('title')}</h1>
+      <p class="muted">${author ? t.m('subAuthor') : t.m('subReviewer', { count: t.number(needsReview) })}</p></div></header>
     ${pausedNote(state)}
     <section class="card" aria-labelledby="pol-title">
-      <h2 id="pol-title">Policies in force</h2>
+      <h2 id="pol-title">${t.m('inForce')}</h2>
       <ul class="plain">
         ${POLICIES.map((policy) => {
           const current = state.policies.find((entry) => entry.id === policy.id)
+          const words = t.policyText(policy)
+          const changes = changesOf(policy, state)
           return html`<li class="reco">
-            <div><strong>${policy.name}</strong> ${policy.guard && statusPill({ label: 'Guard policy', tone: 'warn' })} ${statusPill({ label: `Version ${current.version}` })}
-              <p class="muted">${policy.summary}</p>
-              <p class="muted">${AUTHORITY_LABEL[policy.authority]}. Purpose: ${policy.objective}</p>
-              <p>${policy.param.label}: <strong>${current.value} ${policy.param.unit}</strong></p></div>
+            <div><strong>${words.name}</strong> ${policy.guard && statusPill({ label: label(t.m('guard')), tone: 'warn' })} ${statusPill({ label: label(t.m('version', { n: t.number(current.version) })) })}
+              <p class="muted">${words.summary}</p>
+              ${policy.guard && html`<p class="muted">${t.m('guardGloss')}</p>`}
+              <p class="muted">${t.m('authorityLine', { authority: t.s(`authority.${policy.authority}`), objective: words.objective })}</p>
+              <p>${t.m(`value.${policy.param.unit}`, { label: words.label, value: current.value })}</p>
+              <p class="muted">${t.m('ownerSince', { owner: words.owner, date: label(f.date(changes[0]?.at || policy.effectiveFrom)) })}</p>
+              <div data-preview="${policy.id}"><p class="muted">${t.m(`p.${policy.id}.preview`, { count: t.number(flaggedAt(policy, current.value)), total: t.number(policy.cases.length) })}</p></div>
+              ${changes.length ? changes.map((change) => html`<p class="muted">${change.from === undefined ? t.m('created', { date: label(f.date(change.at)), by: t.s(`by.${change.by}`), to: change.to, version: t.number(change.version) }) : t.m('changed', { date: label(f.date(change.at)), by: t.s(`by.${change.by}`), from: change.from, to: change.to, version: t.number(change.version) })}</p>`) : html`<p class="muted">${t.m('noChanges')}</p>`}
+              </div>
             ${author && !open(policy.id) && html`<form class="fields" data-form="new-draft" data-id="${policy.id}">
-              <div class="field"><label for="new-${policy.id}">New value (${policy.param.min} to ${policy.param.max})</label>
+              <div class="field"><label for="new-${policy.id}">${t.m('newValue', { min: t.number(policy.param.min), max: t.number(policy.param.max) })}</label>
                 <input id="new-${policy.id}" name="value" type="number" inputmode="numeric" step="1" min="${policy.param.min}" max="${policy.param.max}" value="${current.value}" required /></div>
-              ${button({ label: 'Start a draft', type: 'submit' })}</form>`}
-            ${open(policy.id) && statusPill({ label: 'Draft open', tone: 'info' })}
+              ${button({ label: label(t.m('startDraft')), type: 'submit' })}</form>`}
+            ${open(policy.id) && statusPill({ label: label(t.m('draftOpen')), tone: 'info' })}
           </li>`
         })}
       </ul>
     </section>
+    ${author && html`<section class="card" aria-labelledby="words-title">
+      <h2 id="words-title">${t.m('wordsHeading')}</h2>
+      <form class="fields" data-form="propose-draft">
+        <div class="field"><label for="words-input">${t.m('wordsLabel')}</label>
+          <input id="words-input" name="words" type="text" maxlength="300" required aria-describedby="words-hint" autocomplete="off" />
+          <p class="muted" id="words-hint">${t.m('wordsHint')}</p></div>
+        ${button({ label: label(t.m('wordsButton')), type: 'submit' })}
+      </form>
+    </section>`}
     <section aria-labelledby="draft-list-title" class="stack">
-      <h2 id="draft-list-title">Drafts</h2>
-      ${sorted.length ? sorted.map((draft) => renderDraft(state, draft, can)) : html`<section class="card"><p class="muted">No drafts yet. ${author ? 'Start one from a policy above.' : 'Reviews appear here once an author submits a draft.'}</p></section>`}
+      <h2 id="draft-list-title">${t.m('draftsHeading')}</h2>
+      ${sorted.length ? sorted.map((draft) => renderDraft(state, draft, can, t)) : html`<section class="card"><p class="muted">${author ? t.m('noDraftsAuthor') : t.m('noDraftsReviewer')}</p></section>`}
     </section>
   </div>`
 }

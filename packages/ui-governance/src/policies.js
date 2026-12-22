@@ -36,6 +36,8 @@ export const POLICIES = Object.freeze([
     },
     openCases: [19],
     param: { label: 'Credit limit before review', unit: 'credits', value: 18, min: 15, max: 24 },
+    effectiveFrom: '2026-08-15',
+    changes: [{ at: '2026-08-15', version: 3, from: 20, to: 18, by: 'author' }, { at: '2026-01-12', version: 2, from: 21, to: 20, by: 'author' }],
     flagged: 'requests held for review', cases: history(7, 60, 12, 22), caseNoun: 'past load requests',
   },
   {
@@ -49,6 +51,8 @@ export const POLICIES = Object.freeze([
     },
     openCases: [14, 31],
     param: { label: 'Credits accepted without review', unit: 'credits', value: 12, min: 6, max: 30 },
+    effectiveFrom: '2026-06-01',
+    changes: [{ at: '2026-06-01', version: 2, from: 15, to: 12, by: 'author' }, { at: '2025-09-01', version: 1, to: 15, by: 'author' }],
     flagged: 'transfers held for review', cases: history(11, 48, 3, 33), caseNoun: 'past transfer requests',
   },
   {
@@ -62,6 +66,8 @@ export const POLICIES = Object.freeze([
     },
     openCases: [30, 8],
     param: { label: 'Hours to answer an offer', unit: 'hours', value: 24, min: 6, max: 72 },
+    effectiveFrom: '2026-09-01',
+    changes: [{ at: '2026-09-01', version: 1, to: 24, by: 'author' }],
     flagged: 'offers that lapse', cases: history(23, 80, 2, 70), caseNoun: 'past waitlist offers',
   },
 ])
@@ -126,6 +132,7 @@ export const assessPolicyChange = (policy, currentValue, newValue) => {
       id: 'guardrail', title: policy.guardrail.title,
       status: found === 0 ? 'pass' : already > 0 ? 'preexisting' : 'fail',
       detail: found === 0 ? `Holds for every whole value from 0 to ${top}.` : `Broken for ${plural(found, 'value', 'values')} in the range 0 to ${top}.`,
+      found, top,
     })
   }
   const blocking = results.some((result) => result.status === 'fail')
@@ -143,4 +150,25 @@ export const assessPolicyChange = (policy, currentValue, newValue) => {
     results,
     requalification: { ...dependents, reopen, openTotal: openCases.length, steps },
   }
+}
+
+/** How many past cases the policy flags at a value (the replay at today's value, before any draft). */
+export const flaggedAt = (policy, value) => policy.cases.filter((entry) => entry > value).length
+
+const WORD_RULES = Object.freeze([
+  ['pol-transfer', /transfer|traslado|transferencia/i],
+  ['pol-waitlist', /wait ?list|offer|hours?|lista de espera|oferta|horas?/i],
+  ['pol-overload', /overload|credit|load|sobrecarga|cr[eé]dito|carga/i],
+])
+
+/**
+ * Reads an author's sentence and finds the policy and the one number it names. It is deterministic and local: no model sees the
+ * text. A sentence that names no policy or no whole number returns nothing; the author then uses the draft form instead.
+ */
+export const proposalFromWords = (text) => {
+  const words = String(text ?? '').trim().slice(0, 300)
+  const number = /(?<![\d.])(\d{1,3})(?![\d.])/.exec(words)
+  const rule = WORD_RULES.find(([, pattern]) => pattern.test(words))
+  if (!words || !number || !rule) return null
+  return { policyId: rule[0], value: Number(number[1]), words }
 }

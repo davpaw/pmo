@@ -3,12 +3,12 @@ export { createGovernanceApi, governanceResources } from './api.js'
 import { definePart, personOf } from '@highered/ui-kernel'
 import { html, toHtml, button } from '@highered/shared-ui'
 import {
-  POLICIES, assessPolicyChange, isValidValue, policyById, reviewersRequired, simulatePolicy,
+  POLICIES, assessPolicyChange, isValidValue, policyById, proposalFromWords, reviewersRequired, simulatePolicy,
 } from './policies.js'
 import { renderStudio } from './views.js'
 
 export * from './policies.js'
-export { renderStudio } from './views.js'
+export { renderStudio, renderStudioBanner } from './views.js'
 
 export const DICTIONARY_ENTITIES = Object.freeze([
   {
@@ -141,6 +141,7 @@ export const GOVERNANCE_ERRORS = Object.freeze({
   NOT_SIMULATED: { title: 'Simulate first', message: 'A change must be replayed against past cases before it goes to review.', action: 'Run the simulation, then submit.' },
   INVARIANT_VIOLATION: { title: 'A safeguard check failed', message: 'This value breaks a hard limit on the policy, so it cannot go to review.', action: 'Change the value so every safeguard check passes, then simulate again.' },
   ALREADY_REVIEWED: { title: 'Already reviewed', message: 'You have already recorded a review on this draft.', action: 'Another reviewer is needed.' },
+  NO_PROPOSAL: { title: 'Could not read that as a change', message: 'The sentence needs to name a policy and one whole number, for example: raise the credit overload limit to 20.', action: 'Rewrite it, or start a draft from the policy itself.' },
   STALE_DRAFT: { title: 'Policy has changed', message: 'The policy was updated after this draft was written.', action: 'Start a new draft from the current version.' },
 })
 
@@ -171,7 +172,7 @@ export const governancePart = definePart({
     const currentValue = (policyId) => ctx.get().policies.find((entry) => entry.id === policyId)
     const { denied, refuse, paused, degraded, flash, record } = ctx
 
-    return {
+    const actions = {
       createDraft(policyId, value) {
         if (!ctx.can('policy.author')) return denied()
         const policy = policyById(policyId)
@@ -292,7 +293,26 @@ export const governancePart = definePart({
         })
         return { ok: true }
       },
+
+      /** An author's sentence becomes a draft that has already been replayed. It is never submitted: a person sends it for review. */
+      proposeDraft(text) {
+        if (!ctx.can('policy.author')) return denied()
+        if (degraded()) return paused()
+        const proposal = proposalFromWords(text)
+        if (!proposal) return refuse('NO_PROPOSAL')
+        const made = actions.createDraft(proposal.policyId, proposal.value)
+        if (!made.ok) return made
+        actions.simulateDraft(made.id)
+        const policy = policyById(proposal.policyId)
+        ctx.set({
+          drafts: updateDraft(made.id, (d) => ({ origin: 'words', statedChange: proposal.words, timeline: stamp(d, 'Proposed from the author\'s words. A person reviews it before it can be submitted.') })),
+          ...record('policy.proposed', proposal.policyId, `${policy.name}: draft proposed from the author's words and replayed`),
+          ...flash('Draft proposed and replayed. Review it, then send it for review yourself.'),
+        })
+        return { ok: true, id: made.id }
+      },
     }
+    return actions
   },
 
   bindings: {
@@ -302,6 +322,7 @@ export const governancePart = definePart({
       'publish-draft': (store, el, ui) => { ui.focusMain(); store.publishDraft(el.dataset.id) },
     },
     submit: {
+      'propose-draft': (store, form) => store.proposeDraft(form.elements.words.value),
       'new-draft': (store, form) => store.createDraft(form.dataset.id, form.elements.value.value),
       'draft-value': (store, form) => store.setDraftValue(form.dataset.id, form.elements.value.value),
       review: (store, form, event) => store.reviewDraft(form.dataset.id, event.submitter?.value, form.elements.note.value),
