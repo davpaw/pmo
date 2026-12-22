@@ -9507,6 +9507,16 @@
               "tags": ["policy", "8.20-followup"],
               "acceptance": ["Domain code returns codes and values, not display text", "Every timeline entry and flash message has en-US and es-US text with a key-parity test", "The ledger keeps the code so entries render in the reader's locale", "Real-Chrome test in es-US and rtl at 200% text"],
               "onboarding": "none"
+            },
+            {
+              "id": "8.20.25", "title": "Restore the escape guard for governance display text", "summary": "Requirements: docs/plans/GOVERNANCE-DISPLAY-TEXT.md. Replace the four local entity decoding chains with shared formatting for plain display text. Preserve escaping at the final render boundary.",
+              "status": "roadmap", "kind": "build", "modules": ["shared-ui", "ui-governance"],
+              "scope": { "docs": ["docs/plans/GOVERNANCE-DISPLAY-TEXT.md"], "crossModuleReason": "Shared locale formatting supplies the original display text to governance renderers." },
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Nested translated labels must preserve entity text while rendered markup continues to escape values." },
+              "value": { "score": 4, "why": "Restores G-010 CI and correct display of literal entity spellings." },
+              "acceptance": ["The existing escape guard passes for all four governance files with its allowlist intact", "Shared formatting and governance tests cover literal entities and ordinary punctuation at the final render boundary", "Run the governance and shared UI suites"],
+              "onboarding": "none"
             }
           ]
         },
