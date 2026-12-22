@@ -175,3 +175,10 @@ export const proposalFromWords = (text) => {
   if (!words || !number || !rule) return null
   return { policyId: rule[0], value: Number(number[1]), words }
 }
+
+/** A sample target for a review decision: this many days after the draft was sent. It is shown, never enforced. */
+export const REVIEW_DUE_DAYS = 5
+export const reviewDueAt = (sentIso) => {
+  const sent = Date.parse(sentIso)
+  return Number.isNaN(sent) ? '' : new Date(sent + REVIEW_DUE_DAYS * 86400000).toISOString()
+}

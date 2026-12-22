@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { toHtml } from '@highered/shared-ui'
-import { renderStudio, renderStudioBanner, renderStudioDrafts, renderStudioFindings, renderStudioHistory, renderStudioLibrary } from './views.js'
+import { renderStudio, renderStudioBanner, renderStudioDrafts, renderStudioFindings, renderStudioHistory, renderStudioLibrary, renderStudioReview } from './views.js'
 import { POLICIES, flaggedAt, proposalFromWords } from './policies.js'
 import { POLICY_COPY, studioMessages } from './studio-copy.js'
 
@@ -238,4 +238,76 @@ test('the library is in Spanish with the same keys', () => {
   const en = studioMessages({}), es = studioMessages({ language: 'es-US' })
   const keys = ['libTitle', 'libSub', 'libSampleNote', 'libFilters', 'libSearch', 'libGroupBy', 'libWorkspace', 'libModule', 'libCategory', 'libOrganization', 'libJurisdiction', 'libFramework', 'libDuration', 'libState', 'libOwner', 'libAt', 'libAll', 'libApply', 'libClear', 'libOpenFilters', 'libNoFilters', 'libMatch', 'libGroupNote', 'libEmpty', 'libVersion', 'libObjective', 'libSource', 'libEffective', 'libNotRecorded', 'libSourceNone', 'libDependsOn', 'libStartDraft', 'libAssist', 'libFilterNote']
   for (const key of keys) assert.notEqual(toHtml(es.m(key, { count: 2, version: 1 })), toHtml(en.m(key, { count: 2, version: 1 })), key)
+})
+
+// Step 8.20.10: the Review queue lists drafts waiting for review as a packet, with a required reason, the reviewers still needed and no form for the author.
+const sim = (changed, direction = 'looser') => ({ total: 60, before: 5, after: 5 + changed, changed, direction })
+const waiting = (over = {}) => ({
+  id: 'draft-1', policyId: 'pol-overload', baseVersion: 3, currentValue: 18, newValue: 20, authorRole: 'author', status: 'in-review', required: 2, approvals: [], rejection: null,
+  simulation: sim(7), assessment: { blocking: false, results: [{ id: 'guardrail', status: 'pass' }, { id: 'x', status: 'fail' }] }, submittedAt: '2026-12-10T12:00:00.000Z',
+  timeline: [{ at: '2026-12-10T11:00:00.000Z', label: 'Started' }, { at: '2026-12-10T12:00:00.000Z', label: 'Submitted for review' }], ...over,
+})
+const review = (preferences, drafts, role = 'reviewer') => toHtml(renderStudioReview({ ...state(preferences, drafts), role }, meta))
+
+test('the Review queue shows author, change, simulation, due date and the reviewers still needed for each waiting draft', () => {
+  const out = review({}, [waiting()])
+  assert.match(out, /<h1>Review queue<\/h1>/)
+  assert.match(out, /data-sample="synthetic"/)
+  assert.match(out, /1 draft is waiting for review\./)
+  assert.match(out, /data-review="draft-1"/)
+  assert.match(out, /<dt>Author<\/dt><dd>author<\/dd>/)
+  assert.match(out, /<dt>Change<\/dt><dd>18 credits to 20 credits<\/dd>/)
+  assert.match(out, /7 of 60 past cases would come out differently\./)
+  assert.match(out, /<dt>Safeguard checks<\/dt><dd>1 of 2 hold\./)
+  assert.match(out, /<dt>Decision due<\/dt><dd>Dec 15, 2026/)
+  assert.match(out, /data-reviewers-needed="2"[^>]*><strong>2 more reviewers are needed\.<\/strong> 0 of 2 recorded\./)
+  assert.doesNotMatch(out, /undefined|NaN|\[object/)
+  assert.match(review({}, [waiting({ policyId: 'pol-transfer', currentValue: 12, newValue: 14 })]), /Guard policy/)
+})
+
+test('a reviewer decides with a required reason: approve, ask for changes or decline', () => {
+  const out = review({}, [waiting()])
+  assert.match(out, /<div class="field"><label for="rv-note-draft-1">Reason \(required, recorded in the audit trail\)<\/label><input id="rv-note-draft-1" name="note" type="text" maxlength="500" required/)
+  for (const value of ['approve', 'changes', 'reject']) assert.match(out, new RegExp(`name="decision" value="${value}"`))
+  assert.match(out, /Ask for changes/)
+})
+
+test('the author sees no decision form for their own draft, and a role without the grant only reads', () => {
+  const own = review({}, [waiting()], 'author')
+  assert.match(own, /data-review-own="draft-1"/)
+  assert.match(own, /You wrote this draft, so you cannot review it\./)
+  assert.doesNotMatch(own, /data-form="review"/)
+  const stranger = toHtml(renderStudioReview({ ...state({}, [waiting({ authorRole: 'registrar' })]), role: 'author' }, meta))
+  assert.match(stranger, /Your role cannot decide on drafts/)
+  assert.doesNotMatch(stranger, /data-form="review"/)
+  const done = review({}, [waiting({ approvals: [{ role: 'reviewer', by: 'Rev', note: 'ok', at: '2026-12-11T00:00:00.000Z' }] })])
+  assert.match(done, /You have already reviewed this draft\./)
+  assert.match(done, /1 more reviewer is needed\./)
+})
+
+test('the Review queue lists decided drafts with the reason, says when it is empty and states that an assistant never decides', () => {
+  const empty = review({}, [])
+  assert.match(empty, /No draft is waiting for review\./)
+  assert.match(empty, /No draft has been decided yet\./)
+  assert.match(empty, /never approves, declines or asks for changes/)
+  const out = review({}, [
+    waiting({ id: 'd2', status: 'rejected', rejection: { by: 'Rev', note: 'Too <b>loose</b>' } }),
+    waiting({ id: 'd3', policyId: 'pol-waitlist', currentValue: 24, newValue: 36, status: 'draft', simulation: null, approvals: [], changeRequest: { by: 'Rev', note: 'Explain the date' } }),
+    waiting({ id: 'd4', status: 'approved', approvals: [{ role: 'reviewer', note: 'Fine', by: 'Rev' }] }),
+  ])
+  assert.match(out, /Declined\. Reason: Too &lt;b&gt;loose&lt;\/b&gt;/)
+  assert.match(out, /Changes requested\. Reason: Explain the date/)
+  assert.match(out, /Approved\. Reason: Fine/)
+  assert.match(out, /No review is waiting|No draft is waiting for review\./)
+})
+
+test('the Review queue is in Spanish with the same keys', () => {
+  const out = review({ language: 'es-US', locale: 'es-US' }, [waiting()])
+  assert.match(out, /<h1>Cola de revisión<\/h1>/)
+  assert.match(out, /1 borrador espera revisión\./)
+  assert.match(out, /Faltan 2 revisores\./)
+  assert.match(out, /Pedir cambios/)
+  const en = studioMessages({}), es = studioMessages({ language: 'es-US' })
+  const keys = ['rvTitle', 'rvSub', 'rvSampleNote', 'rvWaiting', 'rvEmpty', 'rvAuthor', 'rvChange', 'rvSent', 'rvDue', 'rvSimulation', 'rvDueNote', 'rvNoSim', 'rvSimLine', 'rvChecks', 'rvGuard', 'rvStillNeeded', 'rvNoReviews', 'rvOwn', 'rvNotReviewer', 'rvAlready', 'rvReasonLabel', 'rvApprove', 'rvDecline', 'rvChangesAsk', 'rvAudit', 'rvDecidedHeading', 'rvDecidedEmpty', 'rvDecidedLine', 'rvOutcome.approved', 'rvOutcome.rejected', 'rvOutcome.published', 'rvOutcome.changes', 'rvNoReason', 'rvChangesBy', 'rvAssist', 'rvConnNote', 'rvConnEmpty', 'rvConnSim', 'rvConnNoSim', 'rvConnStale']
+  for (const key of keys) assert.notEqual(toHtml(es.m(key, { count: 2, days: 2, changed: 1, total: 2, pass: 1, name: 'a', outcome: 'b', reason: 'c', by: 'd', note: 'e', direction: 'f', replayed: 1, unchanged: 1, looser: 1, stricter: 1 })), toHtml(en.m(key, { count: 2, days: 2, changed: 1, total: 2, pass: 1, name: 'a', outcome: 'b', reason: 'c', by: 'd', note: 'e', direction: 'f', replayed: 1, unchanged: 1, looser: 1, stricter: 1 })), key)
 })

@@ -185,6 +185,8 @@ test('browser authoring saves source fields and scenarios, then requires a separ
  await p.evaluate(`document.querySelector('[data-action="policy-edit-draft"]').click()`)
  await p.wait(`!!document.querySelector('[data-form="policy-independent-review"]')`)
  assert.equal(await p.evaluate(`window.store.getState().route`),'policy-review')
+ assert.equal(await p.evaluate(`!!document.querySelector('[data-packet]') && !!document.querySelector('[data-reviewers-needed]')`),true,'the review packet shows its facts and the reviewers still needed')
+ assert.equal(await p.evaluate(`[...document.querySelectorAll('[data-form="policy-independent-review"] [name="decision"]')].map(b=>b.value).join()`),'approve,changes,reject','a reviewer can approve, ask for changes or decline')
  assert.equal(await p.evaluate(`!!document.querySelector('[data-form="policy-source-editor"]')`),false)
  await p.evaluate(`var form=document.querySelector('[data-form="policy-independent-review"]');form.elements.namedItem('rationale').value='Independently checked source, scope and evidence.';form.querySelector('[value="approve"]').click()`)
  await p.wait(`window.apiDrafts[0].status==='approved'`)

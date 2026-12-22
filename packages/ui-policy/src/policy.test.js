@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createHost, renderAppHtml, verifyLedger } from '@highered/ui-kernel'
+import { createHost, defineModule, renderAppHtml, roleOf, verifyLedger } from '@highered/ui-kernel'
 import { policyModule } from './index.js'
 
 const clock = () => new Date('2026-10-18T14:00:00Z')
@@ -225,4 +225,77 @@ test('the Policy library route lists the sample policies, filters them and chang
   assert.deepEqual(store.getState().libraryFilters, {})
   assert.equal(store.getState().drafts.length, 0)
   assert.equal(store.getState().policies.find((entry) => entry.id === 'pol-overload').version, 3)
+})
+
+// Step 8.20.10: the Review queue route. A second role holds the review grant; the author never gets a decision form.
+const withReviewer = () => {
+  const reviewer = defineModule({ ...policyModule, id: 'policy-review-fixture', role: roleOf('registrar', 'studio'), grants: ['policy.review'] })
+  return createHost({ modules: [policyModule, reviewer], clock })
+}
+const submitted = (store, policyId = 'pol-overload', value = 20) => {
+  const { id } = store.createDraft(policyId, value)
+  store.simulateDraft(id)
+  store.submitDraft(id)
+  return id
+}
+
+test('the Review queue route lists a submitted draft with its packet and gives the author no decision form (8.20.10)', () => {
+  const store = withReviewer()
+  store.navigate('policy-review')
+  assert.match(page(store), /No draft is waiting for review\./)
+  const id = submitted(store)
+  store.navigate('policy-review')
+  const own = page(store)
+  assert.match(own, /<h1>Review queue<\/h1>/)
+  assert.match(own, new RegExp(`data-review="${id}"`))
+  assert.match(own, /You wrote this draft, so you cannot review it\./)
+  assert.doesNotMatch(own, /data-form="review"/)
+  assert.equal(store.reviewDraft(id, 'approve', 'Mine is fine').code, 'SEPARATION_OF_DUTIES')
+  assert.equal(store.getState().drafts[0].status, 'in-review')
+  assert.match(own, /Synthetic standalone demonstration/)
+})
+
+test('a reviewer approves with a reason, asks for changes or declines, and each decision is in the ledger and the decided list (8.20.10)', () => {
+  const store = withReviewer()
+  const id = submitted(store, 'pol-transfer', 14)
+  const required = store.getState().drafts[0].required
+  store.setRole('registrar')
+  store.navigate('policy-review')
+  assert.match(page(store), /data-form="review"/)
+  assert.equal(store.reviewDraft(id, 'approve', '').code, 'ACCESS_REASON_REQUIRED')
+  assert.equal(store.reviewDraft(id, 'maybe', 'because').code, 'UNKNOWN_DECISION')
+  assert.equal(store.reviewDraft(id, 'changes', 'Say why the limit moves').ok, true)
+  let draft = store.getState().drafts[0]
+  assert.equal(draft.status, 'draft')
+  assert.equal(draft.simulation, null)
+  assert.deepEqual(draft.approvals, [])
+  assert.equal(draft.changeRequest.note, 'Say why the limit moves')
+  assert.equal(store.getState().ledger.at(-1).action, 'policy.changes-requested')
+  assert.match(page(store), /Changes requested\. Reason: Say why the limit moves/)
+  store.setRole('policy')
+  store.navigate('policy-drafts')
+  assert.match(page(store), /asked for changes: Say why the limit moves/)
+  store.simulateDraft(id); store.submitDraft(id)
+  store.setRole('registrar')
+  store.navigate('policy-review')
+  const waiting = page(store)
+  assert.match(waiting, new RegExp(`data-reviewers-needed="${required}"`))
+  assert.match(waiting, /Guard policy/)
+  assert.equal(store.reviewDraft(id, 'reject', 'Too loose').ok, true)
+  assert.equal(store.getState().drafts[0].status, 'rejected')
+  assert.match(page(store), /Declined\. Reason: Too loose/)
+  assert.equal(verifyLedger(store.getState().ledger).ok, true)
+})
+
+test('approving counts toward the reviewers still needed and a reviewer cannot approve twice (8.20.10)', () => {
+  const store = withReviewer()
+  const id = submitted(store, 'pol-transfer', 14)
+  store.setRole('registrar')
+  assert.equal(store.reviewDraft(id, 'approve', 'First look is fine').ok, true)
+  store.navigate('policy-review')
+  const out = page(store)
+  assert.match(out, /1 more reviewer is needed\./)
+  assert.match(out, /You have already reviewed this draft\./)
+  assert.equal(store.reviewDraft(id, 'approve', 'Again').code, 'ALREADY_REVIEWED')
+  assert.equal(store.getState().drafts[0].status, 'in-review')
 })

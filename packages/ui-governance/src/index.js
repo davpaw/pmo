@@ -5,10 +5,10 @@ import { html, toHtml, button } from '@highered/shared-ui'
 import {
   POLICIES, assessPolicyChange, isValidValue, policyById, proposalFromWords, reviewersRequired, simulatePolicy,
 } from './policies.js'
-import { renderStudio, renderStudioDrafts, renderStudioFindings, renderStudioHistory, renderStudioLibrary, LIBRARY_FILTERS } from './views.js'
+import { renderStudio, renderStudioDrafts, renderStudioFindings, renderStudioHistory, renderStudioLibrary, renderStudioReview, LIBRARY_FILTERS } from './views.js'
 
 export * from './policies.js'
-export { renderStudio, renderStudioBanner, renderStudioDrafts, renderStudioFindings, renderStudioHistory, renderStudioLibrary } from './views.js'
+export { renderStudio, renderStudioBanner, renderStudioDrafts, renderStudioFindings, renderStudioHistory, renderStudioLibrary, renderStudioReview } from './views.js'
 
 export const DICTIONARY_ENTITIES = Object.freeze([
   {
@@ -258,7 +258,7 @@ export const governancePart = definePart({
         if (draft.assessment?.blocking) return refuse('INVARIANT_VIOLATION')
         if (degraded()) return paused()
         ctx.set({
-          drafts: updateDraft(id, (d) => ({ status: 'in-review', timeline: stamp(d, 'Submitted for review') })),
+          drafts: updateDraft(id, (d) => ({ status: 'in-review', submittedAt: ctx.nowIso(), timeline: stamp(d, 'Submitted for review') })),
           ...record('policy.submitted', draft.policyId, `Submitted: needs ${draft.required} ${draft.required === 1 ? 'reviewer' : 'reviewers'}`),
           ...flash('Submitted for review'),
         })
@@ -267,17 +267,27 @@ export const governancePart = definePart({
 
       reviewDraft(id, decision, note) {
         if (!ctx.can('policy.review')) return refuse('SEPARATION_OF_DUTIES')
-        if (!['approve', 'reject'].includes(decision)) return { ok: false, code: 'UNKNOWN_DECISION' }
+        if (!['approve', 'reject', 'changes'].includes(decision)) return { ok: false, code: 'UNKNOWN_DECISION' }
         const draft = draftById(id)
         if (!draft) return { ok: false, code: 'NOT_FOUND' }
         if (draft.status !== 'in-review') return refuse('NOT_READY')
         if (degraded()) return paused()
+        if (draft.authorRole === ctx.role()) return refuse('SEPARATION_OF_DUTIES')
         if (draft.approvals.some((entry) => entry.role === ctx.role())) return refuse('ALREADY_REVIEWED')
         const why = ctx.reasonOf(note)
         if (why.length < 3) return ctx.fail('ACCESS_REASON_REQUIRED', { flash: flash('A reason is required to review.', 'warn').flash })
         const role = ctx.role()
         const reviewer = personOf(role)
         const policy = policyById(draft.policyId)
+        if (decision === 'changes') {
+          // Back to the author as a draft: the simulation and any earlier approvals no longer stand, so it is simulated and sent again.
+          ctx.set({
+            drafts: updateDraft(id, (d) => ({ status: 'draft', simulation: null, assessment: null, required: null, approvals: [], changeRequest: { role, by: reviewer, note: why, at: ctx.nowIso() }, timeline: stamp(d, `${reviewer} asked for changes: ${why}`) })),
+            ...record('policy.changes-requested', draft.policyId, `${policy.name}: ${why}`),
+            ...flash('Changes requested. The author sees your reason.', 'warn'),
+          })
+          return { ok: true }
+        }
         if (decision === 'reject') {
           ctx.set({
             drafts: updateDraft(id, (d) => ({ status: 'rejected', rejection: { role, by: reviewer, note: why }, timeline: stamp(d, `${reviewer} rejected: ${why}`) })),

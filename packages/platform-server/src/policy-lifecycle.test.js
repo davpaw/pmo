@@ -366,3 +366,23 @@ test('a draft reports the time of its latest recorded event so a list can show h
   assert.equal(registry.getDraft(id).submittedAt, registry.getDraft(id).updatedAt)
   assert.equal(registry.listDrafts()[0].updatedAt, registry.getDraft(id).updatedAt)
 })
+
+// Step 8.20.10: a reviewer can ask for changes. The draft goes back to its author, the earlier reviews are kept as history and it needs a fresh simulation.
+test('asking for changes needs a rationale, returns the draft to its author and clears the simulation and the open reviews', () => {
+  const { registry, edit } = setup()
+  const { id } = registry.draft({ actor: AUTHOR, policy: edit(), changeNote: 'Clarify wording' })
+  registry.simulate(id, { actor: AUTHOR })
+  registry.submit(id, { actor: AUTHOR })
+  assert.throws(() => registry.review(id, { actor: R1, decision: 'changes', rationale: '' }), { code: 'RATIONALE_REQUIRED' })
+  assert.throws(() => registry.review(id, { actor: AUTHOR, decision: 'changes', rationale: 'x' }), { code: 'ROLE_REQUIRED' })
+  const back = registry.review(id, { actor: R1, decision: 'changes', rationale: 'Say which offices are covered.' })
+  assert.equal(back.status, 'draft')
+  assert.equal(back.simulation, null)
+  assert.deepEqual(back.reviews, [])
+  assert.equal(back.reviewHistory.at(-1).decision, 'changes')
+  assert.equal(back.reviewHistory.at(-1).rationale, 'Say which offices are covered.')
+  assert.throws(() => registry.submit(id, { actor: AUTHOR }), { code: 'SIMULATION_REQUIRED' })
+  registry.simulate(id, { actor: AUTHOR })
+  assert.equal(registry.submit(id, { actor: AUTHOR }).status, 'in_review')
+  assert.equal(registry.review(id, { actor: R1, decision: 'approve', rationale: 'Now clear.' }).status, 'approved')
+})

@@ -1,7 +1,7 @@
 import { createFormatters, decisionCard, html, raw, statusPill, toHtml, button } from '@highered/shared-ui'
 import { pausedNote, renderTimeline, roleLabel } from '@highered/ui-kernel'
 import { studioMessages } from './studio-copy.js'
-import { POLICIES, flaggedAt, policyById } from './policies.js'
+import { POLICIES, REVIEW_DUE_DAYS, flaggedAt, policyById, reviewDueAt } from './policies.js'
 
 const pill = ([label, tone = 'neutral']) => statusPill({ label, tone })
 const DRAFT_STEPS = Object.freeze(['draft', 'simulated', 'in-review', 'approved', 'published'])
@@ -213,6 +213,7 @@ export const renderStudioDrafts = (state, meta) => {
       <p>${draft.required ? html`<strong>${t.m('needs', { count: draft.required })}</strong> ${t.m('reviewProgress', { done: t.number(draft.approvals.length), count: t.number(draft.required) })}` : t.m('reviewersUnknown')}</p>
       <p class="muted">${t.m('reviewerRule')}</p>
       ${draft.rejection && html`<p class="notice notice--warn">${t.m('rejectedBy', { by: draft.rejection.by, note: draft.rejection.note })}</p>`}
+      ${draft.changeRequest && ['draft', 'simulated'].includes(draft.status) && html`<p class="notice notice--warn">${t.m('rvChangesBy', { by: draft.changeRequest.by, note: draft.changeRequest.note })}</p>`}
       <div class="row">${button({ label: label(t.m('openDraft')), kind: 'primary', data: { action: 'navigate', route: 'studio' } })}</div>
       <p class="muted">${t.m('openDraftNote')}</p>
     </article>`
@@ -428,6 +429,75 @@ export const renderStudioLibrary = (state) => {
       ${rows.length ? groups.map(([name, list]) => name === null ? list.map(card) : html`<section class="stack" data-group="${name}" aria-label="${name}"><h2>${t.m('libGroupHeading', { name, count: t.number(list.length) })}</h2>${list.map(card)}</section>`) : html`<p role="status">${t.m('libEmpty')}</p>`}
       <p class="muted">${t.m('libAssist')}</p>
       <p class="muted">${t.m('libFilterNote')}</p>
+    </section>
+  </div>`
+}
+
+/**
+ * The Review queue tab of the standalone studio (8.20.10): drafts waiting for a reviewer, each as one packet (author, change, simulation,
+ * safeguard checks, who has reviewed and how many are still needed, due date, audit trail), the decision with a required reason, and a
+ * decided list. The author never sees a decision form for their own draft. An assistant may summarize a packet but never decides.
+ */
+const DECIDED_OUTCOME = (draft) => (draft.status === 'draft' || draft.status === 'simulated' ? 'changes' : draft.status)
+const sentAt = (draft) => draft.submittedAt || draft.timeline.find((entry) => /^Submitted for review/.test(entry.label))?.at || ''
+const dueAt = (draft) => reviewDueAt(sentAt(draft))
+export const renderStudioReview = (state, meta) => {
+  const t = studioMessages(state.preferences)
+  const f = createFormatters(state.preferences)
+  const canReview = (meta?.grants?.[state.role] || []).includes('policy.review')
+  const drafts = state.drafts || []
+  const waiting = drafts.filter((draft) => draft.status === 'in-review').sort((a, b) => (dueAt(a) || '9').localeCompare(dueAt(b) || '9'))
+  const decided = drafts.filter((draft) => ['approved', 'rejected', 'published'].includes(draft.status) || (draft.changeRequest && ['draft', 'simulated'].includes(draft.status))).slice().reverse()
+  const reasonOf = (draft) => (draft.status === 'rejected' ? draft.rejection?.note : DECIDED_OUTCOME(draft) === 'changes' ? draft.changeRequest?.note : draft.approvals.map((entry) => entry.note).filter(Boolean).join(' / ')) || ''
+  const decision = (draft) => {
+    if (draft.authorRole === state.role) return html`<p class="notice" data-review-own="${draft.id}">${t.m('rvOwn')}</p>`
+    if (!canReview) return html`<p class="notice">${t.m('rvNotReviewer')}</p>`
+    if (draft.approvals.some((entry) => entry.role === state.role)) return html`<p class="notice">${t.m('rvAlready')}</p>`
+    return html`<form class="fields" data-form="review" data-id="${draft.id}">
+      <div class="field"><label for="rv-note-${draft.id}">${t.m('rvReasonLabel')}</label><input id="rv-note-${draft.id}" name="note" type="text" maxlength="500" required autocomplete="off" /></div>
+      <div class="row">${button({ label: label(t.m('rvApprove')), kind: 'primary', type: 'submit', name: 'decision', value: 'approve' })}${button({ label: label(t.m('rvChangesAsk')), type: 'submit', name: 'decision', value: 'changes' })}${button({ label: label(t.m('rvDecline')), type: 'submit', name: 'decision', value: 'reject' })}</div>
+    </form>`
+  }
+  const packet = (draft) => {
+    const policy = policyById(draft.policyId)
+    const words = t.policyText(policy)
+    const unit = `unitValue.${policy.param.unit}`
+    const sim = draft.simulation
+    const results = draft.assessment?.results || []
+    const due = dueAt(draft)
+    return html`<article class="card" data-review="${draft.id}" aria-labelledby="rv-${draft.id}">
+      <div class="row row--between"><h3 id="rv-${draft.id}">${t.m(`draftTitle.${policy.param.unit}`, { name: words.name, from: t.number(draft.currentValue), to: draft.newValue })}</h3>
+        <span>${pill([label(t.m(`step.${draft.status}`)), DRAFT_TONE[draft.status]])} ${policy.guard ? pill([label(t.m('rvGuard')), 'warn']) : ''}</span></div>
+      <p class="muted">${words.label}</p>
+      <dl class="compare">
+        <div><dt>${t.m('rvAuthor')}</dt><dd>${roleLabel(draft.authorRole)}</dd></div>
+        <div><dt>${t.m('rvChange')}</dt><dd>${t.m('histValueChange', { from: t.s(unit, { value: draft.currentValue }), to: t.s(unit, { value: draft.newValue }) })}</dd></div>
+        <div><dt>${t.m('rvSent')}</dt><dd>${sentAt(draft) ? f.dateTime(sentAt(draft)) : t.m('rvNoDate')}</dd></div>
+        <div><dt>${t.m('rvDue')}</dt><dd>${due ? f.date(due) : t.m('rvNoDate')}${due ? html` <span class="muted">${t.m('rvDueNote', { days: REVIEW_DUE_DAYS })}</span>` : ''}</dd></div>
+        <div><dt>${t.m('rvSimulation')}</dt><dd>${sim ? html`${t.m('rvSimLine', { changed: t.number(sim.changed), total: t.number(sim.total), direction: t.s(`direction.${sim.direction}`) })}` : t.m('rvNoSim')}</dd></div>
+        ${results.length ? html`<div><dt>${t.m('checks')}</dt><dd>${t.m('rvChecks', { pass: t.number(results.filter((result) => result.status !== 'fail').length), total: t.number(results.length) })}</dd></div>` : ''}
+      </dl>
+      <h4>${t.m('reviewersHeading')}</h4>
+      <p data-reviewers-needed="${draft.required - draft.approvals.length}"><strong>${t.m('rvStillNeeded', { count: draft.required - draft.approvals.length })}</strong> ${t.m('reviewProgress', { done: t.number(draft.approvals.length), count: t.number(draft.required) })}</p>
+      ${draft.approvals.length ? html`<ul class="plain">${draft.approvals.map((entry) => html`<li>${entry.by} (${roleLabel(entry.role)}): ${entry.note}</li>`)}</ul>` : html`<p class="muted">${t.m('rvNoReviews')}</p>`}
+      ${decision(draft)}
+      <details><summary>${t.m('rvAudit')}</summary>${renderTimeline(draft.timeline, state.preferences)}</details>
+    </article>`
+  }
+  const line = (draft) => {
+    const policy = policyById(draft.policyId)
+    const outcome = DECIDED_OUTCOME(draft)
+    return html`<li data-decided="${draft.id}">${t.m('rvDecidedLine', { name: t.policyText(policy).name, outcome: t.s(`rvOutcome.${outcome}`), reason: reasonOf(draft) || t.s('rvNoReason') })}</li>`
+  }
+  return html`<div class="stack">
+    <header class="page-head"><div><h1>${t.m('rvTitle')}</h1><p class="muted">${t.m('rvSub')}</p></div></header>
+    ${state.platform ? pausedNote(state) : ''}
+    <section class="stack" data-sample="synthetic" aria-label="${label(t.m('rvTitle'))}">
+      <p class="muted">${t.m('rvSampleNote')}</p>
+      ${waiting.length ? html`<p role="status"><strong>${t.m('rvWaiting', { count: waiting.length })}</strong></p>${waiting.map(packet)}` : html`<section class="card"><p role="status">${t.m('rvEmpty')}</p></section>`}
+      <section class="stack" aria-labelledby="rv-decided"><h2 id="rv-decided">${t.m('rvDecidedHeading')}</h2>
+        ${decided.length ? html`<ul class="plain">${decided.map(line)}</ul>` : html`<p>${t.m('rvDecidedEmpty')}</p>`}</section>
+      <p class="muted">${t.m('rvAssist')}</p>
     </section>
   </div>`
 }

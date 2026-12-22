@@ -1,6 +1,6 @@
 import { reviewPart, reviewPlatform } from '@highered/ui-review'
 import { defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
-import { createPolicyWorkspace, policyWorkspaceRoutes, policyWorkspaceResource, renderPolicyWorkspaceUnavailable, governancePart, renderStudio, renderStudioBanner, renderStudioDrafts, renderStudioFindings, renderStudioHistory, renderStudioLibrary, studioIntent } from '@highered/ui-governance'
+import { createPolicyWorkspace, policyWorkspaceRoutes, policyWorkspaceResource, renderPolicyWorkspaceUnavailable, governancePart, renderStudio, renderStudioBanner, renderStudioDrafts, renderStudioFindings, renderStudioHistory, renderStudioLibrary, renderStudioReview, studioIntent } from '@highered/ui-governance'
 import { html } from '@highered/shared-ui'
 import { renderCommitteeReview } from './committee-review.js'
 export { renderCommitteeReview } from './committee-review.js'
@@ -22,7 +22,7 @@ export const policyModule = defineModule({
   requires: [governancePart, reviewPart],
   role: roleOf('policy', 'studio'),
   routes: policyWorkspaceRoutes,
-  views: Object.fromEntries(policyWorkspaceRoutes.map(route => [route.id, route.id === 'studio' ? (state,meta) => html`${renderStudioBanner(state)}${renderStudio(state,meta)}` : route.id === 'policy-drafts' ? (state,meta) => html`${renderStudioBanner(state)}${renderStudioDrafts(state,meta)}` : route.id === 'policy-findings' ? (state,meta) => html`${renderStudioBanner(state)}${renderStudioFindings(state,meta)}` : route.id === 'policy-history' ? (state,meta) => html`${renderStudioBanner(state)}${renderStudioHistory(state,meta)}` : route.id === 'policy-library' ? (state,meta) => html`${renderStudioBanner(state)}${renderStudioLibrary(state,meta)}` : route.id === 'policy-review' ? (state,meta) => html`${renderCommitteeReview(state)}${renderPolicyWorkspaceUnavailable(state,meta)}` : renderPolicyWorkspaceUnavailable])),
+  views: Object.fromEntries(policyWorkspaceRoutes.map(route => [route.id, route.id === 'studio' ? (state,meta) => html`${renderStudioBanner(state)}${renderStudio(state,meta)}` : route.id === 'policy-drafts' ? (state,meta) => html`${renderStudioBanner(state)}${renderStudioDrafts(state,meta)}` : route.id === 'policy-findings' ? (state,meta) => html`${renderStudioBanner(state)}${renderStudioFindings(state,meta)}` : route.id === 'policy-history' ? (state,meta) => html`${renderStudioBanner(state)}${renderStudioHistory(state,meta)}` : route.id === 'policy-library' ? (state,meta) => html`${renderStudioBanner(state)}${renderStudioLibrary(state,meta)}` : route.id === 'policy-review' ? (state,meta) => html`${renderStudioBanner(state)}${renderCommitteeReview(state)}${renderStudioReview(state,meta)}` : renderPolicyWorkspaceUnavailable])),
   grants: ['policy.author'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “Show policy drafts”',

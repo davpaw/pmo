@@ -396,12 +396,20 @@ export const createPolicyRegistry = ({
       if (current.status !== 'in_review') fail('INVALID_STATE', `A ${current.status} draft is not open for review.`)
       if (current.author.id === actor.id) fail('SEPARATION_OF_DUTIES', 'The author cannot review their own change.')
       if (current.reviews.some((review) => review.actorId === actor.id)) fail('ALREADY_REVIEWED', 'You have already reviewed this change.')
-      if (!['approve', 'reject'].includes(decision)) fail('DECISION_INVALID', 'Decide approve or reject.')
+      if (!['approve', 'reject', 'changes'].includes(decision)) fail('DECISION_INVALID', 'Decide approve, reject or changes.')
       if (!text(rationale)) fail('RATIONALE_REQUIRED', 'Record a rationale for the review.')
       requireFresh(current)
       const record = transact((s) => {
         const next = draftIn(s, draftId)
-        next.reviews.push({ actorId: actor.id, roles: [...actor.roles], decision, rationale: text(rationale), at: now(), binding: bindingFor(next) })
+        const entry = { actorId: actor.id, roles: [...actor.roles], decision, rationale: text(rationale), at: now(), binding: bindingFor(next) }
+        if (decision === 'changes') {
+          // Ask for changes: the draft goes back to its author. The earlier reviews and this request are kept as history; the
+          // simulation no longer stands, so the author revises or simulates again and resubmits for fresh independent reviews.
+          next.reviewHistory = [...(next.reviewHistory || []), ...next.reviews, entry]
+          next.reviews = []; next.simulation = null; next.status = 'draft'
+          return clone(next)
+        }
+        next.reviews.push(entry)
         if (decision === 'reject') next.status = 'rejected'
         else if (next.reviews.filter((review) => review.decision === 'approve').length >= next.requiredReviews) next.status = 'approved'
         return clone(next)
