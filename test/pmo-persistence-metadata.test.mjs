@@ -39,6 +39,22 @@ test('real Students persistence matches the hand-read source oracle, layer by la
   assert.ok(!students.fields.some(field => ['store', 'value', 'version', 'updated_at'].includes(field.fieldId)))
 })
 
+test('transfer-credit and program-requirement persistence matches independent import oracles', () => {
+  // Read from the approved templates/references, not from the producer under test.
+  const oracles = [
+    { id: 'highered.transfer_credits.csv', fields: ['student_id', 'transfer_id', 'institution', 'credits', 'status', 'received_date'], key: ['student_id', 'transfer_id'], target: 'highered.students.csv', reference: 'student_id' },
+    { id: 'highered.program_requirements.csv', fields: ['program_code', 'requirement_code', 'kind', 'credits_needed', 'courses_needed'], key: ['program_code', 'requirement_code'], target: 'highered.programs.csv', reference: 'program_code' },
+  ]
+  for (const oracle of oracles) {
+    const variant = result.persistence.variants.find(item => item.entityId === oracle.id)
+    assert.ok(variant, oracle.id)
+    for (const layer of ['logical', 'import', 'payload']) assert.deepEqual(variant.fields.filter(field => field.layer === layer).map(field => field.fieldId), oracle.fields, `${oracle.id} ${layer}`)
+    assert.deepEqual(variant.indexes.map(index => [index.layer, index.columns, index.unique]), [['payload', oracle.key, true]], oracle.id)
+    assert.deepEqual(result.persistence.dependencies.filter(link => link.from === oracle.id).map(link => [link.to, link.fieldId]), [[oracle.target, oracle.reference]], oracle.id)
+    assert.equal(pmoPersistedFieldPresence(metadata, result.persistence, oracle.id, 'physical-ddl', oracle.reference), 'unknown', oracle.id)
+  }
+})
+
 test('serialized payload fields and SQL columns stay apart; pronouns is absent only from the import template', () => {
   const presence = (layer, name) => pmoPersistedFieldPresence(metadata, result.persistence, students.entityId, layer, name)
   assert.equal(presence('import', 'pronouns'), 'absent-in-layer')
@@ -65,7 +81,7 @@ test('the CLI prints the same document, the lock check passes, and nothing is wr
   assert.deepEqual(JSON.parse(run('persistence')), result.persistence)
   assert.match(run('check'), /persistence source hashes/)
   const lock = JSON.parse(readFileSync(new URL('../packages/customer-onboarding/metadata/source-lock.json', import.meta.url), 'utf8'))
-  assert.equal(lock.persistence.variants, 24)
+  assert.equal(lock.persistence.variants, 26)
   assert.deepEqual(lock.persistence.sources.map(source => source.path), Object.values(PMO_PERSISTENCE_SOURCES))
   assert.ok(lock.persistence.sources.every(source => !('sha256' in source) && !('revision' in source)), 'the persistence lock is semantic')
   for (const path of ['packages/customer-onboarding/scripts/pmo-metadata.mjs', 'packages/customer-onboarding/src/pmo-persistence.js']) {

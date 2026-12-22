@@ -11,11 +11,20 @@ import { NAV, parseRoute, pageTitle } from '../packages/pmo/src/views.js'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const date = '2026-11-08T00:00:00.000Z'
+// Independently enumerated from the approved CSV definitions in templates.js.
+// Transfer credits (#1503) and program requirements (#1504) extend the original 24.
+const IMPORT_IDS = [
+  'terms', 'programs', 'courses', 'sections', 'staff', 'students', 'enrollments', 'aid_awards',
+  'grades', 'class_assignments', 'class_grades', 'charges', 'role_assignments', 'compliance_obligations',
+  'holds', 'advising_relationships', 'transcript_requests', 'release_consents', 'id_credentials',
+  'payment_plans', 'refunds', 'aid_verifications', 'sap_reviews', 'program_requirements',
+  'transfer_credits', 'compliance_attestations',
+].map(id => `highered.${id}.csv`).sort()
 let snapshot
 test('fixed producer binds all real public metadata with pinned citations and distinct ownership', () => {
   snapshot = scanHigherEdEntities({ root, now: () => date })
-  assert.equal(snapshot.entities.length, 35)
-  assert.equal(snapshot.entities.filter(e => e.evidenceClass === 'import').length, 24)
+  assert.equal(snapshot.entities.length, 37)
+  assert.deepEqual(snapshot.entities.filter(e => e.evidenceClass === 'import').map(e => e.id).sort(), IMPORT_IDS)
   const students = snapshot.entities.find(e => e.id === 'highered.students.csv')
   assert.equal(students.schemaOwner, '@highered/customer-onboarding')
   assert.equal(students.steward, 'registrar')
@@ -33,6 +42,20 @@ test('fixed producer binds all real public metadata with pinned citations and di
     assert.equal(ev.verifiedCurrentContent, true)
     assert.equal(ev.verifiedRevision, true)
     assert.match(entityEvidenceLink('davpaw/HigherEd', ev), /^https:\/\/github.com\/davpaw\/HigherEd\/blob\/[a-f0-9]{40}\//)
+  }
+})
+test('new registrar imports preserve their reviewed fields, ownership and references', () => {
+  const oracles = [
+    { id: 'highered.program_requirements.csv', fields: ['program_code', 'requirement_code', 'kind', 'credits_needed', 'courses_needed'], target: 'highered.programs.csv', field: 'program_code' },
+    { id: 'highered.transfer_credits.csv', fields: ['student_id', 'transfer_id', 'institution', 'credits', 'status', 'received_date'], target: 'highered.students.csv', field: 'student_id' },
+  ]
+  for (const oracle of oracles) {
+    const entity = snapshot.entities.find(item => item.id === oracle.id)
+    assert.equal(entity.schemaOwner, '@highered/customer-onboarding', oracle.id)
+    assert.equal(entity.steward, 'registrar', oracle.id)
+    assert.equal(entity.evidenceClass, 'import', oracle.id)
+    assert.deepEqual(entity.fields.map(field => field.id), oracle.fields, oracle.id)
+    assert.deepEqual(entity.relationships.map(link => [link.target, link.field, link.targetField]), [[oracle.target, oracle.field, oracle.field]], oracle.id)
   }
 })
 test('closed binding rejects foreign roots and unsafe response/evidence context', () => {

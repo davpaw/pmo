@@ -28,3 +28,27 @@ Verify the three test files, pmo-entity and root groups, full quality, PMO scope
 exact-head finish; preserve initial failures as well as passing evidence. This is
 a prerequisite for the housing route/cards work so their PRs retain the required
 quality gates. No deployment, configuration or credential is added.
+
+
+## Implementation verification (2026-12-21)
+
+PR #1509 independently enumerates all 26 approved imports and checks the new
+transfer-credit and program-requirement fields, registrar ownership, references,
+payload keys and field layers. The original focused run had four stale-count
+failures; the repaired files pass all 18 checks. Customer-onboarding passes all
+148 tests, including its reviewed metadata/source-hash check.
+
+At head `37bcd6d4c6286bea1dda4ddba284eb7d6ef33d35`, CI root, pmo-entity,
+release-tools, PMO, platform-server, UI and domain tests pass, as do build, minimum
+Node, scope, upstream and secret checks. Required quality remains failed because
+`packages/ui-student/src/status-browser.test.js` fails its private-reference/other-record
+assertion twice. Plan PR #1505 already tracks that independent privacy defect;
+no assertion is suppressed and the prerequisite has not merged.
+
+The initial local aggregate was stopped after process-sandbox Chrome launches
+failed. It also retained a nonwritable default npm-cache error and a launcher
+shutdown assertion. A focused run with the writable cache passes extraction
+reproducibility but retains the sandbox launcher-shutdown failure. The two
+platform Chrome files pass all 19 checks outside the process sandbox using the
+dedicated local PostgreSQL fixture. These diagnostics do not turn the initial
+aggregate into a pass.
