@@ -78,3 +78,10 @@ test('housing Home and Housing retain dorms workspace ownership', async () => {
   const { ROUTE_MODULES } = await import('../../../src/contracts/module-atlas.js')
   assert.deepEqual(ROUTE_MODULES['housing-coordinator'], { 'housing-home': 'dorms', housing: 'dorms' })
 })
+
+// 8.20.14: the policy Home sits beside the Overview, which stays recorded; eligibility is unchanged.
+test('policy Home is recorded beside the Overview and the other policy routes', async () => {
+  const { ROUTE_MODULES } = await import('../../../src/contracts/module-atlas.js')
+  assert.deepEqual(Object.keys(ROUTE_MODULES.policy), ['policy-home', 'studio', 'policy-library', 'policy-drafts', 'policy-simulation', 'policy-findings', 'policy-review', 'policy-history'])
+  assert.equal(ROUTE_MODULES.policy['policy-home'], ROUTE_MODULES.policy.studio)
+})

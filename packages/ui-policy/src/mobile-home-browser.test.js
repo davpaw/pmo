@@ -9,7 +9,7 @@ import { createServer } from 'vite'
 
 const chrome = [process.env.CHROME_PATH, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].filter(Boolean).find(path => { try { accessSync(path); return true } catch { return false } })
 
-// Step 8.10.12: the policy role declares no mobile cards, so on a phone the real host keeps the Overview (studio) screen. Demonstration data only.
+// Steps 8.20.12 and 8.20.14: the policy role declares no mobile cards. It lands on Home, which opens the Overview (studio). Demonstration data only.
 const probe = async () => {
   const check = (value, message) => { if (!value) throw Error(message) }
   const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
@@ -26,14 +26,19 @@ const probe = async () => {
     const out = []
     const cases = [['en-US', 'ltr', 1], ['en-US', 'ltr', 2], ['en-US', 'rtl', 2], ['es-US', 'ltr', 1], ['es-US', 'rtl', 1], ['es-US', 'rtl', 2]]
     for (const [language, dir, textSize] of cases) {
-      document.documentElement.dir = dir
+      localStorage.clear(); sessionStorage.clear(); history.replaceState(null, '', location.pathname); document.documentElement.dir = dir
       const store = createHost({ modules: [policyModule], preferences: { language, locale: language, timeZone: 'America/New_York', textSize, dir } })
       await store.ready
       root = document.createElement('div'); root.id = 'app'; document.body.append(root)
       const mounted = mountHost({ root, store }); await frame()
       const label = `${language}/${dir}/x${textSize}/${W}px`
-      // The policy role declares no cards: the Overview is its landing screen, so it stays and the shell is not used.
+      // The policy role declares no cards: Home is its landing screen and the shell is not used.
       check(!root.querySelector('.ds-mobile') && !root.querySelector('.mobile-card'), `${label}: the mobile shell is shown`)
+      check(!root.querySelector('[data-form=propose-draft]'), `${label}: Home draws the Overview`)
+      const open = [...root.querySelectorAll('[data-action=navigate][data-route=studio]')].find(el => /Open Overview|Abrir Resumen/.test(el.textContent))
+      check(open && visible(open), `${label}: Open Overview is missing or hidden`)
+      const box = open.getBoundingClientRect(); check(box.width >= 24 && box.height >= 24, `${label}: Open Overview is too small ${box.width}x${box.height}`)
+      open.click(); await frame()
       check(root.querySelector('[data-form=propose-draft]') && root.querySelector('[data-source=synthetic]'), `${label}: the Overview screen is not shown`)
       const h1 = [...root.querySelectorAll('h1')].filter(visible)
       check(h1.length === 1, `${label}: ${h1.length} h1`)
@@ -48,7 +53,7 @@ const probe = async () => {
   } catch (error) { result({ error: error.stack }) }
 }
 
-for (const width of [320, 390, 767]) test(`the policy Overview screen (no mobile cards) at ${width}px, in two languages, both directions and 200% text, in a real browser`, { skip: !chrome, timeout: 120000 }, async t => {
+for (const width of [320, 390, 767]) test(`the policy Home and Overview (no mobile cards) at ${width}px, in two languages, both directions and 200% text, in a real browser`, { skip: !chrome, timeout: 120000 }, async t => {
   const root = fileURLToPath(new URL('..', import.meta.url)), workspace = fileURLToPath(new URL('../../../', import.meta.url))
   const server = await createServer({ configFile: false, root, logLevel: 'silent', define: { 'import.meta.env.VITE_PLATFORM_API_URL': JSON.stringify(''), 'import.meta.env.VITE_PLATFORM_DEV_TOKEN': 'undefined' }, server: { host: '127.0.0.1', port: 0, fs: { allow: [workspace] } }, plugins: [{ name: 'mobile-home-fixture', configureServer(vite) { vite.middlewares.use(async (req, res, next) => {
     if (new URL(req.url, 'http://localhost').pathname !== '/mobile-home-probe') return next()

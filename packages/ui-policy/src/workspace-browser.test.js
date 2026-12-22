@@ -70,7 +70,7 @@ window.store=createHost({modules:[policyModule],platform:{url:location.origin,de
  else body={rows:window.historyRows||rows,total:1,versions:(window.historyRows||rows).length,groups:{active:1},at:'2026-12-05',taxonomy:{categories:['privacy'],frameworks:['ferpa']},context:context()};
  return{status,json:async()=>body};
 }}});
-mountHost({root:document.querySelector('#app'),store:window.store});
+await window.store.ready;window.store.navigate('studio');mountHost({root:document.querySelector('#app'),store:window.store});
 </script></body></html>`
 
 const launch = async (t) => {

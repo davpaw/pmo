@@ -4,12 +4,16 @@ import { createHost, defineModule, renderAppHtml, roleOf, verifyLedger } from '@
 import { policyModule } from './index.js'
 
 const clock = () => new Date('2026-10-18T14:00:00Z')
-const standalone = () => createHost({ modules: [policyModule], clock })
+const landing = () => createHost({ modules: [policyModule], clock })
+// The policy role lands on Home since 8.20.14; most tests here work on the Overview.
+const standalone = () => { const store = landing(); store.navigate('studio'); return store }
 const page = (store) => renderAppHtml(store.getState(), store.meta)
 
-test('the policy module runs alone and opens on the studio', () => {
-  const store = standalone()
+test('the policy module runs alone, opens on Home and reaches the studio', () => {
+  const store = landing()
   assert.equal(store.getState().role, 'policy')
+  assert.equal(store.getState().route, 'policy-home')
+  assert.equal(store.navigate('studio').ok, true)
   assert.equal(store.getState().route, 'studio')
   assert.equal(store.can('policy.author'), true)
   assert.equal(store.can('policy.review'), false)
@@ -79,7 +83,7 @@ test('configured workspace reads authorized inventory, retains filters and opens
   const policy = { id:'server-rule', title:'Server policy', version:3, objective:'Protect records', inventory:{state:'active',enforcement:'mapped'}, metadata:{ownerId:'owner',sources:[{id:'source',reference:'approved://source'}],workspaceIds:['records'],moduleIds:['records']} }
   const store = remote(['policy-author'], path => { paths.push(path); return response({rows:[policy],total:1,versions:1,groups:{active:1},at:'2026-12-05'}) })
   await store.ready
-  assert.deepEqual(paths, ['/v1/platform/policy-assurance'])
+  assert.ok(paths.includes('/v1/platform/policy-assurance'), 'Home reads the inventory quietly')
   store.navigate('policy-library');await store.load()
   assert.equal(store.getState().remote,true)
   assert.match(page(store), /Server policy|Distinct policies/)
@@ -103,6 +107,7 @@ test('configured failures and denied identity never show seeded studio data or l
   for (const status of [206, 403, 404, 503]) {
     const store = remote(['policy-author'], () => response({ error: { code: `HTTP_${status}` } }, status))
     await store.ready
+    store.navigate('studio'); await store.load()
     assert.doesNotMatch(page(store), /Transfer overload limit|Create policy draft/)
     assert.equal(store.getState().resources['policy-workspace'].status === 'loaded', false)
     assert.equal(typeof store.createDraft, 'undefined')
@@ -117,6 +122,7 @@ test('configured failures and denied identity never show seeded studio data or l
 
   const expired = remote(['policy-author'], () => response({ error: { code: 'SESSION_EXPIRED' } }, 401))
   await expired.ready
+  expired.navigate('studio'); await expired.load()
   assert.equal(expired.getState().actor, null)
   assert.doesNotMatch(page(expired), /Transfer overload limit|Create policy draft/)
 })

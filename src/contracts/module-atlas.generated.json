@@ -4107,6 +4107,14 @@
     },
     {
       "role": "policy",
+      "id": "policy-home",
+      "label": {
+        "messageKey": "policy.home"
+      },
+      "href": "#/policy/policy-home"
+    },
+    {
+      "role": "policy",
       "id": "studio",
       "label": "Overview",
       "href": "#/policy/studio"
@@ -4170,12 +4178,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "7892d3d1fec7d3fb164013d482c95bba5184fd55",
-    "committedAt": "2026-12-21T23:23:29-05:00",
-    "sha256": "eb692744c6c32bc29f6909e1be8763a083829f6c93c0d0c59d96a5475421724e",
+    "commit": "183cd412ddb04faf1caed01786b8d52a2d692646",
+    "committedAt": "2026-12-22T08:55:36-05:00",
+    "sha256": "28c5eb2884b87cf7d72c91f3a826f68cdbbac5802fb6cbe5216a0e9ad2e14007",
     "stepCounts": {
-      "complete": 944,
-      "roadmap": 279
+      "complete": 954,
+      "roadmap": 284
     },
     "modules": {
       "admissions": [
@@ -4528,6 +4536,12 @@
           "title": "Apply the Chrome profile cleanup retry to the remaining browser tests",
           "status": "complete",
           "completedAt": "2026-12-17"
+        },
+        {
+          "id": "6.1.111",
+          "title": "Diagnose Recruiting browser readiness timeouts",
+          "status": "roadmap",
+          "completedAt": null
         },
         {
           "id": "8.1.18",
@@ -5352,6 +5366,12 @@
           "completedAt": "2026-12-20"
         },
         {
+          "id": "8.19.9",
+          "title": "Hide Policy studio from an operations person who holds no policy role",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.21.9",
           "title": "Deliver named-program contextual results for four authorized roles",
           "status": "complete",
@@ -5512,6 +5532,12 @@
           "title": "Show transfer transcripts and requirement changes in the registrar command center",
           "status": "complete",
           "completedAt": "2026-12-21"
+        },
+        {
+          "id": "8.23.36",
+          "title": "Hide a rail option the signed-in person has no platform privilege for, starting with Policy studio for the registrar",
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.52.8",
@@ -6362,6 +6388,12 @@
           "completedAt": "2026-12-20"
         },
         {
+          "id": "8.19.9",
+          "title": "Hide Policy studio from an operations person who holds no policy role",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.21.9",
           "title": "Deliver named-program contextual results for four authorized roles",
           "status": "complete",
@@ -6522,6 +6554,12 @@
           "title": "Show transfer transcripts and requirement changes in the registrar command center",
           "status": "complete",
           "completedAt": "2026-12-21"
+        },
+        {
+          "id": "8.23.36",
+          "title": "Hide a rail option the signed-in person has no platform privilege for, starting with Policy studio for the registrar",
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.52.8",
@@ -10548,6 +10586,12 @@
           "completedAt": null
         },
         {
+          "id": "8.19.9",
+          "title": "Hide Policy studio from an operations person who holds no policy role",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.77.16",
           "title": "Port the demo's Operations surfaces to the role modules",
           "status": "complete",
@@ -13174,6 +13218,12 @@
           "title": "Move the ui-operations screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
+        },
+        {
+          "id": "8.19.9",
+          "title": "Hide Policy studio from an operations person who holds no policy role",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-policy": [
@@ -13204,54 +13254,120 @@
         {
           "id": "8.20.5",
           "title": "Review and enrich the policy Overview screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.20.6",
           "title": "Review and enrich the policy My drafts screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.20.7",
           "title": "Review and enrich the policy Findings screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.20.8",
           "title": "Review and enrich the policy History screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.20.9",
           "title": "Review and enrich the policy Policy library screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.20.10",
           "title": "Review and enrich the policy Review queue screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.20.11",
           "title": "Review and enrich the policy Simulation lab screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.20.12",
           "title": "Give the policy role a mobile home built from AI plus condensed cards",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.20.13",
           "title": "Move the ui-policy screens to translated route labels",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.20.14",
+          "title": "Add a policy author Home route to the Atlas before mobile cards",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.20.15",
+          "title": "Declare the policy role mobile cards over existing routes",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.20.16",
+          "title": "Let a policy owner confirm or dismiss a suggested finding and record the decision",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.20.17",
+          "title": "Replace the keyword draft box with the governed assistant and a plain-language effect",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.20.18",
+          "title": "Show per-policy owner, dates and recent changes on the connected Overview",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.20.19",
+          "title": "Let an author discard or duplicate a draft",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.20.20",
+          "title": "Add a review due time and overdue state, and show decided reviews on the connected queue",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.20.21",
+          "title": "Return before and after counts and flipped cases from the policy simulation to the connected lab",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.20.22",
+          "title": "Export policy history for auditors and answer what a policy said on a date",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.20.23",
+          "title": "Add saved filter sets to the policy library",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.20.24",
+          "title": "Translate the policy timeline entries and flash messages from the domain code",
           "status": "roadmap",
           "completedAt": null
         }
@@ -13706,6 +13822,12 @@
           "title": "Show transfer transcripts and requirement changes in the registrar command center",
           "status": "complete",
           "completedAt": "2026-12-21"
+        },
+        {
+          "id": "8.23.36",
+          "title": "Hide a rail option the signed-in person has no platform privilege for, starting with Policy studio for the registrar",
+          "status": "complete",
+          "completedAt": "2026-12-22"
         }
       ],
       "ui-reports": [
@@ -13798,6 +13920,12 @@
           "title": "Move the ui-reports screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
+        },
+        {
+          "id": "8.24.16",
+          "title": "Make the connected data steward inbox speak to the data steward",
+          "status": "complete",
+          "completedAt": "2026-12-21"
         }
       ],
       "ui-requests": [
