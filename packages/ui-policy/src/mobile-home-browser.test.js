@@ -9,7 +9,7 @@ import { createServer } from 'vite'
 
 const chrome = [process.env.CHROME_PATH, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].filter(Boolean).find(path => { try { accessSync(path); return true } catch { return false } })
 
-// Steps 8.20.12 and 8.20.14: the policy role declares no mobile cards. It lands on Home, which opens the Overview (studio). Demonstration data only.
+// Step 8.20.15: below 768px the policy Home is the mobile shell with four cards, each opening an existing screen; the Overview stays reachable. Demonstration data only.
 const probe = async () => {
   const check = (value, message) => { if (!value) throw Error(message) }
   const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
@@ -32,20 +32,40 @@ const probe = async () => {
       root = document.createElement('div'); root.id = 'app'; document.body.append(root)
       const mounted = mountHost({ root, store }); await frame()
       const label = `${language}/${dir}/x${textSize}/${W}px`
-      // The policy role declares no cards: Home is its landing screen and the shell is not used.
-      check(!root.querySelector('.ds-mobile') && !root.querySelector('.mobile-card'), `${label}: the mobile shell is shown`)
-      check(!root.querySelector('[data-form=propose-draft]'), `${label}: Home draws the Overview`)
-      const open = [...root.querySelectorAll('[data-action=navigate][data-route=studio]')].find(el => /Open Overview|Abrir Resumen/.test(el.textContent))
-      check(open && visible(open), `${label}: Open Overview is missing or hidden`)
-      const box = open.getBoundingClientRect(); check(box.width >= 24 && box.height >= 24, `${label}: Open Overview is too small ${box.width}x${box.height}`)
-      open.click(); await frame()
-      check(root.querySelector('[data-form=propose-draft]') && root.querySelector('[data-source=synthetic]'), `${label}: the Overview screen is not shown`)
+      const narrow = W < 768
+      const cards = [...root.querySelectorAll('.mobile-card')]
+      const ask = root.querySelector(narrow ? '.mobile-home form[data-form=ask]' : 'form[data-form=ask]')
       const h1 = [...root.querySelectorAll('h1')].filter(visible)
-      check(h1.length === 1, `${label}: ${h1.length} h1`)
-      check(document.documentElement.scrollWidth <= W + 1, `${label}: horizontal overflow ${document.documentElement.scrollWidth} at ${W}px (${widest()})`)
-      for (const control of root.querySelectorAll('button, input:not([type=hidden]), select')) if (visible(control)) check(control.labels?.length || control.textContent.trim() || control.getAttribute('aria-label'), `${label}: an unnamed control ${control.outerHTML.slice(0, 80)}`)
-      check(root.querySelector('#intent-input'), `${label}: the ask box is missing`)
-      check(root.querySelectorAll('[data-preview]').length === 3, `${label}: the past-case preview is not listed`)
+      check(h1.length === 1, `${label}: ${h1.length} h1 on Home`)
+      check(document.documentElement.scrollWidth <= W + 1, `${label}: horizontal overflow on Home ${document.documentElement.scrollWidth} (${widest()})`)
+      check(narrow ? cards.length === 4 : cards.length === 0, `${label}: ${cards.length} cards`)
+      if (narrow) {
+        check(ask && visible(ask) && (ask.compareDocumentPosition(cards[0]) & Node.DOCUMENT_POSITION_FOLLOWING), `${label}: the AI section must come before the cards`)
+        const text = cards.map(card => card.textContent).join(' ')
+        const spanish = language === 'es-US'
+        for (const word of spanish ? ['Hallazgos y revisiones', 'Mis borradores', 'Cola de revisión', 'Laboratorio de simulación', 'Datos de demostración:'] : ['Findings and reviews', 'My drafts', 'Review queue', 'Simulation lab', 'Demonstration data:']) check(text.includes(word), `${label}: the card text lacks ${word}`)
+        check(getComputedStyle(root).direction === dir, `${label}: direction was not applied`)
+        const routes = cards.map(card => card.dataset.cardRoute)
+        check(JSON.stringify(routes) === JSON.stringify(['policy-findings', 'policy-drafts', 'policy-review', 'policy-simulation']), `${label}: card routes ${routes}`)
+        for (const card of cards) {
+          const open = card.querySelector('button[data-action=navigate]'), box = open.getBoundingClientRect()
+          check(visible(open) && box.width >= 44 && box.height >= 44, `${label}: ${card.dataset.cardId} open target ${box.width}x${box.height}`)
+          const edge = card.getBoundingClientRect(); check(edge.right <= W + 1 && edge.left >= -1, `${label}: ${card.dataset.cardId} leaves the screen`)
+        }
+        for (const control of root.querySelectorAll('button, input:not([type=hidden]), select, textarea')) if (visible(control)) check(control.labels?.length || control.textContent.trim() || control.getAttribute('aria-label'), `${label}: an unnamed control ${control.outerHTML.slice(0, 80)}`)
+        for (const card of cards) {
+          const id = card.dataset.cardRoute
+          root.querySelector(`.mobile-card[data-card-route=${id}] button[data-action=navigate]`).click(); await frame()
+          check(root.querySelector('h1') && !root.querySelector('.ds-mobile'), `${label}: ${id} did not open its screen`)
+          check(document.documentElement.scrollWidth <= W + 1, `${label}: horizontal overflow on ${id} ${document.documentElement.scrollWidth} (${widest()})`)
+          check([...root.querySelectorAll('h1')].filter(visible).length === 1, `${label}: ${id} needs one h1`)
+          store.navigate('policy-home'); await frame()
+        }
+      }
+      store.navigate('studio'); await frame()
+      check(root.querySelector('[data-form=propose-draft]') && root.querySelector('[data-source=synthetic]'), `${label}: the Overview screen is not shown`)
+      check(root.querySelector('#intent-input'), `${label}: the ask box is missing on the Overview`)
+      check(document.documentElement.scrollWidth <= W + 1, `${label}: horizontal overflow on the Overview ${document.documentElement.scrollWidth} (${widest()})`)
       mounted.stop(); root.remove()
       out.push(label)
     }
@@ -53,7 +73,7 @@ const probe = async () => {
   } catch (error) { result({ error: error.stack }) }
 }
 
-for (const width of [320, 390, 767]) test(`the policy Home and Overview (no mobile cards) at ${width}px, in two languages, both directions and 200% text, in a real browser`, { skip: !chrome, timeout: 120000 }, async t => {
+for (const width of [320, 390, 767]) test(`the policy mobile cards and the screens they open at ${width}px, in two languages, both directions and 200% text, in a real browser`, { skip: !chrome, timeout: 120000 }, async t => {
   const root = fileURLToPath(new URL('..', import.meta.url)), workspace = fileURLToPath(new URL('../../../', import.meta.url))
   const server = await createServer({ configFile: false, root, logLevel: 'silent', define: { 'import.meta.env.VITE_PLATFORM_API_URL': JSON.stringify(''), 'import.meta.env.VITE_PLATFORM_DEV_TOKEN': 'undefined' }, server: { host: '127.0.0.1', port: 0, fs: { allow: [workspace] } }, plugins: [{ name: 'mobile-home-fixture', configureServer(vite) { vite.middlewares.use(async (req, res, next) => {
     if (new URL(req.url, 'http://localhost').pathname !== '/mobile-home-probe') return next()

@@ -6,11 +6,11 @@ import { POLICY_HOME_MESSAGES } from './policy-home.js'
 
 const page = store => renderAppHtml(store.getState(), store.meta)
 
-test('policy Home is the landing route beside the Overview and opens it without declaring cards', () => {
+test('policy Home is the landing route beside the Overview and opens it on a wide screen; its cards are declared in policy-mobile.js', () => {
   const store = createHost({ modules: [policyModule] })
   assert.equal(store.getState().route, 'policy-home')
   assert.deepEqual(store.meta.routes.policy.map(route => route.id), ['policy-home', 'studio', 'policy-library', 'policy-drafts', 'policy-simulation', 'policy-findings', 'policy-review', 'policy-history'])
-  assert.equal(policyModule.mobile, undefined)
+  assert.equal(policyModule.mobile.cards.length, 4)
   assert.equal((page(store).match(/<h1[\s>]/g) || []).length, 1)
   assert.match(page(store), /data-action="navigate" data-route="studio"[^>]*>Open Overview/)
   assert.doesNotMatch(page(store), /data-form="propose-draft"/)
@@ -19,7 +19,7 @@ test('policy Home is the landing route beside the Overview and opens it without 
   store.navigate('policy-home')
   assert.match(page(store), /Open Overview/)
   assert.deepEqual(policyModule.grants, ['policy.author'])
-  assert.deepEqual(policyModule.platform.routes['policy-home'].map(read => [read.path, read.quiet]), [['/v1/platform/policy-assurance', true]])
+  assert.deepEqual(policyModule.platform.routes['policy-home'].map(read => [read.path, read.quiet]), [['/v1/platform/policy-assurance', true], ['/v1/platform/policy-findings', true], ['/v1/platform/policies/drafts', true]])
 })
 
 test('Home messages follow the saved language with key and placeholder parity', () => {
