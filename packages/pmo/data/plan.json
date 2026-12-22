@@ -9386,6 +9386,127 @@
               "tags": ["i18n", "role-migration", "serial:atlas-registry"],
               "acceptance": ["Every route label of the package is a translated message and the rail, the compact header, the mobile shell and the assistant show it in the person's language", "The Atlas registry records the message keys, is regenerated with its own script and its test passes without a hand edit", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome", "npm run pmo -- check passes"],
               "onboarding": "none"
+            },
+            {
+              "id": "8.20.14", "title": "Add a policy author Home route to the Atlas before mobile cards", "summary": "Follow-up from 8.20.12, which declared no mobile cards because the policy role lands on the Overview and the shared mobile shell would replace it on a phone, leaving no card able to open the Overview. Add a local Home route in ui-policy and record it in the module atlas, as 8.14.40 did for housing, so the Overview remains reachable once cards are declared. No cards are declared here.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-policy", "module-atlas"], "dependsOn": ["8.20.12"],
+              "scope": { "crossModuleReason": "ui-policy supplies the route and module-atlas records it in the navigation registry.", "onboardingReason": "No configuration, key or location is added; the work reuses existing platform routes and the signed-in host.", "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Atlas contract change; regenerate the registry and run the atlas check." },
+              "value": { "score": 3, "why": "Unblocks the policy mobile home without hiding the Overview." },
+              "tags": ["policy", "8.20-followup"],
+              "acceptance": ["A policy Home route exists beside the Overview and is recorded in the module atlas", "The Overview stays reachable on a phone and on a desktop", "npm run validate:module-attachment and the atlas check pass", "Route labels are in the en-US and es-US dictionary with key parity"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.20.15", "title": "Declare the policy role mobile cards over existing routes", "summary": "Follow-up from 8.20.12. With the Home route in place, declare at most four condensed cards after the AI section: open findings and overdue reviews from the policy assurance read, My drafts, the Review queue and the Simulation lab. Each card summarises with the same models as its screen and marks demonstration data. Owner approves the prototype before it is built (G-039); en-US and es-US, left to right and right to left, 200% text, real Chrome (G-036).",
+              "status": "roadmap", "kind": "build", "modules": ["ui-policy"], "dependsOn": ["8.20.14"],
+              "scope": { "crossModuleReason": "ui-policy only; reuses existing reads.", "onboardingReason": "No configuration, key or location is added; the work reuses existing platform routes and the signed-in host." },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "UI only over existing reads; needs the owner's prototype approval before building." },
+              "value": { "score": 3, "why": "Gives the policy author a phone-first home that starts with the assistant." },
+              "tags": ["policy", "8.20-followup"],
+              "acceptance": ["At most four cards, each opening an existing route, after the AI section", "Card summaries use the same models as the screens and mark demonstration data", "Whole en-US and es-US card text with a key-parity test", "Real-Chrome test at 320, 390 and 767 px, en-US and es-US, ltr and rtl, 100% and 200% text", "The assistant section comes before the cards and adds no authority"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.20.16", "title": "Let a policy owner confirm or dismiss a suggested finding and record the decision", "summary": "Follow-up from 8.20.7. Findings are shown as suggested and not assessed, but no one can confirm or dismiss one. Add the owner decision with a required reason on the standalone and connected Findings tabs, record dismissals in the ledger, and let a confirmed finding start a draft that fixes it. The assistant may propose findings (for example two policies with different credit limits) as suggestions only, and nothing states compliance (G-037). Owner approves the prototype before it is built (G-039); en-US and es-US, left to right and right to left, 200% text, real Chrome (G-036).",
+              "status": "roadmap", "kind": "build", "modules": ["ui-policy", "ui-governance", "platform-server"], "dependsOn": ["8.20.7"],
+              "scope": { "crossModuleReason": "The policy screens are drawn by ui-governance and mounted by ui-policy; the data they show comes from platform-server policy routes (policy-catalog, policy-assurance, policy-lifecycle, policy-simulation, policy-findings, api.js).", "onboardingReason": "No configuration, key or location is added; the work reuses existing platform routes and the signed-in host." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "New server write and ledger event; a dismissal must be auditable and must not clear the finding for other owners." },
+              "value": { "score": 4, "why": "Closes the loop on Findings so they are triaged, not just listed." },
+              "tags": ["policy", "8.20-followup"],
+              "acceptance": ["An owner can confirm or dismiss a finding with a required reason, and the decision is recorded with who and when", "A dismissed finding stays visible in a decided list and can be reopened", "A confirmed finding offers to start a draft that links back to it", "Assistant-proposed findings are labelled suggested, cite the policies compared and never state compliance", "A reader who does not own the policy cannot decide it"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.20.17", "title": "Replace the keyword draft box with the governed assistant and a plain-language effect", "summary": "Follow-up from 8.20.5. The sentence box on the studio is a local keyword and number parser. Route it through the governed assistant so a stated change becomes a draft proposal that the author reviews, with a plain-language effect for reviewers and submission through the approval inbox. The assistant never publishes or approves (G-037). Conditions such as seniors in good standing must be applied or refused with a reason. Owner approves the prototype before it is built (G-039); en-US and es-US, left to right and right to left, 200% text, real Chrome (G-036).",
+              "status": "roadmap", "kind": "build", "modules": ["ui-policy", "ui-governance", "platform-server"], "dependsOn": ["8.20.5", "8.20.6"],
+              "scope": { "crossModuleReason": "The policy screens are drawn by ui-governance and mounted by ui-policy; the data they show comes from platform-server policy routes (policy-catalog, policy-assurance, policy-lifecycle, policy-simulation, policy-findings, api.js).", "onboardingReason": "No configuration, key or location is added; the work reuses existing platform routes and the signed-in host." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Depends on the assistant work-unit contracts; output is always a proposal." },
+              "value": { "score": 4, "why": "Makes the AI-first drafting path real instead of a keyword parser." },
+              "tags": ["policy", "8.20-followup"],
+              "acceptance": ["A sentence produces a draft proposal through a governed work unit, not a local parser", "Unsupported conditions are refused with a reason rather than ignored", "Reviewers see a plain-language effect and the simulation it cites", "Submission goes through the approval inbox and the assistant cannot publish or approve", "Behaviour is tested in en-US and es-US"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.20.18", "title": "Show per-policy owner, dates and recent changes on the connected Overview", "summary": "Follow-up from 8.20.5. The standalone Overview shows owner, effective date and recent changes per policy, but the connected Overview does not, because the assurance route returns no per-policy history. Add a bounded per-policy read to the platform assurance route and show it on the connected Overview.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-governance", "platform-server"], "dependsOn": ["8.20.5"],
+              "scope": { "crossModuleReason": "ui-governance shows the rows and platform-server adds the bounded per-policy read.", "onboardingReason": "No configuration, key or location is added; the work reuses existing platform routes and the signed-in host." },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Read-only addition to an existing route; keep the list bounded and the protected workspace stubs unchanged." },
+              "value": { "score": 3, "why": "Makes the connected Overview as informative as the standalone one." },
+              "tags": ["policy", "8.20-followup"],
+              "acceptance": ["Each connected policy row shows owner, effective date and the latest two changes with who and when", "The read is bounded and respects the caller's workspace grants", "A missing owner or date says Not recorded", "Whole ICU messages in en-US and es-US with key parity, tested in real Chrome at 320 px and 200% text"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.20.19", "title": "Let an author discard or duplicate a draft", "summary": "Follow-up from 8.20.6. My drafts lists drafts but offers no way to discard or duplicate one, because no domain action or server route exists. Add both: discard marks a draft discarded in the ledger (never deletes history), and duplicate creates a new draft from an existing one. Owner approves the prototype before it is built (G-039); en-US and es-US, left to right and right to left, 200% text, real Chrome (G-036).",
+              "status": "roadmap", "kind": "build", "modules": ["ui-policy", "ui-governance", "platform-server"], "dependsOn": ["8.20.6"],
+              "scope": { "crossModuleReason": "The policy screens are drawn by ui-governance and mounted by ui-policy; the data they show comes from platform-server policy routes (policy-catalog, policy-assurance, policy-lifecycle, policy-simulation, policy-findings, api.js).", "onboardingReason": "No configuration, key or location is added; the work reuses existing platform routes and the signed-in host." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "New server write; discarding a draft in review must be refused or returned to the author first." },
+              "value": { "score": 3, "why": "Lets authors tidy work without losing the audit trail." },
+              "tags": ["policy", "8.20-followup"],
+              "acceptance": ["Discard and duplicate appear only for the author's own drafts", "A discarded draft stays in the ledger and is hidden from the active list with a way to show it", "A draft in review cannot be discarded until it is returned", "Duplicate never copies reviews or simulation results", "Both actions are tested standalone and connected"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.20.20", "title": "Add a review due time and overdue state, and show decided reviews on the connected queue", "summary": "Follow-up from 8.20.10. The 5-day review target exists only in the UI, and the connected Review queue lists only drafts in review. Store a due time on submission on the server, show overdue state, and add a decided list with the reviewer's reason on the connected tab.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-governance", "platform-server"], "dependsOn": ["8.20.10"],
+              "scope": { "crossModuleReason": "ui-governance draws the queue and platform-server stores the due time.", "onboardingReason": "No configuration, key or location is added; the work reuses existing platform routes and the signed-in host." },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Server field and a read change; the due time is a target, not an enforced deadline." },
+              "value": { "score": 3, "why": "Lets a reviewer and the owner see what is late and what was decided." },
+              "tags": ["policy", "8.20-followup"],
+              "acceptance": ["A draft records a due time when it is submitted", "The queue shows due and overdue in text, not colour alone", "The connected tab lists decided reviews with decision, reason and date", "Dates use the locale formatter in en-US and es-US"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.20.21", "title": "Return before and after counts and flipped cases from the policy simulation to the connected lab", "summary": "Follow-up from 8.20.11. The connected Simulation lab shows only replayed, unchanged, looser and stricter counts. Return before and after counts and a bounded list of flipped cases with personal data minimised, version each recorded run apart from its draft, and show them on the connected tab. A number field and a case-set picker replace the single synthetic set where the server offers more than one.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-policy", "ui-governance", "platform-server"], "dependsOn": ["8.20.11"],
+              "scope": { "crossModuleReason": "The policy screens are drawn by ui-governance and mounted by ui-policy; the data they show comes from platform-server policy routes (policy-catalog, policy-assurance, policy-lifecycle, policy-simulation, policy-findings, api.js).", "onboardingReason": "No configuration, key or location is added; the work reuses existing platform routes and the signed-in host." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Case examples carry personal data risk; return only minimised values and counts." },
+              "value": { "score": 4, "why": "Gives reviewers the evidence the standalone lab already shows." },
+              "tags": ["policy", "8.20-followup"],
+              "acceptance": ["The connected lab shows before and after counts and the flipped cases with the reason", "Case examples contain no personal data beyond what the caller may read", "A recorded run is versioned and attached to the review packet", "A case-set picker appears only when more than one set exists", "Tested in en-US and es-US at 200% text"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.20.22", "title": "Export policy history for auditors and answer what a policy said on a date", "summary": "Follow-up from 8.20.8. Add an auditor export of a policy's versions, authors, reviewers and reasons, and let the assistant answer 'what did this policy say last March' by citing versions through a work unit. The assistant cites version ids and never states compliance (G-037). Reviewer names replace ids where the caller may read them, and the standalone History tab may compare any two versions. Owner approves the prototype before it is built (G-039); en-US and es-US, left to right and right to left, 200% text, real Chrome (G-036).",
+              "status": "roadmap", "kind": "build", "modules": ["ui-policy", "ui-governance", "platform-server"], "dependsOn": ["8.20.8"],
+              "scope": { "crossModuleReason": "The policy screens are drawn by ui-governance and mounted by ui-policy; the data they show comes from platform-server policy routes (policy-catalog, policy-assurance, policy-lifecycle, policy-simulation, policy-findings, api.js).", "onboardingReason": "No configuration, key or location is added; the work reuses existing platform routes and the signed-in host." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Export carries governance records; keep it to roles that already read the audit trail." },
+              "value": { "score": 3, "why": "Meets the auditor need the History tab left open." },
+              "tags": ["policy", "8.20-followup"],
+              "acceptance": ["An authorised auditor can export a policy's version history", "The assistant answers an as-of question citing the version ids and dates", "Reviewer names show where the caller may read them, ids otherwise", "The standalone History tab can compare any two versions", "Tested in en-US and es-US"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.20.23", "title": "Add saved filter sets to the policy library", "summary": "Follow-up from 8.20.9. Let a person save and reopen a named set of Policy library filters. This needs a storage key registered under G-015 and a design, and the owner approves the prototype before it is built. Owner approves the prototype before it is built (G-039); en-US and es-US, left to right and right to left, 200% text, real Chrome (G-036).",
+              "status": "roadmap", "kind": "build", "modules": ["ui-policy", "ui-governance"], "dependsOn": ["8.20.9"],
+              "scope": { "crossModuleReason": "ui-governance draws the library and ui-policy mounts it.", "onboardingReason": "No configuration, key or location is added; the work reuses existing platform routes and the signed-in host." },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Stores only filter values per person; register the storage key and say how it is cleared." },
+              "value": { "score": 2, "why": "Saves repeat filtering for people who manage many policies." },
+              "tags": ["policy", "8.20-followup"],
+              "acceptance": ["A person can save, rename, open and delete a filter set", "The storage key is registered and cleared on sign-out", "A saved set that names a missing filter value says so", "Tested in en-US and es-US, ltr and rtl, at 200% text"],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.20.24", "title": "Translate the policy timeline entries and flash messages from the domain code", "summary": "Follow-up from 8.20.5 to 8.20.11. Timeline entries, ledger summaries and flash messages produced by the policy domain code are English only. Return message codes and values, and render them from whole ICU messages in en-US and es-US with key parity (G-036).",
+              "status": "roadmap", "kind": "build", "modules": ["ui-governance", "ui-policy"], "dependsOn": ["8.20.11"],
+              "scope": { "crossModuleReason": "ui-governance owns the domain code and ui-policy mounts it.", "onboardingReason": "No configuration, key or location is added; the work reuses existing platform routes and the signed-in host." },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Touches every policy action message; keep existing English text as the fallback." },
+              "value": { "score": 3, "why": "Removes the last English-only text from the Spanish policy workspace." },
+              "tags": ["policy", "8.20-followup"],
+              "acceptance": ["Domain code returns codes and values, not display text", "Every timeline entry and flash message has en-US and es-US text with a key-parity test", "The ledger keeps the code so entries render in the reader's locale", "Real-Chrome test in es-US and rtl at 200% text"],
+              "onboarding": "none"
             }
           ]
         },
