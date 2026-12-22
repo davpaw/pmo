@@ -458,3 +458,9 @@ test('the decision copy has the same keys in both languages', () => {
     assert.doesNotMatch(toHtml(es.m(key, params)), /\{|\}/, key)
   }
 })
+
+test('governance labels retain literal entities in a nested finding reason', () => {
+  const copy = studioMessages({ language: 'en-US' })
+  const reason = 'A &lt; B & "C"'
+  assert.ok(copy.s('fndReasonLine', { reason }).includes(reason))
+})

@@ -1,4 +1,4 @@
-import { createMessages, toHtml } from '@highered/shared-ui'
+import { createMessages } from '@highered/shared-ui'
 import { HISTORY_COPY_EN, HISTORY_COPY_ES } from './policy-history-copy.js'
 
 /**
@@ -889,7 +889,7 @@ export const studioMessages = (preferences = {}) => {
   return Object.freeze({
     m: catalog.message,
     /** The same message as plain text, for use as a value inside another message or an attribute (escaped again where it is drawn). */
-    s: (id, values) => toHtml(catalog.message(id, values)).replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&amp;', '&'),
+    s: catalog.messageText,
     number: (value) => plain.format(value),
     es,
     /** A policy's wording: the fixture's own English, the English overlay, or the Spanish overlay. */

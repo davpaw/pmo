@@ -62,3 +62,11 @@ test('malformed or overbounded message catalogs fail closed without execution', 
  assert.throws(()=>m.message('pending',{name:'Ada',count:NaN}),TypeError)
  assert.throws(()=>createMessages({'en-US':{huge:'{name}'.repeat(20)}}).message('huge',{name:'x'.repeat(10000)}),/output limit/)
 })
+
+test('plain message text preserves literal entities through nested translation and final rendering', () => {
+  const copy = createMessages({ 'en-US': { inner: '{value}', label: 'Review {name}' } })
+  const value = 'A &lt; B & "C"'
+  const name = copy.messageText('inner', { value })
+  assert.equal(name, value)
+  assert.equal(toHtml(copy.message('label', { name })), 'Review A &amp;lt; B &amp; &quot;C&quot;')
+})

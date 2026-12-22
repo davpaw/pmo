@@ -25,11 +25,13 @@ const dateValue = value => {
  */
 export const createFormatters = (preferences = {}) => {
   const { locale, timeZone } = settings(preferences)
-  const date = (value, options = { dateStyle: 'medium' }) => html`${new Intl.DateTimeFormat(locale, { ...options, timeZone: typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value) ? 'UTC' : timeZone }).format(dateValue(value))}`
+  const dateText = (value, options = { dateStyle: 'medium' }) => new Intl.DateTimeFormat(locale, { ...options, timeZone: typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value) ? 'UTC' : timeZone }).format(dateValue(value))
+  const dateTimeText = (value, options = { dateStyle: 'medium', timeStyle: 'short' }) => dateText(value, options)
   return Object.freeze({
-    locale, timeZone, date,
-    time: (value, options = { timeStyle: 'short' }) => date(value, options),
-    dateTime: (value, options = { dateStyle: 'medium', timeStyle: 'short' }) => date(value, options),
+    locale, timeZone, dateText, dateTimeText,
+    date: (value, options) => html`${dateText(value, options)}`,
+    time: (value, options = { timeStyle: 'short' }) => html`${dateText(value, options)}`,
+    dateTime: (value, options) => html`${dateTimeText(value, options)}`,
     number: (value, options = {}) => html`${new Intl.NumberFormat(locale, options).format(finite(value))}`,
     currency: (value, currency = 'USD', options = {}) => {
       if (!/^[A-Z]{3}$/.test(currency)) throw new TypeError('Expected a currency code')
@@ -109,24 +111,25 @@ export const createMessages = (catalogs, preferences = {}, { sourceLanguage = 'e
   let language
   try { language = Intl.getCanonicalLocales(preferences.language ?? sourceLanguage)[0] } catch { language = sourceLanguage }
   const selected = compiled.has(language) ? language : [...compiled.keys()].find(key => new Intl.Locale(key).language === new Intl.Locale(language).language) ?? sourceLanguage
+  const messageText = (id, values = {}) => {
+    const target = compiled.get(selected), source = compiled.get(sourceLanguage)
+    const found = target.has(id) ? target.get(id) : source.get(id)
+    if (!found) return scalar(id)
+    const pluralLanguage = target.has(id) ? selected : sourceLanguage
+    // Plural category follows the catalog language; number digits follow locale.
+    let outputLength = 0
+    const bounded = value => { outputLength += value.length; if (outputLength > 100000) throw new RangeError('Message output limit'); return value }
+    const render = (nodes, pluralValue = null) => nodes.map(node => {
+      if (typeof node === 'string') return bounded(pluralValue === null ? node : node.replaceAll('#', new Intl.NumberFormat(locale).format(pluralValue)))
+      if (!Object.hasOwn(values, node.variable)) throw new TypeError(`Missing message value: ${node.variable}`)
+      if (!node.type) return bounded(scalar(values[node.variable]))
+      const value = finite(values[node.variable]), category = new Intl.PluralRules(pluralLanguage, { type: node.type === 'selectordinal' ? 'ordinal' : 'cardinal' }).select(value)
+      return render(node.choices[`=${value}`] ?? node.choices[category] ?? node.choices.other, value)
+    }).join('')
+    return render(found)
+  }
   return Object.freeze({
-    language: selected, locale,
-    message: (id, values = {}) => {
-      const target = compiled.get(selected), source = compiled.get(sourceLanguage)
-      const found = target.has(id) ? target.get(id) : source.get(id)
-      if (!found) return html`${scalar(id)}`
-      const pluralLanguage = target.has(id) ? selected : sourceLanguage
-      // Plural category follows the catalog language; number digits follow locale.
-      let outputLength = 0
-      const bounded = value => { outputLength += value.length; if (outputLength > 100000) throw new RangeError('Message output limit'); return value }
-      const render = (nodes, pluralValue = null) => nodes.map(node => {
-        if (typeof node === 'string') return bounded(pluralValue === null ? node : node.replaceAll('#', new Intl.NumberFormat(locale).format(pluralValue)))
-        if (!Object.hasOwn(values, node.variable)) throw new TypeError(`Missing message value: ${node.variable}`)
-        if (!node.type) return bounded(scalar(values[node.variable]))
-        const value = finite(values[node.variable]), category = new Intl.PluralRules(pluralLanguage, { type: node.type === 'selectordinal' ? 'ordinal' : 'cardinal' }).select(value)
-        return render(node.choices[`=${value}`] ?? node.choices[category] ?? node.choices.other, value)
-      }).join('')
-      return html`${render(found)}`
-    },
+    language: selected, locale, messageText,
+    message: (id, values) => html`${messageText(id, values)}`,
   })
 }

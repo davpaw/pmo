@@ -1,4 +1,4 @@
-import { createFormatters, decisionCard, html, raw, statusPill, toHtml, button } from '@highered/shared-ui'
+import { createFormatters, decisionCard, html, raw, statusPill, button } from '@highered/shared-ui'
 import { pausedNote, renderTimeline, roleLabel } from '@highered/ui-kernel'
 import { studioMessages } from './studio-copy.js'
 import { effectOf } from './policy-assistant.js'
@@ -10,14 +10,10 @@ const DRAFT_INDEX = Object.freeze({ draft: 0, simulated: 1, 'in-review': 2, appr
 const DRAFT_TONE = Object.freeze({ proposed: 'info', withdrawn: 'neutral', draft: 'neutral', simulated: 'info', 'in-review': 'warn', approved: 'ok', published: 'ok', rejected: 'danger', discarded: 'neutral' })
 const DIRECTION_TONE = Object.freeze({ looser: 'warn', stricter: 'info', same: 'neutral' })
 const CHECK_TONE = Object.freeze({ pass: 'ok', unaffected: 'neutral', fail: 'danger', preexisting: 'warn' })
-const text = (fragment) => toHtml(fragment)
-// A status pill takes plain label text; a message is escaped markup, so it goes through a template to be escaped once.
-const label = (fragment) => text(fragment).replaceAll('&amp;', '&').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&#39;', "'")
-
 const renderStepper = (draft, t) => {
   if (['proposed', 'withdrawn', 'discarded'].includes(draft.status)) return ''
   const current = DRAFT_INDEX[draft.status]
-  return html`<ol class="steps" aria-label="${label(t.m('progress'))}">
+  return html`<ol class="steps" aria-label="${t.s('progress')}">
     ${DRAFT_STEPS.map((step, index) => html`<li class="${index < current || draft.status === 'published' ? 'is-done' : index === current ? 'is-current' : ''}" ${index === current && draft.status !== 'published' ? raw('aria-current="step"') : ''}>
       ${index < current || draft.status === 'published' ? '✓ ' : ''}${t.m(`step.${step}`)}</li>`)}
   </ol>`
@@ -36,11 +32,11 @@ const renderAssessment = (policy, draft, t) => {
     ...(words.related.length ? [t.m('stepRelated', { count: words.related.length, names: words.related.join(', ') })] : []),
     ...(need.artifacts.length ? [t.m('stepRequalify', { count: need.artifacts.length })] : []),
   ]
-  return html`<section aria-label="${label(t.m('checks'))}">
+  return html`<section aria-label="${t.s('checks')}">
     <h3>${t.m('checks')}</h3>
     <p class="muted">${t.m('purpose', { authority: t.s(`authority.${policy.authority}`), objective: words.objective })}</p>
     <ul class="plain">
-      ${report.results.map((result) => html`<li data-check="${result.id}" data-status="${result.status}"><div>${pill([label(t.m(`check.${result.status}`)), CHECK_TONE[result.status]])} <strong>${checkTitle(result)}</strong>
+      ${report.results.map((result) => html`<li data-check="${result.id}" data-status="${result.status}"><div>${pill([t.s(`check.${result.status}`), CHECK_TONE[result.status]])} <strong>${checkTitle(result)}</strong>
         <p class="muted">${checkDetail(result)}</p></div></li>`)}
     </ul>
     ${report.blocking && html`<p class="notice notice--warn" role="alert">${t.m('blocked')}</p>`}
@@ -66,7 +62,7 @@ const renderSimulation = (policy, draft, t) => {
       <div><dt>${t.m(`p.${policy.id}.after`)}</dt><dd>${t.number(sim.after)}</dd></div>
       <div><dt>${t.m('differ')}</dt><dd>${t.number(sim.changed)}</dd></div>
     </dl>
-    <p>${pill([label(t.m(`direction.${sim.direction}`)), DIRECTION_TONE[sim.direction]])} <span class="muted">${t.m('countsOnly')}</span></p>
+    <p>${pill([t.s(`direction.${sim.direction}`), DIRECTION_TONE[sim.direction]])} <span class="muted">${t.m('countsOnly')}</span></p>
     <p><strong>${t.m('needs', { count: draft.required })}</strong> ${t.m(`reason.${reasonKey(policy, sim)}`)}</p>`
 }
 
@@ -81,15 +77,15 @@ const renderEffect = (policy, draft, t, state) => {
   return html`<section aria-labelledby="effect-${draft.id}" data-effect="${draft.id}" data-effect-recorded="${effect.recorded ? 'yes' : 'no'}">
     <h3 id="effect-${draft.id}">${t.m('effectHeading')}</h3>
     <p>${t.m(`p.${policy.id}.effect`, { from: t.s(unit, { value: effect.from }), to: t.s(unit, { value: effect.to }), total: t.number(effect.total), before: t.number(effect.before), after: t.number(effect.after), changed: effect.changed })}</p>
-    <p class="notice">${effect.recorded ? t.m('effectCited', { total: t.number(effect.total), date: effect.at ? label(f.date(effect.at)) : t.s('rvNoDate') }) : t.m('effectPreview')}</p>
+    <p class="notice">${effect.recorded ? t.m('effectCited', { total: t.number(effect.total), date: effect.at ? f.dateText(effect.at) : t.s('rvNoDate') }) : t.m('effectPreview')}</p>
   </section>`
 }
 
 const renderDraftActions = (state, draft, policy, { author, reviewer }, t) => {
   if (author && draft.status === 'proposed') {
     return html`<p class="notice" data-proposal-waiting="${draft.id}">${t.m('proposalWaiting')}</p><div class="row">
-      ${button({ label: label(t.m('takeProposal')), kind: 'primary', data: { action: 'adopt-proposal', id: draft.id } })}
-      ${button({ label: label(t.m('putAside')), data: { action: 'withdraw-proposal', id: draft.id } })}</div>`
+      ${button({ label: t.s('takeProposal'), kind: 'primary', data: { action: 'adopt-proposal', id: draft.id } })}
+      ${button({ label: t.s('putAside'), data: { action: 'withdraw-proposal', id: draft.id } })}</div>`
   }
   const reviewed = draft.approvals.some((entry) => entry.role === state.role)
   const words = t.policyText(policy)
@@ -97,18 +93,18 @@ const renderDraftActions = (state, draft, policy, { author, reviewer }, t) => {
     return html`<form class="fields" data-form="draft-value" data-id="${draft.id}">
         <div class="field"><label for="val-${draft.id}">${t.m(`saveLabel.${policy.param.unit}`, { label: words.label, min: t.number(policy.param.min), max: policy.param.max })}</label>
           <input id="val-${draft.id}" name="value" type="number" inputmode="numeric" step="1" min="${policy.param.min}" max="${policy.param.max}" value="${draft.newValue}" required /></div>
-        ${button({ label: label(t.m('save')), type: 'submit' })}
+        ${button({ label: t.s('save'), type: 'submit' })}
       </form>
       <div class="row">
-        ${button({ label: label(t.m(draft.status === 'draft' ? 'run' : 'again')), kind: draft.status === 'draft' ? 'primary' : 'secondary', data: { action: 'simulate-draft', id: draft.id } })}
-        ${draft.status === 'simulated' && !draft.assessment?.blocking ? html`${button({ label: label(t.m('submit')), kind: 'primary', data: { action: 'submit-draft', id: draft.id } })}` : html`<span class="muted">${t.m(draft.assessment?.blocking ? 'fixBlocked' : 'runFirst')}</span>`}
+        ${button({ label: t.s(draft.status === 'draft' ? 'run' : 'again'), kind: draft.status === 'draft' ? 'primary' : 'secondary', data: { action: 'simulate-draft', id: draft.id } })}
+        ${draft.status === 'simulated' && !draft.assessment?.blocking ? html`${button({ label: t.s('submit'), kind: 'primary', data: { action: 'submit-draft', id: draft.id } })}` : html`<span class="muted">${t.m(draft.assessment?.blocking ? 'fixBlocked' : 'runFirst')}</span>`}
       </div>`
   }
   if (author && draft.status === 'in-review') {
     return html`<p class="notice">${t.m('waiting', { count: draft.required - draft.approvals.length })}</p>`
   }
   if (author && draft.status === 'approved') {
-    return html`<div class="row">${button({ label: label(t.m('publish', { n: t.number(state.policies.find((entry) => entry.id === draft.policyId).version + 1) })), kind: 'primary', data: { action: 'publish-draft', id: draft.id } })}</div>`
+    return html`<div class="row">${button({ label: t.s('publish', { n: t.number(state.policies.find((entry) => entry.id === draft.policyId).version + 1) }), kind: 'primary', data: { action: 'publish-draft', id: draft.id } })}</div>`
   }
   if (reviewer && draft.status === 'in-review' && reviewed) {
     return html`<p class="notice">${t.m('recorded', { count: draft.required - draft.approvals.length })}</p>`
@@ -131,7 +127,7 @@ const renderAssistantResult = (state, t) => {
 const findingTitle = (id, t) => {
   const finding = suggestedFindings().find((entry) => entry.id === id)
   if (!finding) return id
-  return label(finding.kind === 'conflict' ? t.m('fndConflictTitle') : t.m('fndNoSourceTitle', { name: t.policyText(finding.policies[0]).name }))
+  return finding.kind === 'conflict' ? t.s('fndConflictTitle') : t.s('fndNoSourceTitle', { name: t.policyText(finding.policies[0]).name })
 }
 const renderDraft = (state, draft, can, t) => {
   const policy = policyById(draft.policyId)
@@ -139,9 +135,9 @@ const renderDraft = (state, draft, can, t) => {
   const reviewing = can.reviewer && draft.status === 'in-review' && !draft.approvals.some((entry) => entry.role === state.role) && !can.author
   return decisionCard({
     id: `draft-${draft.id}`, title: t.m(`draftTitle.${policy.param.unit}`, { name: words.name, from: t.number(draft.currentValue), to: draft.newValue }), headingLevel: 3,
-    status: { label: label(t.m(`step.${draft.status}`)), tone: DRAFT_TONE[draft.status] },
+    status: { label: t.s(`step.${draft.status}`), tone: DRAFT_TONE[draft.status] },
     body: html`${renderStepper(draft, t)}
-    ${draft.origin === 'assistant' && html`<p class="notice" data-origin="assistant">${pill([label(t.m('proposedBadge')), 'info'])} ${t.m('proposalNote', { words: draft.statedChange })}</p>`}
+    ${draft.origin === 'assistant' && html`<p class="notice" data-origin="assistant">${pill([t.s('proposedBadge'), 'info'])} ${t.m('proposalNote', { words: draft.statedChange })}</p>`}
     ${renderEffect(policy, draft, t, state)}
     ${draft.findingId && html`<p class="notice" data-from-finding="${draft.findingId}">${t.m('fndFromFinding', { title: findingTitle(draft.findingId, t) })}</p>`}
     ${renderSimulation(policy, draft, t)}
@@ -151,8 +147,8 @@ const renderDraft = (state, draft, can, t) => {
     ${reviewing ? '' : renderDraftActions(state, draft, policy, can, t)}
     <details><summary>${t.m('history')}</summary>${renderTimeline(draft.timeline, state.preferences)}</details>`,
     withForm: reviewing, form: { kind: 'review', data: { id: draft.id }, maxlength: 500 },
-    reasonId: `note-${draft.id}`, reasonName: 'note', reasonLabel: label(t.m('reasonLabel')),
-    actions: [{ id: 'approve', label: label(t.m('approve')), kind: 'approve' }, { id: 'reject', label: label(t.m('reject')), kind: 'decline' }],
+    reasonId: `note-${draft.id}`, reasonName: 'note', reasonLabel: t.s('reasonLabel'),
+    actions: [{ id: 'approve', label: t.s('approve'), kind: 'approve' }, { id: 'reject', label: t.s('reject'), kind: 'decline' }],
   })
 }
 
@@ -191,20 +187,20 @@ export const renderStudio = (state, meta) => {
           const words = t.policyText(policy)
           const changes = changesOf(policy, state)
           return html`<li class="reco">
-            <div><strong>${words.name}</strong> ${policy.guard && statusPill({ label: label(t.m('guard')), tone: 'warn' })} ${statusPill({ label: label(t.m('version', { n: t.number(current.version) })) })}
+            <div><strong>${words.name}</strong> ${policy.guard && statusPill({ label: t.s('guard'), tone: 'warn' })} ${statusPill({ label: t.s('version', { n: t.number(current.version) }) })}
               <p class="muted">${words.summary}</p>
               ${policy.guard && html`<p class="muted">${t.m('guardGloss')}</p>`}
               <p class="muted">${t.m('authorityLine', { authority: t.s(`authority.${policy.authority}`), objective: words.objective })}</p>
               <p>${t.m(`value.${policy.param.unit}`, { label: words.label, value: current.value })}</p>
-              <p class="muted">${t.m('ownerSince', { owner: words.owner, date: label(f.date(changes[0]?.at || policy.effectiveFrom)) })}</p>
+              <p class="muted">${t.m('ownerSince', { owner: words.owner, date: f.dateText(changes[0]?.at || policy.effectiveFrom) })}</p>
               <div data-preview="${policy.id}"><p class="muted">${t.m(`p.${policy.id}.preview`, { count: t.number(flaggedAt(policy, current.value)), total: t.number(policy.cases.length) })}</p></div>
-              ${changes.length ? changes.map((change) => html`<p class="muted">${change.from === undefined ? t.m('created', { date: label(f.date(change.at)), by: t.s(`by.${change.by}`), to: change.to, version: t.number(change.version) }) : t.m('changed', { date: label(f.date(change.at)), by: t.s(`by.${change.by}`), from: change.from, to: change.to, version: t.number(change.version) })}</p>`) : html`<p class="muted">${t.m('noChanges')}</p>`}
+              ${changes.length ? changes.map((change) => html`<p class="muted">${change.from === undefined ? t.m('created', { date: f.dateText(change.at), by: t.s(`by.${change.by}`), to: change.to, version: t.number(change.version) }) : t.m('changed', { date: f.dateText(change.at), by: t.s(`by.${change.by}`), from: change.from, to: change.to, version: t.number(change.version) })}</p>`) : html`<p class="muted">${t.m('noChanges')}</p>`}
               </div>
             ${author && !open(policy.id) && html`<form class="fields" data-form="new-draft" data-id="${policy.id}">
               <div class="field"><label for="new-${policy.id}">${t.m('newValue', { min: t.number(policy.param.min), max: t.number(policy.param.max) })}</label>
                 <input id="new-${policy.id}" name="value" type="number" inputmode="numeric" step="1" min="${policy.param.min}" max="${policy.param.max}" value="${current.value}" required /></div>
-              ${button({ label: label(t.m('startDraft')), type: 'submit' })}</form>`}
-            ${open(policy.id) && statusPill({ label: label(t.m('draftOpen')), tone: 'info' })}
+              ${button({ label: t.s('startDraft'), type: 'submit' })}</form>`}
+            ${open(policy.id) && statusPill({ label: t.s('draftOpen'), tone: 'info' })}
           </li>`
         })}
       </ul>
@@ -215,7 +211,7 @@ export const renderStudio = (state, meta) => {
         <div class="field"><label for="words-input">${t.m('wordsLabel')}</label>
           <input id="words-input" name="words" type="text" maxlength="300" required aria-describedby="words-hint" autocomplete="off" />
           <p class="muted" id="words-hint">${t.m('wordsHint')}</p></div>
-        ${button({ label: label(t.m('wordsButton')), type: 'submit' })}
+        ${button({ label: t.s('wordsButton'), type: 'submit' })}
       </form>
       ${renderAssistantResult(state, t)}
     </section>`}
@@ -246,10 +242,10 @@ export const renderStudioDrafts = (state, meta) => {
     const canDuplicate = !openFor(draft.policyId)
     return html`${['draft', 'simulated', 'rejected'].includes(draft.status) ? html`<form class="fields" data-form="discard-draft" data-id="${draft.id}">
         <div class="field"><label for="dc-${draft.id}">${t.m('dcReason')}</label><input id="dc-${draft.id}" name="reason" type="text" maxlength="500" autocomplete="off" /></div>
-        ${button({ label: label(t.m('dcDiscard')), type: 'submit' })}
+        ${button({ label: t.s('dcDiscard'), type: 'submit' })}
       </form><p class="muted">${t.m('dcDiscardNote')}</p>` : ''}
       ${draft.status === 'in-review' ? html`<p class="muted">${t.m('dcInReview')}</p>` : ''}
-      ${canDuplicate ? html`<div class="row">${button({ label: label(t.m('dcDuplicate')), data: { action: 'duplicate-draft', id: draft.id } })}</div><p class="muted">${t.m('dcDuplicateNote')}</p>`
+      ${canDuplicate ? html`<div class="row">${button({ label: t.s('dcDuplicate'), data: { action: 'duplicate-draft', id: draft.id } })}</div><p class="muted">${t.m('dcDuplicateNote')}</p>`
         : ['rejected', 'discarded'].includes(draft.status) ? html`<p class="muted">${t.m('dcDuplicateBlocked')}</p>` : ''}`
   }
   const card = (draft) => {
@@ -259,25 +255,25 @@ export const renderStudioDrafts = (state, meta) => {
     const last = draft.timeline.at(-1)?.at
     return html`<article class="card" data-draft="${draft.id}" aria-labelledby="mine-${draft.id}">
       <div class="row row--between"><h2 id="mine-${draft.id}">${t.m(`draftTitle.${policy.param.unit}`, { name: words.name, from: t.number(draft.currentValue), to: draft.newValue })}</h2>
-        <span>${pill([label(t.m(`step.${draft.status}`)), DRAFT_TONE[draft.status]])} ${pill([label(t.m('draftSample')), 'neutral'])}</span></div>
+        <span>${pill([t.s(`step.${draft.status}`), DRAFT_TONE[draft.status]])} ${pill([t.s('draftSample'), 'neutral'])}</span></div>
       <p class="muted">${words.label}</p>
-      ${draft.status === 'discarded' ? html`<p data-discarded-at="${draft.discardedAt || ''}">${t.m('dcDiscardedOn', { date: label(f.dateTime(draft.discardedAt || last)) })}</p>` : ''}
+      ${draft.status === 'discarded' ? html`<p data-discarded-at="${draft.discardedAt || ''}">${t.m('dcDiscardedOn', { date: f.dateTimeText(draft.discardedAt || last) })}</p>` : ''}
       ${draft.duplicatedFrom ? html`<p data-duplicated-from="${draft.duplicatedFrom}">${t.m('dcFrom')}</p>` : ''}
-      ${draft.findingId ? html`<p data-from-finding="${draft.findingId}">${t.m('fndFromFinding', { title: findingTitle(draft.findingId, t) })}</p><div class="row">${button({ label: label(t.m('fndSeeFinding')), data: { action: 'navigate', route: 'policy-findings' } })}</div>` : ''}
+      ${draft.findingId ? html`<p data-from-finding="${draft.findingId}">${t.m('fndFromFinding', { title: findingTitle(draft.findingId, t) })}</p><div class="row">${button({ label: t.s('fndSeeFinding'), data: { action: 'navigate', route: 'policy-findings' } })}</div>` : ''}
       <dl class="compare">
         <div><dt>${t.m('valueNow')}</dt><dd>${t.m(unit, { value: draft.currentValue })}</dd></div>
         <div><dt>${t.m('valueProposed')}</dt><dd>${t.m(unit, { value: draft.newValue })}</dd></div>
         ${last ? html`<div><dt>${t.m('lastChange')}</dt><dd>${f.dateTime(last)}</dd></div>` : ''}
       </dl>
       ${renderStepper(draft, t)}
-      ${draft.origin === 'assistant' && html`<p data-origin="assistant">${pill([label(t.m('proposedBadge')), 'info'])} ${draft.status === 'proposed' ? t.m('proposalWaiting') : ''}</p>`}
+      ${draft.origin === 'assistant' && html`<p data-origin="assistant">${pill([t.s('proposedBadge'), 'info'])} ${draft.status === 'proposed' ? t.m('proposalWaiting') : ''}</p>`}
       ${['withdrawn', 'discarded'].includes(draft.status) ? '' : renderEffect(policy, draft, t, state)}
       <h3>${t.m('reviewersHeading')}</h3>
       <p>${draft.required ? html`<strong>${t.m('needs', { count: draft.required })}</strong> ${t.m('reviewProgress', { done: t.number(draft.approvals.length), count: t.number(draft.required) })}` : t.m('reviewersUnknown')}</p>
       <p class="muted">${t.m('reviewerRule')}</p>
       ${draft.rejection && html`<p class="notice notice--warn">${t.m('rejectedBy', { by: draft.rejection.by, note: draft.rejection.note })}</p>`}
       ${draft.changeRequest && ['draft', 'simulated'].includes(draft.status) && html`<p class="notice notice--warn">${t.m('rvChangesBy', { by: draft.changeRequest.by, note: draft.changeRequest.note })}</p>`}
-      <div class="row">${button({ label: label(t.m('openDraft')), kind: 'primary', data: { action: 'navigate', route: 'studio' } })}</div>
+      <div class="row">${button({ label: t.s('openDraft'), kind: 'primary', data: { action: 'navigate', route: 'studio' } })}</div>
       <p class="muted">${t.m('openDraftNote')}</p>
       ${tidy(draft)}
     </article>`
@@ -285,14 +281,14 @@ export const renderStudioDrafts = (state, meta) => {
   return html`<div class="stack">
     <header class="page-head"><div><h1>${t.m('draftsPageTitle')}</h1><p class="muted">${t.m('draftsPageSub')}</p></div></header>
     ${pausedNote(state)}
-    <section class="stack" data-sample="synthetic" aria-label="${label(t.m('draftSample'))}">
+    <section class="stack" data-sample="synthetic" aria-label="${t.s('draftSample')}">
       <p class="muted">${t.m('draftSampleNote')}</p>
       ${mine.length ? html`<p role="status"><strong>${t.m('draftsCount', { count: mine.length })}</strong></p>${mine.map(card)}`
         : discarded.length ? html`<section class="card"><p>${t.m('dcOnlyDiscarded')}</p></section>`
         : html`<section class="card"><p>${author ? t.m('draftsEmpty') : t.m('draftsEmptyReviewer')}</p>
-          <div class="row">${button({ label: label(t.m('startNew')), kind: 'primary', data: { action: 'navigate', route: 'studio' } })}</div></section>`}
-      ${discarded.length ? html`<div class="row">${button({ label: label(showDiscarded ? t.m('dcHide') : t.m('dcShow', { count: discarded.length })), data: { action: 'discarded-toggle', show: showDiscarded ? 'no' : 'yes' }, attributes: { 'aria-expanded': String(showDiscarded) } })}</div>` : ''}
-      ${discarded.length && showDiscarded ? html`<section class="stack" data-discarded-list aria-label="${label(t.m('dcDiscardedList'))}"><h2>${t.m('dcDiscardedList')}</h2>${discarded.map(card)}</section>` : ''}
+          <div class="row">${button({ label: t.s('startNew'), kind: 'primary', data: { action: 'navigate', route: 'studio' } })}</div></section>`}
+      ${discarded.length ? html`<div class="row">${button({ label: showDiscarded ? t.s('dcHide') : t.s('dcShow', { count: discarded.length }), data: { action: 'discarded-toggle', show: showDiscarded ? 'no' : 'yes' }, attributes: { 'aria-expanded': String(showDiscarded) } })}</div>` : ''}
+      ${discarded.length && showDiscarded ? html`<section class="stack" data-discarded-list aria-label="${t.s('dcDiscardedList')}"><h2>${t.m('dcDiscardedList')}</h2>${discarded.map(card)}</section>` : ''}
     </section>
   </div>`
 }
@@ -326,11 +322,11 @@ export const renderStudioFindings = (state, meta) => {
     const other = finding.policies.find((entry) => entry.id !== policy.id)
     const suggested = other ? state.policies.find((entry) => entry.id === other.id).value : current.value
     const name = t.policyText(policy).name
-    if (state.drafts.some((draft) => draft.policyId === policy.id && OPEN_DRAFT.includes(draft.status))) return html`<p>${name}: ${pill([label(t.m('draftOpen')), 'info'])}</p>`
+    if (state.drafts.some((draft) => draft.policyId === policy.id && OPEN_DRAFT.includes(draft.status))) return html`<p>${name}: ${pill([t.s('draftOpen'), 'info'])}</p>`
     return html`<form class="fields" data-form="finding-draft" data-id="${finding.id}" data-policy="${policy.id}">
       <div class="field"><label for="fd-${finding.id}-${policy.id}">${t.m('fndDraftValue', { name })}</label>
         <input id="fd-${finding.id}-${policy.id}" name="value" type="number" inputmode="numeric" step="1" min="${policy.param.min}" max="${policy.param.max}" value="${suggested}" required /></div>
-      ${button({ label: label(t.m('fndDraftFor', { name })), type: 'submit' })}</form>`
+      ${button({ label: t.s('fndDraftFor', { name }), type: 'submit' })}</form>`
   }
   const decisionArea = (finding, decision) => {
     const linked = state.drafts.find((draft) => draft.findingId === finding.id)
@@ -340,23 +336,23 @@ export const renderStudioFindings = (state, meta) => {
             <div class="field"><label for="fr-${finding.id}">${t.m('fndReason')}</label>
               <textarea id="fr-${finding.id}" name="reason" rows="2" required minlength="${FINDING_REASON_MIN}" maxlength="500" aria-describedby="frh-${finding.id}"></textarea>
               <p class="muted" id="frh-${finding.id}">${t.m('fndReasonHint', { count: t.number(FINDING_REASON_MIN) })}</p></div>
-            <div class="row">${button({ label: label(t.m('fndConfirmButton')), type: 'submit', name: 'decision', value: 'confirm', kind: 'primary' })}${button({ label: label(t.m('fndDismissButton')), type: 'submit', name: 'decision', value: 'dismiss' })}</div></form>`
+            <div class="row">${button({ label: t.s('fndConfirmButton'), type: 'submit', name: 'decision', value: 'confirm', kind: 'primary' })}${button({ label: t.s('fndDismissButton'), type: 'submit', name: 'decision', value: 'dismiss' })}</div></form>`
         : html`<p class="muted" data-reader-note>${t.m('fndReaderNote')}</p>`
     }
     return html`<h3>${t.m('fndDecisionHeading')}</h3>
-      <p data-decision="${decision.outcome}">${pill([label(t.m(`fnd.${decision.outcome}`)), decision.outcome === 'confirmed' ? 'ok' : 'neutral'])} ${t.m('fndDecidedBy', { by: decision.by, date: label(f.dateTime(decision.at)) })}</p>
+      <p data-decision="${decision.outcome}">${pill([t.s(`fnd.${decision.outcome}`), decision.outcome === 'confirmed' ? 'ok' : 'neutral'])} ${t.m('fndDecidedBy', { by: decision.by, date: f.dateTimeText(decision.at) })}</p>
       <p>${t.m('fndReasonLine', { reason: decision.reason })}</p>
       ${decision.outcome === 'confirmed' ? (linked
-        ? html`<p>${t.m('fndDraftStarted', { name: t.policyText(policyById(linked.policyId)).name, status: t.s(`step.${linked.status}`) })}</p><div class="row">${button({ label: label(t.m('fndOpenDrafts')), data: { action: 'navigate', route: 'policy-drafts' } })}</div>`
+        ? html`<p>${t.m('fndDraftStarted', { name: t.policyText(policyById(linked.policyId)).name, status: t.s(`step.${linked.status}`) })}</p><div class="row">${button({ label: t.s('fndOpenDrafts'), data: { action: 'navigate', route: 'policy-drafts' } })}</div>`
         : owner ? html`<h3>${t.m('fndStartHeading')}</h3><p class="muted">${t.m('fndStartNote')}</p>${finding.policies.map((policy) => draftForm(finding, policy))}` : '') : ''}
-      ${owner && !linked ? html`<div class="row">${button({ label: label(t.m('fndReopen')), data: { action: 'finding-reopen', id: finding.id } })}</div><p class="muted">${t.m('fndReopenNote')}</p>` : ''}`
+      ${owner && !linked ? html`<div class="row">${button({ label: t.s('fndReopen'), data: { action: 'finding-reopen', id: finding.id } })}</div><p class="muted">${t.m('fndReopenNote')}</p>` : ''}`
   }
   const card = (finding) => {
     const decision = decisionOf(finding.id)
     const drafted = state.drafts.filter((draft) => finding.policies.some((policy) => policy.id === draft.policyId))
     return html`<article class="card" data-finding="${finding.id}" data-decided="${decision ? decision.outcome : 'open'}" aria-labelledby="find-${finding.id}">
       <div class="row row--between"><h3 id="find-${finding.id}">${finding.title}</h3>
-        <span>${pill([label(t.m(`fndSev.${finding.severity}`)), SEVERITY_TONE[finding.severity]])} ${pill([label(t.m('fndSuggested')), 'neutral'])}</span></div>
+        <span>${pill([t.s(`fndSev.${finding.severity}`), SEVERITY_TONE[finding.severity]])} ${pill([t.s('fndSuggested'), 'neutral'])}</span></div>
       <p>${finding.detail}</p>
       <p data-origin="assistant">${t.m('fndAssistant', { policies: names(finding) })}</p>
       <dl class="compare">
@@ -369,7 +365,7 @@ export const renderStudioFindings = (state, meta) => {
       </dl>
       <h3>${t.m('fndDraft')}</h3>
       ${drafted.length ? html`<ul class="plain">${drafted.map((draft) => html`<li>${t.m('fndDraftLine', { name: t.policyText(policyById(draft.policyId)).name, status: t.s(`step.${draft.status}`) })}</li>`)}</ul>` : html`<p class="muted">${t.m('fndDraftNone')}</p>`}
-      <div class="row">${button({ label: label(t.m('fndOpenPolicy')), data: { action: 'navigate', route: 'studio' } })}${drafted.length ? button({ label: label(t.m('fndOpenDrafts')), data: { action: 'navigate', route: 'policy-drafts' } }) : ''}</div>
+      <div class="row">${button({ label: t.s('fndOpenPolicy'), data: { action: 'navigate', route: 'studio' } })}${drafted.length ? button({ label: t.s('fndOpenDrafts'), data: { action: 'navigate', route: 'policy-drafts' } }) : ''}</div>
       <p class="muted">${t.m('fndLinkNote')}</p>
       ${decisionArea(finding, decision)}
     </article>`
@@ -379,7 +375,7 @@ export const renderStudioFindings = (state, meta) => {
   return html`<div class="stack">
     <header class="page-head"><div><h1>${t.m('fndTitle')}</h1><p class="muted">${t.m('fndSub')}</p></div></header>
     ${pausedNote(state)}
-    <section class="stack" data-sample="synthetic" aria-label="${label(t.m('fndSuggested'))}">
+    <section class="stack" data-sample="synthetic" aria-label="${t.s('fndSuggested')}">
       <p role="status" data-assessment="none">${t.m('fndNotAssessed')}</p>
       ${found.length ? html`<p><strong>${t.m('fndCount', { count: found.length })}</strong></p>` : html`<section class="card"><p>${t.m('fndNone')}</p></section>`}
       <section class="stack" aria-labelledby="fnd-open-title" data-findings="open">
@@ -414,7 +410,7 @@ export const renderStudioHistory = (state, meta) => {
   const f = createFormatters(state.preferences)
   const author = (meta.grants[state.role] || []).includes('policy.author')
   const at = ISO_DAY.test(state.historyAt || '') ? state.historyAt : ''
-  const asOf = at ? label(f.date(at)) : t.s('histAsOfNow')
+  const asOf = at ? f.dateText(at) : t.s('histAsOfNow')
   const reasonOf = (version) => (version.reasonKey ? t.m(version.reasonKey) : version.reason || t.m('histReasonNone'))
   const card = (policy) => {
     const words = t.policyText(policy)
@@ -429,7 +425,7 @@ export const renderStudioHistory = (state, meta) => {
     const [older, newer] = [pick(picked?.a) || previous, pick(picked?.b) || inForce].sort((x, y) => (x && y ? x.version - y.version : 0))
     const valueOf = (version) => t.m(unit, { value: version.to })
     const row = (version) => html`<li data-version="${version.version}" ${version === inForce ? raw('aria-current="true"') : ''}>
-      <h4>${t.m('histVersion', { version: t.number(version.version) })} ${version === inForce ? pill([label(t.m(at ? 'histInForceThen' : 'histCurrentTag')), 'ok']) : ''}</h4>
+      <h4>${t.m('histVersion', { version: t.number(version.version) })} ${version === inForce ? pill([t.s(at ? 'histInForceThen' : 'histCurrentTag'), 'ok']) : ''}</h4>
       <dl class="compare">
         <div><dt>${t.m('histValue')}</dt><dd>${version.from === undefined ? valueOf(version) : t.m('histValueChange', { from: t.s(unit, { value: version.from }), to: t.s(unit, { value: version.to }) })}</dd></div>
         <div><dt>${t.m('histPublished')}</dt><dd>${f.date(version.at)}</dd></div>
@@ -451,10 +447,10 @@ export const renderStudioHistory = (state, meta) => {
           </tbody></table></div>`
       : html`<p class="muted">${t.m(versions.length > 1 ? 'histCompareSame' : 'histCompareOne')}</p>`
     const rollback = previous && !at
-      ? html`${author ? html`<div class="row">${button({ label: label(t.m('histRollback', { version: t.number(previous.version) })), data: { action: 'rollback-draft', id: policy.id, value: previous.to } })}</div>` : html`<p class="muted">${t.m('histRollbackReader')}</p>`}<p class="muted">${t.m('histRollbackNote')}</p>`
+      ? html`${author ? html`<div class="row">${button({ label: t.s('histRollback', { version: t.number(previous.version) }), data: { action: 'rollback-draft', id: policy.id, value: previous.to } })}</div>` : html`<p class="muted">${t.m('histRollbackReader')}</p>`}<p class="muted">${t.m('histRollbackNote')}</p>`
       : ''
     return html`<article class="card" data-history="${policy.id}" aria-labelledby="hist-${policy.id}">
-      <div class="row row--between"><h2 id="hist-${policy.id}">${words.name}</h2>${pill([label(t.m('histCount', { count: versions.length })), 'neutral'])}</div>
+      <div class="row row--between"><h2 id="hist-${policy.id}">${words.name}</h2>${pill([t.s('histCount', { count: versions.length }), 'neutral'])}</div>
       <p class="muted">${words.label}</p>
       <p data-in-force="${policy.id}">${inForce ? t.m(at ? 'histAtActive' : 'histNow', { date: asOf, version: t.number(inForce.version), value: t.s(unit, { value: inForce.to }) }) : t.m('histAtNone', { date: asOf })}</p>
       <h3>${t.m('histVersions')}</h3>
@@ -463,7 +459,7 @@ export const renderStudioHistory = (state, meta) => {
       ${versions.length > 1 ? html`<form class="fields" data-form="history-compare" data-id="${policy.id}">
         <div class="field"><label for="hist-a-${policy.id}">${t.m('hcCompareEarlier')}</label><select id="hist-a-${policy.id}" name="a">${versions.map((version) => html`<option value="${version.version}" ${version === older ? raw('selected') : ''}>${t.m('histVersion', { version: t.number(version.version) })}</option>`)}</select></div>
         <div class="field"><label for="hist-b-${policy.id}">${t.m('hcCompareLater')}</label><select id="hist-b-${policy.id}" name="b">${versions.map((version) => html`<option value="${version.version}" ${version === newer ? raw('selected') : ''}>${t.m('histVersion', { version: t.number(version.version) })}</option>`)}</select></div>
-        <div class="row">${button({ label: label(t.m('hcCompareShow')), type: 'submit' })}</div></form>` : ''}
+        <div class="row">${button({ label: t.s('hcCompareShow'), type: 'submit' })}</div></form>` : ''}
       ${compare}
       ${rollback}
     </article>`
@@ -471,12 +467,12 @@ export const renderStudioHistory = (state, meta) => {
   return html`<div class="stack">
     <header class="page-head"><div><h1>${t.m('histTitle')}</h1><p class="muted">${t.m('histSub')}</p></div></header>
     ${pausedNote(state)}
-    <section class="stack" data-sample="synthetic" aria-label="${label(t.m('draftSample'))}">
+    <section class="stack" data-sample="synthetic" aria-label="${t.s('draftSample')}">
       <p class="muted">${t.m('histSampleNote')}</p>
       <p role="status" data-as-of="${at || 'current'}"><strong>${t.m('histAsOf')}:</strong> ${asOf}</p>
       <form class="fields" data-form="history-at">
         <div class="field"><label for="history-at">${t.m('histAtLabel')}</label><input id="history-at" name="at" type="date" value="${at}" required /></div>
-        <div class="row">${button({ label: label(t.m('histAtShow')), type: 'submit', kind: 'primary' })}${at ? button({ label: label(t.m('histAtClear')), data: { action: 'history-at-clear' } }) : ''}</div>
+        <div class="row">${button({ label: t.s('histAtShow'), type: 'submit', kind: 'primary' })}${at ? button({ label: t.s('histAtClear'), data: { action: 'history-at-clear' } }) : ''}</div>
       </form>
       ${POLICIES.map(card)}
     </section>
@@ -528,24 +524,24 @@ export const renderStudioLibrary = (state) => {
   const none = t.m('libNotRecorded')
   const card = ({ policy, words, version, policyState, count }) => html`<article class="card" data-library="${policy.id}" aria-labelledby="lib-${policy.id}">
       <h3 id="lib-${policy.id}">${words.name}</h3>
-      <p><code>${policy.id}</code> · ${t.m('libVersion', { version: t.number(version?.version ?? policy.version) })} · ${policyState} · ${pill([label(t.m('libVersions')) + ': ' + t.number(count), 'neutral'])}</p>
+      <p><code>${policy.id}</code> · ${t.m('libVersion', { version: t.number(version?.version ?? policy.version) })} · ${policyState} · ${pill([t.s('libVersions') + ': ' + t.number(count), 'neutral'])}</p>
       <dl class="compare">
         <div><dt>${t.m('libObjective')}</dt><dd>${words.objective || none}</dd></div>
         <div><dt>${t.m('libOwnerField')}</dt><dd>${words.owner || none}</dd></div>
-        <div><dt>${t.m('libEffective')}</dt><dd>${t.m('libEffectiveRange', { from: label(f.date(version?.at || policy.effectiveFrom)) })}</dd></div>
+        <div><dt>${t.m('libEffective')}</dt><dd>${t.m('libEffectiveRange', { from: f.dateText(version?.at || policy.effectiveFrom) })}</dd></div>
         <div><dt>${t.m('libSource')}</dt><dd>${t.m('libSourceNone')}</dd></div>
         <div><dt>${t.m('libDependsOn')}</dt><dd>${[...words.workUnits, ...words.roles, ...words.related].join(', ') || none}</dd></div>
       </dl>
-      <div class="row">${button({ label: label(t.m('libStartDraft')), data: { action: 'navigate', route: 'studio' } })}</div>
+      <div class="row">${button({ label: t.s('libStartDraft'), data: { action: 'navigate', route: 'studio' } })}</div>
     </article>`
   return html`<div class="stack">
     <header class="page-head"><div><h1>${t.m('libTitle')}</h1><p class="muted">${t.m('libSub')}</p></div></header>
     ${pausedNote(state)}
-    <section class="stack" data-sample="synthetic" aria-label="${label(t.m('libFilters'))}">
+    <section class="stack" data-sample="synthetic" aria-label="${t.s('libFilters')}">
       <p class="muted">${t.m('libSampleNote')}</p>
-      <form class="fields" data-form="library-filters">${LIBRARY_FILTERS.map(field)}<div class="row">${button({ label: label(t.m('libApply')), type: 'submit', kind: 'primary' })}${open.length ? button({ label: label(t.m('libClear')), data: { action: 'library-filters-clear' } }) : ''}</div></form>
-      <section aria-label="${label(t.m('libOpenFilters'))}" data-open-filters="${open.length}"><h2>${t.m('libOpenFilters')}</h2>
-        ${open.length ? html`<ul class="plain">${open.map((key) => html`<li data-filter="${key}">${t.m('libFilterLine', { name: t.s(names[key]), value: key === 'at' ? label(f.date(filters[key])) : key === 'groupBy' ? t.s(names[filters[key]] || 'libAll') : filters[key] })}</li>`)}</ul>` : html`<p>${t.m('libNoFilters')}</p>`}</section>
+      <form class="fields" data-form="library-filters">${LIBRARY_FILTERS.map(field)}<div class="row">${button({ label: t.s('libApply'), type: 'submit', kind: 'primary' })}${open.length ? button({ label: t.s('libClear'), data: { action: 'library-filters-clear' } }) : ''}</div></form>
+      <section aria-label="${t.s('libOpenFilters')}" data-open-filters="${open.length}"><h2>${t.m('libOpenFilters')}</h2>
+        ${open.length ? html`<ul class="plain">${open.map((key) => html`<li data-filter="${key}">${t.m('libFilterLine', { name: t.s(names[key]), value: key === 'at' ? f.dateText(filters[key]) : key === 'groupBy' ? t.s(names[filters[key]] || 'libAll') : filters[key] })}</li>`)}</ul>` : html`<p>${t.m('libNoFilters')}</p>`}</section>
       <dl><dt>${t.m('libPolicies')}</dt><dd>${t.number(rows.length)}</dd><dt>${t.m('libVersions')}</dt><dd>${t.number(rows.reduce((sum, row) => sum + row.count, 0))}</dd></dl>
       <p role="status">${t.m('libMatch', { count: rows.length })}</p>
       ${facet ? html`<p class="muted">${t.m('libGroupNote')}</p>` : ''}
@@ -578,7 +574,7 @@ export const renderStudioReview = (state, meta) => {
     if (draft.approvals.some((entry) => entry.role === state.role)) return html`<p class="notice">${t.m('rvAlready')}</p>`
     return html`<form class="fields" data-form="review" data-id="${draft.id}">
       <div class="field"><label for="rv-note-${draft.id}">${t.m('rvReasonLabel')}</label><input id="rv-note-${draft.id}" name="note" type="text" maxlength="500" required autocomplete="off" /></div>
-      <div class="row">${button({ label: label(t.m('rvApprove')), kind: 'primary', type: 'submit', name: 'decision', value: 'approve' })}${button({ label: label(t.m('rvChangesAsk')), type: 'submit', name: 'decision', value: 'changes' })}${button({ label: label(t.m('rvDecline')), type: 'submit', name: 'decision', value: 'reject' })}</div>
+      <div class="row">${button({ label: t.s('rvApprove'), kind: 'primary', type: 'submit', name: 'decision', value: 'approve' })}${button({ label: t.s('rvChangesAsk'), type: 'submit', name: 'decision', value: 'changes' })}${button({ label: t.s('rvDecline'), type: 'submit', name: 'decision', value: 'reject' })}</div>
     </form>`
   }
   const packet = (draft) => {
@@ -590,7 +586,7 @@ export const renderStudioReview = (state, meta) => {
     const due = dueAt(draft)
     return html`<article class="card" data-review="${draft.id}" aria-labelledby="rv-${draft.id}">
       <div class="row row--between"><h3 id="rv-${draft.id}">${t.m(`draftTitle.${policy.param.unit}`, { name: words.name, from: t.number(draft.currentValue), to: draft.newValue })}</h3>
-        <span>${pill([label(t.m(`step.${draft.status}`)), DRAFT_TONE[draft.status]])} ${policy.guard ? pill([label(t.m('rvGuard')), 'warn']) : ''}</span></div>
+        <span>${pill([t.s(`step.${draft.status}`), DRAFT_TONE[draft.status]])} ${policy.guard ? pill([t.s('rvGuard'), 'warn']) : ''}</span></div>
       <p class="muted">${words.label}</p>
       <dl class="compare">
         <div><dt>${t.m('rvAuthor')}</dt><dd>${roleLabel(draft.authorRole)}</dd></div>
@@ -616,7 +612,7 @@ export const renderStudioReview = (state, meta) => {
   return html`<div class="stack">
     <header class="page-head"><div><h1>${t.m('rvTitle')}</h1><p class="muted">${t.m('rvSub')}</p></div></header>
     ${state.platform ? pausedNote(state) : ''}
-    <section class="stack" data-sample="synthetic" aria-label="${label(t.m('rvTitle'))}">
+    <section class="stack" data-sample="synthetic" aria-label="${t.s('rvTitle')}">
       <p class="muted">${t.m('rvSampleNote')}</p>
       ${waiting.length ? html`<p role="status"><strong>${t.m('rvWaiting', { count: waiting.length })}</strong></p>${waiting.map(packet)}` : html`<section class="card"><p role="status">${t.m('rvEmpty')}</p></section>`}
       <section class="stack" aria-labelledby="rv-decided"><h2 id="rv-decided">${t.m('rvDecidedHeading')}</h2>
@@ -645,15 +641,15 @@ export const renderStudioLab = (state, meta) => {
     const limit = sim ? t.s(unit, { value: sim.newValue }) : ''
     return html`<article class="card" data-lab="${draft.id}" aria-labelledby="lab-${draft.id}">
       <div class="row row--between"><h2 id="lab-${draft.id}">${t.m(`draftTitle.${policy.param.unit}`, { name: words.name, from: t.number(draft.currentValue), to: draft.newValue })}</h2>
-        <span>${pill([label(t.m(`step.${draft.status}`)), DRAFT_TONE[draft.status]])} ${pill([label(t.m('labSampleBadge')), 'neutral'])}</span></div>
+        <span>${pill([t.s(`step.${draft.status}`), DRAFT_TONE[draft.status]])} ${pill([t.s('labSampleBadge'), 'neutral'])}</span></div>
       <p class="muted">${words.label}</p>
       ${editable && author ? html`<form class="fields" data-form="lab-run" data-id="${draft.id}">
         <div class="field"><label for="lab-value-${draft.id}">${t.m(`saveLabel.${policy.param.unit}`, { label: words.label, min: t.number(policy.param.min), max: policy.param.max })}</label>
           <input id="lab-value-${draft.id}" name="value" type="number" inputmode="numeric" step="1" min="${policy.param.min}" max="${policy.param.max}" value="${draft.newValue}" required aria-describedby="lab-note-${draft.id}" />
           <p class="muted" id="lab-note-${draft.id}">${t.m('labValueNote')}</p></div>
-        ${button({ label: label(t.m(sim ? 'labRunAgain' : 'labRun')), kind: 'primary', type: 'submit' })}
+        ${button({ label: t.s(sim ? 'labRunAgain' : 'labRun'), kind: 'primary', type: 'submit' })}
       </form>` : editable ? html`<p class="notice">${t.m('labReadOnly')}</p>` : html`<p class="notice">${t.m('labLocked')}</p>`}
-      ${sim ? html`<section aria-label="${label(t.m('labTitle'))}" data-lab-result="${draft.id}">
+      ${sim ? html`<section aria-label="${t.s('labTitle')}" data-lab-result="${draft.id}">
         ${renderSimulation(policy, draft, t)}
         <p class="muted">${t.m('labCases', { total: t.number(sim.total) })}</p>
         <h3>${t.m('labFlips')}</h3>
@@ -661,13 +657,13 @@ export const renderStudioLab = (state, meta) => {
         <p class="muted">${t.m('labAttached')}</p>
         ${editable ? (draft.assessment?.blocking ? html`<p class="notice notice--warn" role="alert">${t.m('blocked')}</p>` : html`<p role="status">${t.m('labReady')}</p>`) : ''}
       </section>` : html`<p data-lab-norun="${draft.id}">${t.m('labNoRun')}</p>`}
-      <div class="row">${button({ label: label(t.m('openDraft')), data: { action: 'navigate', route: 'studio' } })}</div>
+      <div class="row">${button({ label: t.s('openDraft'), data: { action: 'navigate', route: 'studio' } })}</div>
     </article>`
   }
   return html`<div class="stack">
     <header class="page-head"><div><h1>${t.m('labTitle')}</h1><p class="muted">${t.m('labSub')}</p></div></header>
     ${state.platform ? pausedNote(state) : ''}
-    <section class="stack" data-sample="synthetic" aria-label="${label(t.m('labTitle'))}">
+    <section class="stack" data-sample="synthetic" aria-label="${t.s('labTitle')}">
       <p class="muted">${t.m('labSampleNote')}</p>
       <p role="note"><strong>${t.m('labNoPublish')}</strong> ${t.m('labRequired')}</p>
       ${open.length ? html`<p role="status"><strong>${t.m('labCount', { count: open.length })}</strong></p>${open.map(card)}` : html`<section class="card"><p role="status">${t.m('labEmpty')}</p></section>`}

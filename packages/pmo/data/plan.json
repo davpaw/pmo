@@ -9510,7 +9510,7 @@
             },
             {
               "id": "8.20.25", "title": "Restore the escape guard for governance display text", "summary": "Requirements: docs/plans/GOVERNANCE-DISPLAY-TEXT.md. Replace the four local entity decoding chains with shared formatting for plain display text. Preserve escaping at the final render boundary.",
-              "status": "roadmap", "kind": "build", "modules": ["shared-ui", "ui-governance"],
+              "status": "complete", "completedAt": "2026-12-22", "evidence": ["packages/shared-ui/src/locale.js", "packages/shared-ui/src/locale.test.js", "packages/ui-governance/src/studio-copy.js", "packages/ui-governance/src/studio.test.js"], "notes": "Plain message and date formatting supply label values before HTML rendering. The G-010 guard and its allowlist are unchanged.", "kind": "build", "modules": ["shared-ui", "ui-governance"],
               "scope": { "docs": ["docs/plans/GOVERNANCE-DISPLAY-TEXT.md"], "crossModuleReason": "Shared locale formatting supplies the original display text to governance renderers." },
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "Nested translated labels must preserve entity text while rendered markup continues to escape values." },
