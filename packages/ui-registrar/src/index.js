@@ -15,6 +15,9 @@ import { renderRecordCorrections } from './correction-view.js'
 import { renderCommandCenter } from './command-center-view.js'
 import { REGISTRAR_ASKS, REGISTRAR_INTENT_WORDS, REGISTRAR_QUESTION_WORDS, decisionIntent } from './asks.js'
 import { renderRegistrarStudio } from './studio-view.js'
+
+/** The platform roles the policy routes are served to (platform-server api.js, AUTHORS). The registrar holds none, so it is not shown the studio (8.23.36). */
+export const POLICY_STUDIO_ROLES = Object.freeze(['policy-author', 'policy-reviewer', 'auditor', 'institution-admin'])
 import { renderRegistrarQueue } from './inbox-view.js'
 import { renderQuestions } from './questions-view.js'
 import { QUESTION_IDS, answerFor } from './questions-model.js'
@@ -79,7 +82,7 @@ export const registrarModule = defineModule({
   id: 'registrar',
   requires: [requestsPart, governancePart, lifecyclePart, catalogPart, schedulerPart],
   role: roleOf('registrar', 'inbox'),
-  routes: [{ ...decisionInboxRoute, label: 'Command center', icon: '◎' }, studioRoute, ENROLLMENT_ROUTE, QUESTIONS_ROUTE, CORRECTIONS_ROUTE, CATALOG_ROUTES.rules, SCHEDULER_ROUTES.gate],
+  routes: [{ ...decisionInboxRoute, label: 'Command center', icon: '◎' }, { ...studioRoute, roles: POLICY_STUDIO_ROLES }, ENROLLMENT_ROUTE, QUESTIONS_ROUTE, CORRECTIONS_ROUTE, CATALOG_ROUTES.rules, SCHEDULER_ROUTES.gate],
   views: { inbox: homeView, studio: renderRegistrarStudio, enrollment: readGate(REGISTRAR_READS.pipeline, renderEnrollment), questions: renderQuestions, 'record-corrections': renderRecordCorrections, 'publication-gate': renderPublicationRules, 'scenario-gate': renderScheduleGate },
   reads: {
     [REGISTRAR_READS.queue]: {

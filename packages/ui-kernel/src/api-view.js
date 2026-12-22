@@ -10,6 +10,7 @@ import { renderConnectionStatus } from './mobile-runtime.js'
 import { mobileMessage } from './mobile-copy.js'
 import { mobileCards } from './mobile-cards.js'
 import { renderReadNotice } from './reads.js'
+import { routesFor } from './route-access.js'
 import { renderBoxes } from './boxes.js'
 import { renderAskFirst, renderKernelAnswer, kernelAnswerKind, leadSuggestions, ASK_INPUT_ID } from './ask-first.js'
 import { routeLabelText } from './route-label.js'
@@ -180,7 +181,7 @@ const renderApiMobileHome = (state, meta, tools, { menuOpen = false } = {}) => {
   const stateLabel = activeStateLabel(state, meta, null)
   const menu = html`<p data-private>${state.actor.id}</p>
     ${shouldShowWorkspaceSwitch(state, meta, allowed, views) ? html`<label>${t(state, 'workspace')} <select id="role-select" data-change="role">${views.map((view) => html`<option value="view:${view.id}">${hostViewEntryText(state, view)}</option>`)}${allowed.map((item) => html`<option value="${item.id}" ${state.role === item.id ? raw('selected') : ''}>${roleEntryText(state, meta, item)}</option>`)}</select></label>` : ''}
-    <div class="rail">${(meta.routes[state.role] || []).map((route) => html`<button type="button" class="rail-item" data-action="navigate" data-route="${route.id}" ${route.id === state.route ? raw('aria-current="page"') : ''}>${routeLabelText(route.label, state)}</button>`)}</div>
+    <div class="rail">${routesFor(meta.routes[state.role], state.actor).map((route) => html`<button type="button" class="rail-item" data-action="navigate" data-route="${route.id}" ${route.id === state.route ? raw('aria-current="page"') : ''}>${routeLabelText(route.label, state)}</button>`)}</div>
     ${button({ label: t(state, 'refresh'), data: { action: 'api-refresh' } })}
     ${renderLogOutMenuItem(state, meta)}
     <div class="compact-menu-settings">${renderDisplayControls(state)}</div>
@@ -219,7 +220,7 @@ export const renderApiApp = (state, meta, tools = '', options = {}) => {
         : state.connection.needsRefresh ? mobileMessage('refreshNeeded', state.preferences?.language || state.locale)
           : state.connection.uncertain ? mobileMessage('uncertain', state.preferences?.language || state.locale)
             : state.busy ? mobileMessage('busy', state.preferences?.language || state.locale) : ''
-  const navigation = html`<nav class="rail" aria-label="${t(state, 'main')}">${ready ? (meta.routes[state.role] || []).map(route => html`<button type="button" class="rail-item" data-action="navigate" data-route="${route.id}" ${route.id === state.route && !options.preferences?.open ? raw('aria-current="page"') : ''}>${routeLabelText(route.label, state)}</button>`) : ''}</nav>`
+  const navigation = html`<nav class="rail" aria-label="${t(state, 'main')}">${ready ? routesFor(meta.routes[state.role], state.actor).map(route => html`<button type="button" class="rail-item" data-action="navigate" data-route="${route.id}" ${route.id === state.route && !options.preferences?.open ? raw('aria-current="page"') : ''}>${routeLabelText(route.label, state)}</button>`) : ''}</nav>`
   const workspace = (scope = '') => shouldShowWorkspaceSwitch(state, meta, allowed, views) ? html`<label for="${scope}role-select">${t(state, 'workspace')} <select id="${scope}role-select" data-change="role">${views.map((view) => html`<option value="view:${view.id}" ${hostView?.id === view.id ? raw('selected') : ''}>${hostViewEntryText(state, view)}</option>`)}${allowed.map((role) => html`<option value="${role.id}" ${!hostView && state.role === role.id ? raw('selected') : ''}>${roleEntryText(state, meta, role)}</option>`)}</select></label>` : ''
   const activeRole = meta.roles.find((role) => role.id === state.role)
   const stateLabel = activeStateLabel(state, meta, hostView)

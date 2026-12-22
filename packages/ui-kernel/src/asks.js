@@ -1,4 +1,5 @@
 import { isRouteLabel, routeLabelText } from './route-label.js'
+import { routeAllowed } from './route-access.js'
 import { shellText } from './shell-copy.js'
 
 /**
@@ -88,18 +89,20 @@ export const asksOf = (spec, state) => {
   const asks = [], withheld = []
   if (!spec) return { asks, withheld }
   const denied = (ids) => (ids || []).some((id) => WITHHOLD_STATUSES.includes(statusOf(state, id)))
+  // A route the person may not use (step 8.23.36) is not offered as an ask either, so no pill leads to a refused route.
+  const barred = (id) => Boolean(id) && !routeAllowed(spec.routes.find((route) => route.id === id), state?.actor)
   const context = (id) => Object.freeze({ module: spec.id, role: spec.role, ask: id })
   if (spec.declared) {
     for (const ask of spec.declared) {
       if (ask.grant && !spec.grants.includes(ask.grant)) { withheld.push({ id: ask.id, reason: 'grant' }); continue }
-      if (denied(ask.reads) || denied(ask.route && spec.routeReads[ask.route])) { withheld.push({ id: ask.id, reason: 'denied' }); continue }
+      if (denied(ask.reads) || denied(ask.route && spec.routeReads[ask.route]) || barred(ask.route)) { withheld.push({ id: ask.id, reason: 'denied' }); continue }
       asks.push({ id: ask.id, kind: ask.kind || 'answer', source: 'declared', route: ask.route || null, title: text(ask.title, state), example: text(ask.example, state), context: context(ask.id) })
     }
     return { asks, withheld }
   }
   for (const route of spec.routes.slice(0, MAX_FALLBACK_ASKS)) {
     const id = `route:${route.id}`
-    if (denied(spec.routeReads[route.id])) { withheld.push({ id, reason: 'denied' }); continue }
+    if (denied(spec.routeReads[route.id]) || barred(route.id)) { withheld.push({ id, reason: 'denied' }); continue }
     const screen = text(route.label, state) || route.id
     asks.push({ id, kind: 'answer', source: 'route', route: route.id, title: shellText(state, 'asks.open', { screen }), example: shellText(state, 'asks.open', { screen }), screen, context: context(id) })
   }

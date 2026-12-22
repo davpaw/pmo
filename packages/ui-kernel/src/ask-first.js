@@ -1,4 +1,5 @@
 import { askBox, button, html } from '@highered/shared-ui'
+import { routesFor } from './route-access.js'
 import { shellMessage as t, shellText } from './shell-copy.js'
 import { asksFor } from './asks.js'
 import { routeLabelText } from './route-label.js'
@@ -56,7 +57,7 @@ export const renderKernelAnswer = (state, meta, answer) => {
         ? html`<p data-explanation><bdi>${answer.explanation}</bdi></p>${answer.sources?.length ? html`<p class="muted" data-explanation-sources>${t(state, 'asks.aboutUsed')} <bdi>${answer.sources.join(', ')}</bdi></p>` : ''}<p class="muted">${t(state, 'asks.aboutDecide')}</p>`
         : html`<p role="status" data-explanation-unavailable>${t(state, 'asks.aboutUnavailable')}</p>${asksFor(state, meta).asks.length ? html`<p>${t(state, 'asks.aboutCan')}</p>${pillList(state, meta, t(state, 'asks.options'))}` : html`<p class="muted" role="status">${t(state, 'asks.aboutNone')}</p>`}`}`
       : html`<h2>${t(state, 'asks.open', { screen })}</h2><p>${t(state, 'asks.openLine', { screen })}</p>`
-  const open = kind === 'route' && (meta.routes?.[state.role] || []).some((route) => route.id === answer.route)
+  const open = kind === 'route' && routesFor(meta.routes?.[state.role], state.actor).some((route) => route.id === answer.route)
     ? button({ label: t(state, 'asks.open', { screen }), kind: 'primary', data: { action: 'navigate', route: answer.route } })
     : ''
   return html`<section class="card answer answer--${kind}" id="${ASK_ANSWER_ID}" data-container="answer" role="region" tabindex="-1" aria-label="${t(state, 'answer')}">

@@ -8,6 +8,7 @@ import { checkHostViews } from './host-views.js'
 import { roleStateLabels } from './state-label.js'
 import { mobileMessage } from './mobile-copy.js'
 import { routeLabelText } from './route-label.js'
+import { routeAllowed } from './route-access.js'
 import { followableNext } from './log-out.js'
 import { initialHostPreferences, validatePreferencePatch } from './preferences.js'
 import { pageRuntimeId } from './runtime-id.js'
@@ -192,6 +193,8 @@ export const createApiHost = ({ modules = [], platform, theme = 'daylight', pref
     },
     async load({ revalidating = false } = {}) {
       if (!permitted(current())) return deny()
+      // A route the person may not use (step 8.23.36) is left for the role's landing route before anything is read.
+      if (state.actor && !routeAllowed(current().routes.find((item) => item.id === state.route), state.actor)) emit({ route: current().role.landing })
       if (!state.connection.online || (state.connection.needsRefresh && !revalidating)) return { ok: false, code: 'OFFLINE' }
       const generation = ++epoch
       const platformRoutes = current().platform
@@ -223,7 +226,7 @@ export const createApiHost = ({ modules = [], platform, theme = 'daylight', pref
     },
     navigate(route) {
       if (pending) return { ok: false, code: 'BUSY' }
-      if (!current()?.routes.some((item) => item.id === route)) return { ok: false, code: 'UNKNOWN_ROUTE' }
+      if (!current()?.routes.some((item) => item.id === route && routeAllowed(item, state.actor))) return { ok: false, code: 'UNKNOWN_ROUTE' }
       emit({ route, hostView: null, drawer: null, resources: {}, detail: null, flash: null })
       void store.load()
       return { ok: true }
