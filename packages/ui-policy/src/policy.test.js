@@ -281,6 +281,20 @@ test('the History route lists versions with date, author, reviewers and reason, 
   assert.equal(store.getState().policies.find((entry) => entry.id === 'pol-overload').version, 3)
 })
 
+test('the History tab compares any two versions the person picks, and refuses a choice that is not a version (8.20.22)', () => {
+  const store = standalone()
+  store.navigate('policy-history')
+  assert.match(page(store), /data-form="history-compare" data-id="pol-overload"/)
+  assert.equal(store.setHistoryCompare('pol-overload', 3, 2).ok, true)
+  assert.match(page(store), /Version 2 beside version 3/)
+  assert.match(page(store), /<option value="2" selected>Version 2<\/option>/)
+  assert.deepEqual(store.getState().historyCompare, { 'pol-overload': { a: 3, b: 2 } })
+  assert.equal(store.setHistoryCompare('pol-overload', 'x', 2).code, 'INVALID_VERSION')
+  assert.equal(store.setHistoryCompare('nope', 1, 2).code, 'INVALID_VERSION')
+  assert.equal(store.getState().drafts.length, 0)
+  assert.equal(store.getState().policies.find((entry) => entry.id === 'pol-overload').version, 3)
+})
+
 test('a rollback proposal creates one draft with the earlier value and publishes nothing', () => {
   const store = standalone()
   const made = store.createDraft('pol-overload', 20)

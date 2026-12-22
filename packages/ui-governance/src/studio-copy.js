@@ -1,4 +1,5 @@
 import { createMessages, toHtml } from '@highered/shared-ui'
+import { HISTORY_COPY_EN, HISTORY_COPY_ES } from './policy-history-copy.js'
 
 /**
  * Words for the standalone policy studio (8.20.5, G-036). Every sentence is one whole message with named values and plural
@@ -841,7 +842,7 @@ const withPolicyMessages = (base, language) => {
   }
   return out
 }
-const CATALOGS = Object.freeze({ 'en-US': withPolicyMessages(EN, 'en'), 'es-US': withPolicyMessages(ES, 'es') })
+const CATALOGS = Object.freeze({ 'en-US': withPolicyMessages({ ...EN, ...HISTORY_COPY_EN }, 'en'), 'es-US': withPolicyMessages({ ...ES, ...HISTORY_COPY_ES }, 'es') })
 
 const isSpanish = (preferences) => String(preferences?.language ?? preferences?.locale ?? 'en').toLowerCase().startsWith('es')
 

@@ -174,6 +174,7 @@ export const governancePart = definePart({
     findingDecisions: [],
     historyAt: '',
     libraryFilters: {},
+    historyCompare: {},
   }),
 
   actions: (ctx) => {
@@ -192,6 +193,15 @@ export const governancePart = definePart({
         const day = String(value ?? '').trim()
         if (day && (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(day)))) return { ok: false, code: 'INVALID_DATE' }
         ctx.set({ historyAt: day })
+        return { ok: true }
+      },
+
+      /** Which two versions of a policy the History tab compares (8.20.22). A view setting only: a number that is not a version is refused, and a version that does not exist shows the default comparison. */
+      setHistoryCompare(policyId, a, b) {
+        const policy = POLICIES.find((entry) => entry.id === policyId)
+        const [x, y] = [Number(a), Number(b)]
+        if (!policy || ![x, y].every((n) => Number.isInteger(n) && n >= 1 && n <= 10000)) return { ok: false, code: 'INVALID_VERSION' }
+        ctx.set({ historyCompare: { ...(ctx.get().historyCompare ?? {}), [policyId]: { a: x, b: y } } })
         return { ok: true }
       },
 
@@ -533,6 +543,7 @@ export const governancePart = definePart({
       'discard-draft': (store, form) => store.discardDraft(form.dataset.id, form.elements.reason?.value),
       'new-draft': (store, form) => store.createDraft(form.dataset.id, form.elements.value.value),
       'history-at': (store, form) => store.setHistoryAt(form.elements.at.value),
+      'history-compare': (store, form) => store.setHistoryCompare(form.dataset.id, form.elements.a.value, form.elements.b.value),
       'library-filters': (store, form) => store.setLibraryFilters(Object.fromEntries(LIBRARY_FILTERS.map((key) => [key, form.elements.namedItem(key)?.value]))),
       'lab-run': (store, form) => {
         const draft = store.getState().drafts.find((entry) => entry.id === form.dataset.id)

@@ -49,7 +49,7 @@ export const policyCatalogConfigurationErrors = (config) => {
 }
 
 /** Uses existing durable policy storage. Configuration is approved by an authenticated administrator. */
-export const createPolicyCatalog = ({ storage, policies, now = () => new Date().toISOString(), audit = () => {} }) => {
+export const createPolicyCatalog = ({ storage, policies, now = () => new Date().toISOString(), audit = () => {}, nameOf = () => null }) => {
   let configuration = null
   const load = () => {
     const raw = storage.getItem(POLICY_CATALOG_KEY)
@@ -166,8 +166,10 @@ export const createPolicyCatalog = ({ storage, policies, now = () => new Date().
       const result=policyInventory({ policies: selected, filters, at })
       const drafts=new Map(policies.listDrafts().map(draft=>[draft.id,draft]))
       // Who wrote a published version and why come from the draft it was published from; the reviewers are already on the version.
-      const provenanceOf=policy=>{const draft=drafts.get(policy.publication?.draftId);return draft?{authorId:draft.author?.id,reason:draft.changeNote,rollbackOf:draft.rollbackOf}:undefined}
-      result.rows=result.rows.map(policy=>({...policy,provenance:provenanceOf(policy),capabilities:{write:actor?.kind==='person'&&actor.roles?.includes('policy-author')&&can(actor,policy,'write')&&can(actor,latest.get(policy.id)||policy,'write'),review:actor?.kind==='person'&&actor.roles?.includes('policy-reviewer')&&can(actor,policy,'review')}}))
+      const provenanceOf=policy=>{const draft=drafts.get(policy.publication?.draftId);if(!draft)return undefined;const authorName=nameOf(actor,draft.author?.id);return{authorId:draft.author?.id,...(authorName?{authorName}:{}),reason:draft.changeNote,rollbackOf:draft.rollbackOf}}
+      // Reviewer names are added only where the caller may read people's names (nameOf); everyone else keeps the identifiers.
+      const reviewed=policy=>policy.publication?.reviewers?.length?{...policy.publication,reviewers:policy.publication.reviewers.map(r=>{const name=nameOf(actor,r.actorId);return name?{...r,name}:r})}:policy.publication
+      result.rows=result.rows.map(policy=>({...policy,...(policy.publication?{publication:reviewed(policy)}:{}),provenance:provenanceOf(policy),capabilities:{write:actor?.kind==='person'&&actor.roles?.includes('policy-author')&&can(actor,policy,'write')&&can(actor,latest.get(policy.id)||policy,'write'),review:actor?.kind==='person'&&actor.roles?.includes('policy-reviewer')&&can(actor,policy,'review')}}))
       return {...result,context:context(actor)}
     },
     requirements({ actor, institutionId, organizationId }) {

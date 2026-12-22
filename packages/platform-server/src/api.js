@@ -63,6 +63,7 @@ import { unitServedStatus } from './coverage.js'
 import { PolicyWorkflowError, createPolicyRegistry } from './policy-lifecycle.js'
 import { createPolicyFindings } from './policy-findings.js'
 import { createPolicyAssistant } from './policy-assistant.js'
+import { createPolicyHistory } from './policy-history.js'
 import { createPolicyCatalog } from './policy-catalog.js'
 import { RetentionError } from './retention.js'
 import { retentionDigest, retentionScheduleFromEnvironment } from './retention-storage.js'
@@ -137,6 +138,7 @@ const POLICY_STATUS = {
   REVISION_CONFLICT: 409,
   ROLE_REQUIRED: 403,
   ASSISTANT_REFUSED: 422,
+  POLICY_NOT_FOUND: 404,
   SEPARATION_OF_DUTIES: 403,
   AUTHOR_ONLY: 403,
   HUMAN_REQUIRED: 403,
@@ -373,7 +375,14 @@ export const createPlatformApi = ({
   })
   policies.seed(seedPolicies)
   policies.seedMissing(additionalSeedPolicies)
-  policyCatalog = createPolicyCatalog({ storage: storage.policy, policies, now,
+  // Names for policy history (8.20.22): from the published staff records, and only for an administrator, who already reads them through the
+  // imports. Every other role sees identifiers.
+  const staffName = (actor, personId) => {
+    if (!hasRole(actor, PLATFORM_ROLES.ADMIN)) return null
+    const rows = imports.datasetRows('staff').filter((row) => String(row.staff_id) === personId)
+    return rows.length === 1 && typeof rows[0].name === 'string' && rows[0].name.trim() ? rows[0].name.trim().slice(0, 120) : null
+  }
+  policyCatalog = createPolicyCatalog({ storage: storage.policy, policies, now, nameOf: staffName,
     audit: (type, actor, payload) => audit.append({ event: createEvent({ type, actor: { kind: 'person', id: actor.id }, at: now(), payload }) }),
   })
   policyFindings=createPolicyFindings({storage:storage.policy,policies,catalog:policyCatalog,now,
@@ -2014,6 +2023,9 @@ export const createPlatformApi = ({
   // The policy assistant (8.20.17): a sentence becomes a proposal that waits for a person. It never adopts, simulates, submits, reviews or publishes.
   const policyAssistant = createPolicyAssistant({ policies, catalog: policyCatalog, now, audit: (type, actor, payload) => auditEvent(type, actor, [], payload) })
   route('POST', '/v1/platform/policy-assistant/proposals', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, body }) => respond(201, policyAssistant.propose(actor, isPlain(body) ? body : {})), { writes: true })
+  const policyHistory = createPolicyHistory({ policies, catalog: policyCatalog, now, audit: (type, actor, payload) => auditEvent(type, actor, [], payload), nameOf: staffName })
+  route('GET', '/v1/platform/policy-catalog/:id/history-export', requireRole(...AUTHORS), ({ actor, params, query }) => respond(200, policyHistory.export(actor, params.id, { format: text(query.format, 10) || 'json' })))
+  route('POST', '/v1/platform/policy-assistant/as-of', requireRole(...AUTHORS), ({ actor, body }) => respond(200, { asOf: policyHistory.asOf(actor, isPlain(body) ? body : {}) }))
   const scopeDraft = (actor, id, action = 'write') => policyCatalog.requireScope(actor, policies.getDraft(id).policy, action)
   route('POST', '/v1/platform/policies/drafts/:id/revise', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params, body }) => respond(200, { draft: policies.revise(params.id, { actor, policy: body.policy, changeNote: body.changeNote, expectedRevision: body.expectedRevision }) }), { writes: true })
   route('POST', '/v1/platform/policies/rollback', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, body }) => respond(201, { draft: policies.rollback(body.policyId, { actor, version: body.version, effectiveFrom: body.effectiveFrom, effectiveUntil: body.effectiveUntil, changeNote: body.changeNote }) }), { writes: true })

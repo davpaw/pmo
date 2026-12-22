@@ -47,6 +47,13 @@ const probe = async () => {
       check(!/\[object|undefined|NaN/.test(text), `${label}: a value leaked into the text`)
       check(!document.querySelector('[data-action=publish-draft], [data-action=submit-draft]'), `${label}: a control that sends or publishes is on the list`)
       fits(label); named(label); inside(label)
+      const picker = document.querySelector('[data-form=history-compare][data-id=pol-transfer]')
+      check(picker && picker.querySelectorAll('.field').length === 2 && picker.querySelectorAll('select').length === 2, `${label}: the two-version picker is missing`)
+      picker.elements.a.value = '2'; picker.elements.b.value = '1'; picker.requestSubmit()
+      await until(() => store.getState().historyCompare?.['pol-transfer']?.a === 2, `${label}: the choice was not kept`)
+      await until(() => document.querySelector('#hist-a-pol-transfer')?.value === '1' && document.querySelector('#hist-b-pol-transfer')?.value === '2', `${label}: the older version is not shown first (${document.querySelector('#hist-a-pol-transfer')?.value})`)
+      check(document.querySelector('[data-history=pol-transfer] table caption').textContent.length > 0, `${label}: the chosen comparison has no table`)
+      fits(label); named(label); inside(label)
       const form = document.querySelector('[data-form=history-at]')
       form.elements.at.value = '2026-03-01'
       form.requestSubmit()

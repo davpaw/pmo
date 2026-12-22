@@ -423,6 +423,10 @@ export const renderStudioHistory = (state, meta) => {
     const shown = at ? versions.filter((version) => String(version.at).slice(0, 10) <= at) : versions
     const inForce = shown[0]
     const previous = shown[1]
+    // Any two versions can be compared (8.20.22); with no choice made the comparison is the one in force against the one before it.
+    const picked = state.historyCompare?.[policy.id]
+    const pick = (number) => versions.find((version) => version.version === number)
+    const [older, newer] = [pick(picked?.a) || previous, pick(picked?.b) || inForce].sort((x, y) => (x && y ? x.version - y.version : 0))
     const valueOf = (version) => t.m(unit, { value: version.to })
     const row = (version) => html`<li data-version="${version.version}" ${version === inForce ? raw('aria-current="true"') : ''}>
       <h4>${t.m('histVersion', { version: t.number(version.version) })} ${version === inForce ? pill([label(t.m(at ? 'histInForceThen' : 'histCurrentTag')), 'ok']) : ''}</h4>
@@ -435,17 +439,17 @@ export const renderStudioHistory = (state, meta) => {
         <div><dt>${t.m('histEffect')}</dt><dd>${version.from === undefined ? t.m('histEffectFirst') : html`${t.m('histEffectCases', { count: replayDiffers(policy, version.from, version.to), total: policy.cases.length })} <span class="muted">${t.m('histEffectNote')}</span>`}</dd></div>
       </dl></li>`
     const same = (a, b) => (a === b ? t.m('histSame') : t.m('histChanged'))
-    const compare = inForce && previous
-      ? html`<div class="table-wrap"><table class="data"><caption>${t.m('histCompareCaption', { older: t.number(previous.version), newer: t.number(inForce.version) })}</caption>
-          <thead><tr><th scope="col">${t.m('histField')}</th><th scope="col">${t.m('histVersion', { version: t.number(previous.version) })}</th><th scope="col">${t.m('histVersion', { version: t.number(inForce.version) })}</th><th scope="col">${t.m('histChanged')}</th></tr></thead>
+    const compare = newer && older && newer !== older
+      ? html`<div class="table-wrap"><table class="data"><caption>${t.m('histCompareCaption', { older: t.number(older.version), newer: t.number(newer.version) })}</caption>
+          <thead><tr><th scope="col">${t.m('histField')}</th><th scope="col">${t.m('histVersion', { version: t.number(older.version) })}</th><th scope="col">${t.m('histVersion', { version: t.number(newer.version) })}</th><th scope="col">${t.m('histChanged')}</th></tr></thead>
           <tbody>
-            <tr><th scope="row">${words.label}</th><td>${valueOf(previous)}</td><td>${valueOf(inForce)}</td><td>${same(previous.to, inForce.to)}</td></tr>
-            <tr><th scope="row">${t.m('histPublished')}</th><td>${f.date(previous.at)}</td><td>${f.date(inForce.at)}</td><td>${same(previous.at, inForce.at)}</td></tr>
-            <tr><th scope="row">${t.m('histAuthor')}</th><td>${t.m(`by.${previous.by}`)}</td><td>${t.m(`by.${inForce.by}`)}</td><td>${same(previous.by, inForce.by)}</td></tr>
-            <tr><th scope="row">${t.m('histReviewers')}</th><td>${t.m('histReviewerCount', { count: previous.reviewers })}</td><td>${t.m('histReviewerCount', { count: inForce.reviewers })}</td><td>${same(previous.reviewers, inForce.reviewers)}</td></tr>
-            <tr><th scope="row">${t.m('histReason')}</th><td>${reasonOf(previous)}</td><td>${reasonOf(inForce)}</td><td>${same(previous.reasonKey || previous.reason || '', inForce.reasonKey || inForce.reason || '')}</td></tr>
+            <tr><th scope="row">${words.label}</th><td>${valueOf(older)}</td><td>${valueOf(newer)}</td><td>${same(older.to, newer.to)}</td></tr>
+            <tr><th scope="row">${t.m('histPublished')}</th><td>${f.date(older.at)}</td><td>${f.date(newer.at)}</td><td>${same(older.at, newer.at)}</td></tr>
+            <tr><th scope="row">${t.m('histAuthor')}</th><td>${t.m(`by.${older.by}`)}</td><td>${t.m(`by.${newer.by}`)}</td><td>${same(older.by, newer.by)}</td></tr>
+            <tr><th scope="row">${t.m('histReviewers')}</th><td>${t.m('histReviewerCount', { count: older.reviewers })}</td><td>${t.m('histReviewerCount', { count: newer.reviewers })}</td><td>${same(older.reviewers, newer.reviewers)}</td></tr>
+            <tr><th scope="row">${t.m('histReason')}</th><td>${reasonOf(older)}</td><td>${reasonOf(newer)}</td><td>${same(older.reasonKey || older.reason || '', newer.reasonKey || newer.reason || '')}</td></tr>
           </tbody></table></div>`
-      : html`<p class="muted">${t.m('histCompareOne')}</p>`
+      : html`<p class="muted">${t.m(versions.length > 1 ? 'histCompareSame' : 'histCompareOne')}</p>`
     const rollback = previous && !at
       ? html`${author ? html`<div class="row">${button({ label: label(t.m('histRollback', { version: t.number(previous.version) })), data: { action: 'rollback-draft', id: policy.id, value: previous.to } })}</div>` : html`<p class="muted">${t.m('histRollbackReader')}</p>`}<p class="muted">${t.m('histRollbackNote')}</p>`
       : ''
@@ -456,6 +460,10 @@ export const renderStudioHistory = (state, meta) => {
       <h3>${t.m('histVersions')}</h3>
       <ol class="plain">${shown.map(row)}</ol>
       <h3>${t.m('histCompare')}</h3>
+      ${versions.length > 1 ? html`<form class="fields" data-form="history-compare" data-id="${policy.id}">
+        <div class="field"><label for="hist-a-${policy.id}">${t.m('hcCompareEarlier')}</label><select id="hist-a-${policy.id}" name="a">${versions.map((version) => html`<option value="${version.version}" ${version === older ? raw('selected') : ''}>${t.m('histVersion', { version: t.number(version.version) })}</option>`)}</select></div>
+        <div class="field"><label for="hist-b-${policy.id}">${t.m('hcCompareLater')}</label><select id="hist-b-${policy.id}" name="b">${versions.map((version) => html`<option value="${version.version}" ${version === newer ? raw('selected') : ''}>${t.m('histVersion', { version: t.number(version.version) })}</option>`)}</select></div>
+        <div class="row">${button({ label: label(t.m('hcCompareShow')), type: 'submit' })}</div></form>` : ''}
       ${compare}
       ${rollback}
     </article>`

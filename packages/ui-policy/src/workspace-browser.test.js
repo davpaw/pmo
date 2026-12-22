@@ -56,6 +56,7 @@ window.store=createHost({modules:[policyModule],platform:{url:location.origin,de
  else if(options.method==='POST'){
   window.posted.push({path:u.pathname,body:data});status=200;
   if(u.pathname==='/v1/platform/policy-assurance/reassess')body={reopened:1};
+  else if(u.pathname==='/v1/platform/policy-assistant/as-of')body={asOf:/refuse/.test(data.question)?{answered:false,code:'NO_DATE'}:{answered:true,policyId:'release',title:'Server-owned release policy',from:'2026-03-01',to:'2026-03-31',kind:'month',basis:'effective-dates',versions:[{version:1,versionId:'release@v1',effectiveFrom:'2026-01-01T00:00:00.000Z',effectiveUntil:'2026-06-01T00:00:00.000Z',statement:'Consent first'}]}};
   else if(u.pathname==='/v1/platform/policies/drafts'){const d={id:'draft-browser',revision:1,author:{id:window.actorId},policy:{...data.policy,version:1},status:'draft',reviews:[],requiredReviews:1,assuranceStale:false};window.apiDrafts.push(d);body={draft:d};status=201}
   else if(u.pathname==='/v1/platform/policy-assistant/proposals'){
    if(/senior|standing/i.test(data.request)){status=422;body={error:{code:'ASSISTANT_REFUSED',message:'refused',details:{code:'UNSUPPORTED_CONDITION',cue:'standing'}}}}
@@ -74,6 +75,7 @@ window.store=createHost({modules:[policyModule],platform:{url:location.origin,de
  else if(u.pathname==='/v1/platform/policy-findings')body={schemaVersion:'2026-12-05.policy-finding.v1',at:'2026-12-20T15:30:00.000Z',coverage:window.apiFindings.length?'bounded-reports':'unassessed',canCollect:false,rows:window.apiFindings,truncated:false};
  else if(u.pathname.endsWith('/scenarios'))body={scenarioSet:window.saved['draft-browser']||{draftId:'draft-browser',revision:0,scenarios:[],at:'2030-01-01',replay:false}};
  else if(u.pathname.endsWith('/drafts'))body={context:context(),drafts:draftRows()};
+ else if(u.pathname.endsWith('/history-export'))body={unit:'policy-history-read',policyId:'release',format:u.searchParams.get('format'),exportedAt:'2026-12-22T09:00:00.000Z',count:2,truncated:false,filename:'release-history-2026-12-22.csv',csv:'Policy ID,Version\\r\\nrelease,1\\r\\n',rows:[{version:1,versionId:'release@v1',effectiveFrom:'2026-01-01T00:00:00.000Z',effectiveUntil:'2026-06-01T00:00:00.000Z',authorId:null,reviewers:[],reason:null},{version:2,versionId:'release@v2',effectiveFrom:'2026-06-01T00:00:00.000Z',effectiveUntil:null,authorId:'author',reviewers:[{actorId:'reviewer-one',name:'Riley Reviewer'},{actorId:'reviewer-two'}],reason:'Tighten consent after the audit'}]};
  else if(u.pathname.endsWith('/effective'))body={scope:{organizationId:'campus'},at:'2026-12-05',precedence:'Compatible obligations accumulate',rows:[{id:'release',inherited:true,applies:true,reason:'Inherited from college'}]};
  else body={rows:window.historyRows||rows,total:1,versions:(window.historyRows||rows).length,groups:{active:1},at:'2026-12-05',taxonomy:{categories:['privacy'],frameworks:['ferpa']},context:context()};
  return{status,json:async()=>body};
@@ -319,6 +321,37 @@ test('browser History tab lists versions with author, reviewers and reason, comp
  await p.wait(`window.posted.some(entry=>entry.path==='/v1/platform/policies/rollback')`)
  assert.deepEqual(await p.evaluate(`window.posted.find(entry=>entry.path==='/v1/platform/policies/rollback').body`),{policyId:'release',version:1,effectiveFrom:'2027-01-01T00:00:00.000Z',effectiveUntil:null,changeNote:'Restore the first version'})
  assert.equal(await p.evaluate(`window.posted.every(entry=>entry.path==='/v1/platform/policies/rollback')`),true,'a rollback only proposes a draft')
+})
+
+test('browser History tab exports a policy for audit and answers an as-of question with version ids at 320px and 200% text in English and Spanish, left to right and right to left',{skip:chrome?false:'Chrome is not installed',timeout:120000},async t=>{
+ const page=await launch(t),p=await page()
+ await p.send('Emulation.setDeviceMetricsOverride',{width:320,height:800,deviceScaleFactor:1,mobile:false})
+ await p.evaluate(`window.actorId='auditor-1';window.actorRoles=['auditor'];window.historyRows=[{id:'release',version:2,title:'Server-owned release policy',effectiveFrom:'2026-06-01',inventory:{state:'active'},publication:{at:'2026-05-20T15:00:00.000Z',reviewers:[{actorId:'reviewer-one',name:'Riley Reviewer'},{actorId:'reviewer-two'}]},provenance:{authorId:'author',reason:'Tighten consent after the audit'}},{id:'release',version:1,title:'Server-owned release policy',effectiveFrom:'2026-01-01',effectiveUntil:'2026-06-01',inventory:{state:'superseded'}}]`)
+ for(const [language,dir,ask,askButton,answerWord,refusalWord,exportButton,readyWord] of [['en','ltr','What did a policy say on a date?','Ask','was in force as','The question names no date','Prepare CSV export','prepared on'],['es','ltr','¿Qué decía una política en una fecha?','Preguntar','estaba vigente como','La pregunta no indica una fecha','Preparar exportación CSV','preparadas el'],['es','rtl','¿Qué decía una política en una fecha?','Preguntar','estaba vigente como','La pregunta no indica una fecha','Preparar exportación CSV','preparadas el'],['en','rtl','What did a policy say on a date?','Ask','was in force as','The question names no date','Prepare CSV export','prepared on']]){
+  const label=`${language}/${dir}`
+  await p.evaluate(`document.documentElement.dir='${dir}';window.store.setPreferences({language:'${language}',locale:'${language==='es'?'es-US':'en-US'}',dir:'${dir}',textSize:2});window.store.navigate('policy-history')`)
+  await p.wait(`document.querySelector('[data-form=policy-history-asof]') && document.querySelectorAll('[data-history]').length===1`)
+  const text=await p.evaluate(`document.querySelector('#app main').textContent`)
+  for(const word of [ask,askButton,exportButton,'Riley Reviewer (reviewer-one), reviewer-two']) assert.ok(text.includes(word),`${label}: ${word}`)
+  await p.evaluate(`window.posted.length=0;{const f=document.querySelector('[data-form=policy-history-asof]');f.elements.question.value='what did release say last March';f.requestSubmit()}`)
+  await p.wait(`document.querySelector('[data-as-of-answer=answered]')`)
+  assert.deepEqual(await p.evaluate(`window.posted.map(entry=>[entry.path,entry.body])`),[['/v1/platform/policy-assistant/as-of',{question:'what did release say last March'}]],`${label}: the question is the only thing sent`)
+  const answer=await p.evaluate(`document.querySelector('[data-as-of-answer]').textContent`)
+  for(const word of [answerWord,'release@v1','Consent first']) assert.ok(answer.includes(word),`${label}: answer has ${word}`)
+  assert.equal(await p.evaluate(`document.documentElement.scrollWidth<=window.innerWidth+1`),true,`${label}: the answer fits 320px`)
+  await p.evaluate(`{const f=document.querySelector('[data-form=policy-history-asof]');f.elements.question.value='refuse this';f.requestSubmit()}`)
+  await p.wait(`document.querySelector('[data-as-of-answer=refused]')`)
+  assert.ok((await p.evaluate(`document.querySelector('[data-as-of-answer]').textContent`)).includes(refusalWord),`${label}: refusal reason`)
+  await p.evaluate(`document.querySelector('[data-action=policy-history-export][data-format=csv]').click()`)
+  await p.wait(`document.querySelector('[data-history-export=release]')`)
+  assert.ok((await p.evaluate(`document.querySelector('[data-history-export]').textContent`)).includes(readyWord),`${label}: export ready`)
+  assert.equal(await p.evaluate(`document.querySelector('[data-history-export] a[download]').getAttribute('href').startsWith('data:text/csv;charset=utf-8,')`),true,`${label}: a CSV download`)
+  assert.equal(await p.evaluate(`document.querySelectorAll('[data-history-export] tbody tr').length`),2,`${label}: both versions listed`)
+  assert.equal(await p.evaluate(`document.documentElement.scrollWidth<=window.innerWidth+1`),true,`${label}: the export fits 320px`)
+  assert.equal(await p.evaluate(`[...document.querySelectorAll('#app main button, #app main select, #app main input, #app main a.ds-button')].every(b=>!b.offsetParent||b.getBoundingClientRect().height>=43)`),true,`${label}: targets are 44px`)
+  assert.equal(await p.evaluate(`[...document.querySelectorAll('#app main select, #app main input, #app main button')].every(c=>c.labels?.length||c.textContent.trim()||c.getAttribute('aria-label'))`),true,`${label}: controls are named`)
+  assert.equal(await p.evaluate(`window.paths.some(path=>path.includes('/history-export?format=csv'))`),true,`${label}: the export is a read`)
+ }
 })
 
 test('browser connected Policy library lists the open filters and says what is missing at 320px and 200% text in English and Spanish, left to right and right to left',{skip:chrome?false:'Chrome is not installed',timeout:90000},async t=>{
