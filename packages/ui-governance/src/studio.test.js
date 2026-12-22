@@ -333,8 +333,8 @@ test('the Review queue is in Spanish with the same keys', () => {
   assert.match(out, /Faltan 2 revisores\./)
   assert.match(out, /Pedir cambios/)
   const en = studioMessages({}), es = studioMessages({ language: 'es-US' })
-  const keys = ['rvTitle', 'rvSub', 'rvSampleNote', 'rvWaiting', 'rvEmpty', 'rvAuthor', 'rvChange', 'rvSent', 'rvDue', 'rvSimulation', 'rvDueNote', 'rvNoSim', 'rvSimLine', 'rvChecks', 'rvGuard', 'rvStillNeeded', 'rvNoReviews', 'rvOwn', 'rvNotReviewer', 'rvAlready', 'rvReasonLabel', 'rvApprove', 'rvDecline', 'rvChangesAsk', 'rvAudit', 'rvDecidedHeading', 'rvDecidedEmpty', 'rvDecidedLine', 'rvOutcome.approved', 'rvOutcome.rejected', 'rvOutcome.published', 'rvOutcome.changes', 'rvNoReason', 'rvChangesBy', 'rvAssist', 'rvConnNote', 'rvConnEmpty', 'rvConnSim', 'rvConnNoSim', 'rvConnStale']
-  for (const key of keys) assert.notEqual(toHtml(es.m(key, { count: 2, days: 2, changed: 1, total: 2, pass: 1, name: 'a', outcome: 'b', reason: 'c', by: 'd', note: 'e', direction: 'f', replayed: 1, unchanged: 1, looser: 1, stricter: 1 })), toHtml(en.m(key, { count: 2, days: 2, changed: 1, total: 2, pass: 1, name: 'a', outcome: 'b', reason: 'c', by: 'd', note: 'e', direction: 'f', replayed: 1, unchanged: 1, looser: 1, stricter: 1 })), key)
+  const keys = ['rvDueOn', 'rvOverdueSince', 'rvDueStoredNote', 'rvOverdueCount', 'rvDecidedConnHeading', 'rvDecidedConnEmpty', 'rvDecidedConnLine', 'rvDecidedConnMore', 'rvTitle', 'rvSub', 'rvSampleNote', 'rvWaiting', 'rvEmpty', 'rvAuthor', 'rvChange', 'rvSent', 'rvDue', 'rvSimulation', 'rvDueNote', 'rvNoSim', 'rvSimLine', 'rvChecks', 'rvGuard', 'rvStillNeeded', 'rvNoReviews', 'rvOwn', 'rvNotReviewer', 'rvAlready', 'rvReasonLabel', 'rvApprove', 'rvDecline', 'rvChangesAsk', 'rvAudit', 'rvDecidedHeading', 'rvDecidedEmpty', 'rvDecidedLine', 'rvOutcome.approved', 'rvOutcome.rejected', 'rvOutcome.published', 'rvOutcome.changes', 'rvNoReason', 'rvChangesBy', 'rvAssist', 'rvConnNote', 'rvConnEmpty', 'rvConnSim', 'rvConnNoSim', 'rvConnStale']
+  for (const key of keys) assert.notEqual(toHtml(es.m(key, { count: 2, days: 2, changed: 1, total: 2, pass: 1, name: 'a', outcome: 'b', reason: 'c', by: 'd', note: 'e', direction: 'f', replayed: 1, unchanged: 1, looser: 1, stricter: 1, date: 'x', title: 't', decision: 'z' })), toHtml(en.m(key, { count: 2, days: 2, changed: 1, total: 2, pass: 1, name: 'a', outcome: 'b', reason: 'c', by: 'd', note: 'e', direction: 'f', replayed: 1, unchanged: 1, looser: 1, stricter: 1, date: 'x', title: 't', decision: 'z' })), key)
 })
 
 // Step 8.20.11: the Simulation lab replays a draft on past cases, shows before and after counts and the cases that change, and says it never publishes.
@@ -403,7 +403,7 @@ test('the Simulation lab is in Spanish with the same keys', () => {
   assert.match(out, /ya no se marca, porque no supera el nuevo límite de 21 créditos/)
   const en = studioMessages({}), es = studioMessages({ language: 'es-US' })
   const keys = ['labTitle', 'labSub', 'labSampleBadge', 'labSampleNote', 'labNoPublish', 'labRequired', 'labCount', 'labEmpty', 'labCases', 'labRun', 'labRunAgain', 'labValueNote', 'labNoRun', 'labAttached', 'labReady', 'labLocked', 'labReadOnly', 'labFlips', 'labFlipLine', 'labFlipNone', 'labAssist', 'labConnNote', 'labConnSim', 'labConnNoSim', 'labConnEmpty']
-  const args = { count: 2, total: 2, value: 'v', outcome: 'o', replayed: 1, unchanged: 1, looser: 1, stricter: 1 }
+  const args = { count: 2, total: 2, value: 'v', outcome: 'o', replayed: 1, unchanged: 1, looser: 1, stricter: 1, date: 'x', title: 't', decision: 'z' }
   for (const key of keys) assert.notEqual(toHtml(es.m(key, args)), toHtml(en.m(key, args)), key)
   for (const key of ['labFlip.released', 'labFlip.flagged']) assert.notEqual(toHtml(es.m(key, { limit: 'x' })), toHtml(en.m(key, { limit: 'x' })), key)
 })

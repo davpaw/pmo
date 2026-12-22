@@ -106,7 +106,7 @@ test('the connected Review queue shows author, sent and due dates, the simulatio
  assert.match(page,/<h1>Review queue<\/h1>/)
  assert.match(page,/1 draft is waiting for review\./)
  assert.match(page,/<dt>Author<\/dt><dd>author-9<\/dd>/)
- assert.match(page,/<dt>Decision due<\/dt><dd>[^<]*2026/)
+ assert.match(page,/<dt>Decision due<\/dt><dd data-due="target">[^<]*2026/)
  assert.match(page,/10 replayed: 7 unchanged, 2 looser, 1 stricter\./)
  assert.match(page,/data-reviewers-needed="1"/)
  assert.match(page,/1 more reviewer is needed\./)
@@ -150,4 +150,38 @@ test('the owner decision and linked-draft routes are reachable only for a findin
  for(const tail of ['decision','draft','actions'])assert.equal(api.allows(`/v1/platform/policy-findings/${id}/${tail}`,'POST'),true,tail)
  for(const path of [`/v1/platform/policy-findings/${id}/decision`,`/v1/platform/policy-findings/${id}/draft`])assert.equal(api.allows(path,'GET'),false,'not a read')
  for(const path of ['/v1/platform/policy-findings/short/decision',`/v1/platform/policy-findings/${id}/decision/x`,`/v1/platform/policy-findings/${id}/publish`,`/v1/platform/policy-findings/${id.toUpperCase()}/decision`])assert.equal(api.allows(path,'POST'),false,path)
+})
+
+test('the connected Review queue shows a stored due time and overdue in text, and lists decided reviews with reason and date (8.20.20)',()=>{
+ const base={id:'rev1',author:{id:'author-9'},status:'in_review',policy:{title:'Consent <b>rule</b>',version:2},requiredReviews:1,reviews:[],submittedAt:'2026-12-10T12:00:00.000Z',updatedAt:'2026-12-10T12:00:00.000Z',dueAt:'2026-12-15T12:00:00.000Z',overdue:false,simulation:{summary:{replayed:1,unchanged:1,looser:0,stricter:0}}}
+ const decided=[{id:'d2',author:{id:'a'},status:'approved',policy:{title:'Aid <i>limit</i>',version:1},reviews:[{actorId:'rv-a',decision:'approve',rationale:'Replay <b>checked</b>',at:'2026-12-12T09:00:00.000Z'}]},
+  {id:'d3',author:{id:'a'},status:'draft',policy:{title:'Holds',version:3},reviews:[],reviewHistory:[{actorId:'rv-b',decision:'changes',rationale:'Name the offices',at:'2026-12-11T09:00:00.000Z'}]},
+  {id:'d4',author:{id:'a'},status:'rejected',policy:{title:'Waivers',version:1},reviews:[{actorId:'rv-c',decision:'reject',rationale:'',at:'2026-12-13T09:00:00.000Z'}]}]
+ const st={...state,route:'policy-review',viewState:{}}
+ const due=toHtml(api.render(policyWorkspaceResource.id,{drafts:[base,...decided]},st))
+ assert.match(due,/data-due="due">Due [^<]*2026/)
+ assert.doesNotMatch(due,/Overdue since|is overdue/)
+ assert.match(due,/is not enforced|not enforced/)
+ const late=toHtml(api.render(policyWorkspaceResource.id,{drafts:[{...base,overdue:true},...decided]},st))
+ assert.match(late,/data-due="overdue">Overdue since [^<]*2026/)
+ assert.match(late,/1 is overdue\./)
+ assert.match(late,/<h2 id="rv-decided-conn">Decided reviews<\/h2>/)
+ assert.match(late,/data-decision="reject">Waivers: Declined by rv-c, [^<]*2026[^<]*\. Reason: No reason recorded/)
+ assert.match(late,/Aid &lt;i&gt;limit&lt;\/i&gt;: Approved by rv-a, [^<]*\. Reason: Replay &lt;b&gt;checked&lt;\/b&gt;/)
+ assert.match(late,/Holds: Asked for changes by rv-b/)
+ assert.ok(late.indexOf('Waivers: Declined')<late.indexOf('Aid &lt;')&&late.indexOf('Aid &lt;')<late.indexOf('Holds: Asked'),'newest first')
+ assert.doesNotMatch(late,/undefined|NaN|<i>limit/)
+ assert.match(toHtml(api.render(policyWorkspaceResource.id,{drafts:[]},st)),/No review has been decided on a draft you can read\./)
+ const many=Array.from({length:23},(_,i)=>({id:`m${i}`,author:{id:'a'},status:'rejected',policy:{title:`P${i}`,version:1},reviews:[{actorId:'r',decision:'reject',rationale:'no',at:new Date(Date.UTC(2026,11,1,0,i)).toISOString()}]}))
+ const bounded=toHtml(api.render(policyWorkspaceResource.id,{drafts:many},st))
+ assert.equal((bounded.match(/data-decision="reject"/g)||[]).length,20)
+ assert.match(bounded,/3 older decisions are not shown\./)
+ const es=toHtml(api.render(policyWorkspaceResource.id,{drafts:[{...base,overdue:true},...decided]},{...st,preferences:{...st.preferences,language:'es-US',locale:'es-US'}}))
+ assert.match(es,/Vencida desde el [^<]*2026/)
+ assert.match(es,/1 está vencida\./)
+ assert.match(es,/Revisiones decididas/)
+ assert.match(es,/Waivers: Rechazado por rv-c, [^<]*\. Motivo: /)
+ const derived=toHtml(api.render(policyWorkspaceResource.id,{drafts:[{...base,dueAt:undefined}]},st))
+ assert.match(derived,/data-due="target"/)
+ assert.match(derived,/This is a sample target and is not enforced/)
 })

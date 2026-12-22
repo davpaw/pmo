@@ -38,6 +38,9 @@ import { simulatePolicySet, POLICY_REPORT_VERSION } from './policy-simulation.js
 export const POLICY_AUTHOR_ROLE = 'policy-author'
 export const POLICY_REVIEWER_ROLE = 'policy-reviewer'
 export const POLICY_REGISTRY_KEY = 'policy-registry-v1'
+/** A review is expected within this many days of submission. It is a target that is shown and flagged when passed, never an enforced deadline. */
+export const REVIEW_DUE_DAYS = 5
+const reviewDueFrom = (submittedAt) => Number.isFinite(Date.parse(submittedAt)) ? new Date(Date.parse(submittedAt) + REVIEW_DUE_DAYS * 86400000).toISOString() : null
 
 export class PolicyWorkflowError extends Error {
   constructor(code, message) {
@@ -155,7 +158,9 @@ export const createPolicyRegistry = ({
     const superseded = published && state.published.some((p) => p.id === policy.id && p.version > policy.version && Date.parse(p.effectiveFrom) <= Date.parse(now()))
     // The latest recorded event on the draft, so a list can show how long a draft has been waiting.
     const updatedAt = [record.createdAt, record.submittedAt, record.origin?.adoptedAt, record.simulation?.at, ...(record.revisions || []).map((entry) => entry.at), ...(record.reviews || []).map((entry) => entry.at)].filter((at) => Number.isFinite(Date.parse(at))).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1) || record.createdAt
-    return { ...clone(record), updatedAt, revision:record.revision||1, assuranceStale: !published && Boolean(record.simulation) && !fresh(record), displayState: superseded ? 'superseded' : published ? policyDisplayState(policy, now()) : record.simulation && !fresh(record) ? 'needs-simulation' : record.status }
+    // Overdue is read against the server clock each time; it is never stored, so it cannot go stale. Only a draft waiting for review can be overdue.
+    const overdue = record.status === 'in_review' && Number.isFinite(Date.parse(record.dueAt)) && Date.parse(now()) > Date.parse(record.dueAt)
+    return { ...clone(record), updatedAt, overdue, revision:record.revision||1, assuranceStale: !published && Boolean(record.simulation) && !fresh(record), displayState: superseded ? 'superseded' : published ? policyDisplayState(policy, now()) : record.simulation && !fresh(record) ? 'needs-simulation' : record.status }
   }
   const refuseBrokenInvariants = (report) => {
     if (!report.blocking) return
@@ -385,6 +390,7 @@ export const createPolicyRegistry = ({
         const next = draftIn(s, draftId)
         next.status = 'in_review'
         next.submittedAt = now()
+        next.dueAt = reviewDueFrom(next.submittedAt)
         next.requiredReviews = Math.max(next.requiredReviews, recount(s, next))
         return clone(next)
       })

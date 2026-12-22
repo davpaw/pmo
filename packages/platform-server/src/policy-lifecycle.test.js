@@ -5,7 +5,7 @@ import { createProposalService } from '@highered/proposals'
 import { createPolicy } from '../../../src/contracts/policy.js'
 import { createIntent } from '../../../src/contracts/intent.js'
 import { getAgentForWorkUnit } from '../../../src/contracts/agent.js'
-import { createPolicyRegistry, requiredReviewsFor } from './policy-lifecycle.js'
+import { REVIEW_DUE_DAYS, createPolicyRegistry, requiredReviewsFor } from './policy-lifecycle.js'
 
 const AUTHOR = { id: 'author-1', roles: ['policy-author'] }
 const R1 = { id: 'reviewer-1', roles: ['policy-reviewer'] }
@@ -385,4 +385,42 @@ test('asking for changes needs a rationale, returns the draft to its author and 
   registry.simulate(id, { actor: AUTHOR })
   assert.equal(registry.submit(id, { actor: AUTHOR }).status, 'in_review')
   assert.equal(registry.review(id, { actor: R1, decision: 'approve', rationale: 'Now clear.' }).status, 'approved')
+})
+
+// Step 8.20.20: a submitted draft records a target due time; overdue is read against the server clock and is not an enforced deadline.
+test('submission records a due time five days later and overdue is computed at read time from the clock', () => {
+  const { registry, edit, clock } = setup()
+  const { id } = registry.draft({ actor: AUTHOR, policy: edit({ effectiveFrom: '2027-03-01T00:00:00.000Z' }), changeNote: 'Clarify wording' })
+  assert.equal(registry.getDraft(id).dueAt, undefined)
+  assert.equal(registry.getDraft(id).overdue, false)
+  registry.simulate(id, { actor: AUTHOR, proposals: [] })
+  const sent = registry.submit(id, { actor: AUTHOR })
+  assert.equal(REVIEW_DUE_DAYS, 5)
+  assert.equal(sent.dueAt, new Date(Date.parse(sent.submittedAt) + 5 * 86400000).toISOString())
+  assert.equal(registry.getDraft(id).overdue, false)
+  clock.time += 5 * 86400000
+  assert.equal(registry.getDraft(id).overdue, false, 'exactly at the target is not yet overdue')
+  clock.time += 1000
+  const late = registry.getDraft(id)
+  assert.equal(late.overdue, true)
+  assert.equal(late.dueAt, sent.dueAt)
+  assert.equal(registry.listDrafts().find((d) => d.id === id).overdue, true)
+  // Not enforced: a late review is still accepted, and a decided draft is no longer overdue.
+  assert.equal(registry.review(id, { actor: R1, decision: 'approve', rationale: 'Late but checked.' }).status, 'approved')
+  assert.equal(registry.getDraft(id).overdue, false)
+})
+
+test('asking for changes clears overdue and a resubmission records a new due time', () => {
+  const { registry, edit, clock } = setup()
+  const { id } = registry.draft({ actor: AUTHOR, policy: edit({ effectiveFrom: '2027-03-01T00:00:00.000Z' }), changeNote: 'Clarify wording' })
+  registry.simulate(id, { actor: AUTHOR, proposals: [] })
+  const first = registry.submit(id, { actor: AUTHOR })
+  clock.time += 6 * 86400000
+  assert.equal(registry.getDraft(id).overdue, true)
+  assert.equal(registry.review(id, { actor: R1, decision: 'changes', rationale: 'Name the offices.' }).status, 'draft')
+  assert.equal(registry.getDraft(id).overdue, false)
+  registry.simulate(id, { actor: AUTHOR, proposals: [] })
+  const second = registry.submit(id, { actor: AUTHOR })
+  assert.ok(Date.parse(second.dueAt) > Date.parse(first.dueAt))
+  assert.equal(registry.getDraft(id).overdue, false)
 })
