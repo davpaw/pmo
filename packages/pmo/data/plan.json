@@ -10321,6 +10321,17 @@
               "tags": ["i18n", "role-migration", "serial:atlas-registry"],
               "acceptance": ["Every route label of the package is a translated message and the rail, the compact header, the mobile shell and the assistant show it in the person's language", "The Atlas registry records the message keys, is regenerated with its own script and its test passes without a hand edit", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome", "npm run pmo -- check passes"],
               "onboarding": "none"
+            },
+            {
+              "id": "8.24.16", "title": "Make the connected data steward inbox speak to the data steward", "summary": "Step 8.24.7 gave the standalone data steward Decisions screen its own wording. The connected (platform) inbox for the same role is drawn by ui-requests and still says, under an empty queue, that the kinds routed to the role are not listed here, and ends with the sentence that opening a student's plan is logged and the student can see it, which does not apply to a data steward. Route the reports work units a steward decides (report build or publication, aggregate export and subscription) to the data steward in the routed-kinds table with English and Spanish labels, so the empty queue lists them, and show the student-plan sentence only to the roles whose requests open a student's plan (advisor and registrar). Metric proposals have no platform API yet, so the connected screen does not mention them. Other roles' wording is unchanged. A prototype on fixture data is approved by the owner before the pull request is pushed (G-039). G-036 (en-US and es-US, formatters, logical CSS, tokens, 44px targets, 200% text, rtl, no overflow at 320px) and G-037 apply.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-requests"], "dependsOn": ["8.24.7"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Wording and a routed-kinds table only; the decision, its authority and its audit are untouched, and every other role's screen reads as it does today." },
+              "value": { "score": 3, "why": "The connected data steward no longer reads text meant for the advisor and sees which requests are routed to them." },
+              "tags": ["data-steward", "inbox", "wording"],
+              "questions": [{ "id": "units", "ask": "Should the routed list name report publication, aggregate export and subscription?", "why": "Those are the reports work units a data steward decides in the connected inbox today.", "blocking": false, "default": "Yes: those three, and no metric proposal until it has a platform API." }],
+              "acceptance": ["For the data steward the empty queue lists report publication, aggregate export and subscription as routed to the role, in English and Spanish.", "The sentence about opening a student's plan no longer shows for the data steward, and still shows for the advisor and the registrar.", "Every other role's screen reads as before.", "A prototype on fixture data is approved by the owner before the pull request is pushed (G-039).", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
             }
           ]
         },
