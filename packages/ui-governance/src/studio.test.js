@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { toHtml } from '@highered/shared-ui'
-import { renderStudio, renderStudioBanner, renderStudioDrafts } from './views.js'
+import { renderStudio, renderStudioBanner, renderStudioDrafts, renderStudioFindings } from './views.js'
 import { POLICIES, flaggedAt, proposalFromWords } from './policies.js'
 import { POLICY_COPY, studioMessages } from './studio-copy.js'
 
@@ -123,5 +123,38 @@ test('the connected My drafts catalogs have the same keys in both languages', ()
   const en = studioMessages({}), es = studioMessages({ language: 'es-US' })
   for (const key of ['draftsPageTitle', 'draftsPageSub', 'draftsEmpty', 'draftsEmptyReviewer', 'draftSample', 'valueNow', 'valueProposed', 'lastChange', 'reviewersUnknown', 'reviewerRule', 'openDraft', 'cDraftsEmpty', 'cDraftsEmptyNoCreate', 'cNow', 'cProposed', 'cNoPredecessor', 'cChanges', 'cFromTo', 'cNoReviews', 'cOpenPacket']) {
     assert.notEqual(toHtml(es.m(key, { from: 1, to: 2, n: 1 })), toHtml(en.m(key, { from: 1, to: 2, n: 1 })), key)
+  }
+})
+
+// Step 8.20.7: the Findings tab lists suggested gaps and conflicts, says they are not assessed, links to the policy and draft, never claims compliance.
+const findings = (preferences, list = []) => toHtml(renderStudioFindings(state(preferences, list)))
+
+test('Findings names the tab, says nothing is assessed and shows severity, policy, rule and source for each suggestion', () => {
+  const out = findings({})
+  assert.match(out, /<h1>Findings<\/h1>/)
+  assert.match(out, /data-sample="synthetic"/)
+  assert.match(out, /data-assessment="none"[^>]*>Not assessed\./)
+  assert.match(out, /A mapped rule or a framework tag is not proof of coverage/)
+  assert.match(out, /4 suggested findings/)
+  assert.match(out, /Two policies set different credit limits/)
+  assert.match(out, /Credit overload review sets 18 credits and Transfer credit review sets 12 credits/)
+  for (const word of ['Severity', 'Policy', 'Rule involved', 'Source', 'Framework', 'Assessment date', 'Warning', 'Information', 'Suggested, not assessed']) assert.match(out, new RegExp(word), word)
+  assert.match(out, /None recorded\. A framework tag would not prove coverage\./)
+  assert.doesNotMatch(out, /compliant|is covered|data-action="(publish|submit)-draft"/)
+})
+
+test('a finding links to the policy and to the draft that concerns it, or says there is none', () => {
+  assert.match(findings({}), /No draft concerns this finding yet\./)
+  const out = findings({}, [mineDraft()])
+  assert.match(out, /Draft for Credit overload review: Draft/)
+  assert.match(out, /data-action="navigate" data-route="policy-drafts"/)
+  assert.match(out, /data-action="navigate" data-route="studio"/)
+})
+
+test('Findings are in Spanish when the person prefers it and the connected catalogs have the same keys', () => {
+  assert.match(findings({ language: 'es-US' }), /<h1>Hallazgos<\/h1>[\s\S]*No evaluado\.[\s\S]*4 hallazgos sugeridos[\s\S]*Dos políticas fijan límites de créditos distintos/)
+  const en = studioMessages({}), es = studioMessages({ language: 'es-US' })
+  for (const key of ['fndTitle', 'fndSub', 'fndNotAssessed', 'fndNone', 'fndSuggested', 'fndSeverity', 'fndRule', 'fndSource', 'fndFrameworkNone', 'fndSourceNone', 'fndDraftNone', 'fndOpenPolicy', 'fndStartDraft', 'fndConfirm', 'fndConflictTitle', 'fndNoSourceDetail', 'fndConnNote', 'fndConnNone', 'fndDraftLink', 'fndPolicyLink', 'fndSev.blocking', 'fndDraftLinkNote']) {
+    assert.notEqual(toHtml(es.m(key, { count: 2, name: 'x', first: 'a', second: 'b', firstValue: 1, secondValue: 2 })), toHtml(en.m(key, { count: 2, name: 'x', first: 'a', second: 'b', firstValue: 1, secondValue: 2 })), key)
   }
 })

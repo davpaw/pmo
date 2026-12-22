@@ -168,3 +168,15 @@ test('an author cannot replace a broader published policy by reusing its id in a
  const catalog=(await h.call('author-1','GET','/v1/platform/policy-catalog')).body
  assert.equal(catalog.rows.find(p=>p.id==='protected-lineage').capabilities.write,false)
 })
+
+// Step 8.20.7: a finding record carries the frameworks and source references of its policy, never anything else from the metadata.
+test('findingScope carries frameworks and source references without the approver', async () => {
+  const { createMemoryStorage } = await import('@highered/demo-state')
+  const { createPolicyCatalog } = await import('./policy-catalog.js')
+  const catalog = createPolicyCatalog({ storage: createMemoryStorage(), policies: { listPublished: () => [], history: () => [] } })
+  const scope = catalog.findingScope({ metadata: metadata() })
+  assert.deepEqual(scope.frameworks, ['ferpa'])
+  assert.deepEqual(scope.sources, [{ id: 'source', reference: 'example://approved-source', section: '1' }])
+  assert.equal(JSON.stringify(scope).includes('admin-1'), false)
+  assert.deepEqual(catalog.findingScope({}), {})
+})

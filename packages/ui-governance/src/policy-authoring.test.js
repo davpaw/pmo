@@ -364,3 +364,25 @@ test('a draft without a published predecessor says it is new, and a missing date
  assert.match(page,/Not recorded/)
  assert.match(page,/No review has been recorded yet\./)
 })
+
+// Step 8.20.7: the connected Findings tab shows severity, policy, rule and source, links to the policy and draft, and never claims coverage.
+const rec={schemaVersion:POLICY_FINDING_VERSION,id:'a'.repeat(32),draftId:'draft-1',sourceId:'f',type:'coverage-warning',severity:'warning',blocking:false,policyVersions:['advisor-review@3'],scope:{frameworks:['FERPA'],sources:[{id:'s1',reference:'34 CFR 99',section:'99.31'}],jurisdictions:['US']},evidence:{requirementId:'req-7',message:'Requirement req-7: uncovered <b>x</b>.'},ownerId:null,dueAt:null,status:'open',revision:1,binding:'b'.repeat(64),observedAt:'2026-10-18T14:00:00.000Z',history:[],actions:[]}
+const fstate=(preferences={})=>({route:'policy-findings',actor:{id:'me'},preferences:{language:'en',locale:'en-US',timeZone:'UTC',...preferences},viewState:{}})
+test('Findings lists severity, policy, rule and source, links to the policy and draft, and does not call a framework proof',()=>{
+ const page=toHtml(renderPolicyFindings({schemaVersion:POLICY_FINDING_VERSION,rows:[rec],at:'2026-12-05T00:00:00Z',coverage:'bounded-reports'},fstate()))
+ assert.match(page,/<h1>Findings<\/h1>/)
+ assert.match(page,/A mapped rule or a framework tag is not proof of coverage/)
+ assert.match(page,/1 finding/)
+ assert.match(page,/Severity<\/dt><dd>Warning/)
+ assert.match(page,/Policy<\/dt><dd>advisor-review@3/)
+ assert.match(page,/Rule involved<\/dt><dd>req-7/)
+ assert.match(page,/34 CFR 99 99\.31, FERPA, US/)
+ assert.match(page,/data-action="policy-workspace-open" data-id="advisor-review"/)
+ assert.match(page,/data-action="policy-edit-draft" data-id="draft-1"/)
+ assert.doesNotMatch(page,/<b>x<\/b>|compliant/)
+})
+test('Findings without records says they are not assessed, in Spanish too, and an unsupported record keeps the heading',()=>{
+ assert.match(toHtml(renderPolicyFindings({schemaVersion:POLICY_FINDING_VERSION,rows:[],at:'2026-12-05T00:00:00Z',coverage:'unassessed'},fstate({language:'es-US',locale:'es-US'}))),/<h1>Hallazgos<\/h1>[\s\S]*no demuestra que no haya problemas/)
+ const bad=toHtml(renderPolicyFindings({schemaVersion:'x',rows:[],at:'2026-12-05'},fstate()))
+ assert.match(bad,/<h1>Findings<\/h1>[\s\S]*role="alert"/)
+})

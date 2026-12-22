@@ -117,7 +117,7 @@ export const createPolicyCatalog = ({ storage, policies, now = () => new Date().
     findingScope(policy) {
       const m=policy.metadata
       if(!m)return{}
-      return copy({institutionId:m.institutionId,organizationIds:m.organizationIds,includeDescendants:m.includeDescendants,workspaceIds:m.workspaceIds,moduleIds:m.moduleIds,jurisdictions:m.jurisdictions,roles:m.roles,populations:m.populations,dataClasses:m.dataClasses})
+      return copy({institutionId:m.institutionId,organizationIds:m.organizationIds,includeDescendants:m.includeDescendants,workspaceIds:m.workspaceIds,moduleIds:m.moduleIds,jurisdictions:m.jurisdictions,roles:m.roles,populations:m.populations,dataClasses:m.dataClasses,frameworks:m.frameworks,sources:(m.sources||[]).map(source=>({id:source.id,reference:source.reference,section:source.section}))})
     },
     scopeForPolicy(policy) {
       refresh()

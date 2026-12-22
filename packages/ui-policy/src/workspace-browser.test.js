@@ -46,7 +46,7 @@ import {createHost} from '/@fs/${fileURLToPath(new URL("../../ui-kernel/src/host
 import {mountHost} from '/@fs/${fileURLToPath(new URL("../../ui-kernel/src/bootstrap.js", import.meta.url))}';
 import {policyModule} from '/src/index.js';
 const rows=[{id:'release',title:'Scoped release',version:2,effectiveFrom:'2026-01-01',objective:'Protect records',inventory:{state:'active',enforcement:'mapped'},metadata:{institutionId:'college',organizationIds:['college'],includeDescendants:true,ownerId:'owner',moduleIds:['records'],workspaceIds:['records'],categories:['privacy'],frameworks:['ferpa'],sources:[{id:'source',reference:'source://approved'}]}}];
-window.paths=[];window.readStatus=200;window.actorId='author';window.actorRoles=['policy-author'];window.apiDrafts=[];window.saved={};window.posted=[];
+window.paths=[];window.readStatus=200;window.actorId='author';window.actorRoles=['policy-author'];window.apiDrafts=[];window.apiFindings=[];window.saved={};window.posted=[];
 const context=()=>({canCreate:window.actorRoles.includes('policy-author'),configured:false,organizations:[],taxonomy:{categories:['privacy'],frameworks:['ferpa']}});
 const report={id:'pinned-browser-report',mode:'prospective-effective-dates',pins:{at:'2030-01-01'},coverage:{status:'unknown'},bounds:{resultsTruncated:false},unassessed:['External obligations'],results:[],findings:[]};
 const draftRows=()=>window.apiDrafts.map(d=>({...d,scenarioRevision:window.saved[d.id]?.revision||0,capabilities:{write:window.actorId===d.author.id&&window.actorRoles.includes('policy-author'),actions:window.actorId===d.author.id?(d.status==='approved'?['publish']:d.status==='draft'?['revise','simulate',...(d.simulation?['submit']:[])]:[]):window.actorRoles.includes('policy-reviewer')&&d.status==='in_review'?['review']:[]}}));
@@ -62,6 +62,7 @@ window.store=createHost({modules:[policyModule],platform:{url:location.origin,de
   else {const d=window.apiDrafts[0];if(u.pathname.endsWith('/simulate'))d.simulation={analysis:report};if(u.pathname.endsWith('/submit'))d.status='in_review';if(u.pathname.endsWith('/review')){d.status='approved';d.reviews.push({actorId:window.actorId,decision:data.decision})}if(u.pathname.endsWith('/publish'))d.status='published';body={draft:d}}
  }
  else if(u.pathname==='/v1/platform/policy-assurance')body={schemaVersion:'2026-12-06.policy-assurance.v1',at:'2026-12-06',canReassess:true,counts:{policies:1,findings:1,overdueReviews:1,staleSimulations:1},queues:[{policyId:'release',version:2,title:'Server-owned release policy',reason:'overdue-review',dueAt:'2026-12-01',ownerId:'author'}],ownerQueue:[],coverage:{universe:'unknown',denominator:0,reports:[]},reminders:[{policyId:'release',version:2,title:'Server-owned release policy',reason:'overdue-review',status:'failed',error:'INBOX_DELIVERY_FAILED'}],monitor:{configured:true,enabled:true,timezone:'UTC'},unassessed:['External sources require review.']};
+ else if(u.pathname==='/v1/platform/policy-findings')body={schemaVersion:'2026-12-05.policy-finding.v1',at:'2026-12-20T15:30:00.000Z',coverage:window.apiFindings.length?'bounded-reports':'unassessed',canCollect:false,rows:window.apiFindings,truncated:false};
  else if(u.pathname.endsWith('/scenarios'))body={scenarioSet:window.saved['draft-browser']||{draftId:'draft-browser',revision:0,scenarios:[],at:'2030-01-01',replay:false}};
  else if(u.pathname.endsWith('/drafts'))body={context:context(),drafts:draftRows()};
  else if(u.pathname.endsWith('/effective'))body={scope:{organizationId:'campus'},at:'2026-12-05',precedence:'Compatible obligations accumulate',rows:[{id:'release',inherited:true,applies:true,reason:'Inherited from college'}]};
@@ -229,5 +230,23 @@ test('browser My drafts tab shows state, last change, field changes and reviewer
   assert.equal(await p.evaluate(`document.documentElement.scrollWidth<=window.innerWidth+1`),true,`${label}: fits 320px`)
   assert.equal(await p.evaluate(`[...document.querySelectorAll('#app main button')].every(b=>!b.offsetParent||b.getBoundingClientRect().height>=43)`),true,`${label}: targets are 44px`)
   assert.equal(await p.evaluate(`!!document.querySelector('[data-operation="publish"], [data-operation="submit"]')`),false,`${label}: the list sends or publishes nothing`)
+ }
+})
+
+test('browser Findings tab shows severity, policy, rule and source and says it proves nothing at 320px and 200% text in English and Spanish, left to right and right to left',{skip:chrome?false:'Chrome is not installed',timeout:120000},async t=>{
+ const page=await launch(t),p=await page()
+ await p.send('Emulation.setDeviceMetricsOverride',{width:320,height:800,deviceScaleFactor:1,mobile:false})
+ await p.evaluate(`window.apiFindings.push({schemaVersion:'2026-12-05.policy-finding.v1',id:'${'a'.repeat(32)}',draftId:'draft-mine',sourceId:'f',type:'coverage-warning',severity:'warning',blocking:false,policyVersions:['release@3'],scope:{frameworks:['FERPA'],sources:[{id:'s',reference:'34 CFR 99',section:'99.31'}]},evidence:{requirementId:'req-7',message:'Requirement req-7: uncovered.'},ownerId:null,dueAt:null,status:'open',revision:1,binding:'${'b'.repeat(64)}',observedAt:'2026-12-20T15:30:00.000Z',history:[],actions:[]})`)
+ for(const [language,dir,title,proof,sev,rule] of [['en','ltr','Findings','not proof of coverage','Warning','Rule involved'],['es','ltr','Hallazgos','no prueba la cobertura','Advertencia','Regla afectada'],['es','rtl','Hallazgos','no prueba la cobertura','Advertencia','Regla afectada'],['en','rtl','Findings','not proof of coverage','Warning','Rule involved']]){
+  const label=`${language}/${dir}`
+  await p.evaluate(`document.documentElement.dir='${dir}';window.store.setPreferences({language:'${language}',locale:'${language==='es'?'es-US':'en-US'}',dir:'${dir}',textSize:2});window.store.navigate('policy-findings')`)
+  await p.wait(`document.querySelectorAll('[data-finding]').length===1 && document.querySelector('#app h1')?.textContent.includes(${JSON.stringify(title)})`)
+  assert.equal(await p.evaluate(`document.querySelectorAll('#app h1').length`),1,`${label}: one heading`)
+  const text=await p.evaluate(`document.querySelector('#app main').textContent`)
+  for(const word of [proof,sev,rule,'req-7','release@3','FERPA']) assert.ok(text.includes(word),`${label}: ${word}`)
+  assert.ok(!/\[object|undefined|NaN/.test(text),`${label}: leaked value`)
+  assert.equal(await p.evaluate(`!!document.querySelector('[data-action="policy-workspace-open"]') && !!document.querySelector('[data-action="policy-edit-draft"]')`),true,`${label}: links to the policy and the draft`)
+  assert.equal(await p.evaluate(`document.documentElement.scrollWidth<=window.innerWidth+1`),true,`${label}: fits 320px`)
+  assert.equal(await p.evaluate(`[...document.querySelectorAll('#app main button')].every(b=>!b.offsetParent||b.getBoundingClientRect().height>=43)`),true,`${label}: targets are 44px`)
  }
 })

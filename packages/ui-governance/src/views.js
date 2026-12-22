@@ -229,4 +229,54 @@ export const renderStudioDrafts = (state, meta) => {
   </div>`
 }
 
+/**
+ * The Findings tab of the standalone studio (8.20.7): possible gaps and conflicts drawn from the sample policies. Every finding is a
+ * suggestion marked not assessed; nothing here confirms, dismisses or states compliance, and a framework tag is never shown as coverage.
+ */
+const SEVERITY_TONE = Object.freeze({ warning: 'warn', info: 'info' })
+const suggestFindings = (t) => {
+  const found = []
+  const byUnit = POLICIES.filter((policy) => policy.param.unit === 'credits')
+  for (const [index, first] of byUnit.entries()) {
+    for (const second of byUnit.slice(index + 1)) {
+      if (first.param.value !== second.param.value) found.push({ id: `conflict-${first.id}-${second.id}`, severity: 'warning', policies: [first, second], title: t.m('fndConflictTitle'), detail: t.m('fndConflictDetail', { first: t.policyText(first).name, firstValue: t.s('unitValue.credits', { value: first.param.value }), second: t.policyText(second).name, secondValue: t.s('unitValue.credits', { value: second.param.value }) }) })
+    }
+  }
+  for (const policy of POLICIES) found.push({ id: `source-${policy.id}`, severity: 'info', policies: [policy], title: t.m('fndNoSourceTitle', { name: t.policyText(policy).name }), detail: t.m('fndNoSourceDetail') })
+  return found
+}
+export const renderStudioFindings = (state) => {
+  const t = studioMessages(state.preferences)
+  const found = suggestFindings(t)
+  const card = (finding) => {
+    const drafted = state.drafts.filter((draft) => finding.policies.some((policy) => policy.id === draft.policyId))
+    return html`<article class="card" data-finding="${finding.id}" aria-labelledby="find-${finding.id}">
+      <div class="row row--between"><h2 id="find-${finding.id}">${finding.title}</h2>
+        <span>${pill([label(t.m(`fndSev.${finding.severity}`)), SEVERITY_TONE[finding.severity]])} ${pill([label(t.m('fndSuggested')), 'neutral'])}</span></div>
+      <p>${finding.detail}</p>
+      <dl class="compare">
+        <div><dt>${t.m('fndSeverity')}</dt><dd>${t.m(`fndSev.${finding.severity}`)}</dd></div>
+        <div><dt>${t.m('fndPolicy')}</dt><dd>${finding.policies.map((policy) => t.policyText(policy).name).join(', ')}</dd></div>
+        <div><dt>${t.m('fndRule')}</dt><dd>${finding.policies.map((policy) => t.policyText(policy).label).join(', ')}</dd></div>
+        <div><dt>${t.m('fndSource')}</dt><dd>${finding.id.startsWith('source-') ? t.m('fndSourceNone') : finding.policies.map((policy) => t.s(`authority.${policy.authority}`)).join('; ')}</dd></div>
+        <div><dt>${t.m('fndFramework')}</dt><dd>${t.m('fndFrameworkNone')}</dd></div>
+        <div><dt>${t.m('fndAssessed')}</dt><dd>${t.m('fndAssessedNone')}</dd></div>
+      </dl>
+      <h3>${t.m('fndDraft')}</h3>
+      ${drafted.length ? html`<ul class="plain">${drafted.map((draft) => html`<li>${t.m('fndDraftLine', { name: t.policyText(policyById(draft.policyId)).name, status: t.s(`step.${draft.status}`) })}</li>`)}</ul>` : html`<p class="muted">${t.m('fndDraftNone')}</p>`}
+      <div class="row">${button({ label: label(t.m('fndOpenPolicy')), data: { action: 'navigate', route: 'studio' } })}${drafted.length ? button({ label: label(t.m('openDraft')), data: { action: 'navigate', route: 'policy-drafts' } }) : button({ label: label(t.m('fndStartDraft')), kind: 'primary', data: { action: 'navigate', route: 'studio' } })}</div>
+      <p class="muted">${t.m('fndLinkNote')}</p>
+    </article>`
+  }
+  return html`<div class="stack">
+    <header class="page-head"><div><h1>${t.m('fndTitle')}</h1><p class="muted">${t.m('fndSub')}</p></div></header>
+    ${pausedNote(state)}
+    <section class="stack" data-sample="synthetic" aria-label="${label(t.m('fndSuggested'))}">
+      <p role="status" data-assessment="none">${t.m('fndNotAssessed')}</p>
+      ${found.length ? html`<p><strong>${t.m('fndCount', { count: found.length })}</strong></p>${found.map(card)}` : html`<section class="card"><p>${t.m('fndNone')}</p></section>`}
+      <p class="muted">${t.m('fndConfirm')}</p>
+    </section>
+  </div>`
+}
+
 /* ---------- Audit ---------- */

@@ -166,3 +166,13 @@ test('the My drafts route lists this author\'s drafts and opening the list never
   assert.match(html, /Current value<\/dt><dd>18 credits/)
   assert.equal(store.getState().drafts[0].status, 'simulated')
 })
+
+test('the Findings route lists suggested findings as not assessed and a person can open the studio from one', () => {
+  const store = standalone()
+  store.navigate('policy-findings')
+  const html = page(store)
+  assert.match(html, /<h1>Findings<\/h1>/)
+  assert.match(html, /Not assessed\./)
+  assert.match(html, /data-finding="conflict-pol-overload-pol-transfer"/)
+  assert.equal(store.getState().drafts.length, 0)
+})
