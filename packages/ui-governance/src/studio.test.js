@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { toHtml } from '@highered/shared-ui'
-import { renderStudio, renderStudioBanner } from './views.js'
+import { renderStudio, renderStudioBanner, renderStudioDrafts } from './views.js'
 import { POLICIES, flaggedAt, proposalFromWords } from './policies.js'
 import { POLICY_COPY, studioMessages } from './studio-copy.js'
 
@@ -77,4 +77,51 @@ test('proposalFromWords finds the policy and the one number, and refuses anythin
   assert.equal(proposalFromWords('make it better'), null)
   assert.equal(proposalFromWords('change the overload limit'), null)
   assert.equal(proposalFromWords(''), null)
+})
+
+// Step 8.20.6: the My drafts tab lists this author's drafts, says what each changes and who reviews it, and never publishes.
+const mineDraft = (extra = {}) => ({ id: 'd1', policyId: 'pol-overload', authorRole: 'author', baseVersion: 3, currentValue: 18, newValue: 20, status: 'draft', approvals: [], required: null, timeline: [{ at: '2026-10-18T14:00:00.000Z', label: 'x' }], simulation: null, assessment: null, ...extra })
+const drafts = (preferences, list, role = 'author') => toHtml(renderStudioDrafts({ ...state(preferences, list), role }, meta))
+
+test('My drafts names the tab, marks the data synthetic and says how to start a draft when there are none', () => {
+  const out = drafts({}, [])
+  assert.match(out, /<h1>My drafts<\/h1>/)
+  assert.match(out, /data-sample="synthetic"/)
+  assert.match(out, /You have no drafts yet\. To start one, open the Policy studio overview/)
+  assert.match(out, /data-action="navigate" data-route="studio"/)
+  assert.match(drafts({ language: 'es-US' }, []), /<h1>Mis borradores<\/h1>[\s\S]*Aún no tienes borradores/)
+})
+
+test('a draft shows current and proposed values, state, last change and the reviewers it needs, and has no publish or submit control', () => {
+  const out = drafts({ timeZone: 'UTC' }, [mineDraft()])
+  assert.match(out, /Current value<\/dt><dd>18 credits/)
+  assert.match(out, /Proposed value<\/dt><dd>20 credits/)
+  assert.match(out, /Last change<\/dt><dd>Oct 18, 2026, 2:00 PM/)
+  assert.match(out, /Sample draft/)
+  assert.match(out, /set when you run the simulation/)
+  assert.match(out, /A policy reviewer other than you must approve it/)
+  assert.doesNotMatch(out, /data-action="(publish|submit)-draft"|data-form="review"/)
+  const simulated = drafts({}, [mineDraft({ status: 'in-review', required: 2, approvals: [{ role: 'reviewer', by: 'R', note: 'n' }] })])
+  assert.match(simulated, /Needs 2 reviewers\./)
+  assert.match(simulated, /1 of 2 recorded\./)
+})
+
+test('only the drafts written by this role are listed, newest first, and Spanish formats the values', () => {
+  const out = drafts({}, [mineDraft({ id: 'a1', newValue: 19 }), mineDraft({ id: 'b1', policyId: 'pol-transfer', currentValue: 12, newValue: 14, authorRole: 'reviewer' }), mineDraft({ id: 'c1', newValue: 21 })])
+  assert.match(out, /2 drafts of yours/)
+  assert.ok(out.indexOf('data-draft="c1"') < out.indexOf('data-draft="a1"'))
+  assert.doesNotMatch(out, /data-draft="b1"/)
+  assert.match(drafts({ language: 'es-US' }, [mineDraft({ newValue: 1 })]), /Valor propuesto<\/dt><dd>1 crédito/)
+})
+
+test('a draft title escapes nothing from the author but a rejection note is escaped', () => {
+  const out = drafts({}, [mineDraft({ status: 'rejected', rejection: { by: 'R', note: '<img src=x>' } })])
+  assert.doesNotMatch(out, /<img/)
+})
+
+test('the connected My drafts catalogs have the same keys in both languages', () => {
+  const en = studioMessages({}), es = studioMessages({ language: 'es-US' })
+  for (const key of ['draftsPageTitle', 'draftsPageSub', 'draftsEmpty', 'draftsEmptyReviewer', 'draftSample', 'valueNow', 'valueProposed', 'lastChange', 'reviewersUnknown', 'reviewerRule', 'openDraft', 'cDraftsEmpty', 'cDraftsEmptyNoCreate', 'cNow', 'cProposed', 'cNoPredecessor', 'cChanges', 'cFromTo', 'cNoReviews', 'cOpenPacket']) {
+    assert.notEqual(toHtml(es.m(key, { from: 1, to: 2, n: 1 })), toHtml(en.m(key, { from: 1, to: 2, n: 1 })), key)
+  }
 })

@@ -153,3 +153,16 @@ test('the studio overview renders in Spanish when the person prefers it', () => 
   assert.match(page(store), /Estudio de políticas/)
   assert.match(page(store), /Demostración independiente con datos sintéticos/)
 })
+
+test('the My drafts route lists this author\'s drafts and opening the list never submits or publishes', () => {
+  const store = standalone()
+  store.navigate('policy-drafts')
+  assert.match(page(store), /<h1>My drafts<\/h1>[\s\S]*You have no drafts yet/)
+  const { id } = store.createDraft('pol-overload', 20)
+  store.simulateDraft(id)
+  store.navigate('policy-drafts')
+  const html = page(store)
+  assert.match(html, /data-draft="/)
+  assert.match(html, /Current value<\/dt><dd>18 credits/)
+  assert.equal(store.getState().drafts[0].status, 'simulated')
+})

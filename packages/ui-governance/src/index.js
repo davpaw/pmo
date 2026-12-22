@@ -5,10 +5,10 @@ import { html, toHtml, button } from '@highered/shared-ui'
 import {
   POLICIES, assessPolicyChange, isValidValue, policyById, proposalFromWords, reviewersRequired, simulatePolicy,
 } from './policies.js'
-import { renderStudio } from './views.js'
+import { renderStudio, renderStudioDrafts } from './views.js'
 
 export * from './policies.js'
-export { renderStudio, renderStudioBanner } from './views.js'
+export { renderStudio, renderStudioBanner, renderStudioDrafts } from './views.js'
 
 export const DICTIONARY_ENTITIES = Object.freeze([
   {

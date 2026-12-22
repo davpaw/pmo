@@ -184,4 +184,49 @@ export const renderStudio = (state, meta) => {
   </div>`
 }
 
+/**
+ * The My drafts tab of the standalone studio (8.20.6): the drafts this role wrote, each with its current and proposed value, state,
+ * last change and the review it needs. It only links to the studio; nothing here sends a draft for review or publishes it.
+ */
+export const renderStudioDrafts = (state, meta) => {
+  const t = studioMessages(state.preferences)
+  const f = createFormatters(state.preferences)
+  const grants = meta.grants[state.role] || []
+  const author = grants.includes('policy.author')
+  const mine = state.drafts.filter((draft) => draft.authorRole === state.role).slice().reverse()
+  const card = (draft) => {
+    const policy = policyById(draft.policyId)
+    const words = t.policyText(policy)
+    const unit = `unitValue.${policy.param.unit}`
+    const last = draft.timeline.at(-1)?.at
+    return html`<article class="card" data-draft="${draft.id}" aria-labelledby="mine-${draft.id}">
+      <div class="row row--between"><h2 id="mine-${draft.id}">${t.m(`draftTitle.${policy.param.unit}`, { name: words.name, from: t.number(draft.currentValue), to: draft.newValue })}</h2>
+        <span>${pill([label(t.m(`step.${draft.status}`)), DRAFT_TONE[draft.status]])} ${pill([label(t.m('draftSample')), 'neutral'])}</span></div>
+      <p class="muted">${words.label}</p>
+      <dl class="compare">
+        <div><dt>${t.m('valueNow')}</dt><dd>${t.m(unit, { value: draft.currentValue })}</dd></div>
+        <div><dt>${t.m('valueProposed')}</dt><dd>${t.m(unit, { value: draft.newValue })}</dd></div>
+        ${last ? html`<div><dt>${t.m('lastChange')}</dt><dd>${f.dateTime(last)}</dd></div>` : ''}
+      </dl>
+      ${renderStepper(draft, t)}
+      <h3>${t.m('reviewersHeading')}</h3>
+      <p>${draft.required ? html`<strong>${t.m('needs', { count: draft.required })}</strong> ${t.m('reviewProgress', { done: t.number(draft.approvals.length), count: t.number(draft.required) })}` : t.m('reviewersUnknown')}</p>
+      <p class="muted">${t.m('reviewerRule')}</p>
+      ${draft.rejection && html`<p class="notice notice--warn">${t.m('rejectedBy', { by: draft.rejection.by, note: draft.rejection.note })}</p>`}
+      <div class="row">${button({ label: label(t.m('openDraft')), kind: 'primary', data: { action: 'navigate', route: 'studio' } })}</div>
+      <p class="muted">${t.m('openDraftNote')}</p>
+    </article>`
+  }
+  return html`<div class="stack">
+    <header class="page-head"><div><h1>${t.m('draftsPageTitle')}</h1><p class="muted">${t.m('draftsPageSub')}</p></div></header>
+    ${pausedNote(state)}
+    <section class="stack" data-sample="synthetic" aria-label="${label(t.m('draftSample'))}">
+      <p class="muted">${t.m('draftSampleNote')}</p>
+      ${mine.length ? html`<p role="status"><strong>${t.m('draftsCount', { count: mine.length })}</strong></p>${mine.map(card)}`
+        : html`<section class="card"><p>${author ? t.m('draftsEmpty') : t.m('draftsEmptyReviewer')}</p>
+          <div class="row">${button({ label: label(t.m('startNew')), kind: 'primary', data: { action: 'navigate', route: 'studio' } })}</div></section>`}
+    </section>
+  </div>`
+}
+
 /* ---------- Audit ---------- */

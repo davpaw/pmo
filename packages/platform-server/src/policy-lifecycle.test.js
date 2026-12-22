@@ -352,3 +352,17 @@ test('automated actors can only propose; a person adopts, and the change needs t
   assert.equal(registry.review(proposed.id, { actor: R2, decision: 'approve', rationale: 'Two.' }).status, 'approved')
   assert.ok(audit.entries().some((entry) => entry.event.type === 'policy.proposed' && entry.event.actor.kind === 'agent'))
 })
+
+test('a draft reports the time of its latest recorded event so a list can show how long it has waited', () => {
+  const { registry, edit, clock } = setup()
+  const { id, createdAt } = registry.draft({ actor: AUTHOR, policy: edit(), changeNote: 'Clarify wording' })
+  assert.equal(registry.getDraft(id).updatedAt, createdAt)
+  clock.time += 3600_000
+  registry.simulate(id, { actor: AUTHOR, proposals: [] })
+  assert.equal(registry.getDraft(id).updatedAt, new Date(clock.time).toISOString())
+  clock.time += 3600_000
+  registry.submit(id, { actor: AUTHOR })
+  assert.equal(registry.getDraft(id).updatedAt, new Date(clock.time).toISOString())
+  assert.equal(registry.getDraft(id).submittedAt, registry.getDraft(id).updatedAt)
+  assert.equal(registry.listDrafts()[0].updatedAt, registry.getDraft(id).updatedAt)
+})

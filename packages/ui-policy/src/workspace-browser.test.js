@@ -213,3 +213,21 @@ test('browser authoring saves source fields and scenarios, then requires a separ
  await p.wait(`window.store.getState().resources['policy-workspace']?.status==='denied'`)
  assert.equal(await p.evaluate(`!!document.querySelector('[data-form="policy-assurance-reassess"]')`),false)
 })
+
+test('browser My drafts tab shows state, last change, field changes and reviewers at 320px and 200% text in English and Spanish, left to right and right to left',{skip:chrome?false:'Chrome is not installed',timeout:120000},async t=>{
+ const page=await launch(t),p=await page()
+ await p.send('Emulation.setDeviceMetricsOverride',{width:320,height:800,deviceScaleFactor:1,mobile:false})
+ await p.evaluate(`window.apiDrafts.push({id:'draft-mine',revision:2,author:{id:'author'},status:'in_review',displayState:'in_review',updatedAt:'2026-12-20T15:30:00.000Z',changeNote:'Align the review window with the registrar calendar',policy:{id:'release',title:'Scoped release',version:3,kind:'consent',effect:'require_approval',authority:'institution',effectiveFrom:'2027-01-01'},predecessor:{id:'release',title:'Scoped release',version:2,kind:'consent',effect:'require_consent',authority:'institution',effectiveFrom:'2026-01-01'},reviews:[{actorId:'reviewer-one',decision:'approve'}],requiredReviews:2,assuranceStale:false},{id:'draft-new',revision:1,author:{id:'author'},status:'draft',displayState:'draft',policy:{id:'fresh',title:'Brand new policy',version:1,kind:'consent',effect:'require_consent',authority:'institution',effectiveFrom:'2027-02-01'},predecessor:null,reviews:[],requiredReviews:1,assuranceStale:false})`)
+ for(const [language,dir,title,last,needs] of [['en','ltr','My drafts','Last change','Needs 2 reviewers.'],['es','ltr','Mis borradores','Último cambio','Necesita 2 revisores.'],['es','rtl','Mis borradores','Último cambio','Necesita 2 revisores.'],['en','rtl','My drafts','Last change','Needs 2 reviewers.']]){
+  const label=`${language}/${dir}`
+  await p.evaluate(`document.documentElement.dir='${dir}';window.store.setPreferences({language:'${language}',locale:'${language==='es'?'es-US':'en-US'}',dir:'${dir}',textSize:2});window.store.navigate('policy-drafts')`)
+  await p.wait(`document.querySelectorAll('[data-draft]').length===2 && document.querySelector('#app h1')?.textContent.includes(${JSON.stringify(title)})`)
+  assert.equal(await p.evaluate(`document.querySelectorAll('#app h1').length`),1,`${label}: one heading`)
+  const text=await p.evaluate(`document.querySelector('#app main').textContent`)
+  for(const word of [last,needs,'reviewer-one']) assert.ok(text.includes(word),`${label}: ${word}`)
+  assert.ok(!/\[object|undefined|NaN/.test(text),`${label}: leaked value`)
+  assert.equal(await p.evaluate(`document.documentElement.scrollWidth<=window.innerWidth+1`),true,`${label}: fits 320px`)
+  assert.equal(await p.evaluate(`[...document.querySelectorAll('#app main button')].every(b=>!b.offsetParent||b.getBoundingClientRect().height>=43)`),true,`${label}: targets are 44px`)
+  assert.equal(await p.evaluate(`!!document.querySelector('[data-operation="publish"], [data-operation="submit"]')`),false,`${label}: the list sends or publishes nothing`)
+ }
+})

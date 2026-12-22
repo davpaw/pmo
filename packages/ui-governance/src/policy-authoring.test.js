@@ -332,3 +332,35 @@ test('a blank optional metadata editor omits metadata instead of sending invalid
   assert.equal(result.status, 201)
   assert.equal(Object.hasOwn(sent.policy, 'metadata'), false)
 })
+
+// Step 8.20.6: the connected My drafts tab shows what each draft changes, when it last changed and who must review it.
+const mine={id:'draft-1',revision:1,status:'in_review',displayState:'in_review',author:{id:'me'},updatedAt:'2026-10-18T14:00:00.000Z',changeNote:'Raise <b>limit</b>',policy:{id:'p',title:'Advisor review',version:3,effect:'require_approval',effectiveFrom:'2026-11-01',metadata:{sources:[]}},predecessor:{id:'p',title:'Advisor review',version:2,effect:'require_consent',effectiveFrom:'2026-01-01'},requiredReviews:2,reviews:[{actorId:'rev-1',decision:'approve'}],assuranceStale:false,capabilities:{write:true,actions:['revise','simulate']}}
+const mineState=(preferences={})=>({route:'policy-drafts',actor:{id:'me'},preferences:{language:'en',locale:'en-US',timeZone:'UTC',...preferences},viewState:{}})
+test('My drafts names the tab and lists state, last change, current and proposed fields and the reviews needed',()=>{
+ const page=toHtml(renderPolicyDrafts({drafts:[mine,{...mine,id:'other',author:{id:'someone'}}],context:{canCreate:false}},mineState()))
+ assert.match(page,/<h1>My drafts<\/h1>/)
+ assert.match(page,/in_review/)
+ assert.match(page,/Last change<\/dt><dd>Oct 18, 2026, 2:00 PM/)
+ assert.match(page,/Version 2<\/dd>[\s\S]*Version 3<\/dd>/)
+ assert.match(page,/Outcome<\/dt><dd>require_consent to require_approval/)
+ assert.match(page,/Needs 2 reviewers\./)
+ assert.match(page,/1 of 2 recorded\./)
+ assert.match(page,/rev-1: approved/)
+ assert.doesNotMatch(page,/data-draft="other"/)
+ assert.doesNotMatch(page,/<b>limit<\/b>/)
+ assert.match(page,/Raise &lt;b&gt;limit&lt;\/b&gt;/)
+ assert.doesNotMatch(page,/data-operation="publish"|data-action="policy-publish/)
+})
+test('My drafts says how to start a draft when empty, and in Spanish',()=>{
+ assert.match(toHtml(renderPolicyDrafts({drafts:[],context:{canCreate:false}},mineState())),/Your role cannot create policy drafts here/)
+ const es=toHtml(renderPolicyDrafts({drafts:[mine],context:{canCreate:false}},mineState({language:'es-US',locale:'es-US'})))
+ assert.match(es,/<h1>Mis borradores<\/h1>/)
+ assert.match(es,/Necesita 2 revisores\./)
+ assert.match(es,/oct 2026|18 oct/)
+})
+test('a draft without a published predecessor says it is new, and a missing date is not invented',()=>{
+ const page=toHtml(renderPolicyDrafts({drafts:[{...mine,predecessor:null,updatedAt:undefined,reviews:[]}],context:{canCreate:false}},mineState()))
+ assert.match(page,/This is a new policy\. Nothing is in force yet\./)
+ assert.match(page,/Not recorded/)
+ assert.match(page,/No review has been recorded yet\./)
+})

@@ -153,7 +153,9 @@ export const createPolicyRegistry = ({
     const published = record.status === 'published'
     const policy = published ? state.published.find((p) => p.id === record.policy.id && p.version === record.policy.version) || record.policy : record.policy
     const superseded = published && state.published.some((p) => p.id === policy.id && p.version > policy.version && Date.parse(p.effectiveFrom) <= Date.parse(now()))
-    return { ...clone(record), revision:record.revision||1, assuranceStale: !published && Boolean(record.simulation) && !fresh(record), displayState: superseded ? 'superseded' : published ? policyDisplayState(policy, now()) : record.simulation && !fresh(record) ? 'needs-simulation' : record.status }
+    // The latest recorded event on the draft, so a list can show how long a draft has been waiting.
+    const updatedAt = [record.createdAt, record.submittedAt, record.origin?.adoptedAt, record.simulation?.at, ...(record.revisions || []).map((entry) => entry.at), ...(record.reviews || []).map((entry) => entry.at)].filter((at) => Number.isFinite(Date.parse(at))).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1) || record.createdAt
+    return { ...clone(record), updatedAt, revision:record.revision||1, assuranceStale: !published && Boolean(record.simulation) && !fresh(record), displayState: superseded ? 'superseded' : published ? policyDisplayState(policy, now()) : record.simulation && !fresh(record) ? 'needs-simulation' : record.status }
   }
   const refuseBrokenInvariants = (report) => {
     if (!report.blocking) return
@@ -379,6 +381,7 @@ export const createPolicyRegistry = ({
       const record = transact((s) => {
         const next = draftIn(s, draftId)
         next.status = 'in_review'
+        next.submittedAt = now()
         next.requiredReviews = Math.max(next.requiredReviews, recount(s, next))
         return clone(next)
       })
