@@ -182,3 +182,13 @@ export const reviewDueAt = (sentIso) => {
   const sent = Date.parse(sentIso)
   return Number.isNaN(sent) ? '' : new Date(sent + REVIEW_DUE_DAYS * 86400000).toISOString()
 }
+
+/**
+ * The past cases whose outcome changes between two limits, grouped by case value. Each case is a bare number from the synthetic
+ * set (no names, no records). A policy flags a case above its limit, so a case between the limits is released or newly flagged.
+ */
+export const flippedCases = (policy, currentValue, newValue) => {
+  const counts = new Map()
+  for (const value of policy.cases) if ((value > currentValue) !== (value > newValue)) counts.set(value, (counts.get(value) || 0) + 1)
+  return [...counts].sort((a, b) => a[0] - b[0]).map(([value, count]) => ({ value, count, outcome: value > newValue ? 'flagged' : 'released' }))
+}

@@ -5,10 +5,10 @@ import { html, toHtml, button } from '@highered/shared-ui'
 import {
   POLICIES, assessPolicyChange, isValidValue, policyById, proposalFromWords, reviewersRequired, simulatePolicy,
 } from './policies.js'
-import { renderStudio, renderStudioDrafts, renderStudioFindings, renderStudioHistory, renderStudioLibrary, renderStudioReview, LIBRARY_FILTERS } from './views.js'
+import { renderStudio, renderStudioDrafts, renderStudioFindings, renderStudioHistory, renderStudioLab, renderStudioLibrary, renderStudioReview, LIBRARY_FILTERS } from './views.js'
 
 export * from './policies.js'
-export { renderStudio, renderStudioBanner, renderStudioDrafts, renderStudioFindings, renderStudioHistory, renderStudioLibrary, renderStudioReview } from './views.js'
+export { renderStudio, renderStudioBanner, renderStudioDrafts, renderStudioFindings, renderStudioHistory, renderStudioLab, renderStudioLibrary, renderStudioReview } from './views.js'
 
 export const DICTIONARY_ENTITIES = Object.freeze([
   {
@@ -363,6 +363,12 @@ export const governancePart = definePart({
       'new-draft': (store, form) => store.createDraft(form.dataset.id, form.elements.value.value),
       'history-at': (store, form) => store.setHistoryAt(form.elements.at.value),
       'library-filters': (store, form) => store.setLibraryFilters(Object.fromEntries(LIBRARY_FILTERS.map((key) => [key, form.elements.namedItem(key)?.value]))),
+      'lab-run': (store, form) => {
+        const draft = store.getState().drafts.find((entry) => entry.id === form.dataset.id)
+        const value = Number(form.elements.value.value)
+        if (draft && value !== draft.newValue) { const saved = store.setDraftValue(draft.id, value); if (!saved?.ok) return saved }
+        return store.simulateDraft(form.dataset.id)
+      },
       'draft-value': (store, form) => store.setDraftValue(form.dataset.id, form.elements.value.value),
       review: (store, form, event) => store.reviewDraft(form.dataset.id, event.submitter?.value, form.elements.note.value),
     },

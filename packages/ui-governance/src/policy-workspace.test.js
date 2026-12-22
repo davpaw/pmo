@@ -125,3 +125,22 @@ test('the connected Review queue shows author, sent and due dates, the simulatio
  assert.match(asked,/data-changes-requested/)
  assert.match(asked,/rv-a asked for changes: Name the offices/)
 })
+
+test('the connected Simulation lab names the tab, says the run is live and does not publish, and shows the server replay or that none is recorded (8.20.11)',()=>{
+ const draft={id:'lab1',author:{id:'author-9'},status:'draft',revision:2,policy:{title:'Consent <b>rule</b>',version:2},simulation:{summary:{replayed:10,unchanged:7,looser:2,stricter:1}},capabilities:{write:true,actions:['simulate']}}
+ const labState={...state,route:'policy-simulation',viewState:{}}
+ const page=toHtml(api.render(policyWorkspaceResource.id,{drafts:[draft,{...draft,id:'lab2',simulation:null}]},labState))
+ assert.match(page,/<h1>Simulation lab<\/h1>/)
+ assert.match(page,/data-source="live"/)
+ assert.match(page,/A simulation never publishes a policy\./)
+ assert.match(page,/data-lab-run="lab1"/)
+ assert.match(page,/10 replayed: 7 unchanged, 2 looser, 1 stricter\./)
+ assert.match(page,/data-lab-norun="lab2"/)
+ assert.match(page,/explain a run in plain words/)
+ assert.doesNotMatch(page,/<b>rule<\/b>|undefined|NaN/)
+ assert.match(toHtml(api.render(policyWorkspaceResource.id,{drafts:[{...draft,assuranceStale:true}]},labState)),/data-lab-norun="lab1"/)
+ assert.match(toHtml(api.render(policyWorkspaceResource.id,{drafts:[]},labState)),/No authorized draft can be replayed\./)
+ const es=toHtml(api.render(policyWorkspaceResource.id,{drafts:[draft]},{...labState,preferences:{...labState.preferences,language:'es-US',locale:'es-US'}}))
+ assert.match(es,/<h1>Laboratorio de simulación<\/h1>/)
+ assert.match(es,/En vivo:/)
+})

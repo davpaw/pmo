@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { toHtml } from '@highered/shared-ui'
-import { renderStudio, renderStudioBanner, renderStudioDrafts, renderStudioFindings, renderStudioHistory, renderStudioLibrary, renderStudioReview } from './views.js'
-import { POLICIES, flaggedAt, proposalFromWords } from './policies.js'
+import { renderStudio, renderStudioBanner, renderStudioDrafts, renderStudioFindings, renderStudioHistory, renderStudioLab, renderStudioLibrary, renderStudioReview } from './views.js'
+import { POLICIES, flaggedAt, flippedCases, proposalFromWords, policyById, simulatePolicy } from './policies.js'
 import { POLICY_COPY, studioMessages } from './studio-copy.js'
 
 // Step 8.20.5: the studio overview says what it is showing, who owns each policy, since when and what changed, in two languages.
@@ -310,4 +310,75 @@ test('the Review queue is in Spanish with the same keys', () => {
   const en = studioMessages({}), es = studioMessages({ language: 'es-US' })
   const keys = ['rvTitle', 'rvSub', 'rvSampleNote', 'rvWaiting', 'rvEmpty', 'rvAuthor', 'rvChange', 'rvSent', 'rvDue', 'rvSimulation', 'rvDueNote', 'rvNoSim', 'rvSimLine', 'rvChecks', 'rvGuard', 'rvStillNeeded', 'rvNoReviews', 'rvOwn', 'rvNotReviewer', 'rvAlready', 'rvReasonLabel', 'rvApprove', 'rvDecline', 'rvChangesAsk', 'rvAudit', 'rvDecidedHeading', 'rvDecidedEmpty', 'rvDecidedLine', 'rvOutcome.approved', 'rvOutcome.rejected', 'rvOutcome.published', 'rvOutcome.changes', 'rvNoReason', 'rvChangesBy', 'rvAssist', 'rvConnNote', 'rvConnEmpty', 'rvConnSim', 'rvConnNoSim', 'rvConnStale']
   for (const key of keys) assert.notEqual(toHtml(es.m(key, { count: 2, days: 2, changed: 1, total: 2, pass: 1, name: 'a', outcome: 'b', reason: 'c', by: 'd', note: 'e', direction: 'f', replayed: 1, unchanged: 1, looser: 1, stricter: 1 })), toHtml(en.m(key, { count: 2, days: 2, changed: 1, total: 2, pass: 1, name: 'a', outcome: 'b', reason: 'c', by: 'd', note: 'e', direction: 'f', replayed: 1, unchanged: 1, looser: 1, stricter: 1 })), key)
+})
+
+// Step 8.20.11: the Simulation lab replays a draft on past cases, shows before and after counts and the cases that change, and says it never publishes.
+const run = (policyId, from, to, over = {}) => ({
+  id: 'lab-1', policyId, baseVersion: 1, currentValue: from, newValue: to, authorRole: 'author', status: 'simulated', required: 2, approvals: [], rejection: null,
+  simulation: simulatePolicy(policyById(policyId), from, to), assessment: { blocking: false, results: [] }, timeline: [{ at: '2026-12-10T11:00:00.000Z', label: 'Started' }], ...over,
+})
+const lab = (preferences, drafts, role = 'author') => toHtml(renderStudioLab({ ...state(preferences, drafts), role }, meta))
+
+test('the Simulation lab names the tab, labels the run as sample data and says a simulation never publishes (8.20.11)', () => {
+  const out = lab({}, [])
+  assert.match(out, /<h1>Simulation lab<\/h1>/)
+  assert.match(out, /data-sample="synthetic"/)
+  assert.match(out, /synthetic past cases kept in this demonstration\. It is not live institutional data\./)
+  assert.match(out, /A simulation never publishes a policy\./)
+  assert.match(out, /cannot be sent for review until a simulation is recorded/)
+  assert.match(out, /No draft is open\./)
+  assert.match(out, /explain a run in plain words/)
+  assert.match(out, /It only proposes: the author decides/)
+})
+
+test('a draft shows a value field limited to the allowed range, before and after counts and the cases that change with the reason', () => {
+  const draft = run('pol-overload', 18, 21)
+  const out = lab({}, [draft])
+  assert.match(out, /data-lab="lab-1"/)
+  assert.match(out, /<div class="field">\s*<label for="lab-value-lab-1">[^<]*\(15 to 24 credits\)<\/label>\s*<input id="lab-value-lab-1" name="value" type="number" inputmode="numeric" step="1" min="15" max="24" value="21"/)
+  assert.match(out, /Sample data/)
+  const sim = draft.simulation
+  assert.match(out, new RegExp(`<dt>Cases that differ</dt><dd>${sim.changed}</dd>`))
+  assert.match(out, /60 past cases replayed in this run\./)
+  assert.match(out, /Run again with this value/)
+  assert.match(out, /no longer flagged, because it is not above the new limit of 21 credits/)
+  assert.match(out, /appears in its review packet/)
+  assert.match(out, /can be sent for review from the Policy studio/)
+  assert.doesNotMatch(out, /undefined|NaN|\[object/)
+  const flips = flippedCases(policyById('pol-overload'), 18, 21)
+  assert.equal(flips.reduce((sum, flip) => sum + flip.count, 0), sim.changed)
+  assert.ok(flips.every((flip) => flip.outcome === 'released' && flip.value > 18 && flip.value <= 21))
+  const stricter = flippedCases(policyById('pol-overload'), 18, 16)
+  assert.ok(stricter.every((flip) => flip.outcome === 'flagged' && flip.value > 16 && flip.value <= 18))
+  assert.deepEqual(flippedCases(policyById('pol-overload'), 18, 18), [])
+})
+
+test('a draft with no run says it cannot be sent for review, a reviewer only reads and a draft in review cannot be re-run here', () => {
+  const none = lab({}, [run('pol-waitlist', 24, 36, { status: 'draft', simulation: null, assessment: null })])
+  assert.match(none, /data-lab-norun="lab-1"/)
+  assert.match(none, /cannot be sent for review until it is simulated/)
+  assert.match(none, /Run on past cases/)
+  const reader = lab({}, [run('pol-waitlist', 24, 36)], 'reviewer')
+  assert.match(reader, /Your role cannot run simulations/)
+  assert.doesNotMatch(reader, /data-form="lab-run"/)
+  const locked = lab({}, [run('pol-waitlist', 24, 36, { status: 'in-review' })])
+  assert.match(locked, /already past editing/)
+  assert.doesNotMatch(locked, /data-form="lab-run"/)
+  const blocked = lab({}, [run('pol-overload', 18, 21, { assessment: { blocking: true, results: [] } })])
+  assert.match(blocked, /A safeguard check failed/)
+  assert.doesNotMatch(blocked, /can be sent for review from the Policy studio/)
+  assert.match(lab({}, [run('pol-overload', 18, 18)]), /No past case changes outcome at this value\./)
+})
+
+test('the Simulation lab is in Spanish with the same keys', () => {
+  const out = lab({ language: 'es-US', locale: 'es-US' }, [run('pol-overload', 18, 21)])
+  assert.match(out, /<h1>Laboratorio de simulación<\/h1>/)
+  assert.match(out, /Datos de muestra/)
+  assert.match(out, /Una simulación nunca publica una política\./)
+  assert.match(out, /ya no se marca, porque no supera el nuevo límite de 21 créditos/)
+  const en = studioMessages({}), es = studioMessages({ language: 'es-US' })
+  const keys = ['labTitle', 'labSub', 'labSampleBadge', 'labSampleNote', 'labNoPublish', 'labRequired', 'labCount', 'labEmpty', 'labCases', 'labRun', 'labRunAgain', 'labValueNote', 'labNoRun', 'labAttached', 'labReady', 'labLocked', 'labReadOnly', 'labFlips', 'labFlipLine', 'labFlipNone', 'labAssist', 'labConnNote', 'labConnSim', 'labConnNoSim', 'labConnEmpty']
+  const args = { count: 2, total: 2, value: 'v', outcome: 'o', replayed: 1, unchanged: 1, looser: 1, stricter: 1 }
+  for (const key of keys) assert.notEqual(toHtml(es.m(key, args)), toHtml(en.m(key, args)), key)
+  for (const key of ['labFlip.released', 'labFlip.flagged']) assert.notEqual(toHtml(es.m(key, { limit: 'x' })), toHtml(en.m(key, { limit: 'x' })), key)
 })

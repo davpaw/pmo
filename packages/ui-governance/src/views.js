@@ -1,7 +1,7 @@
 import { createFormatters, decisionCard, html, raw, statusPill, toHtml, button } from '@highered/shared-ui'
 import { pausedNote, renderTimeline, roleLabel } from '@highered/ui-kernel'
 import { studioMessages } from './studio-copy.js'
-import { POLICIES, REVIEW_DUE_DAYS, flaggedAt, policyById, reviewDueAt } from './policies.js'
+import { POLICIES, REVIEW_DUE_DAYS, flaggedAt, flippedCases, policyById, reviewDueAt } from './policies.js'
 
 const pill = ([label, tone = 'neutral']) => statusPill({ label, tone })
 const DRAFT_STEPS = Object.freeze(['draft', 'simulated', 'in-review', 'approved', 'published'])
@@ -498,6 +498,56 @@ export const renderStudioReview = (state, meta) => {
       <section class="stack" aria-labelledby="rv-decided"><h2 id="rv-decided">${t.m('rvDecidedHeading')}</h2>
         ${decided.length ? html`<ul class="plain">${decided.map(line)}</ul>` : html`<p>${t.m('rvDecidedEmpty')}</p>`}</section>
       <p class="muted">${t.m('rvAssist')}</p>
+    </section>
+  </div>`
+}
+
+/**
+ * The Simulation lab tab of the standalone studio (8.20.11): each open draft with the value to try (limited to the policy's allowed
+ * range), the recorded run (before and after counts, the cases that change and why) and the plain statement that a simulation never
+ * publishes and that review needs a recorded run. Counts and bare case values only. An assistant may explain a run but never sends it.
+ */
+export const renderStudioLab = (state, meta) => {
+  const t = studioMessages(state.preferences)
+  const author = (meta?.grants?.[state.role] || []).includes('policy.author')
+  const open = (state.drafts || []).filter((draft) => ['draft', 'simulated', 'in-review', 'approved'].includes(draft.status)).slice().reverse()
+  const card = (draft) => {
+    const policy = policyById(draft.policyId)
+    const words = t.policyText(policy)
+    const unit = `unitValue.${policy.param.unit}`
+    const sim = draft.simulation
+    const editable = ['draft', 'simulated'].includes(draft.status)
+    const flips = sim ? flippedCases(policy, sim.currentValue, sim.newValue) : []
+    const limit = sim ? t.s(unit, { value: sim.newValue }) : ''
+    return html`<article class="card" data-lab="${draft.id}" aria-labelledby="lab-${draft.id}">
+      <div class="row row--between"><h2 id="lab-${draft.id}">${t.m(`draftTitle.${policy.param.unit}`, { name: words.name, from: t.number(draft.currentValue), to: draft.newValue })}</h2>
+        <span>${pill([label(t.m(`step.${draft.status}`)), DRAFT_TONE[draft.status]])} ${pill([label(t.m('labSampleBadge')), 'neutral'])}</span></div>
+      <p class="muted">${words.label}</p>
+      ${editable && author ? html`<form class="fields" data-form="lab-run" data-id="${draft.id}">
+        <div class="field"><label for="lab-value-${draft.id}">${t.m(`saveLabel.${policy.param.unit}`, { label: words.label, min: t.number(policy.param.min), max: policy.param.max })}</label>
+          <input id="lab-value-${draft.id}" name="value" type="number" inputmode="numeric" step="1" min="${policy.param.min}" max="${policy.param.max}" value="${draft.newValue}" required aria-describedby="lab-note-${draft.id}" />
+          <p class="muted" id="lab-note-${draft.id}">${t.m('labValueNote')}</p></div>
+        ${button({ label: label(t.m(sim ? 'labRunAgain' : 'labRun')), kind: 'primary', type: 'submit' })}
+      </form>` : editable ? html`<p class="notice">${t.m('labReadOnly')}</p>` : html`<p class="notice">${t.m('labLocked')}</p>`}
+      ${sim ? html`<section aria-label="${label(t.m('labTitle'))}" data-lab-result="${draft.id}">
+        ${renderSimulation(policy, draft, t)}
+        <p class="muted">${t.m('labCases', { total: t.number(sim.total) })}</p>
+        <h3>${t.m('labFlips')}</h3>
+        ${flips.length ? html`<ul class="plain">${flips.map((flip) => html`<li data-flip="${flip.value}">${t.m('labFlipLine', { count: flip.count, value: t.s(unit, { value: flip.value }), outcome: t.s(`labFlip.${flip.outcome}`, { limit }) })}</li>`)}</ul>` : html`<p>${t.m('labFlipNone')}</p>`}
+        <p class="muted">${t.m('labAttached')}</p>
+        ${editable ? (draft.assessment?.blocking ? html`<p class="notice notice--warn" role="alert">${t.m('blocked')}</p>` : html`<p role="status">${t.m('labReady')}</p>`) : ''}
+      </section>` : html`<p data-lab-norun="${draft.id}">${t.m('labNoRun')}</p>`}
+      <div class="row">${button({ label: label(t.m('openDraft')), data: { action: 'navigate', route: 'studio' } })}</div>
+    </article>`
+  }
+  return html`<div class="stack">
+    <header class="page-head"><div><h1>${t.m('labTitle')}</h1><p class="muted">${t.m('labSub')}</p></div></header>
+    ${state.platform ? pausedNote(state) : ''}
+    <section class="stack" data-sample="synthetic" aria-label="${label(t.m('labTitle'))}">
+      <p class="muted">${t.m('labSampleNote')}</p>
+      <p role="note"><strong>${t.m('labNoPublish')}</strong> ${t.m('labRequired')}</p>
+      ${open.length ? html`<p role="status"><strong>${t.m('labCount', { count: open.length })}</strong></p>${open.map(card)}` : html`<section class="card"><p role="status">${t.m('labEmpty')}</p></section>`}
+      <p class="muted">${t.m('labAssist')}</p>
     </section>
   </div>`
 }
