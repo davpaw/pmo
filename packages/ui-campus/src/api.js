@@ -14,7 +14,8 @@ const moderation = resource('campus-moderation', 'Reported content queue', '/v1/
 const proposals = resource('campus-proposals', 'Your announcement proposals', '/v1/platform/proposals')
 
 export const campusResources = Object.freeze({
-  'housing-coordinator': { housing: [housing, roommates, inbox] },
+  // Preserve the existing review route for resource-based discovery; Home reads quietly.
+  'housing-coordinator': { housing: [housing, roommates, inbox], 'housing-home': [housing, roommates, inbox].map(read => ({ ...read, quiet: true })) },
   'dining-manager': { dining: [dining, inbox] },
   'parking-manager': { parking: [parking, inbox] },
   'safety-responder': { safety: [safety, disclosures, inbox] },

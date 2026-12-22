@@ -4,8 +4,9 @@ Requested 2026-12-21: implement 8.14.33 in its own worktree under the existing
 PMO, scope, prototype approval and verification rules. The preceding 8.14.13
 request was corrected before implementation; it is not part of this work.
 
-Status: planning only; fixture revision 1 awaits owner approval. No product UI,
-authority or runtime behavior has changed.
+Status: owner DP approved fixture revision 1 on 2026-12-21 before UI implementation,
+including the prerequisite Home and the later three-card mobile Home. Implementation
+proceeds in separate 8.14.40 and 8.14.33 worktrees; no deployment is authorized.
 
 ## Evidence and interaction decision
 

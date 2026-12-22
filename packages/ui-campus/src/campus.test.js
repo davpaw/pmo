@@ -15,10 +15,13 @@ const as = (store, role) => { assert.equal(store.setRole(role).ok, true); return
 
 const draft = { title: 'Fall cookout', body: 'Join us on the lawn at six.', audience: 'residents' }
 
-test('the campus modules run alone and open on the housing coordinator’s housing screen', () => {
+test('the campus modules open on Home and keep the housing coordinator’s existing screen reachable', () => {
   const store = standalone()
   assert.equal(store.getState().role, 'housing-coordinator')
-  assert.equal(store.getState().route, 'housing')
+  assert.equal(store.getState().route, 'housing-home')
+  assert.match(page(store), /Open Housing/)
+  assert.doesNotMatch(page(store), /data-form="housing-rule"/)
+  store.navigate('housing')
   assert.match(page(store), /Accessible reserve/)
   assert.equal(store.getState().housingRule.accessibleReserveBeds, 2)
   assert.equal(store.getState().diningRule.paceTolerancePct, 15)
@@ -39,6 +42,7 @@ test('every screen renders for every role', () => {
 
 test('housing says when the accessible reserve is short, and the reserve is bounded and recorded', () => {
   const store = standalone()
+  store.navigate('housing')
   assert.match(page(store), /The reserve is short by 2/)
   assert.doesNotMatch(page(store), /S1\d{6}/)
   for (const bad of [{ accessibleReserveBeds: -1 }, { accessibleReserveBeds: 11 }, { accessibleReserveBeds: 1.5 }, { accessibleReserveBeds: Number.NaN }]) {
@@ -140,8 +144,8 @@ test('draft events are counted for the moderator and are not listed for students
 
 test('forms appear only for the role that may use them', () => {
   const store = standalone()
-  assert.match(page(store), /data-form="housing-rule"/)
   store.navigate('housing')
+  assert.match(page(store), /data-form="housing-rule"/)
   assert.doesNotMatch(page(as(store, 'dining-manager').navigate('dining') && store), /data-form="housing-rule"/)
   assert.match(page(store), /data-form="dining-rule"/)
   assert.match(page(as(store, 'events-moderator')), /data-form="announcement"/)
@@ -187,6 +191,7 @@ test('the new campus settings are bounded, owned and recorded', () => {
 
 test('housing, parking and safety show the new answers as counts only, labelled as samples', () => {
   const store = standalone()
+  store.navigate('housing')
   assert.match(page(store), /Roommate matches/)
   assert.match(page(store), /Repair crews on/)
   assert.match(page(store), /Sample records for demonstration/)

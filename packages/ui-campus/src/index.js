@@ -12,6 +12,7 @@ import {
 import { renderAnnouncements, renderDining, renderEvents, renderHousing, renderModeration, renderParking, renderSafety } from './views.js'
 import { campusApi, campusResources } from './api.js'
 import { diningExtrasPart } from './dining-part.js'
+import { housingHomeRoute, renderHousingHome } from './housing-home.js'
 
 export * from './data.js'
 export { renderAnnouncements, renderDining, renderEvents, renderHousing, renderModeration, renderParking, renderSafety } from './views.js'
@@ -160,6 +161,7 @@ export const announcementPart = definePart({
 })
 
 export const CAMPUS_ROUTES = Object.freeze({
+  housingHome: housingHomeRoute,
   housing: Object.freeze({ id: 'housing', label: 'Housing', icon: '⌂' }),
   dining: Object.freeze({ id: 'dining', label: 'Dining', icon: '◔' }),
   parking: Object.freeze({ id: 'parking', label: 'Parking', icon: '▤' }),
@@ -173,11 +175,11 @@ export const CAMPUS_ROUTES = Object.freeze({
 export const housingCoordinatorModule = defineModule({
   headerLayout: 'rail',
   id: 'housing-coordinator',
-  platform: { roles: ['housing-coordinator'], routes: campusResources['housing-coordinator'], domain: campusApi },
+  platform: { roles: ['housing-coordinator'], routes: campusResources['housing-coordinator'], domain: campusApi, sections: { 'housing-home': { render: renderHousingHome } } },
   requires: [housingPart, roommatePart],
-  role: roleOf('housing-coordinator', 'housing'),
-  routes: [CAMPUS_ROUTES.housing],
-  views: { housing: renderHousing },
+  role: roleOf('housing-coordinator', 'housing-home'),
+  routes: [CAMPUS_ROUTES.housingHome, CAMPUS_ROUTES.housing],
+  views: { 'housing-home': renderHousingHome, housing: renderHousing },
   grants: ['rules.housing', 'rules.roommate'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “How many accessible beds are open?”',

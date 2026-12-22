@@ -30,6 +30,12 @@ test('each connected campus role loads only its own server route and no seeded c
     await store.ready
     assert.equal(store.getState().role, role)
     assert.deepEqual(seen, paths)
+    if (role === 'housing-coordinator') {
+      assert.equal(store.getState().route, 'housing-home')
+      assert.match(page(store), /Open Housing/)
+      assert.doesNotMatch(page(store), /server-housing-coordinator/)
+      store.navigate('housing'); await store.load()
+    }
     assert.match(page(store), new RegExp(`server-${role}|No decisions for this office`))
     assert.doesNotMatch(page(store), /Inject a ledger fault|Gamma Hall|Sofia Alvarez/)
     assert.equal(typeof store.setHousingRule, 'undefined')

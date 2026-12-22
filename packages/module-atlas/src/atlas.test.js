@@ -72,3 +72,9 @@ test('a route label supplied as a message is recorded by its key and shown by th
   assert.equal(screenLabelOf(JSON.parse(JSON.stringify(first))), 'route.decisions')
   assert.equal(screenLabelOf('Decisions'), 'Decisions')
 })
+
+// 8.14.40: a Home entry shares the existing housing workspace; eligibility is unchanged.
+test('housing Home and Housing retain dorms workspace ownership', async () => {
+  const { ROUTE_MODULES } = await import('../../../src/contracts/module-atlas.js')
+  assert.deepEqual(ROUTE_MODULES['housing-coordinator'], { 'housing-home': 'dorms', housing: 'dorms' })
+})

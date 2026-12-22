@@ -3492,6 +3492,13 @@
           "id": "housing",
           "label": "Housing",
           "href": "#/housing-coordinator/housing"
+        },
+        {
+          "id": "housing-home",
+          "label": {
+            "messageKey": "campus.housing.home"
+          },
+          "href": "#/housing-coordinator/housing-home"
         }
       ],
       "demoRoutes": [],
@@ -4156,12 +4163,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": null,
-    "committedAt": null,
-    "sha256": "36d18b1820082c524c3d6895dfd2f4c42850196f3173eccaeed9adce4028b3bc",
+    "commit": "f8822c3759414cf42a08110b3820dbb06cf91abb",
+    "committedAt": "2026-12-21T20:39:58-05:00",
+    "sha256": "da2e959d3c105667ffb4462f3a591804d7a743f567a2b3ed5399331fbc0db894",
     "stepCounts": {
-      "complete": 919,
-      "roadmap": 280
+      "complete": 939,
+      "roadmap": 281
     },
     "modules": {
       "admissions": [
@@ -5472,12 +5479,30 @@
         {
           "id": "8.23.24",
           "title": "Serve the registrar's attention items from the events and show them in the command center",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-21"
         },
         {
           "id": "8.23.28",
           "title": "Serve graduation-at-risk, credential eligibility and policy-exception counts to the registrar from governed reads",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.23.33",
+          "title": "Show failed integrations in the registrar command center",
+          "status": "complete",
+          "completedAt": "2026-12-21"
+        },
+        {
+          "id": "8.23.34",
+          "title": "Show cancelled sections in the registrar command center",
+          "status": "complete",
+          "completedAt": "2026-12-21"
+        },
+        {
+          "id": "8.23.35",
+          "title": "Show transfer transcripts and requirement changes in the registrar command center",
           "status": "roadmap",
           "completedAt": null
         },
@@ -6168,14 +6193,14 @@
         {
           "id": "8.25.8",
           "title": "Review and enrich the scheduler Decisions screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-21"
         },
         {
           "id": "8.25.9",
           "title": "Review and enrich the scheduler Scenario gate screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-21"
         },
         {
           "id": "8.25.10",
@@ -6186,8 +6211,8 @@
         {
           "id": "8.25.11",
           "title": "Serve the scheduling gate and scenario results from the platform",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-21"
         },
         {
           "id": "8.25.12",
@@ -6458,12 +6483,30 @@
         {
           "id": "8.23.24",
           "title": "Serve the registrar's attention items from the events and show them in the command center",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-21"
         },
         {
           "id": "8.23.28",
           "title": "Serve graduation-at-risk, credential eligibility and policy-exception counts to the registrar from governed reads",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.23.33",
+          "title": "Show failed integrations in the registrar command center",
+          "status": "complete",
+          "completedAt": "2026-12-21"
+        },
+        {
+          "id": "8.23.34",
+          "title": "Show cancelled sections in the registrar command center",
+          "status": "complete",
+          "completedAt": "2026-12-21"
+        },
+        {
+          "id": "8.23.35",
+          "title": "Show transfer transcripts and requirement changes in the registrar command center",
           "status": "roadmap",
           "completedAt": null
         },
@@ -8590,6 +8633,12 @@
           "completedAt": null
         },
         {
+          "id": "8.14.40",
+          "title": "Add a housing coordinator Home route before mobile cards",
+          "status": "complete",
+          "completedAt": "2026-12-21"
+        },
+        {
           "id": "8.41.3",
           "title": "Compose a unique personalized admissions offer presentation",
           "status": "complete",
@@ -8982,6 +9031,12 @@
           "completedAt": null
         },
         {
+          "id": "8.14.40",
+          "title": "Add a housing coordinator Home route before mobile cards",
+          "status": "complete",
+          "completedAt": "2026-12-21"
+        },
+        {
           "id": "8.41.3",
           "title": "Compose a unique personalized admissions offer presentation",
           "status": "complete",
@@ -9338,6 +9393,12 @@
           "completedAt": null
         },
         {
+          "id": "8.14.40",
+          "title": "Add a housing coordinator Home route before mobile cards",
+          "status": "complete",
+          "completedAt": "2026-12-21"
+        },
+        {
           "id": "8.41.3",
           "title": "Compose a unique personalized admissions offer presentation",
           "status": "complete",
@@ -9680,6 +9741,12 @@
           "title": "Move the ui-campus screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
+        },
+        {
+          "id": "8.14.40",
+          "title": "Add a housing coordinator Home route before mobile cards",
+          "status": "complete",
+          "completedAt": "2026-12-21"
         },
         {
           "id": "8.54.1",
@@ -10054,6 +10121,12 @@
           "title": "Move the ui-campus screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
+        },
+        {
+          "id": "8.14.40",
+          "title": "Add a housing coordinator Home route before mobile cards",
+          "status": "complete",
+          "completedAt": "2026-12-21"
         },
         {
           "id": "8.31.1",
@@ -10564,6 +10637,12 @@
           "title": "Decide the UI surface for compliance",
           "status": "complete",
           "completedAt": "2026-12-03"
+        },
+        {
+          "id": "9.3.2",
+          "title": "Publish Atlas coverage evidence and a pilot decision",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "review-workspace": [
@@ -11614,6 +11693,12 @@
           "title": "Reword the admissions rule checks so a missing item no longer reads as a complete file",
           "status": "complete",
           "completedAt": "2026-12-16"
+        },
+        {
+          "id": "8.9.21",
+          "title": "Investigate and repair the student application-status privacy browser regression",
+          "status": "complete",
+          "completedAt": "2026-12-21"
         }
       ],
       "ui-advisor": [
@@ -12140,6 +12225,12 @@
           "title": "Move the ui-campus screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
+        },
+        {
+          "id": "8.14.40",
+          "title": "Add a housing coordinator Home route before mobile cards",
+          "status": "complete",
+          "completedAt": "2026-12-21"
         }
       ],
       "ui-catalog": [
@@ -13522,42 +13613,84 @@
         {
           "id": "8.23.22",
           "title": "Record registration holds placed or removed and courses dropped as events",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-20"
         },
         {
           "id": "8.23.23",
-          "title": "Record section cancelled and grade amended as events",
-          "status": "roadmap",
-          "completedAt": null
+          "title": "Record grade amended as an event",
+          "status": "complete",
+          "completedAt": "2026-12-21"
         },
         {
           "id": "8.23.24",
           "title": "Serve the registrar's attention items from the events and show them in the command center",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-21"
         },
         {
           "id": "8.23.25",
-          "title": "Record transfer transcript arrived and academic requirement changed as events",
-          "status": "roadmap",
-          "completedAt": null
+          "title": "Superseded: transfer transcript and requirement events move to 8.23.30 and 8.23.31",
+          "status": "complete",
+          "completedAt": "2026-12-21"
         },
         {
           "id": "8.23.26",
           "title": "Record integration failed as an event and show it to the registrar",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-21"
         },
         {
           "id": "8.23.27",
           "title": "Decide, for each event family, whether any automatic resolution is allowed",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-21"
         },
         {
           "id": "8.23.28",
           "title": "Serve graduation-at-risk, credential eligibility and policy-exception counts to the registrar from governed reads",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.23.29",
+          "title": "Add a section status to the sections import and record section cancelled as an event",
+          "status": "complete",
+          "completedAt": "2026-12-21"
+        },
+        {
+          "id": "8.23.30",
+          "title": "Add transfer credits to the college data and record transfer transcript arrived as an event",
+          "status": "complete",
+          "completedAt": "2026-12-21"
+        },
+        {
+          "id": "8.23.31",
+          "title": "Add program requirements to the college data and record academic requirement changed as an event",
+          "status": "complete",
+          "completedAt": "2026-12-21"
+        },
+        {
+          "id": "8.23.32",
+          "title": "Wire campus connection failures to the platform ledger in the launcher",
+          "status": "complete",
+          "completedAt": "2026-12-21"
+        },
+        {
+          "id": "8.23.33",
+          "title": "Show failed integrations in the registrar command center",
+          "status": "complete",
+          "completedAt": "2026-12-21"
+        },
+        {
+          "id": "8.23.34",
+          "title": "Show cancelled sections in the registrar command center",
+          "status": "complete",
+          "completedAt": "2026-12-21"
+        },
+        {
+          "id": "8.23.35",
+          "title": "Show transfer transcripts and requirement changes in the registrar command center",
           "status": "roadmap",
           "completedAt": null
         }
@@ -13758,14 +13891,14 @@
         {
           "id": "8.25.8",
           "title": "Review and enrich the scheduler Decisions screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-21"
         },
         {
           "id": "8.25.9",
           "title": "Review and enrich the scheduler Scenario gate screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-21"
         },
         {
           "id": "8.25.10",
@@ -13776,8 +13909,8 @@
         {
           "id": "8.25.11",
           "title": "Serve the scheduling gate and scenario results from the platform",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-21"
         },
         {
           "id": "8.25.12",

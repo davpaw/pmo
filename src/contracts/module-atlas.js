@@ -85,7 +85,7 @@ export const ROUTE_MODULES = Object.freeze({
   'id-office': Object.freeze({ credentials: 'student-id', production: 'student-id' }),
   'department-admin': Object.freeze({ access: 'people', inbox: 'people', separation: 'people', reviews: 'people' }),
   'access-admin': Object.freeze({ inbox: 'people', access: 'people', separation: 'people', reviews: 'people' }),
-  'housing-coordinator': Object.freeze({ housing: 'dorms' }),
+  'housing-coordinator': Object.freeze({ 'housing-home': 'dorms', housing: 'dorms' }),
   'dining-manager': Object.freeze({ dining: 'food-plans' }),
   'parking-manager': Object.freeze({ parking: 'parking' }),
   'safety-responder': Object.freeze({ safety: 'safety' }),
