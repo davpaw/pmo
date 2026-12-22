@@ -6,11 +6,12 @@ import { HOUSING_HOME_MESSAGES } from './housing-home.js'
 
 const page = store => renderAppHtml(store.getState(), store.meta)
 
-test('housing Home has one heading and opens the existing forms without declaring cards early', () => {
+test('housing Home keeps its desktop entry and cards open the existing forms', () => {
   const store = createHost({ modules: [housingCoordinatorModule] })
   assert.equal(store.getState().route, 'housing-home')
   assert.deepEqual(store.meta.routes['housing-coordinator'].map(route => route.id), ['housing-home', 'housing'])
-  assert.equal(housingCoordinatorModule.mobile, undefined)
+  assert.equal(housingCoordinatorModule.mobile.cards.length, 3)
+  assert.ok(housingCoordinatorModule.mobile.cards.every(card => card.route === 'housing'))
   assert.equal((page(store).match(/<h1[\s>]/g) || []).length, 1)
   assert.match(page(store), /data-action="navigate" data-route="housing"[^>]*>Open Housing/)
   assert.doesNotMatch(page(store), /data-form="(?:housing|roommate)-rule"/)

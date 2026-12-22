@@ -105,3 +105,36 @@ actual versus 35/24 expected). Requirements and preserved evidence are in
 `docs/plans/HOST-METADATA-COUNT-FIXTURES.md`; separate step 6.1.109 repairs those
 host fixtures before 8.14.40. No failed CI check is treated as a pass. The fixture
 prototype and its approval scope are unchanged.
+
+
+## Implementation evidence
+
+Prerequisite 8.14.40 is delivered on main by #1516. The 8.14.33 implementation
+uses exactly three declarations on the existing shared shell. Each opens Housing;
+wide Home keeps the minimal entry. Its summaries use the existing demo models or
+current authorized server fields, and the existing office review selector is
+shared with the count. Missing review models are unavailable; an existing empty
+queue is genuinely empty. No second inbox or synthetic connected count is added.
+
+The common Ask input uses the kernel's existing localized default. New card and
+read-navigation messages are whole English/Spanish messages, with shared number
+and plural formatting. The existing Housing body, governed controls and fixed
+shared role header are retained. Demo provenance follows the shared card-summary
+pattern and is explicit; no names, pair members or inferred accessible counts
+appear in summaries.
+
+Before full-quality review: Campus passes 46 tests and the composed suite passes
+184. The real-host Chrome journey passes 912 rendered Home/Housing surfaces,
+including populated, empty, unavailable and denied evidence, both languages and
+directions, two text sizes, three themes and five widths. It checks explicit
+server totals, zero versus unavailable, exclusion of recent requests, no private
+canaries on Home, one Home h1, AI first, named controls, no horizontal overflow
+and native Enter navigation through the existing target. Full local quality,
+exact pushed-head CI and main delivery remain required; no deployment is authorized.
+
+Final boundary review: connected review states use the canonical proposal-status
+contract; the existing legacy demo pending/withdrawn/closed states remain valid
+only in demonstration mode. Unknown states cannot become a zero count. All ten
+focused model checks pass after this refinement; final package/browser/full
+quality will run on the refreshed head. The displayed unavailable message and
+approved design remain the same.

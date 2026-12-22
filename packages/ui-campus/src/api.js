@@ -32,6 +32,8 @@ const REVIEW_UNITS = Object.freeze({
 })
 const units = proposal => proposal.workUnitIds || proposal.steps?.map(step => step.workUnitId) || []
 const relevant = (proposal, role) => units(proposal).some(id => REVIEW_UNITS[role]?.includes(id))
+/** Shared office scope for the existing inbox screen and its condensed count. */
+export const campusReviewQueue = (body, role) => (body.queue || []).filter(item => relevant(item, role))
 const held = new WeakMap()
 const recentOutcome = new WeakMap()
 const field = (form, name) => String(form.elements.namedItem(name)?.value ?? '').trim()
@@ -63,7 +65,7 @@ export const campusApi = Object.freeze({
   render(id, body, state) {
     const role = state.role
     if (id === 'campus-inbox') {
-      const waiting = (body.queue || []).filter(item => relevant(item, role))
+      const waiting = campusReviewQueue(body, role)
       const recent = (body.recent || []).filter(item => relevant(item, role))
       const outcome = state.actor && recentOutcome.get(state.actor)
       return html`<p>Only requests assigned to this office can be decided. The server checks the decision and keeps approval separate from execution.</p>

@@ -13,6 +13,7 @@ import { renderAnnouncements, renderDining, renderEvents, renderHousing, renderM
 import { campusApi, campusResources } from './api.js'
 import { diningExtrasPart } from './dining-part.js'
 import { housingHomeRoute, renderHousingHome } from './housing-home.js'
+import { housingMobile, housingMobileText } from './housing-mobile.js'
 
 export * from './data.js'
 export { renderAnnouncements, renderDining, renderEvents, renderHousing, renderModeration, renderParking, renderSafety } from './views.js'
@@ -181,10 +182,18 @@ export const housingCoordinatorModule = defineModule({
   routes: [CAMPUS_ROUTES.housingHome, CAMPUS_ROUTES.housing],
   views: { 'housing-home': renderHousingHome, housing: renderHousing },
   grants: ['rules.housing', 'rules.roommate'],
+  mobile: housingMobile,
   assistant: routeAssistant({
-    placeholder: 'Ask, e.g. “How many accessible beds are open?”',
     hint: 'For example: show open beds, or change the accessible reserve.',
-    intents: [{ id: 'housing', match: /bed|room|housing|accessible|reserve|arrival|roommate|repair|maintenance|crew|setting/, route: 'housing' }],
+    intents: [{
+      id: 'housing',
+      match: /bed|room|housing|accessible|reserve|arrival|roommate|repair|maintenance|crew|setting|alojamiento|cama|habitaci[oó]n|pareja|compañer|solicitudes/,
+      route: 'housing',
+      describe: (ctx, item) => {
+        const state = ctx.get?.() || {}
+        return { title: housingMobileText(state, 'answer.title'), lines: [housingMobileText(state, 'answer.detail')], action: { label: housingMobileText(state, 'answer.title'), route: item.id } }
+      },
+    }],
   }),
   tour: [
     'See open beds, how many are accessible, and whether the reserve is short. Counts only, no names.',
