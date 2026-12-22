@@ -273,3 +273,21 @@ test('browser History tab lists versions with author, reviewers and reason, comp
  assert.deepEqual(await p.evaluate(`window.posted.find(entry=>entry.path==='/v1/platform/policies/rollback').body`),{policyId:'release',version:1,effectiveFrom:'2027-01-01T00:00:00.000Z',effectiveUntil:null,changeNote:'Restore the first version'})
  assert.equal(await p.evaluate(`window.posted.every(entry=>entry.path==='/v1/platform/policies/rollback')`),true,'a rollback only proposes a draft')
 })
+
+test('browser connected Policy library lists the open filters and says what is missing at 320px and 200% text in English and Spanish, left to right and right to left',{skip:chrome?false:'Chrome is not installed',timeout:90000},async t=>{
+ const page=await launch(t),p=await page()
+ await p.send('Emulation.setDeviceMetricsOverride',{width:320,height:800,deviceScaleFactor:1,mobile:false})
+ await p.evaluate(`window.historyRows=[{id:'bare',version:1,title:'Server bare policy',effectiveFrom:'2026-01-01',inventory:{state:'active'}}]`)
+ for(const [language,dir,title,filters,owner,source] of [['en','ltr','Policy library','Open filters','Owner not recorded','No source recorded'],['es','ltr','Biblioteca de políticas','Filtros abiertos','Responsable no registrado','Sin fuente registrada'],['es','rtl','Biblioteca de políticas','Filtros abiertos','Responsable no registrado','Sin fuente registrada'],['en','rtl','Policy library','Open filters','Owner not recorded','No source recorded']]){
+  const label=`${language}/${dir}`
+  await p.evaluate(`document.documentElement.dir='${dir}';window.store.setPreferences({language:'${language}',locale:'${language==='es'?'es-US':'en-US'}',dir:'${dir}',textSize:2});window.store.navigate('policy-library')`)
+  await p.wait(`document.querySelector('#app h1')?.textContent.includes(${JSON.stringify(title)}) && document.querySelector('[data-open-filters]')`)
+  assert.equal(await p.evaluate(`document.querySelectorAll('#app h1').length`),1,`${label}: one heading`)
+  const text=await p.evaluate(`document.querySelector('#app main').textContent`)
+  for(const word of [filters,owner,source,'Server bare policy']) assert.ok(text.includes(word),`${label}: ${word}`)
+  assert.ok(!/\[object|undefined|NaN/.test(text),`${label}: leaked value`)
+  assert.equal(await p.evaluate(`document.documentElement.scrollWidth<=window.innerWidth+1`),true,`${label}: fits 320px`)
+  assert.equal(await p.evaluate(`[...document.querySelectorAll('#app main button, #app main select, #app main input')].every(b=>!b.offsetParent||b.getBoundingClientRect().height>=43)`),true,`${label}: targets are 44px`)
+  assert.equal(await p.evaluate(`[...document.querySelectorAll('#app main select, #app main input, #app main button')].every(c=>c.labels?.length||c.textContent.trim()||c.getAttribute('aria-label'))`),true,`${label}: controls are named`)
+ }
+})

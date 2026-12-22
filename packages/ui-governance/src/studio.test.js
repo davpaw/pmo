@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { toHtml } from '@highered/shared-ui'
-import { renderStudio, renderStudioBanner, renderStudioDrafts, renderStudioFindings, renderStudioHistory } from './views.js'
+import { renderStudio, renderStudioBanner, renderStudioDrafts, renderStudioFindings, renderStudioHistory, renderStudioLibrary } from './views.js'
 import { POLICIES, flaggedAt, proposalFromWords } from './policies.js'
 import { POLICY_COPY, studioMessages } from './studio-copy.js'
 
@@ -195,4 +195,47 @@ test('History is in Spanish with the same keys, and a reviewer sees no rollback 
   const reader = toHtml(renderStudioHistory({ ...state({}, []), role: 'reviewer', historyAt: '' }, meta))
   assert.doesNotMatch(reader, /data-action="rollback-draft"/)
   assert.match(reader, /Only a policy author can propose a rollback/)
+})
+
+// Step 8.20.9: the Policy library tab lists the sample policies with the same filters, the open filters, and distinct policies apart from versions.
+const library = (preferences, libraryFilters = {}) => toHtml(renderStudioLibrary({ ...state(preferences, []), libraryFilters }))
+
+test('the library names the tab, marks the data synthetic and shows owner, version, state, objective and source for each policy', () => {
+  const out = library({})
+  assert.match(out, /<h1>Policy library<\/h1>/)
+  assert.match(out, /data-sample="synthetic"/)
+  for (const id of ['pol-overload', 'pol-transfer', 'pol-waitlist']) assert.match(out, new RegExp(`data-library="${id}"`))
+  assert.match(out, /Version 3 · active/)
+  assert.match(out, /Provost office/)
+  assert.match(out, /Protect students from loads they are unlikely to finish\./)
+  assert.match(out, /No source recorded/)
+  assert.match(out, /No filters are open\. Every sample policy is listed\./)
+  assert.match(out, /3 policies match these filters\./)
+  for (const name of ['search', 'groupBy', 'workspace', 'module', 'category', 'organization', 'jurisdiction', 'framework', 'duration', 'state', 'owner', 'at']) assert.match(out, new RegExp(`<label for="lib-${name}">`))
+  assert.doesNotMatch(out, /data-action="(publish|submit)-draft"|undefined|NaN|\[object/)
+})
+
+test('library filters narrow the list, are listed by name, and group counts are not added together', () => {
+  const out = library({}, { search: 'transfer', state: 'active' })
+  assert.match(out, /<li data-filter="search">Search title, identifier, objective or source: transfer<\/li>/)
+  assert.match(out, /1 policy matches these filters\./)
+  assert.doesNotMatch(out, /data-library="pol-overload"/)
+  const grouped = library({}, { groupBy: 'category' })
+  assert.match(grouped, /enrollment \(2\)/)
+  assert.match(grouped, /transfer-credit \(1\)/)
+  assert.match(grouped, /Group totals must not be added together\./)
+  assert.match(grouped, /<dt>Distinct policies<\/dt><dd>3<\/dd><dt>Versions<\/dt><dd>5<\/dd>/)
+  assert.match(library({}, { framework: 'ferpa' }), /No sample policy matches these filters\./)
+  assert.match(library({}, { at: '2026-03-01' }), /Version 2 · active/)
+  assert.match(library({}, { at: '2026-03-01' }), /data-library="pol-overload"/)
+  assert.match(library({}, { at: '2025-01-01' }), /scheduled/)
+  assert.match(library({}, { search: '<b>x</b>' }), /&lt;b&gt;x&lt;\/b&gt;/)
+})
+
+test('the library is in Spanish with the same keys', () => {
+  assert.match(library({ language: 'es-US' }), /<h1>Biblioteca de políticas<\/h1>[\s\S]*Sin fuente registrada[\s\S]*Revisión de sobrecarga de créditos/)
+  assert.match(library({ language: 'es-US' }, { owner: 'Registro' }), /1 política coincide con estos filtros\./)
+  const en = studioMessages({}), es = studioMessages({ language: 'es-US' })
+  const keys = ['libTitle', 'libSub', 'libSampleNote', 'libFilters', 'libSearch', 'libGroupBy', 'libWorkspace', 'libModule', 'libCategory', 'libOrganization', 'libJurisdiction', 'libFramework', 'libDuration', 'libState', 'libOwner', 'libAt', 'libAll', 'libApply', 'libClear', 'libOpenFilters', 'libNoFilters', 'libMatch', 'libGroupNote', 'libEmpty', 'libVersion', 'libObjective', 'libSource', 'libEffective', 'libNotRecorded', 'libSourceNone', 'libDependsOn', 'libStartDraft', 'libAssist', 'libFilterNote']
+  for (const key of keys) assert.notEqual(toHtml(es.m(key, { count: 2, version: 1 })), toHtml(en.m(key, { count: 2, version: 1 })), key)
 })

@@ -5,10 +5,10 @@ import { html, toHtml, button } from '@highered/shared-ui'
 import {
   POLICIES, assessPolicyChange, isValidValue, policyById, proposalFromWords, reviewersRequired, simulatePolicy,
 } from './policies.js'
-import { renderStudio, renderStudioDrafts, renderStudioFindings, renderStudioHistory } from './views.js'
+import { renderStudio, renderStudioDrafts, renderStudioFindings, renderStudioHistory, renderStudioLibrary, LIBRARY_FILTERS } from './views.js'
 
 export * from './policies.js'
-export { renderStudio, renderStudioBanner, renderStudioDrafts, renderStudioFindings, renderStudioHistory } from './views.js'
+export { renderStudio, renderStudioBanner, renderStudioDrafts, renderStudioFindings, renderStudioHistory, renderStudioLibrary } from './views.js'
 
 export const DICTIONARY_ENTITIES = Object.freeze([
   {
@@ -164,6 +164,7 @@ export const governancePart = definePart({
     policies: POLICIES.map((policy) => ({ id: policy.id, value: policy.param.value, version: policy.version })),
     drafts: [],
     historyAt: '',
+    libraryFilters: {},
   }),
 
   actions: (ctx) => {
@@ -179,6 +180,19 @@ export const governancePart = definePart({
         const day = String(value ?? '').trim()
         if (day && (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(day)))) return { ok: false, code: 'INVALID_DATE' }
         ctx.set({ historyAt: day })
+        return { ok: true }
+      },
+
+      /** The Policy library filters. A view setting only: unknown names are dropped and values are trimmed and bounded. */
+      setLibraryFilters(values) {
+        const next = {}
+        for (const key of LIBRARY_FILTERS) {
+          const value = String(values?.[key] ?? '').trim().slice(0, 200)
+          if (!value) continue
+          if (key === 'at' && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value)))) return { ok: false, code: 'INVALID_DATE' }
+          next[key] = value
+        }
+        ctx.set({ libraryFilters: next })
         return { ok: true }
       },
 
@@ -330,6 +344,7 @@ export const governancePart = definePart({
       'submit-draft': (store, el, ui) => { ui.focusMain(); store.submitDraft(el.dataset.id) },
       'publish-draft': (store, el, ui) => { ui.focusMain(); store.publishDraft(el.dataset.id) },
       'history-at-clear': (store) => store.setHistoryAt(''),
+      'library-filters-clear': (store) => store.setLibraryFilters({}),
       /** A rollback is only ever a new draft: it still has to be simulated, reviewed and published. */
       'rollback-draft': (store, el) => { if (store.createDraft(el.dataset.id, el.dataset.value)?.ok) store.navigate('policy-drafts') },
     },
@@ -337,6 +352,7 @@ export const governancePart = definePart({
       'propose-draft': (store, form) => store.proposeDraft(form.elements.words.value),
       'new-draft': (store, form) => store.createDraft(form.dataset.id, form.elements.value.value),
       'history-at': (store, form) => store.setHistoryAt(form.elements.at.value),
+      'library-filters': (store, form) => store.setLibraryFilters(Object.fromEntries(LIBRARY_FILTERS.map((key) => [key, form.elements.namedItem(key)?.value]))),
       'draft-value': (store, form) => store.setDraftValue(form.dataset.id, form.elements.value.value),
       review: (store, form, event) => store.reviewDraft(form.dataset.id, event.submitter?.value, form.elements.note.value),
     },

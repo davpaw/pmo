@@ -359,4 +359,77 @@ export const renderStudioHistory = (state, meta) => {
   </div>`
 }
 
+/**
+ * The Policy library tab of the standalone studio (8.20.9): the sample policies with the same filters as the connected view, the open
+ * filters listed, and distinct policies counted apart from versions. Group totals are never added together because one policy can sit in
+ * several groups. Missing values say so. It reads; opening the studio or a draft is left to the person.
+ */
+export const LIBRARY_FILTERS = Object.freeze(['search', 'groupBy', 'workspace', 'module', 'category', 'organization', 'jurisdiction', 'framework', 'duration', 'state', 'owner', 'at'])
+const LIBRARY_FACETS = Object.freeze(['workspace', 'module', 'category', 'organization', 'jurisdiction', 'framework'])
+const LIBRARY_STATES = Object.freeze(['active', 'scheduled', 'expired', 'superseded'])
+const facetValues = (policy, key) => [policy.library?.[key]].flat().filter(Boolean)
+const inForceAt = (policy, day) => (day ? policy.changes.find((change) => change.at <= day) : policy.changes[0])
+const libraryRows = (state, t) => {
+  const filters = state.libraryFilters || {}
+  const needle = String(filters.search || '').trim().toLowerCase()
+  const owner = String(filters.owner || '').trim().toLowerCase()
+  const day = ISO_DAY.test(filters.at || '') ? filters.at : ''
+  return POLICIES.flatMap((policy) => {
+    const words = t.policyText(policy)
+    const version = inForceAt(policy, day)
+    const policyState = version ? 'active' : 'scheduled'
+    if (needle && ![words.name, policy.id, words.objective].some((value) => String(value || '').toLowerCase().includes(needle))) return []
+    if (owner && !String(words.owner || '').toLowerCase().includes(owner)) return []
+    if (filters.state && filters.state !== policyState) return []
+    if (filters.duration && filters.duration !== policy.library?.duration) return []
+    if (LIBRARY_FACETS.some((key) => filters[key] && !facetValues(policy, key).includes(filters[key]))) return []
+    return [{ policy, words, version, policyState, count: policy.changes.filter((change) => !day || change.at <= day).length }]
+  })
+}
+export const renderStudioLibrary = (state) => {
+  const t = studioMessages(state.preferences)
+  const f = createFormatters(state.preferences)
+  const filters = state.libraryFilters || {}
+  const rows = libraryRows(state, t)
+  const names = { search: 'libSearch', groupBy: 'libGroupBy', workspace: 'libWorkspace', module: 'libModule', category: 'libCategory', organization: 'libOrganization', jurisdiction: 'libJurisdiction', framework: 'libFramework', duration: 'libDuration', state: 'libState', owner: 'libOwner', at: 'libAt' }
+  const choices = (key) => key === 'groupBy' ? LIBRARY_FACETS : key === 'state' ? LIBRARY_STATES : [...new Set(POLICIES.flatMap((policy) => facetValues(policy, key === 'duration' ? 'duration' : key)))].sort()
+  const field = (key) => ['search', 'owner', 'at'].includes(key)
+    ? html`<div class="field"><label for="lib-${key}">${t.m(names[key])}</label><input id="lib-${key}" name="${key}" type="${key === 'at' ? 'date' : 'search'}" value="${filters[key] || ''}" /></div>`
+    : html`<div class="field"><label for="lib-${key}">${t.m(names[key])}</label><select id="lib-${key}" name="${key}"><option value="">${t.m('libAll')}</option>${choices(key).map((value) => html`<option value="${value}" ${filters[key] === value ? raw('selected') : ''}>${key === 'groupBy' ? t.s(names[value]) : value}</option>`)}</select></div>`
+  const open = LIBRARY_FILTERS.filter((key) => filters[key])
+  const facet = LIBRARY_FACETS.includes(filters.groupBy) ? filters.groupBy : ''
+  const groups = facet
+    ? [...new Set(rows.flatMap((row) => facetValues(row.policy, facet).length ? facetValues(row.policy, facet) : [t.s('libUnclassified')]))].sort().map((name) => [name, rows.filter((row) => (facetValues(row.policy, facet).length ? facetValues(row.policy, facet) : [t.s('libUnclassified')]).includes(name))])
+    : [[null, rows]]
+  const none = t.m('libNotRecorded')
+  const card = ({ policy, words, version, policyState, count }) => html`<article class="card" data-library="${policy.id}" aria-labelledby="lib-${policy.id}">
+      <h3 id="lib-${policy.id}">${words.name}</h3>
+      <p><code>${policy.id}</code> · ${t.m('libVersion', { version: t.number(version?.version ?? policy.version) })} · ${policyState} · ${pill([label(t.m('libVersions')) + ': ' + t.number(count), 'neutral'])}</p>
+      <dl class="compare">
+        <div><dt>${t.m('libObjective')}</dt><dd>${words.objective || none}</dd></div>
+        <div><dt>${t.m('libOwnerField')}</dt><dd>${words.owner || none}</dd></div>
+        <div><dt>${t.m('libEffective')}</dt><dd>${t.m('libEffectiveRange', { from: label(f.date(version?.at || policy.effectiveFrom)) })}</dd></div>
+        <div><dt>${t.m('libSource')}</dt><dd>${t.m('libSourceNone')}</dd></div>
+        <div><dt>${t.m('libDependsOn')}</dt><dd>${[...words.workUnits, ...words.roles, ...words.related].join(', ') || none}</dd></div>
+      </dl>
+      <div class="row">${button({ label: label(t.m('libStartDraft')), data: { action: 'navigate', route: 'studio' } })}</div>
+    </article>`
+  return html`<div class="stack">
+    <header class="page-head"><div><h1>${t.m('libTitle')}</h1><p class="muted">${t.m('libSub')}</p></div></header>
+    ${pausedNote(state)}
+    <section class="stack" data-sample="synthetic" aria-label="${label(t.m('libFilters'))}">
+      <p class="muted">${t.m('libSampleNote')}</p>
+      <form class="fields" data-form="library-filters">${LIBRARY_FILTERS.map(field)}<div class="row">${button({ label: label(t.m('libApply')), type: 'submit', kind: 'primary' })}${open.length ? button({ label: label(t.m('libClear')), data: { action: 'library-filters-clear' } }) : ''}</div></form>
+      <section aria-label="${label(t.m('libOpenFilters'))}" data-open-filters="${open.length}"><h2>${t.m('libOpenFilters')}</h2>
+        ${open.length ? html`<ul class="plain">${open.map((key) => html`<li data-filter="${key}">${t.m('libFilterLine', { name: t.s(names[key]), value: key === 'at' ? label(f.date(filters[key])) : key === 'groupBy' ? t.s(names[filters[key]] || 'libAll') : filters[key] })}</li>`)}</ul>` : html`<p>${t.m('libNoFilters')}</p>`}</section>
+      <dl><dt>${t.m('libPolicies')}</dt><dd>${t.number(rows.length)}</dd><dt>${t.m('libVersions')}</dt><dd>${t.number(rows.reduce((sum, row) => sum + row.count, 0))}</dd></dl>
+      <p role="status">${t.m('libMatch', { count: rows.length })}</p>
+      ${facet ? html`<p class="muted">${t.m('libGroupNote')}</p>` : ''}
+      ${rows.length ? groups.map(([name, list]) => name === null ? list.map(card) : html`<section class="stack" data-group="${name}" aria-label="${name}"><h2>${t.m('libGroupHeading', { name, count: t.number(list.length) })}</h2>${list.map(card)}</section>`) : html`<p role="status">${t.m('libEmpty')}</p>`}
+      <p class="muted">${t.m('libAssist')}</p>
+      <p class="muted">${t.m('libFilterNote')}</p>
+    </section>
+  </div>`
+}
+
 /* ---------- Audit ---------- */
