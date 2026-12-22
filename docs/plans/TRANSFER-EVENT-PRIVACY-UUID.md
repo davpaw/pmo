@@ -29,3 +29,24 @@ Run the focused file and full platform-server group, PMO checks, upstream
 verification and exact-head finish. Record full local/CI outcomes honestly in
 its implementation PR. This follow-up records an independent baseline fixture
 issue; it does not change Housing implementation scope or evidence.
+
+
+## Implementation evidence
+
+The same assertion failed in Housing CI run 50956318295, platform job
+157307792368, on allowed import UUID
+`a540932a-a37e-4f9b-b770-044b84f12fa4`. Both local and CI emitted the exact
+count-only payload; neither result is represented as passing. The original
+Housing local run passed its other seven groups and all 33 smoke checks.
+
+Step 6.1.110 extracts the existing exact refs/payload and nonnumeric leakage
+assertions into one test helper, also requiring a nonempty string import ID.
+The exact shape excludes credit fields rather than scanning numeric fragments
+inside an allowed ID. Both captured UUIDs are deterministic regressions.
+Positive controls add numeric/string credits, institution, course and name and
+prove they still fail. Existing real import actor, repeat/evaluation and denied
+read checks remain. No production source, import contract, ID generation,
+authorization, UI, configuration or deployment is changed.
+
+The focused file passes all 16 tests. Required package/full local quality,
+pushed-head CI, upstream and finish checks remain pending before delivery.

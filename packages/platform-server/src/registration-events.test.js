@@ -155,6 +155,25 @@ test('read access is unchanged for the cancelled event: an administrator and an 
 
 const TRANSFER = (id, tid, status, extra = {}) => ({ student_id: id, transfer_id: tid, institution: 'Northern State College', credits: '12', status, received_date: '2026-12-01', ...extra })
 
+const assertTransferPrivacy = event => {
+  assert.deepEqual(event.entityRefs, [{ type: 'student', id: 'S1' }])
+  assert.equal(typeof event.payload.importId, 'string')
+  assert.ok(event.payload.importId.length > 0)
+  // Credits are excluded by the exact payload shape, not by scanning digits in an allowed identifier.
+  assert.deepEqual(event.payload, { awaitingCredits: 2, workspaceId: 'records', importId: event.payload.importId, cause: 'import_published' })
+  assert.doesNotMatch(JSON.stringify({ refs: event.entityRefs, payload: event.payload }), /Northern|CS101|Ana/)
+}
+
+test('transfer privacy permits captured import UUIDs containing 12 but rejects leaked credit and identifying fields', () => {
+  const event = importId => ({ entityRefs: [{ type: 'student', id: 'S1' }], payload: { awaitingCredits: 2, workspaceId: 'records', importId, cause: 'import_published' } })
+  for (const id of ['f3fb5e0c-df12-462c-928e-86d09e56c8db', 'a540932a-a37e-4f9b-b770-044b84f12fa4']) assertTransferPrivacy(event(id))
+  for (const [field, value] of [['credits', 12], ['credits', '12'], ['institution', 'Northern State College'], ['courseCode', 'CS101'], ['studentName', 'Ana Ng']]) {
+    const leaked = event('f3fb5e0c-df12-462c-928e-86d09e56c8db')
+    leaked.payload[field] = value
+    assert.throws(() => assertTransferPrivacy(leaked), { name: 'AssertionError' }, `${field} must still be rejected`)
+  }
+})
+
 test('what a transfer row means: awaiting evaluation now and not before, and nothing for evaluated, declined or a row that stood', () => {
   const type = REGISTRATION_EVENT_TYPES.transferArrived
   const of = (row, held) => registrationChangeOf('transfer_credits', row, held, { awaiting: () => 2 })
@@ -174,9 +193,7 @@ test('a transfer transcript arriving appends one event with the count awaiting f
   assert.equal(events.length, 2)
   for (const event of events) {
     assert.deepEqual(event.actor, { kind: 'person', id: 'steward-1' })
-    assert.deepEqual(event.entityRefs, [{ type: 'student', id: 'S1' }])
-    assert.deepEqual(event.payload, { awaitingCredits: 2, workspaceId: 'records', importId: event.payload.importId, cause: 'import_published' })
-    assert.doesNotMatch(JSON.stringify({ refs: event.entityRefs, payload: event.payload }), /Northern|CS101|12|Ana/)
+    assertTransferPrivacy(event)
   }
   await load(h, 'transfer_credits', [TRANSFER('S1', 'T1', 'awaiting'), TRANSFER('S1', 'T2', 'evaluated')])
   assert.equal(seen('x', REGISTRATION_EVENT_TYPES.transferArrived).length, 2, 'a repeat and an evaluation record nothing')
