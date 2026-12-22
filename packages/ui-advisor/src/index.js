@@ -1,8 +1,13 @@
 import { apiRequests, requestResources } from '@highered/ui-requests'
-import { defineModule, readGate, roleOf, routeAssistant } from '@highered/ui-kernel'
+import { defineModule, readGate, roleOf, routeAssistant, routeLabel } from '@highered/ui-kernel'
 import { decisionInboxRoute, decisionQueueIntent, requestsPart } from '@highered/ui-requests'
 import { advisorQueuePart } from './advisor-queue-part.js'
 import { renderAdvisorDecisions } from './advisor-decisions-view.js'
+
+/** The advisor's one screen is the shared decision inbox, named by a translated route label (step 8.10.13). */
+export const ADVISOR_ROUTES = Object.freeze([
+  Object.freeze({ ...decisionInboxRoute, label: routeLabel('advisor.route.inbox', { 'en-US': 'Decisions', 'es-US': 'Decisiones' }) }),
+])
 
 /** The platform read the advisor's screen shows. */
 export const ADVISOR_READS = Object.freeze({ queue: 'platform.proposals' })
@@ -17,7 +22,7 @@ export const advisorModule = defineModule({
   id: 'advisor',
   requires: [requestsPart, advisorQueuePart],
   role: roleOf('advisor', 'inbox'),
-  routes: [decisionInboxRoute],
+  routes: [...ADVISOR_ROUTES],
   views: { inbox: readGate(ADVISOR_READS.queue, renderAdvisorDecisions) },
   reads: {
     [ADVISOR_READS.queue]: {

@@ -2527,7 +2527,9 @@
       "pilotPages": [
         {
           "id": "inbox",
-          "label": "Decisions",
+          "label": {
+            "messageKey": "advisor.route.inbox"
+          },
           "href": "#/advisor/inbox"
         }
       ],
@@ -4178,12 +4180,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "183cd412ddb04faf1caed01786b8d52a2d692646",
-    "committedAt": "2026-12-22T08:55:36-05:00",
-    "sha256": "28c5eb2884b87cf7d72c91f3a826f68cdbbac5802fb6cbe5216a0e9ad2e14007",
+    "commit": "9a5ebfe92a56ec8de9aa97c2c36803dc029d4a89",
+    "committedAt": "2026-12-22T17:41:51-05:00",
+    "sha256": "f16dfc727b7ba0c89c49c2e3826325a418158fe272b3b5461c72485d8b3673b1",
     "stepCounts": {
-      "complete": 954,
-      "roadmap": 284
+      "complete": 962,
+      "roadmap": 277
     },
     "modules": {
       "admissions": [
@@ -5368,8 +5370,8 @@
         {
           "id": "8.19.9",
           "title": "Hide Policy studio from an operations person who holds no policy role",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.21.9",
@@ -6390,8 +6392,8 @@
         {
           "id": "8.19.9",
           "title": "Hide Policy studio from an operations person who holds no policy role",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.21.9",
@@ -10588,8 +10590,8 @@
         {
           "id": "8.19.9",
           "title": "Hide Policy studio from an operations person who holds no policy role",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.77.16",
@@ -13222,8 +13224,8 @@
         {
           "id": "8.19.9",
           "title": "Hide Policy studio from an operations person who holds no policy role",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         }
       ],
       "ui-policy": [
@@ -13308,32 +13310,32 @@
         {
           "id": "8.20.14",
           "title": "Add a policy author Home route to the Atlas before mobile cards",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.20.15",
           "title": "Declare the policy role mobile cards over existing routes",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.20.16",
           "title": "Let a policy owner confirm or dismiss a suggested finding and record the decision",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.20.17",
           "title": "Replace the keyword draft box with the governed assistant and a plain-language effect",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.20.18",
           "title": "Show per-policy owner, dates and recent changes on the connected Overview",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.20.19",
@@ -13344,8 +13346,8 @@
         {
           "id": "8.20.20",
           "title": "Add a review due time and overdue state, and show decided reviews on the connected queue",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.20.21",
@@ -13368,6 +13370,12 @@
         {
           "id": "8.20.24",
           "title": "Translate the policy timeline entries and flash messages from the domain code",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.20.25",
+          "title": "Restore the escape guard for governance display text",
           "status": "roadmap",
           "completedAt": null
         }
@@ -14832,8 +14840,8 @@
           {
             "id": "8.83.3",
             "title": "Add a shared safe Markdown course-description reading component",
-            "status": "roadmap",
-            "completedAt": null
+            "status": "complete",
+            "completedAt": "2026-12-21"
           },
           {
             "id": "8.83.4",
