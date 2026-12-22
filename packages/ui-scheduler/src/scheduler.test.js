@@ -7,16 +7,18 @@ import { registrarSchedulerModule, schedulerModule } from './index.js'
 
 const clock = () => new Date('2026-10-18T14:00:00Z')
 const modules = [schedulerModule, registrarSchedulerModule]
-const standalone = () => createHost({ modules, clock })
+const standalone = () => { const store = createHost({ modules, clock }); store.navigate('scenario'); return store }
 const page = (store) => renderAppHtml(store.getState(), store.meta)
-const as = (store, role) => { assert.equal(store.setRole(role).ok, true); return store }
+const as = (store, role) => { assert.equal(store.setRole(role).ok, true); if (role === 'scheduler') store.navigate('scenario'); return store }
 
 const OUTAGE = 'CL-100'
 
-test('the scheduler module runs alone and opens on the scenario as it stands', () => {
-  const store = standalone()
+test('the scheduler module runs alone with Home and opens the scenario as it stands', () => {
+  const store = createHost({ modules, clock })
   assert.equal(store.getState().role, 'scheduler')
-  assert.equal(store.getState().route, 'scenario')
+  assert.equal(store.getState().route, 'scheduler-home')
+  assert.match(page(store), /Open Scenario/)
+  store.navigate('scenario')
   assert.match(page(store), /Current schedule/)
   assert.deepEqual(store.getState().scenarioGate, { maxHardViolations: 0, maxUnassignedPct: 2 })
 })

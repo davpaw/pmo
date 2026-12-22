@@ -11,6 +11,7 @@ import { REGISTRAR_ASKS, SCHEDULER_ASKS, decisionIntent } from './asks.js'
 import { readSentence } from './scenario-model.js'
 import { assumptionText, factsOf, suggestionLines, checkedOf } from './gate-model.js'
 import { percentText, schedulerMessage } from './copy.js'
+import { renderSchedulerHome, schedulerHomeRoute } from './home.js'
 
 export * from './data.js'
 export { renderScenario, renderScheduleGate } from './views.js'
@@ -235,13 +236,12 @@ export const schedulerModule = defineModule({
   id: 'scheduler',
   platform: schedulerPlatform('scheduler'),
   requires: [schedulerPart],
-  role: roleOf('scheduler', 'scenario'),
-  routes: [SCHEDULER_ROUTES.scenario, SCHEDULER_ROUTES.inbox, SCHEDULER_ROUTES.gate],
+  role: roleOf('scheduler', 'scheduler-home'),
+  routes: [schedulerHomeRoute, SCHEDULER_ROUTES.scenario, SCHEDULER_ROUTES.inbox, SCHEDULER_ROUTES.gate],
   asks: SCHEDULER_ASKS,
-  views: { scenario: renderScenario, inbox: renderSchedulerInbox, 'scenario-gate': renderScheduleGate },
+  views: { 'scheduler-home': renderSchedulerHome, scenario: renderScenario, inbox: renderSchedulerInbox, 'scenario-gate': renderScheduleGate },
   grants: ['scenario.simulate', 'scenario.request'],
   assistant: routeAssistant({
-    placeholder: 'Ask, e.g. “What happens with high demand?”',
     hint: 'For example: show the scenario, simulate a room outage, or what the gate allows.',
     intents: [
       { id: 'scenario', match: /scenario|demand|room|outage|simulate|unassigned|schedule|escenario|demanda|aula|simul|horario/, route: 'scenario' },

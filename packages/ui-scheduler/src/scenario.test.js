@@ -7,7 +7,7 @@ import { SCHEDULER_MESSAGES } from './copy.js'
 import { readSentence } from './scenario-model.js'
 
 const clock = () => new Date('2026-10-18T14:00:00Z')
-const standalone = (preferences) => createHost({ modules: [schedulerModule, registrarSchedulerModule], clock, preferences })
+const standalone = (preferences) => { const store = createHost({ modules: [schedulerModule, registrarSchedulerModule], clock, preferences }); store.navigate('scenario'); return store }
 const page = (store) => renderAppHtml(store.getState(), store.meta)
 const main = (store) => page(store).slice(page(store).indexOf('<main'))
 

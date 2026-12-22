@@ -8,6 +8,7 @@ import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-un
 import { DEMAND_RANGE } from './data.js'
 import { renderGateConnected } from './gate-view.js'
 import { completeScenario, renderScenarioConnected } from './scenario-view.js'
+import { renderSchedulerHome } from './home.js'
 
 // Inventory before implementation: scenario/simulation are authorized reads;
 // scenario approval, office decisions and handoff are governed proposals.
@@ -185,5 +186,6 @@ export const schedulerApi = Object.freeze({
  } },
 })
 export const schedulerPlatform = role => Object.freeze({ roles: [role], domain: schedulerApi,
- sections: { 'scenario-gate': { render: state => html`<section class="card"><h2>${say(state, 'gate.title')}</h2>${state.role === 'scheduler' ? renderGateReview(state, { result: ready(state, scenario.id) ? selected(state) : null, gate: ready(state, gate.id) && validGate(gateOf(state)) ? gateOf(state).gate : null, canSend: scenarioReady(state), draft: state.viewState?.schedulerExceptionDraft }) : gateNote(state)}${ready(state, inbox.id) ? renderGateConnected(state, rows(state), ready(state, gate.id) && validGate(gateOf(state)) ? gateOf(state) : null) : html`<p>${say(state, 'read.requestsUnavailable')}</p>`}</section>` } },
- routes: role === 'scheduler' ? { scenario: [scenario, { ...gate, quiet: true }, rooms, requests], inbox: [inbox, { ...gate, quiet: true }], 'scenario-gate': [{ ...gate, quiet: true }, { ...inbox, quiet: true }, { ...scenario, quiet: true }, rooms] } : { inbox: [inbox, { ...gate, quiet: true }], 'scenario-gate': [{ ...gate, quiet: true }, { ...inbox, quiet: true }] } })
+ sections: { ...(role === 'scheduler' ? { 'scheduler-home': { render: renderSchedulerHome } } : {}), 'scenario-gate': { render: state => html`<section class="card"><h2>${say(state, 'gate.title')}</h2>${state.role === 'scheduler' ? renderGateReview(state, { result: ready(state, scenario.id) ? selected(state) : null, gate: ready(state, gate.id) && validGate(gateOf(state)) ? gateOf(state).gate : null, canSend: scenarioReady(state), draft: state.viewState?.schedulerExceptionDraft }) : gateNote(state)}${ready(state, inbox.id) ? renderGateConnected(state, rows(state), ready(state, gate.id) && validGate(gateOf(state)) ? gateOf(state) : null) : html`<p>${say(state, 'read.requestsUnavailable')}</p>`}</section>` } },
+ // Keep existing target/resource discovery order; Home quietly loads their existing authorized evidence.
+ routes: role === 'scheduler' ? { scenario: [scenario, { ...gate, quiet: true }, rooms, requests], inbox: [inbox, { ...gate, quiet: true }], 'scenario-gate': [{ ...gate, quiet: true }, { ...inbox, quiet: true }, { ...scenario, quiet: true }, rooms], 'scheduler-home': [scenario, gate, rooms, requests, inbox].map(read => ({ ...read, quiet: true })) } : { inbox: [inbox, { ...gate, quiet: true }], 'scenario-gate': [{ ...gate, quiet: true }, { ...inbox, quiet: true }] } })

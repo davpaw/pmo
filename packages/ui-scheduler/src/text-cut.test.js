@@ -7,8 +7,8 @@ import { REGISTRAR_ASKS, SCHEDULER_ASKS } from './asks.js'
 // Step 8.2.42: the screens are within the text budget, the asks and boxes read the module's own records, and the prose that left the
 // screens is returned by About this page. Owner approved prototype 8.2.42 on 2026-12-17; screens built to match.
 const clock = () => new Date('2026-10-18T14:00:00Z')
-const standalone = (preferences) => createHost({ modules: [schedulerModule, registrarSchedulerModule], clock, preferences })
-const as = (store, role) => { assert.equal(store.setRole(role).ok, true); return store }
+const standalone = (preferences) => { const store = createHost({ modules: [schedulerModule, registrarSchedulerModule], clock, preferences }); store.navigate('scenario'); return store }
+const as = (store, role) => { assert.equal(store.setRole(role).ok, true); if (role === 'scheduler') store.navigate('scenario'); return store }
 const page = (store) => renderAppHtml(store.getState(), store.meta)
 const main = (store) => page(store).slice(page(store).indexOf('<main'))
 const words = (text) => String(text).split(/\s+/).filter(Boolean).length

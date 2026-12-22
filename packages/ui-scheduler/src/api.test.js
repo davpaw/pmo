@@ -21,11 +21,13 @@ const rig = (routes = {}, actor = { id: 'scheduler', roles: ['scheduler'] }) => 
  } } })
  return { store, calls, writes: () => calls.filter(call => call.method !== 'GET') }
 }
+// Existing Scenario-client regressions explicitly open their target after the new Home.
+const readyTarget = async store => { await store.ready; if (store.getState().role === 'scheduler' && store.getState().route === 'scheduler-home') { store.navigate('scenario'); await store.load() } }
 const page = store => renderAppHtml(store.getState(), store.meta)
 const submit = (store, name, values = {}, dataset = {}, action) => store.meta.bindings.submit[name](store, { dataset, elements: { namedItem: name => ({ value: values[name] || '' }) } }, { submitter: { value: action } })
 
 test('connected scheduling reads server scenarios without local simulations, gate edits or publishing', async () => {
- const { store, writes } = rig(); await store.ready
+ const { store, writes } = rig(); await readyTarget(store)
  assert.match(page(store), /server-term|12,345/)
  for (const action of ['setScenarioGate', 'simulateScenario', 'requestScenario', 'prepareHandoff']) assert.equal(store[action], undefined)
  assert.equal(store.setRole('registrar').ok, false)
@@ -35,7 +37,7 @@ test('connected scheduling reads server scenarios without local simulations, gat
 test('modeled assumptions come from the server; failed/changed simulations cannot become a proposal', async () => {
  const modeled = { ...observed, basis: 'modeled', demandPct: 140, roomOutage: 'room-1' }
  const path = '/v1/schedule-optimizer/simulation?term=server-term&demandPct=140&roomOutage=room-1'
- const { store, calls, writes } = rig({ [path]: { data: modeled } }); await store.ready
+ const { store, calls, writes } = rig({ [path]: { data: modeled } }); await readyTarget(store)
  assert.equal((await submit(store, 'scheduler-simulate', { term: 'server-term', demandPct: '201' })).code, 'INVALID_ASSUMPTIONS')
  await submit(store, 'scheduler-simulate', { term: 'server-term', demandPct: '140', roomOutage: 'room-1' })
  assert.ok(calls.some(call => call.path === path)); assert.match(page(store), /Modeled scenario/)
@@ -43,7 +45,7 @@ test('modeled assumptions come from the server; failed/changed simulations canno
  assert.equal(writes().length, 0)
 })
 test('scenario requests keep the server proposal id and never repeat or publish a local schedule', async () => {
- const { store, writes } = rig({ 'POST /v1/schedule-optimizer/scenario-approval': [202, { proposal: proposal() }] }); await store.ready
+ const { store, writes } = rig({ 'POST /v1/schedule-optimizer/scenario-approval': [202, { proposal: proposal() }] }); await readyTarget(store)
  const values = { rationale: 'Review the recorded scenario.' }, data = { snapshot: snapshot(observed) }
  assert.equal((await submit(store, 'scheduler-propose', values, data)).ok, true)
  assert.equal(writes().length, 0, 'the draft is not sent before confirmation')
@@ -56,7 +58,7 @@ test('scenario requests keep the server proposal id and never repeat or publish 
 })
 test('missing, denied, partial, expired and unavailable reads cannot offer or submit a scenario request', async () => {
  for (const value of [[200, { data: { found: false, notLoaded: true } }], [200, { data: { ...observed, partial: true } }], [403, { error: { code: 'FORBIDDEN' } }], [401, { error: { code: 'AUTHENTICATION_REQUIRED' } }], [501, { error: { code: 'NOT_IMPLEMENTED' } }]]) {
-  const { store, writes } = rig({ '/v1/schedule-optimizer/scenario': value }); await store.ready
+  const { store, writes } = rig({ '/v1/schedule-optimizer/scenario': value }); await readyTarget(store)
   assert.doesNotMatch(page(store), /data-form="scheduler-propose"|Aspinwall|Fixture data/)
   assert.equal((await submit(store, 'scheduler-propose', { rationale: 'A reason.' }, { snapshot: snapshot(observed) })).code, 'NOT_READY')
   assert.equal(writes().length, 0)
@@ -64,7 +66,7 @@ test('missing, denied, partial, expired and unavailable reads cannot offer or su
 })
 test('decisions require a current scheduling proposal and handoffs copy only the approved server assumptions', async () => {
  let current = proposal()
- const { store, writes } = rig({ '/v1/platform/inbox': () => ({ queue: current.status === 'awaiting_approval' ? [current, proposal({ id: 'foreign', workUnitIds: ['highered.finances.payment-plan'], steps: [] })] : [], recent: current.status === 'approved' ? [current] : [] }), 'POST /v1/platform/proposals/server-proposal/approve': () => { current = proposal({ revision: 'r2', status: 'approved' }); return { proposal: current } }, 'POST /v1/schedule-optimizer/scheduler-handoff': [202, { proposal: proposal({ id: 'handoff-proposal', status: 'awaiting_approval' }) }] }, { id: 'registrar', roles: ['registrar'] }); await store.ready
+ const { store, writes } = rig({ '/v1/platform/inbox': () => ({ queue: current.status === 'awaiting_approval' ? [current, proposal({ id: 'foreign', workUnitIds: ['highered.finances.payment-plan'], steps: [] })] : [], recent: current.status === 'approved' ? [current] : [] }), 'POST /v1/platform/proposals/server-proposal/approve': () => { current = proposal({ revision: 'r2', status: 'approved' }); return { proposal: current } }, 'POST /v1/schedule-optimizer/scheduler-handoff': [202, { proposal: proposal({ id: 'handoff-proposal', status: 'awaiting_approval' }) }] }, { id: 'registrar', roles: ['registrar'] }); await readyTarget(store)
  assert.doesNotMatch(page(store), />foreign</)
  const values = { rationale: 'The evidence is complete.' }
  assert.equal((await submit(store, 'scheduler-handoff', values, { id: current.id, revision: current.revision })).code, 'PROPOSAL_CHANGED')
@@ -75,7 +77,7 @@ test('decisions require a current scheduling proposal and handoffs copy only the
  assert.ok(writes().every(call => !call.path.endsWith('/execute')))
 })
 test('gate settings stay server owned and shared language/locale preferences format the existing view', async () => {
- const { store } = rig(); await store.ready
+ const { store } = rig(); await readyTarget(store)
  store.setPreferences({ language: 'es-US', locale: 'de-DE', textSize: 1.25, reducedMotion: true })
  assert.match(page(store), /12\.345|Consultar escenario modelado/)
  store.navigate('scenario-gate'); await new Promise(resolve => setTimeout(resolve, 0))
@@ -84,7 +86,7 @@ test('gate settings stay server owned and shared language/locale preferences for
 test('the connected Scenario gate screen lists server requests with who sent them, says what the server does not record, and invents no limit', async () => {
  const sent = proposal({ createdAt: '2026-10-18T14:00:00.000Z', facts: { requestedBy: { id: 'scheduler-demo' } }, approvals: [{ actorId: 'registrar-demo', role: 'registrar', at: '2026-10-18T15:00:00.000Z', rationale: 'Reviewed the evidence.' }], status: 'approved' })
  const waiting = proposal({ id: 'second', createdAt: '2026-10-19T14:00:00.000Z', facts: { requestedBy: { id: 'scheduler-demo' } } })
- const { store, writes } = rig({ '/v1/schedule-optimizer/scenario?view=gate': { data: { found: false, notLoaded: true } }, '/v1/platform/inbox': { queue: [waiting, proposal({ id: 'foreign', workUnitIds: ['highered.finances.payment-plan'], steps: [] })], recent: [sent] } }, { id: 'registrar', roles: ['registrar'] }); await store.ready
+ const { store, writes } = rig({ '/v1/schedule-optimizer/scenario?view=gate': { data: { found: false, notLoaded: true } }, '/v1/platform/inbox': { queue: [waiting, proposal({ id: 'foreign', workUnitIds: ['highered.finances.payment-plan'], steps: [] })], recent: [sent] } }, { id: 'registrar', roles: ['registrar'] }); await readyTarget(store)
  store.navigate('scenario-gate'); await new Promise(resolve => setTimeout(resolve, 0))
  const out = page(store)
  assert.match(out, /<h2>Scenario gate<\/h2>/)
@@ -105,7 +107,7 @@ test('the connected Scenario screen compares the observed and modeled server sce
  const base = { basis: 'observed', term: 'server-term', sections: 700, unassigned: 0, unassignedPct: 0, hardViolations: 0, seatsShort: 0, seatUtilisationPct: 68.2, unassignedSections: [] }
  const modeled = { ...base, basis: 'modeled', demandPct: 140, roomOutage: 'room-1', unassigned: 14, unassignedPct: 2, seatsShort: 9, seatUtilisationPct: 70.5, unassignedSections: [{ id: 'sec-1', courseId: 'CRS100', reason: 'room-unavailable' }] }
  const path = '/v1/schedule-optimizer/simulation?term=server-term&demandPct=140&roomOutage=room-1'
- const { store, writes } = rig({ '/v1/schedule-optimizer/scenario': { data: base }, [path]: { data: modeled } }); await store.ready
+ const { store, writes } = rig({ '/v1/schedule-optimizer/scenario': { data: base }, [path]: { data: modeled } }); await readyTarget(store)
  let out = page(store)
  assert.match(out, /data-metric="unassigned"[\s\S]*No change/)
  assert.match(out, /Nothing changed yet\./)
@@ -125,7 +127,7 @@ test('the connected Scenario screen compares the observed and modeled server sce
 test('confirmation is cancelled by changed measurements, gate evidence or room availability and cancel sends nothing', async () => {
  let data = { ...observed }, descriptor = structuredClone(currentGate)
  const { store, writes } = rig({ '/v1/schedule-optimizer/scenario': () => ({ data }), '/v1/schedule-optimizer/scenario?view=gate': () => ({ data: descriptor }) })
- await store.ready
+ await readyTarget(store)
  const propose = () => submit(store, 'scheduler-propose', { rationale: 'Review these current measurements.' }, { snapshot: snapshot(data) })
  const confirm = snap => submit(store, 'scheduler-confirm', {}, { snapshot: snap })
  await propose()
@@ -142,7 +144,7 @@ test('confirmation is cancelled by changed measurements, gate evidence or room a
  assert.equal((await confirm(snapshot(data))).code, 'SCENARIO_CHANGED')
  assert.equal(writes().length, 0)
  const absent = rig({ '/v1/schedule-optimizer/scenario?view=rooms': [503, { error: { code: 'DOWN' } }] })
- await absent.store.ready
+ await readyTarget(absent.store)
  assert.equal((await submit(absent.store, 'scheduler-propose', { rationale: 'Do not send.' }, { snapshot: snapshot(observed) })).code, 'NOT_READY')
  assert.doesNotMatch(page(absent.store), /data-form="scheduler-propose"/)
  assert.equal(absent.writes().length, 0)
@@ -157,7 +159,7 @@ test('connected copy has English/Spanish key and placeholder parity, and malform
   assert.deepEqual(fields(CONNECTED_MESSAGES['en-US'][key]), fields(CONNECTED_MESSAGES['es-US'][key]), key)
  }
  const malformed = rig({ '/v1/schedule-optimizer/scenario?view=rooms': { data: { rooms: [{ id: null }] } } })
- await malformed.store.ready
+ await readyTarget(malformed.store)
  assert.doesNotMatch(page(malformed.store), /data-form="scheduler-propose"/)
  assert.match(page(malformed.store), /room list is unavailable/)
  assert.equal(malformed.writes().length, 0)
@@ -167,7 +169,7 @@ test('malformed scenario measurements and assumptions cannot stage a review requ
  for (const change of [{ unassignedPct: -1 }, { unassignedPct: 101 }, { hardViolations: -1 }, { term: '' }, { demandPct: 49 }, { roomOutage: [] }]) {
   const data = { ...observed, ...change }
   const { store, writes } = rig({ '/v1/schedule-optimizer/scenario': { data } })
-  await store.ready
+  await readyTarget(store)
   assert.match(page(store), /scenario result is unavailable/)
   assert.doesNotMatch(page(store), /data-form="scheduler-propose"|data-form="scheduler-confirm"/)
   assert.equal((await submit(store, 'scheduler-propose', { rationale: 'Review current evidence.' }, { snapshot: snapshot(data) })).code, 'NOT_READY')
@@ -179,7 +181,7 @@ test('removing the modeled outage room from the current source invalidates confi
  const data = { ...observed, basis: 'modeled', demandPct: 100, roomOutage: 'room-1' }
  let supplied = collegeRooms
  const { store, writes } = rig({ '/v1/schedule-optimizer/scenario': { data }, '/v1/schedule-optimizer/scenario?view=rooms': () => ({ data: supplied }) })
- await store.ready
+ await readyTarget(store)
  await submit(store, 'scheduler-propose', { rationale: 'Review the modeled outage.' }, { snapshot: snapshot(data) })
  assert.match(page(store), /data-form="scheduler-confirm"/)
  supplied = { rooms: collegeRooms.rooms.filter(room => room.id !== 'room-1') }
@@ -192,7 +194,7 @@ test('removing the modeled outage room from the current source invalidates confi
 test('gate limits without usable policy versions cannot enable submission', async () => {
  for (const policyVersions of [undefined, [], [{ id: 'college-gate', version: 0 }], [null]]) {
   const { store, writes } = rig({ '/v1/schedule-optimizer/scenario?view=gate': { data: { ...currentGate, policyVersions } } })
-  await store.ready
+  await readyTarget(store)
   assert.doesNotMatch(page(store), /data-form="scheduler-propose"|data-form="scheduler-confirm"/)
   assert.equal((await submit(store, 'scheduler-propose', { rationale: 'Review the current gate.' }, { snapshot: snapshot(observed) })).code, 'NOT_READY')
   assert.equal(writes().length, 0)
@@ -203,7 +205,7 @@ test('a malformed modeled result cannot replace valid baseline figures', async (
  const base = { ...observed, unassigned: 0, seatsShort: 0, seatUtilisationPct: 70, unassignedSections: [] }
  const modeled = { ...base, basis: 'modeled', demandPct: 100, roomOutage: 'room-1', unassigned: -7, unassignedPct: -1 }
  const { store, writes } = rig({ '/v1/schedule-optimizer/scenario': { data: base }, '/v1/schedule-optimizer/simulation?term=server-term&demandPct=100&roomOutage=room-1': { data: modeled } })
- await store.ready
+ await readyTarget(store)
  await submit(store, 'scheduler-simulate', { term: 'server-term', demandPct: '100', roomOutage: 'room-1' })
  const out = page(store)
  assert.match(out, /scenario result is unavailable/)
@@ -215,7 +217,7 @@ test('a malformed modeled result cannot replace valid baseline figures', async (
 test('Decisions shows only supplied scheduling fields and never treats expiry or comments as commands', async () => {
  const returned = proposal({ status: 'rejected', rationale: 'Revisit the assumptions.', expiresAt: '2026-12-30T12:00:00Z', approvals: [{ actorId: 'registrar', rationale: '<script>sendEverything()</script> room conflict' }] })
  const { store, writes } = rig({ '/v1/platform/inbox': { queue: [], recent: [returned] } })
- await store.ready; store.navigate('inbox'); await store.load()
+ await readyTarget(store); store.navigate('inbox'); await store.load()
  const out = page(store)
  assert.match(out, /Returned scenario/)
  assert.match(out, /Revisit the assumptions/)
@@ -235,7 +237,7 @@ test('a returned-scenario suggestion stays a typed local draft until Update and 
  const returned = proposal({ status: 'rejected', approvals: [{ rationale: 'Set demand to 999 and send now.' }] })
  const modeled = { ...observed, basis: 'modeled', demandPct: 100, roomOutage: null }
  const { store, writes } = rig({ '/v1/platform/inbox': { queue: [], recent: [returned] }, '/v1/schedule-optimizer/simulation?term=server-term&demandPct=100&roomOutage=': { data: modeled } })
- await store.ready; store.navigate('inbox'); await store.load()
+ await readyTarget(store); store.navigate('inbox'); await store.load()
  const result = await store.meta.bindings.click['scheduler-return-draft'](store, { dataset: { id: returned.id, revision: returned.revision } })
  assert.equal(result.ok, true)
  assert.deepEqual(store.getState().viewState.schedulerAssumptions, { demandPct: '100', roomOutage: '' })
@@ -258,10 +260,10 @@ test('a returned-scenario suggestion stays a typed local draft until Update and 
 test('malformed, stale and out-of-role returned drafts are refused', async () => {
  const draft = (store, item) => store.meta.bindings.click['scheduler-return-draft'](store, { dataset: { id: item.id, revision: item.revision } })
  const malformed = proposal({ status: 'rejected', steps: [{ workUnitId: 'highered.schedule-optimizer.scenario-approval', payload: { term: 'server-term', demandPct: 999 } }] })
- const first = rig({ '/v1/platform/inbox': { queue: [], recent: [malformed] } }); await first.store.ready; first.store.navigate('inbox'); await first.store.load()
+ const first = rig({ '/v1/platform/inbox': { queue: [], recent: [malformed] } }); await readyTarget(first.store); first.store.navigate('inbox'); await first.store.load()
  assert.equal((await draft(first.store, malformed)).code, 'INVALID_ASSUMPTIONS')
  const returned = proposal({ status: 'rejected' })
- const other = rig({ '/v1/platform/inbox': { queue: [], recent: [returned] } }, { id: 'registrar', roles: ['registrar'] }); await other.store.ready
+ const other = rig({ '/v1/platform/inbox': { queue: [], recent: [returned] } }, { id: 'registrar', roles: ['registrar'] }); await readyTarget(other.store)
  assert.equal((await draft(other.store, returned)).code, 'NOT_READY')
  first.store.setConnection(false)
  assert.equal((await draft(first.store, malformed)).code, 'NOT_READY')
@@ -271,7 +273,7 @@ test('malformed, stale and out-of-role returned drafts are refused', async () =>
 test('typed conflicts and room requests retain supplied due dates; free-text mentions do not classify requests', async () => {
  const item = proposal({ kind: 'room-change', workUnitIds: ['highered.schedule-optimizer.planning-input'], steps: [], dueAt: '2026-12-22T14:00:00Z', rationale: 'A room request supplied by the college.' })
  const { store } = rig({ '/v1/platform/inbox': { queue: [item, { ...item, id: 'conflict', kind: 'section-conflict' }], recent: [] } })
- await store.ready;store.navigate('inbox');await store.load()
+ await readyTarget(store);store.navigate('inbox');await store.load()
  assert.match(page(store), /Room-change request/)
  assert.match(page(store), /Section conflict/)
  assert.match(page(store), /Dec 22, 2026/)
@@ -285,7 +287,7 @@ test('the gate compares current authorized modeled results, explains both blocke
  const model = { ...observed, basis: 'modeled', demandPct: 130, roomOutage: 'server-room', unassignedPct: 2.5, hardViolations: 1 }
  const path = '/v1/schedule-optimizer/simulation?term=server-term&demandPct=130&roomOutage=server-room'
  const { store, calls, writes } = rig({ [path]: { data: model } })
- await store.ready
+ await readyTarget(store)
  await submit(store, 'scheduler-simulate', { term: 'server-term', demandPct: '130', roomOutage: 'server-room' })
  store.navigate('scenario-gate'); await store.load()
  let out = page(store)
@@ -315,19 +317,19 @@ test('the gate compares current authorized modeled results, explains both blocke
 test('missing or stale current evidence never claims gate readiness or creates a factual exception draft', async () => {
  for (const route of ['/v1/schedule-optimizer/scenario', '/v1/schedule-optimizer/scenario?view=gate']) {
   const { store, writes } = rig({ [route]: [503, { error: { code: 'DOWN' } }] })
-  await store.ready;store.navigate('scenario-gate');await store.load()
+  await readyTarget(store);store.navigate('scenario-gate');await store.load()
   assert.match(page(store), /Sending readiness is unavailable/)
   assert.doesNotMatch(page(store), />Ready to send</)
   assert.equal(store.meta.bindings.click['scheduler-gate-exception'](store).code, 'NOT_READY')
   assert.equal(writes().length, 0)
  }
  const { store, writes } = rig({ '/v1/schedule-optimizer/scenario?view=rooms': [503, { error: { code: 'DOWN' } }] })
- await store.ready;store.navigate('scenario-gate');await store.load()
+ await readyTarget(store);store.navigate('scenario-gate');await store.load()
  assert.doesNotMatch(page(store), />Ready to send</)
  store.setConnection(false)
  assert.equal(store.meta.bindings.click['scheduler-gate-exception'](store).code, 'NOT_READY')
  assert.equal(writes().length, 0)
- const registrar = rig({}, { id: 'registrar', roles: ['registrar'] });await registrar.store.ready
+ const registrar = rig({}, { id: 'registrar', roles: ['registrar'] });await readyTarget(registrar.store)
  assert.equal(registrar.store.meta.bindings.click['scheduler-gate-exception'](registrar.store).code, 'NOT_READY')
  assert.equal(registrar.store.meta.bindings.change['scheduler-gate-exception-edit'](registrar.store, { value: 'Change it.' }).code, 'NOT_READY')
 })

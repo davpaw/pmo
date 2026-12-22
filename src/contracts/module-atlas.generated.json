@@ -2746,6 +2746,13 @@
           "id": "scenario-gate",
           "label": "Scenario gate",
           "href": "#/scheduler/scenario-gate"
+        },
+        {
+          "id": "scheduler-home",
+          "label": {
+            "messageKey": "scheduler.route.home"
+          },
+          "href": "#/scheduler/scheduler-home"
         }
       ],
       "demoRoutes": [],
@@ -4163,12 +4170,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "f8822c3759414cf42a08110b3820dbb06cf91abb",
-    "committedAt": "2026-12-21T20:39:58-05:00",
-    "sha256": "da2e959d3c105667ffb4462f3a591804d7a743f567a2b3ed5399331fbc0db894",
+    "commit": "7892d3d1fec7d3fb164013d482c95bba5184fd55",
+    "committedAt": "2026-12-21T23:23:29-05:00",
+    "sha256": "eb692744c6c32bc29f6909e1be8763a083829f6c93c0d0c59d96a5475421724e",
     "stepCounts": {
-      "complete": 939,
-      "roadmap": 281
+      "complete": 944,
+      "roadmap": 279
     },
     "modules": {
       "admissions": [
@@ -5503,8 +5510,8 @@
         {
           "id": "8.23.35",
           "title": "Show transfer transcripts and requirement changes in the registrar command center",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-21"
         },
         {
           "id": "8.52.8",
@@ -6227,6 +6234,12 @@
           "completedAt": null
         },
         {
+          "id": "8.25.14",
+          "title": "Add a separate scheduler Home route before mobile cards",
+          "status": "complete",
+          "completedAt": "2026-12-21"
+        },
+        {
           "id": "8.27.43",
           "title": "Generate each student's registration options from the college's rules and the student's own limits",
           "status": "complete",
@@ -6507,8 +6520,8 @@
         {
           "id": "8.23.35",
           "title": "Show transfer transcripts and requirement changes in the registrar command center",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-21"
         },
         {
           "id": "8.52.8",
@@ -8593,8 +8606,8 @@
         {
           "id": "8.14.33",
           "title": "Give the housing-coordinator role a mobile home built from AI plus condensed cards",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-21"
         },
         {
           "id": "8.14.34",
@@ -8991,8 +9004,8 @@
         {
           "id": "8.14.33",
           "title": "Give the housing-coordinator role a mobile home built from AI plus condensed cards",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-21"
         },
         {
           "id": "8.14.34",
@@ -9353,8 +9366,8 @@
         {
           "id": "8.14.33",
           "title": "Give the housing-coordinator role a mobile home built from AI plus condensed cards",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-21"
         },
         {
           "id": "8.14.34",
@@ -9703,8 +9716,8 @@
         {
           "id": "8.14.33",
           "title": "Give the housing-coordinator role a mobile home built from AI plus condensed cards",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-21"
         },
         {
           "id": "8.14.34",
@@ -10083,8 +10096,8 @@
         {
           "id": "8.14.33",
           "title": "Give the housing-coordinator role a mobile home built from AI plus condensed cards",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-21"
         },
         {
           "id": "8.14.34",
@@ -10337,8 +10350,8 @@
         {
           "id": "8.24.7",
           "title": "Review and enrich the data-steward Decisions screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-21"
         },
         {
           "id": "8.24.8",
@@ -12187,8 +12200,8 @@
         {
           "id": "8.14.33",
           "title": "Give the housing-coordinator role a mobile home built from AI plus condensed cards",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-21"
         },
         {
           "id": "8.14.34",
@@ -13691,8 +13704,8 @@
         {
           "id": "8.23.35",
           "title": "Show transfer transcripts and requirement changes in the registrar command center",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-21"
         }
       ],
       "ui-reports": [
@@ -13735,8 +13748,8 @@
         {
           "id": "8.24.7",
           "title": "Review and enrich the data-steward Decisions screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-21"
         },
         {
           "id": "8.24.8",
@@ -13923,6 +13936,12 @@
           "title": "Move the ui-scheduler screens to translated route labels",
           "status": "roadmap",
           "completedAt": null
+        },
+        {
+          "id": "8.25.14",
+          "title": "Add a separate scheduler Home route before mobile cards",
+          "status": "complete",
+          "completedAt": "2026-12-21"
         }
       ],
       "ui-services": [
@@ -14443,6 +14462,12 @@
           "title": "Student Schedule screen: a trusted schedule advisor with my schedule and three alternatives (primary, ready, standby)",
           "status": "complete",
           "completedAt": "2026-12-20"
+        },
+        {
+          "id": "8.27.61",
+          "title": "Use connected provenance for the student Next class answer box",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-suite": [

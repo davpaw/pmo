@@ -5,9 +5,10 @@ import { createFormatters, createMessages, toHtml } from '@highered/shared-ui'
 import { ASK_MESSAGES } from './ask-copy.js'
 import { GATE_MESSAGES } from './gate-copy.js'
 import { SCENARIO_MESSAGES } from './scenario-copy.js'
+import { SCHEDULER_HOME_MESSAGES } from './home.js'
 
 /** Every whole message of the scheduler screens, English and Spanish with the same keys (G-036). */
-export const SCHEDULER_MESSAGES = { 'en-US': { ...DECISIONS_MESSAGES['en-US'], ...GATE_REVIEW_MESSAGES['en-US'], ...CONNECTED_MESSAGES['en-US'], ...GATE_MESSAGES['en-US'], ...SCENARIO_MESSAGES['en-US'], ...ASK_MESSAGES['en-US'] }, 'es-US': { ...DECISIONS_MESSAGES['es-US'], ...GATE_REVIEW_MESSAGES['es-US'], ...CONNECTED_MESSAGES['es-US'], ...GATE_MESSAGES['es-US'], ...SCENARIO_MESSAGES['es-US'], ...ASK_MESSAGES['es-US'] } }
+export const SCHEDULER_MESSAGES = { 'en-US': { ...DECISIONS_MESSAGES['en-US'], ...GATE_REVIEW_MESSAGES['en-US'], ...CONNECTED_MESSAGES['en-US'], ...GATE_MESSAGES['en-US'], ...SCENARIO_MESSAGES['en-US'], ...ASK_MESSAGES['en-US'], ...SCHEDULER_HOME_MESSAGES['en-US'] }, 'es-US': { ...DECISIONS_MESSAGES['es-US'], ...GATE_REVIEW_MESSAGES['es-US'], ...CONNECTED_MESSAGES['es-US'], ...GATE_MESSAGES['es-US'], ...SCENARIO_MESSAGES['es-US'], ...ASK_MESSAGES['es-US'], ...SCHEDULER_HOME_MESSAGES['es-US'] } }
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }
 /** Plain text of an escaped message, for places that escape once themselves. */

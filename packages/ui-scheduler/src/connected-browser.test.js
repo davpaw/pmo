@@ -38,6 +38,7 @@ const probe = async () => {
     return response({proposals:[]})
    }}})
    await store.ready
+   if (role === 'scheduler') { store.navigate('scenario'); await store.load() }
    mountHost({root:document.querySelector('#app'),store})
    const label=`${innerWidth}/${role}/${language}/${dir}/${textSize}`
    const fits=()=>{check(document.documentElement.scrollWidth<=innerWidth+1,label+': horizontal overflow');check(document.querySelectorAll('#app h1').length===1,label+': one h1');for(const el of document.querySelectorAll('#app button,#app input:not([type=hidden]),#app select,#app textarea'))check(el.labels?.length||el.textContent.trim()||el.getAttribute('aria-label'),label+': unnamed control')}
