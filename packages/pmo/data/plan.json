@@ -10124,6 +10124,17 @@
               "questions": [{ "id": "action", "ask": "Should the row's action open Enrollment?", "why": "Enrollment is where the registrar reviews who is affected.", "blocking": false, "default": "Yes: the action reads Open Enrollment." }],
               "acceptance": ["The row says how many sections were cancelled and how many students were enrolled in them in the last 30 days, ranked Upcoming, in English and Spanish, with a plural form for each count.", "The row shows no section, course or student, and its action opens Enrollment.", "A prototype on fixture data is approved by the owner before the pull request is pushed (G-039).", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.23.35", "title": "Show transfer transcripts and requirement changes in the registrar command center", "summary": "The registrar attention read evaluates a transcripts family (transfer transcripts that arrived, step 8.23.30) and a requirements family (program requirements that changed, step 8.23.31), and the command center draws neither. Add two rows to Requires your attention, both ranked Upcoming: Transfer transcripts, which says how many arrived in the last 30 days, and Requirements changed, which says how many program requirements changed in the last 30 days. The read carries counts only, so each row shows a count and no student, program, institution or course. No registrar screen evaluates transfer credits or edits requirements, so each action is plain text that says what to do and opens nothing, as the Integrations row does. A prototype on fixture data is approved by the owner before the pull request is pushed (G-039). G-036 (en-US and es-US, formatters, logical CSS, tokens, 44px targets, 200% text, rtl, no overflow at 320px) and G-037 apply.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-registrar"], "dependsOn": ["8.23.30", "8.23.31", "8.23.34"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Only the count the read carries is shown; the read names no student, program, institution or course." },
+              "value": { "score": 3, "why": "The registrar sees an arriving transfer transcript and a changed program requirement in the same table as everything else that needs attention." },
+              "tags": ["registrar", "events", "transfer", "requirements"],
+              "questions": [{ "id": "actions", "ask": "Should the two rows' actions be plain text with no button?", "why": "No registrar screen evaluates transfer credits or edits program requirements, so nothing can open.", "blocking": false, "default": "Yes: the actions read Evaluate the credits and Review the requirement, as plain text." }],
+              "acceptance": ["Each row says how many arrived or changed in the last 30 days, ranked Upcoming, in English and Spanish, with no student, program, institution or course.", "Each action is plain text with no button.", "A prototype on fixture data is approved by the owner before the pull request is pushed (G-039).", "The screens pass in English and Spanish, left to right and right to left, at 200% text, in real Chrome."],
+              "onboarding": "none"
             }
           ]
         },
