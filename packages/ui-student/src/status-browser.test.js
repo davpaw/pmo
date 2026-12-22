@@ -46,7 +46,20 @@ const probe = async () => {
     const card = () => document.querySelector('[data-read-status=application]')
     check(card() && /In review/.test(card().textContent) && card().querySelector('.ds-pill'), 'The status is not shown as a status')
     check(/Theatre Arts, BA/.test(card().textContent) && /2027FA/.test(card().textContent), 'The program or term is missing')
-    check(!/private-|application-a|Chemistry/.test(document.body.textContent), 'A reference or another record reached the page')
+    // A peer marker must be unique: the unrelated seeded Next class answer can contain
+    // General Chemistry, so the old generic Chemistry marker failed on certain weekdays.
+    const forbidden = ['private-doc-1', 'application-a', 'application-b', 'CanaryPeerMajor', '2028SP']
+    const leaks = () => /private-|application-a|application-b|CanaryPeerMajor|2028SP/.test(document.body.textContent)
+    check(!leaks(), 'A reference or another record reached the page')
+    // Prove the page-wide check catches each private marker, including hidden text
+    // outside the status card. These controls are fixture-only and removed immediately.
+    for (const marker of forbidden) {
+      const control = document.createElement('span')
+      control.hidden = true; control.textContent = marker; document.body.append(control)
+      check(leaks(), 'The privacy assertion missed its positive control: ' + marker)
+      control.remove()
+      check(!leaks(), 'The privacy positive control was not removed')
+    }
     check(!card().querySelector('button, textarea, form, input'), 'The status offers a control')
     check(JSON.stringify(await reads()) === JSON.stringify([{ method: 'GET', path: '/v1/admissions/application-status' }]), `The read was not one plain GET: ${JSON.stringify(await reads())}`)
     fits('status'); named('status')
@@ -54,7 +67,7 @@ const probe = async () => {
     // Another student's status is refused and none of their data reaches the page.
     await ask('status of the application for someone else')
     fill({ subject: 'student-b', accessReason: 'Curious' }); await send()
-    check(!card() && !/Chemistry|application-b|2028SP/.test(document.body.textContent), 'A peer record reached the page')
+    check(!card() && !leaks(), 'A peer record reached the page')
     check(document.querySelector('[role=alert], [role=status]'), 'A refusal was not shown')
     fits('refused')
 
@@ -82,7 +95,7 @@ const probe = async () => {
     await store.refresh(); await frame()
     check(!card() && !/Theatre Arts|2027FA/.test(document.body.textContent), 'The earlier person\'s status stayed after the identity changed')
     await ask('status'); await send()
-    check(card() && /Chemistry/.test(card().textContent) && !/Theatre Arts/.test(document.body.textContent), 'The new person does not see their own status only')
+    check(card() && /CanaryPeerMajor/.test(card().textContent) && !/private-|application-a|application-b|Theatre Arts|2027FA/.test(document.body.textContent), 'The new person does not see their own status only')
     result({ ok: true, width: W })
   } catch (error) { result({ error: error.stack }) }
 }
@@ -91,7 +104,7 @@ test('a student reads only their own application status in the shared result are
   const root = fileURLToPath(new URL('..', import.meta.url))
   const APPLICATIONS = {
     'student-a': { found: true, applicationId: 'application-a', term: '2027FA', intendedMajor: 'Theatre Arts, BA', stage: 'in-review', submittedAt: '2026-11-02T15:00:00Z', documents: ['private-doc-1'], decision: null },
-    'student-b': { found: true, applicationId: 'application-b', term: '2028SP', intendedMajor: 'Chemistry, BS', stage: 'admitted', submittedAt: '2026-11-04T15:00:00Z', documents: [], decision: 'admit' },
+    'student-b': { found: true, applicationId: 'application-b', term: '2028SP', intendedMajor: 'CanaryPeerMajor, BS', stage: 'admitted', submittedAt: '2026-11-04T15:00:00Z', documents: [], decision: 'admit' },
   }
   const fixture = { actor: 'student-a', failing: false, requests: [] }
   const SERVICE = { workUnitId: 'highered.admissions.application-status', label: 'Check application status', effect: 'read', method: 'GET', path: '/v1/admissions/application-status', parameters: [{ name: 'subject', type: 'subject', required: false, label: 'read.param.subject' }, { name: 'accessReason', type: 'accessReason', required: false, label: 'read.param.accessReason' }], parameterContract: '2026-12-08.contextual-read.v1' }
