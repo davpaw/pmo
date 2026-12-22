@@ -1,7 +1,7 @@
 import { defineModule, readGate, roleOf, routeAssistant, routeLabel } from '@highered/ui-kernel'
 import { html, raw, toHtml } from '@highered/shared-ui'
 import { decisionInboxRoute, requestResources, requestsPart } from '@highered/ui-requests'
-import { governancePart, governanceResources, studioIntent, studioRoute } from '@highered/ui-governance'
+import { POLICY_STUDIO_ROLES, governancePart, governanceResources, studioIntent, studioRoute } from '@highered/ui-governance'
 import { lifecyclePart } from '@highered/ui-lifecycle'
 import { CATALOG_ROUTES, catalogPart, renderPublicationRules } from '@highered/ui-catalog'
 import { SCHEDULER_ROUTES, renderScheduleGate, schedulerPart } from '@highered/ui-scheduler'
@@ -16,8 +16,8 @@ import { renderCommandCenter } from './command-center-view.js'
 import { REGISTRAR_ASKS, REGISTRAR_INTENT_WORDS, REGISTRAR_QUESTION_WORDS, decisionIntent } from './asks.js'
 import { renderRegistrarStudio } from './studio-view.js'
 
-/** The platform roles the policy routes are served to (platform-server api.js, AUTHORS). The registrar holds none, so it is not shown the studio (8.23.36). */
-export const POLICY_STUDIO_ROLES = Object.freeze(['policy-author', 'policy-reviewer', 'auditor', 'institution-admin'])
+/** The one list of roles Policy studio is shown to lives with the shared route in ui-governance; the registrar holds none, so it is not shown the studio (8.23.36, 8.19.9). */
+export { POLICY_STUDIO_ROLES }
 import { renderRegistrarQueue } from './inbox-view.js'
 import { renderQuestions } from './questions-view.js'
 import { QUESTION_IDS, answerFor } from './questions-model.js'
@@ -82,7 +82,7 @@ export const registrarModule = defineModule({
   id: 'registrar',
   requires: [requestsPart, governancePart, lifecyclePart, catalogPart, schedulerPart],
   role: roleOf('registrar', 'inbox'),
-  routes: [{ ...decisionInboxRoute, label: 'Command center', icon: '◎' }, { ...studioRoute, roles: POLICY_STUDIO_ROLES }, ENROLLMENT_ROUTE, QUESTIONS_ROUTE, CORRECTIONS_ROUTE, CATALOG_ROUTES.rules, SCHEDULER_ROUTES.gate],
+  routes: [{ ...decisionInboxRoute, label: 'Command center', icon: '◎' }, studioRoute, ENROLLMENT_ROUTE, QUESTIONS_ROUTE, CORRECTIONS_ROUTE, CATALOG_ROUTES.rules, SCHEDULER_ROUTES.gate],
   views: { inbox: homeView, studio: renderRegistrarStudio, enrollment: readGate(REGISTRAR_READS.pipeline, renderEnrollment), questions: renderQuestions, 'record-corrections': renderRecordCorrections, 'publication-gate': renderPublicationRules, 'scenario-gate': renderScheduleGate },
   reads: {
     [REGISTRAR_READS.queue]: {

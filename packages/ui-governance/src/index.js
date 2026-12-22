@@ -377,4 +377,6 @@ export const governancePart = definePart({
 
 /** The studio intent every role that opens the studio shares. */
 export const studioIntent = { id: 'studio', match: /polic|draft|simulat|reviewer|publish|rule/, route: 'studio' }
-export const studioRoute = Object.freeze({ id: 'studio', label: 'Policy studio', icon: '§' })
+/** The platform roles the policy routes are served to (platform-server api.js, AUTHORS). A person holding none of them is not shown Policy studio in any module that lists this route (8.23.36, 8.19.9). */
+export const POLICY_STUDIO_ROLES = Object.freeze(['policy-author', 'policy-reviewer', 'auditor', 'institution-admin'])
+export const studioRoute = Object.freeze({ id: 'studio', label: 'Policy studio', icon: '§', roles: POLICY_STUDIO_ROLES })
