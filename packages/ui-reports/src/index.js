@@ -1,15 +1,17 @@
 import { wizardActionType } from '@highered/shared-ui'
 import { reportPlatform } from './api.js'
 import { definePart, defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
-import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
+import { decisionInboxRoute, decisionQueueIntent, requestsPart } from '@highered/ui-requests'
 import { designReportOffline } from '@highered/reports'
 import { AGENT_STEP_HOURS, AUTHOR, OUTBOX_LIMIT, REPORT_ERRORS, catalogFor, libraryFor, metricProposalFromForm, metricRequest, registryFor, reportProposal, reportsFor } from './data.js'
 import { renderDesigner, renderLibrary, renderMetrics } from './views.js'
+import { renderStewardInbox } from './steward-inbox.js'
 import { metricLocaleOf } from './metric-copy.js'
 import { METRIC_START, METRIC_NAMESPACE, METRIC_WIZARD_ID, METRIC_WIZARD_ACTIONS, nextMetricWizard, submitMetricWizard } from './metric-wizard.js'
 
 export * from './data.js'
 export { renderDesigner, renderLibrary, renderMetrics } from './views.js'
+export { renderStewardInbox } from './steward-inbox.js'
 export { METRIC_WIZARD_ID, METRIC_DEFAULTS, METRIC_START, buildMetricWizard, metricSteps, nextMetricWizard, proposalFromAnswers, submitMetricWizard } from './metric-wizard.js'
 
 const HOUR = 3600000
@@ -210,7 +212,7 @@ export const dataStewardModule = defineModule({
   requires: [reportsPart],
   role: roleOf('data-steward', 'inbox'),
   routes: [decisionInboxRoute, REPORT_ROUTES.library, REPORT_ROUTES.metrics],
-  views: { inbox: renderDecisionInbox, library: renderLibrary, metrics: renderMetrics },
+  views: { inbox: renderStewardInbox, library: renderLibrary, metrics: renderMetrics },
   grants: ['reports.run', 'reports.subscribe'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “What needs my decision?”',

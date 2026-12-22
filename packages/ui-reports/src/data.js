@@ -132,7 +132,7 @@ const audienceText = (definition) => (definition.delivery.audience === 'owner' ?
 export const reportProposal = ({ id, report, now, catalog = REPORT_CATALOG }) => {
   const modeled = report.definition.metrics.some((item) => catalog.metrics.find((spec) => spec.id === item.id)?.basis !== 'observed')
   return {
-    id, kind: 'report-publish', title: `Publish report: ${report.title}`,
+    id, kind: 'report-publish', title: `Publish report: ${report.title}`, proposerRole: AUTHOR,
     subjectName: report.title, subjectIsYou: false,
     requestedAt: now, due: '3d', status: 'pending', approverRole: APPROVER, scopes: [],
     plan: [`Publish “${report.title}” as ${report.id}, version ${report.version}. Agents then run it as defined; this request sends nothing itself.`],
@@ -157,7 +157,9 @@ export const metricRequest = ({ id, record, now }) => {
   const { proposal } = record
   const splits = proposal.dimensions.map((dimension) => DIMENSIONS[dimension].label.toLowerCase())
   return {
-    id, kind: 'metric-add', title: `Add metric: ${proposal.label}`,
+    id, kind: 'metric-add', title: `Add metric: ${proposal.label}`, proposerRole: AUTHOR,
+    // The proposal as plain data, so the steward's screen can read it back in the person's language (8.24.7).
+    metric: { id: proposal.id, label: proposal.label, measure: proposal.measure, table: proposal.source.table, valueField: proposal.source.valueField || '', where: proposal.source.where ?? [], dimensions: proposal.dimensions, synonyms: proposal.synonyms ?? [], rationale: proposal.rationale },
     subjectName: proposal.label, subjectIsYou: false,
     requestedAt: now, due: '3d', status: 'pending', approverRole: APPROVER, scopes: [],
     plan: [`Add “${proposal.label}” (${proposal.id}) to the metric catalog as ${record.id}. It reads ${proposal.source.table} only; this request changes no report.`],
@@ -172,4 +174,14 @@ export const metricRequest = ({ id, record, now }) => {
     decision: null, closedReason: null,
     timeline: [{ at: now, label: `${personOf(AUTHOR)} proposed a metric` }, { at: now, label: 'Policy: data steward approval required' }],
   }
+}
+
+const WORDS = (text) => String(text ?? '').toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length >= 4)
+/**
+ * The catalog metrics a proposal may duplicate: the same domain, or a label or synonym that shares a word of four letters or more
+ * with the proposal's label. Read from the catalog the steward already governs; nothing is estimated.
+ */
+export const similarMetrics = (metric, catalog = REPORT_CATALOG) => {
+  const domain = String(metric.id ?? '').split('.')[0], words = new Set(WORDS(metric.label))
+  return catalog.metrics.filter((item) => item.id !== metric.id && (item.domain === domain || [item.label, ...(item.synonyms ?? [])].some((text) => WORDS(text).some((word) => words.has(word))))).map((item) => ({ id: item.id, label: item.label })).slice(0, 5)
 }

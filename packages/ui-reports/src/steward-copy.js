@@ -1,0 +1,116 @@
+import { createMessages, toHtml } from '@highered/shared-ui'
+
+/**
+ * Whole messages for the data steward's Decisions screen (G-036). No sentence is built from fragments: a message takes the
+ * governed table and field names (shown as the catalog names them) and the formatted dimension names as values. What the analyst
+ * typed (a label, a reason) is shown as held and is never sent to a translation or model service.
+ */
+export const STEWARD_MESSAGES = {
+  'en-US': {
+    'queue.title': 'Needs your decision',
+    'queue.empty': 'Nothing is waiting. Metric proposals and reports from analysts appear here, by due time.',
+    'queue.decided': 'Decided',
+    'queue.due': 'Due {due}',
+    'kind.metric': 'Metric proposal',
+    'kind.report': 'Report',
+    'detail.label': 'Proposal detail',
+    'detail.select': 'Select a metric proposal or a report to review it.',
+    'detail.metricBy': 'Metric proposal · proposed by an analyst',
+    'detail.reportBy': 'Report · sent for publication by an analyst',
+    'section.definition': 'Definition',
+    'section.readBack': 'Read-back',
+    'section.privacy': 'Privacy check',
+    'section.similar': 'Similar metrics',
+    'section.reason': 'Analyst’s reason',
+    'section.plan': 'Plan',
+    'section.why': 'Why',
+    'section.impact': 'If you approve',
+    'section.policy': 'Policy',
+    'section.history': 'History',
+    'definition.count': 'Counts rows in {table}.',
+    'definition.sum': 'Adds up {field} in {table}.',
+    'definition.ratio': 'Is the rate of rows in {table} that meet a condition.',
+    'definition.where': 'Only rows where {field} {op} {values}.',
+    'definition.split': 'Split by {dimensions}.',
+    'readBack.plain': 'You are approving a figure that {measure} in {table}. It reads that table only and cannot reach a name or an ID.',
+    'readBack.split': 'You are approving a figure that {measure} in {table}, split by {dimensions}. It reads that table only and cannot reach a name or an ID.',
+    'measure.count': 'counts rows',
+    'measure.sum': 'adds up a number field',
+    'measure.ratio': 'is a rate of rows meeting a condition',
+    'check.pass': 'Pass',
+    'check.fail': 'Check',
+    'check.table': 'Reads only a table and fields a metric may read',
+    'check.small': 'Groups under five are hidden',
+    'check.own': 'The analyst cannot approve their own metric',
+    'check.other': 'Policy check',
+    'similar.none': 'No similar metric is in the catalog.',
+    'similar.item': '{label} ({id})',
+    'reason.label': 'Reason (the analyst can see it)',
+    'reason.note': 'A reason is required to approve or decline.',
+    'own.note': 'You proposed this, so another data steward must decide it.',
+    'approve': 'Approve',
+    'decline': 'Decline',
+    'detailsLabel': 'Proposal, reasons, policy and impact',
+    'decision.approved': '{by} approved: {reason}',
+    'decision.rejected': '{by} declined: {reason}',
+  },
+  'es-US': {
+    'queue.title': 'Requiere su decisión',
+    'queue.empty': 'No hay nada pendiente. Las propuestas de métricas y los informes de analistas aparecen aquí, por hora de vencimiento.',
+    'queue.decided': 'Decididas',
+    'queue.due': 'Vence en {due}',
+    'kind.metric': 'Propuesta de métrica',
+    'kind.report': 'Informe',
+    'detail.label': 'Detalle de la propuesta',
+    'detail.select': 'Seleccione una propuesta de métrica o un informe para revisarla.',
+    'detail.metricBy': 'Propuesta de métrica · propuesta por un analista',
+    'detail.reportBy': 'Informe · enviado a publicación por un analista',
+    'section.definition': 'Definición',
+    'section.readBack': 'Lectura de confirmación',
+    'section.privacy': 'Revisión de privacidad',
+    'section.similar': 'Métricas similares',
+    'section.reason': 'Motivo del analista',
+    'section.plan': 'Plan',
+    'section.why': 'Por qué',
+    'section.impact': 'Si aprueba',
+    'section.policy': 'Política',
+    'section.history': 'Historial',
+    'definition.count': 'Cuenta filas de {table}.',
+    'definition.sum': 'Suma {field} en {table}.',
+    'definition.ratio': 'Es la tasa de filas de {table} que cumplen una condición.',
+    'definition.where': 'Solo filas donde {field} {op} {values}.',
+    'definition.split': 'Se divide por {dimensions}.',
+    'readBack.plain': 'Usted aprueba una cifra que {measure} en {table}. Lee solo esa tabla y no puede llegar a un nombre ni a un ID.',
+    'readBack.split': 'Usted aprueba una cifra que {measure} en {table}, dividida por {dimensions}. Lee solo esa tabla y no puede llegar a un nombre ni a un ID.',
+    'measure.count': 'cuenta filas',
+    'measure.sum': 'suma un campo numérico',
+    'measure.ratio': 'es una tasa de filas que cumplen una condición',
+    'check.pass': 'Cumple',
+    'check.fail': 'Revisar',
+    'check.table': 'Lee solo una tabla y campos que una métrica puede leer',
+    'check.small': 'Se ocultan los grupos de menos de cinco',
+    'check.own': 'El analista no puede aprobar su propia métrica',
+    'check.other': 'Revisión de política',
+    'similar.none': 'No hay ninguna métrica similar en el catálogo.',
+    'similar.item': '{label} ({id})',
+    'reason.label': 'Motivo (el analista puede verlo)',
+    'reason.note': 'Se requiere un motivo para aprobar o rechazar.',
+    'own.note': 'Usted propuso esto, así que otro administrador de datos debe decidirlo.',
+    'approve': 'Aprobar',
+    'decline': 'Rechazar',
+    'detailsLabel': 'Propuesta, motivos, política e impacto',
+    'decision.approved': '{by} aprobó: {reason}',
+    'decision.rejected': '{by} rechazó: {reason}',
+  },
+}
+
+const cache = new Map()
+const messagesFor = (state) => {
+  const preferences = state?.preferences ?? {}, key = JSON.stringify([preferences.language, preferences.locale])
+  if (!cache.has(key)) { if (cache.size >= 8) cache.clear(); cache.set(key, createMessages(STEWARD_MESSAGES, preferences)) }
+  return cache.get(key)
+}
+/** A message as escaped markup for a template. */
+export const stewardMessage = (state, id, values) => messagesFor(state).message(id, values)
+/** A message as plain text, for attribute values. */
+export const stewardText = (state, id, values) => toHtml(messagesFor(state).message(id, values)).replace(/&(amp|lt|gt|quot|#39);/g, (_m, n) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[n])
