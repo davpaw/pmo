@@ -82,6 +82,9 @@ export const requiredReviewsFor = (policy, { predecessor = null, simulation = nu
   return 1
 }
 
+const DISCARDABLE = ['draft', 'rejected']
+const OPEN_STATUSES = ['proposed', 'draft', 'in_review', 'approved']
+
 export const createPolicyRegistry = ({
   storage, key = POLICY_REGISTRY_KEY, audit = null, now = () => new Date().toISOString(), seed = [],
   workUnits = GW_MCP_WORK_UNIT_REGISTRY,
@@ -141,7 +144,7 @@ export const createPolicyRegistry = ({
   }
   const latestPublished = (s, id) => s.published.filter((policy) => policy.id === id).sort((a, b) => b.version - a.version)[0] || null
   const nextVersion = (id) => Math.max(0, ...state.published.filter((policy) => policy.id === id).map((policy) => policy.version),
-    ...state.drafts.filter((item) => item.policy.id === id && !['rejected'].includes(item.status)).map((item) => item.policy.version)) + 1
+    ...state.drafts.filter((item) => item.policy.id === id && !['rejected', 'discarded'].includes(item.status)).map((item) => item.policy.version)) + 1
   const recount = (s, record) => requiredReviewsFor(record.policy, {
     predecessor: latestPublished(s, record.policy.id), simulation: record.simulation, automated: record.origin?.kind === 'automated',
   })
@@ -287,6 +290,45 @@ export const createPolicyRegistry = ({
       })
       emit('policy.adopted', actor, record.policy, { draftId, proposedBy: record.origin.actorId })
       return record
+    },
+
+    /**
+     * The author sets their own unfinished draft aside (8.20.19). It is marked discarded and kept: reviews, simulation and history stay on the
+     * record. A draft in review cannot be discarded until it is returned; an approved or published one is not unfinished.
+     */
+    discard(draftId, { actor, reason } = {}) {
+      requireRole(actor, POLICY_AUTHOR_ROLE, 'discard a policy draft')
+      const current = draftIn(state, draftId)
+      authorizePolicy(actor, current.policy, 'write')
+      if (current.author.id !== actor.id) fail('AUTHOR_ONLY', 'Only the author discards this draft.')
+      if (current.status === 'in_review') fail('IN_REVIEW', 'A draft in review cannot be discarded until a reviewer returns it to you.')
+      if (!DISCARDABLE.includes(current.status)) fail('INVALID_STATE', `A ${current.status} draft cannot be discarded.`)
+      const record = transact((s) => {
+        const next = draftIn(s, draftId)
+        next.discard = { from: next.status, by: actor.id, at: now(), ...(text(reason) ? { reason: text(reason).slice(0, 500) } : {}) }
+        next.status = 'discarded'
+        return clone(next)
+      })
+      emit('policy.draft_discarded', actor, record.policy, { draftId, from: record.discard.from })
+      return view(record)
+    },
+
+    /**
+     * A new draft from an existing one (8.20.19): the same policy and proposed value, with a new id, a fresh state, no reviews, no simulation and
+     * no report. It does not carry a finding link or the assistant's request. An automated origin is kept, so the second-reviewer rule still holds.
+     */
+    duplicate(draftId, { actor, changeNote } = {}) {
+      requireRole(actor, POLICY_AUTHOR_ROLE, 'duplicate a policy draft')
+      const current = draftIn(state, draftId)
+      authorizePolicy(actor, current.policy, 'write')
+      if (current.status === 'proposed') fail('INVALID_STATE', 'Take the proposal before you duplicate it.')
+      if (current.author.id !== actor.id) fail('AUTHOR_ONLY', 'Only the author duplicates this draft.')
+      const open = state.drafts.find((item) => item.policy.id === current.policy.id && OPEN_STATUSES.includes(item.status))
+      if (open) fail('DRAFT_EXISTS', `Policy ${current.policy.id} already has an open draft. Finish it, or discard it, first.`)
+      const origin = current.origin?.kind === 'automated' ? { origin: { kind: 'automated', actorId: current.origin.actorId, basis: current.origin.basis } } : {}
+      const record = build(actor, current.policy, text(changeNote) || current.changeNote, { duplicatedFrom: { id: current.id }, ...origin })
+      emit('policy.draft_duplicated', actor, record.policy, { draftId: record.id, duplicatedFrom: current.id })
+      return view(record)
     },
 
     /** Editing retracts all previous assurance and approvals on the same draft id. */

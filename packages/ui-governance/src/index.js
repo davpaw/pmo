@@ -147,6 +147,7 @@ export const GOVERNANCE_ERRORS = Object.freeze({
   ALREADY_DECIDED: { title: 'Already decided', message: 'This finding already has an owner decision.', action: 'Reopen it first if you want to decide again.' },
   DRAFT_LINKED: { title: 'A draft was started from it', message: 'A draft that links back to this finding is open, so the decision stays.', action: 'Finish or reject that draft first.' },
   NOT_CONFIRMED: { title: 'Confirm the finding first', message: 'A draft can be started only from a finding its owner has confirmed.', action: 'Confirm the finding, then start the draft.' },
+  IN_REVIEW: { title: 'It is in review', message: 'A draft in review cannot be discarded until a reviewer returns it to you.', action: 'Wait for the review, or ask the reviewer to return it.' },
   STALE_DRAFT: { title: 'Policy has changed', message: 'The policy was updated after this draft was written.', action: 'Start a new draft from the current version.' },
 })
 
@@ -168,6 +169,7 @@ export const governancePart = definePart({
   state: () => ({
     policies: POLICIES.map((policy) => ({ id: policy.id, value: policy.param.value, version: policy.version })),
     drafts: [],
+    showDiscarded: false,
     assistantResult: null,
     findingDecisions: [],
     historyAt: '',
@@ -180,6 +182,7 @@ export const governancePart = definePart({
     const stamp = (draft, label) => [...draft.timeline, { at: ctx.nowIso(), label }]
     const currentValue = (policyId) => ctx.get().policies.find((entry) => entry.id === policyId)
     const OPEN = ['proposed', 'draft', 'simulated', 'in-review', 'approved']
+    const DISCARDABLE = ['draft', 'simulated', 'rejected']
     const decisionOf = (id) => (ctx.get().findingDecisions ?? []).find((entry) => entry.id === id)
     const { denied, refuse, paused, degraded, flash, record } = ctx
 
@@ -234,7 +237,7 @@ export const governancePart = definePart({
         const entry = decisionOf(id)
         if (!entry) return { ok: false, code: 'NOT_FOUND' }
         if (degraded()) return paused()
-        if (ctx.get().drafts.some((draft) => draft.findingId === id)) return refuse('DRAFT_LINKED')
+        if (ctx.get().drafts.some((draft) => draft.findingId === id && draft.status !== 'discarded')) return refuse('DRAFT_LINKED')
         const finding = suggestedFindings().find((item) => item.id === id)
         ctx.set({
           findingDecisions: (ctx.get().findingDecisions ?? []).filter((item) => item.id !== id),
@@ -254,7 +257,7 @@ export const governancePart = definePart({
           const finding = suggestedFindings().find((item) => item.id === findingId)
           if (!finding || !finding.policies.some((item) => item.id === policyId)) return { ok: false, code: 'NOT_FOUND' }
           if (decisionOf(findingId)?.outcome !== 'confirmed') return refuse('NOT_CONFIRMED')
-          if (ctx.get().drafts.some((draft) => draft.findingId === findingId)) return refuse('DRAFT_LINKED')
+          if (ctx.get().drafts.some((draft) => draft.findingId === findingId && draft.status !== 'discarded')) return refuse('DRAFT_LINKED')
         }
         const next = Number(value)
         const current = currentValue(policyId)
@@ -439,6 +442,58 @@ export const governancePart = definePart({
         return { ok: true }
       },
 
+      /** Which drafts My drafts lists: the discarded ones too, or not. A view setting only: no draft changes. */
+      setShowDiscarded(value) {
+        ctx.set({ showDiscarded: value === true })
+        return { ok: true }
+      },
+
+      /**
+       * The author sets their own unfinished draft aside (8.20.19). It stays in the list as discarded and in the ledger; nothing is deleted.
+       * A draft in review cannot be discarded until a reviewer returns it.
+       */
+      discardDraft(id, reason = '') {
+        if (!ctx.can('policy.author')) return denied()
+        const draft = draftById(id)
+        if (!draft) return { ok: false, code: 'NOT_FOUND' }
+        if (draft.authorRole !== ctx.role()) return denied()
+        if (draft.status === 'in-review') return refuse('IN_REVIEW')
+        if (!DISCARDABLE.includes(draft.status)) return refuse('NOT_READY')
+        if (degraded()) return paused()
+        const policy = policyById(draft.policyId)
+        const why = ctx.reasonOf(reason)
+        ctx.set({
+          drafts: updateDraft(id, (d) => ({ status: 'discarded', discardedFrom: d.status, discardedAt: ctx.nowIso(), timeline: stamp(d, `${personOf(ctx.role())} discarded the draft${why ? `: ${why}` : ''}`) })),
+          ...record('policy.draft-discarded', draft.policyId, `${policy.name}: draft discarded`),
+          ...flash('Draft discarded. It stays on the record.'),
+        })
+        return { ok: true }
+      },
+
+      /**
+       * A new draft from an existing one (8.20.19): the same policy and proposed value on the current version, in a fresh state. Reviews,
+       * simulation and assessment are not copied, and neither is a finding link or the assistant's origin. One open draft per policy still holds.
+       */
+      duplicateDraft(id) {
+        if (!ctx.can('policy.author')) return denied()
+        const source = draftById(id)
+        if (!source) return { ok: false, code: 'NOT_FOUND' }
+        if (source.authorRole !== ctx.role() || ['proposed', 'withdrawn'].includes(source.status)) return denied()
+        if (degraded()) return paused()
+        const policy = policyById(source.policyId)
+        const current = currentValue(source.policyId)
+        if (ctx.get().drafts.some((draft) => draft.policyId === source.policyId && OPEN.includes(draft.status))) return refuse('DRAFT_EXISTS')
+        if (!isValidValue(policy, source.newValue)) return refuse('OUT_OF_RANGE')
+        if (source.newValue === current.value) return refuse('NO_CHANGE')
+        const draft = {
+          id: ctx.newId('draft'), policyId: source.policyId, baseVersion: current.version, currentValue: current.value, newValue: source.newValue,
+          authorRole: ctx.role(), status: 'draft', simulation: null, assessment: null, required: null, approvals: [], rejection: null, duplicatedFrom: source.id,
+          timeline: [{ at: ctx.nowIso(), label: `${personOf(ctx.role())} started a draft by duplicating an earlier one: ${policy.param.label} ${current.value} to ${source.newValue}` }],
+        }
+        ctx.set({ drafts: [...ctx.get().drafts, draft], ...record('policy.draft-duplicated', source.policyId, `${policy.name}: draft duplicated`), ...flash('Draft duplicated. Simulate it next.') })
+        return { ok: true, id: draft.id }
+      },
+
       /** The author puts a proposal aside. It stays in the list as withdrawn; no policy changes. */
       withdrawProposal(id) {
         if (!ctx.can('policy.author')) return denied()
@@ -463,6 +518,8 @@ export const governancePart = definePart({
       'simulate-draft': (store, el) => store.simulateDraft(el.dataset.id),
       'adopt-proposal': (store, el) => store.adoptProposal(el.dataset.id),
       'withdraw-proposal': (store, el) => store.withdrawProposal(el.dataset.id),
+      'duplicate-draft': (store, el) => store.duplicateDraft(el.dataset.id),
+      'discarded-toggle': (store, el) => store.setShowDiscarded(el.dataset.show === 'yes'),
       'submit-draft': (store, el, ui) => { ui.focusMain(); store.submitDraft(el.dataset.id) },
       'publish-draft': (store, el, ui) => { ui.focusMain(); store.publishDraft(el.dataset.id) },
       'history-at-clear': (store) => store.setHistoryAt(''),
@@ -473,6 +530,7 @@ export const governancePart = definePart({
     },
     submit: {
       'propose-draft': (store, form) => store.proposeDraft(form.elements.words.value),
+      'discard-draft': (store, form) => store.discardDraft(form.dataset.id, form.elements.reason?.value),
       'new-draft': (store, form) => store.createDraft(form.dataset.id, form.elements.value.value),
       'history-at': (store, form) => store.setHistoryAt(form.elements.at.value),
       'library-filters': (store, form) => store.setLibraryFilters(Object.fromEntries(LIBRARY_FILTERS.map((key) => [key, form.elements.namedItem(key)?.value]))),

@@ -147,6 +147,8 @@ const POLICY_STATUS = {
   CHANGE_NOTE_REQUIRED: 400,
   RATIONALE_REQUIRED: 400,
   DECISION_INVALID: 400,
+  IN_REVIEW: 409,
+  DRAFT_EXISTS: 409,
 }
 
 const IMPORT_STATUS = {
@@ -1995,12 +1997,12 @@ export const createPlatformApi = ({
   route('GET', '/v1/platform/policies', requireRole(...AUTHORS), ({ actor, query }) => respond(200, {
     active: policies.active().filter((p) => policyCatalog.can(actor, p)), history: query.history === 'true' ? policies.history(text(query.id, 80) || null).filter((p) => policyCatalog.can(actor, p)) : undefined,
   }))
-  route('GET', '/v1/platform/policies/drafts', requireRole(...AUTHORS), ({actor,query})=>{const related=policyFindings.list(actor).rows;return respond(200,{context:policyCatalog.context(actor),drafts:policies.listDrafts({status:text(query.status,40)||undefined}).filter(d=>policyCatalog.can(actor,d.policy)).map(d=>{
+  route('GET', '/v1/platform/policies/drafts', requireRole(...AUTHORS), ({actor,query})=>{const related=policyFindings.list(actor).rows,openPolicies=new Set(policies.listDrafts().filter(d=>['proposed','draft','in_review','approved'].includes(d.status)).map(d=>d.policy.id));return respond(200,{context:policyCatalog.context(actor),drafts:policies.listDrafts({status:text(query.status,40)||undefined}).filter(d=>policyCatalog.can(actor,d.policy)).map(d=>{
     const write=actor.kind==='person'&&actor.roles.includes(PLATFORM_ROLES.POLICY_AUTHOR)&&d.author.id===actor.id&&policyCatalog.can(actor,d.policy,'write')
     const review=actor.kind==='person'&&actor.roles.includes(PLATFORM_ROLES.POLICY_REVIEWER)&&d.author.id!==actor.id&&policyCatalog.can(actor,d.policy,'review')
     const fresh=Boolean(d.simulation)&&!d.assuranceStale&&!d.simulation.analysis?.blocking
     const adopt=d.status==='proposed'&&actor.kind==='person'&&actor.roles.includes(PLATFORM_ROLES.POLICY_AUTHOR)&&policyCatalog.can(actor,d.policy,'write')
-    const actions=[...(adopt?['adopt']:[]),...(write&&d.status!=='published'?['revise']:[]),...(write&&['draft','in_review','approved'].includes(d.status)?['simulate']:[]),...(write&&d.status==='draft'&&fresh?['submit']:[]),...(write&&d.status==='approved'&&fresh?['publish']:[]),...(review&&d.status==='in_review'&&fresh&&!(d.reviews||[]).some(r=>r.actorId===actor.id)?['review']:[])]
+    const mine=write&&d.status!=='proposed',actions=[...(adopt?['adopt']:[]),...(mine&&['draft','rejected'].includes(d.status)?['discard']:[]),...(mine&&!openPolicies.has(d.policy.id)?['duplicate']:[]),...(write&&!['published','discarded'].includes(d.status)?['revise']:[]),...(write&&['draft','in_review','approved'].includes(d.status)?['simulate']:[]),...(write&&d.status==='draft'&&fresh?['submit']:[]),...(write&&d.status==='approved'&&fresh?['publish']:[]),...(review&&d.status==='in_review'&&fresh&&!(d.reviews||[]).some(r=>r.actorId===actor.id)?['review']:[])]
     return{...d,relatedFindings:related.filter(f=>f.draftId===d.id),predecessor:policies.history(d.policy.id).filter(p=>p.version<d.policy.version&&policyCatalog.can(actor,p)).at(-1)||null,scenarioRevision:write?policyFindings.scenarioSummary(d.id).revision:undefined,capabilities:{write,review,actions}}
   })})})
   route('POST', '/v1/platform/policies/drafts', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, body }) => {
@@ -2015,6 +2017,8 @@ export const createPlatformApi = ({
   const scopeDraft = (actor, id, action = 'write') => policyCatalog.requireScope(actor, policies.getDraft(id).policy, action)
   route('POST', '/v1/platform/policies/drafts/:id/revise', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params, body }) => respond(200, { draft: policies.revise(params.id, { actor, policy: body.policy, changeNote: body.changeNote, expectedRevision: body.expectedRevision }) }), { writes: true })
   route('POST', '/v1/platform/policies/rollback', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, body }) => respond(201, { draft: policies.rollback(body.policyId, { actor, version: body.version, effectiveFrom: body.effectiveFrom, effectiveUntil: body.effectiveUntil, changeNote: body.changeNote }) }), { writes: true })
+  route('POST', '/v1/platform/policies/drafts/:id/discard', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params, body }) => { scopeDraft(actor, params.id); return respond(200, { draft: policies.discard(params.id, { actor, reason: body?.reason }) }) }, { writes: true })
+  route('POST', '/v1/platform/policies/drafts/:id/duplicate', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params, body }) => { scopeDraft(actor, params.id); return respond(201, { draft: policies.duplicate(params.id, { actor, changeNote: body?.changeNote }) }) }, { writes: true })
   route('POST', '/v1/platform/policies/drafts/:id/adopt', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params }) => { scopeDraft(actor, params.id); return respond(200, { draft: policies.adopt(params.id, { actor }) }) }, { writes: true })
   route('GET','/v1/platform/policy-findings',requireRole(...AUTHORS),({actor})=>respond(200,{...policyFindings.list(actor),canCollect:policyCatalog.context(actor).canCreate}))
   route('POST','/v1/platform/policy-findings/refresh',requireRole(PLATFORM_ROLES.POLICY_AUTHOR),({actor})=>respond(200,policyFindings.refresh(actor)),{writes:true})

@@ -49,7 +49,7 @@ const rows=[{id:'release',title:'Scoped release',version:2,effectiveFrom:'2026-0
 window.paths=[];window.readStatus=200;window.actorId='author';window.actorRoles=['policy-author'];window.apiDrafts=[];window.apiFindings=[];window.saved={};window.posted=[];
 const context=()=>({canCreate:window.actorRoles.includes('policy-author'),configured:false,organizations:[],taxonomy:{categories:['privacy'],frameworks:['ferpa']}});
 const report={id:'pinned-browser-report',mode:'prospective-effective-dates',pins:{at:'2030-01-01'},coverage:{status:'unknown'},bounds:{resultsTruncated:false},unassessed:['External obligations'],results:[],findings:[]};
-const draftRows=()=>window.apiDrafts.map(d=>({...d,scenarioRevision:window.saved[d.id]?.revision||0,capabilities:{write:window.actorId===d.author.id&&window.actorRoles.includes('policy-author'),actions:d.status==='proposed'?(window.actorRoles.includes('policy-author')?['adopt']:[]):window.actorId===d.author.id?(d.status==='approved'?['publish']:d.status==='draft'?['revise','simulate',...(d.simulation?['submit']:[])]:[]):window.actorRoles.includes('policy-reviewer')&&d.status==='in_review'?['review']:[]}}));
+const draftRows=()=>window.apiDrafts.map(d=>({...d,scenarioRevision:window.saved[d.id]?.revision||0,capabilities:{write:window.actorId===d.author.id&&window.actorRoles.includes('policy-author'),actions:d.status==='proposed'?(window.actorRoles.includes('policy-author')?['adopt']:[]):window.actorId===d.author.id?[...(d.status==='approved'?['publish']:d.status==='draft'?['revise','simulate',...(d.simulation?['submit']:[]),'discard']:d.status==='rejected'?['discard']:[]),...(window.apiDrafts.some(o=>o.policy.id===d.policy.id&&['draft','in_review','approved','proposed'].includes(o.status))?[]:['duplicate'])]:window.actorRoles.includes('policy-reviewer')&&d.status==='in_review'?['review']:[]}}));
 window.store=createHost({modules:[policyModule],platform:{url:location.origin,development:true,fetchImpl:async(url,options={})=>{
  const u=new URL(url);window.paths.push(u.pathname+u.search);let body,status=window.readStatus;const data=options.body?JSON.parse(options.body):{};
  if(u.pathname.endsWith('session')){body={actor:{id:window.actorId,roles:window.actorRoles}};status=200}
@@ -60,6 +60,8 @@ window.store=createHost({modules:[policyModule],platform:{url:location.origin,de
   else if(u.pathname==='/v1/platform/policy-assistant/proposals'){
    if(/senior|standing/i.test(data.request)){status=422;body={error:{code:'ASSISTANT_REFUSED',message:'refused',details:{code:'UNSUPPORTED_CONDITION',cue:'standing'}}}}
    else{const d={id:'draft-proposed',revision:1,author:{id:'policy-assistant'},status:'proposed',policy:{id:'release',title:'Release policy',version:3},changeNote:'Proposed by the policy assistant.',reviews:[],requiredReviews:2,assuranceStale:false,assistant:{workUnit:'policy-draft-proposal',request:data.request,requestedBy:window.actorId,interpretation:{policyId:'release',title:'Release policy',path:'payload.credits',operator:'gte',from:18,to:20,fromVersion:2}}};window.apiDrafts.push(d);body={draft:d,interpretation:d.assistant.interpretation};status=201}}
+  else if(u.pathname.startsWith('/v1/platform/policies/drafts/')&&u.pathname.endsWith('/discard')){const d=window.apiDrafts.find(x=>u.pathname.includes('/'+x.id+'/'));if(d.status==='in_review'){status=409;body={error:{code:'IN_REVIEW'}}}else{d.status='discarded';d.discard={by:window.actorId,at:'2026-12-22T09:00:00.000Z',from:'draft',...(data.reason?{reason:data.reason}:{})};body={draft:d}}}
+  else if(u.pathname.startsWith('/v1/platform/policies/drafts/')&&u.pathname.endsWith('/duplicate')){const d=window.apiDrafts.find(x=>u.pathname.includes('/'+x.id+'/'));const c={id:'draft-copy',revision:1,author:{id:window.actorId},policy:{...d.policy,version:d.policy.version+1},status:'draft',reviews:[],requiredReviews:1,assuranceStale:false,duplicatedFrom:{id:d.id}};window.apiDrafts.push(c);body={draft:c};status=201}
   else if(u.pathname==='/v1/platform/policies/drafts/draft-proposed/adopt'){const d=window.apiDrafts.find(x=>x.id==='draft-proposed');d.status='draft';d.author={id:window.actorId};body={draft:d}}
   else if(u.pathname==='/v1/platform/policies/rollback'){body={draft:{id:'draft-rollback',status:'draft'}};status=201}
   else if(u.pathname.endsWith('/scenarios')){window.saved['draft-browser']={draftId:'draft-browser',revision:(window.saved['draft-browser']?.revision||0)+1,scenarios:data.scenarios,at:data.at,replay:data.replay};body={scenarioSet:window.saved['draft-browser']}}
@@ -375,5 +377,47 @@ test('browser connected assistant: a sentence becomes a proposal the author must
    await p.wait(`window.apiDrafts[0].status==='draft' && !document.querySelector('[data-form=policy-adopt]')`)
    assert.equal(await p.evaluate(`window.posted.some(x=>/publish|submit|review/.test(x.path))`),false,`${label}: the assistant path never publishes, sends or reviews`)
   }
+ }
+})
+
+// 8.20.19: connected My drafts: discard and duplicate are the author's own, a discarded draft is hidden behind "Show discarded", in both languages and directions.
+test('browser My drafts discards and duplicates the author\'s own drafts and shows discarded ones on request at 320px and 200% text in English and Spanish, left to right and right to left',{skip:chrome?false:'Chrome is not installed',timeout:180000},async t=>{
+ const page=await launch(t),p=await page()
+ await p.send('Emulation.setDeviceMetricsOverride',{width:320,height:800,deviceScaleFactor:1,mobile:false})
+ const base=(id,status,policyId,extra={})=>`{id:'${id}',revision:1,author:{id:'author'},status:'${status}',displayState:'${status}',updatedAt:'2026-12-20T15:30:00.000Z',changeNote:'Note ${id}',policy:{id:'${policyId}',title:'Policy ${policyId}',version:3,kind:'consent',effect:'require_approval',authority:'institution',effectiveFrom:'2027-01-01'},predecessor:null,reviews:[],requiredReviews:1,assuranceStale:false${extra.more||''}}`
+ const seed=`window.apiDrafts.length=0;window.apiDrafts.push(${base('draft-review','in_review','inrev')},${base('draft-new','draft','fresh')},${base('draft-rej','rejected','rejpol')},{...${base('draft-other','draft','theirs')},author:{id:'someone-else'}})`
+ for(const [language,dir,title,show,hide,discardBtn,dupBtn,inReview] of [['en','ltr','My drafts','Show discarded (1 draft)','Hide discarded drafts','Discard this draft','Duplicate as a new draft','You can discard it after a reviewer returns it to you.'],['es','ltr','Mis borradores','Mostrar descartados (1 borrador)','Ocultar borradores descartados','Descartar este borrador','Duplicar como borrador nuevo','Podrás descartarlo cuando un revisor te lo devuelva.'],['es','rtl','Mis borradores','Mostrar descartados (1 borrador)','Ocultar borradores descartados','Descartar este borrador','Duplicar como borrador nuevo','Podrás descartarlo cuando un revisor te lo devuelva.'],['en','rtl','My drafts','Show discarded (1 draft)','Hide discarded drafts','Discard this draft','Duplicate as a new draft','You can discard it after a reviewer returns it to you.']]){
+  const label=`${language}/${dir}`
+  await p.evaluate(`${seed};document.documentElement.dir='${dir}';window.store.setPreferences({language:'${language}',locale:'${language==='es'?'es-US':'en-US'}',dir:'${dir}',textSize:2});window.store.setViewState({showDiscarded:false});window.store.navigate('policy-drafts');window.store.refresh()`)
+  await p.wait(`document.querySelectorAll('[data-draft]').length===3 && document.querySelector('#app h1')?.textContent.includes(${JSON.stringify(title)})`)
+  const text=await p.evaluate(`document.querySelector('#app main').textContent`)
+  for(const word of [inReview,discardBtn,dupBtn]) assert.ok(text.includes(word),`${label}: ${word}`)
+  assert.equal(await p.evaluate(`!!document.querySelector('[data-draft="draft-review"] [data-form="policy-draft-discard"]')`),false,`${label}: no discard while in review`)
+  assert.equal(await p.evaluate(`!!document.querySelector('[data-draft="draft-new"] [data-form="policy-draft-discard"]')`),true,`${label}: own draft can be discarded`)
+  assert.equal(await p.evaluate(`!!document.querySelector('[data-draft="draft-new"] [data-action="policy-draft-duplicate"]')`),false,`${label}: an open draft is not duplicated`)
+  assert.equal(await p.evaluate(`!!document.querySelector('[data-draft="draft-rej"] [data-action="policy-draft-duplicate"]')`),true,`${label}: a rejected draft can be duplicated`)
+  assert.equal(await p.evaluate(`!!document.querySelector('[data-draft="draft-other"]')`),false,`${label}: another author's draft is not listed`)
+  assert.equal(await p.evaluate(`!!document.querySelector('[data-action="policy-discarded-toggle"]')`),false,`${label}: nothing discarded, nothing to show`)
+  assert.equal(await p.evaluate(`document.documentElement.scrollWidth<=window.innerWidth+1`),true,`${label}: fits 320px`)
+  assert.equal(await p.evaluate(`[...document.querySelectorAll('#app main button, #app main input')].every(b=>!b.offsetParent||b.getBoundingClientRect().height>=43)`),true,`${label}: targets are 44px`)
+  // Discard with a reason: it leaves the list and a control offers it back.
+  await p.evaluate(`{const f=document.querySelector('[data-draft="draft-new"] [data-form="policy-draft-discard"]');f.querySelector('[name=reason]').value='Not needed';f.requestSubmit()}`)
+  await p.wait(`!document.querySelector('[data-draft="draft-new"]') && document.querySelector('[data-action="policy-discarded-toggle"]')`)
+  assert.equal(await p.evaluate(`window.posted.at(-1).path.endsWith('/draft-new/discard') && window.posted.at(-1).body.reason==='Not needed'`),true,`${label}: the discard is posted with its reason`)
+  assert.ok((await p.evaluate(`document.querySelector('[data-action="policy-discarded-toggle"]').textContent`)).includes(show),`${label}: ${show}`)
+  assert.equal(await p.evaluate(`document.querySelector('[data-action="policy-discarded-toggle"]').getAttribute('aria-expanded')`),'false')
+  await p.evaluate(`document.querySelector('[data-action="policy-discarded-toggle"]').click()`)
+  await p.wait(`document.querySelector('[data-discarded-list] [data-draft="draft-new"]')`)
+  assert.ok((await p.evaluate(`document.querySelector('[data-action="policy-discarded-toggle"]').textContent`)).includes(hide),`${label}: ${hide}`)
+  assert.equal(await p.evaluate(`!!document.querySelector('[data-discarded-list] [data-draft="draft-new"] [data-action="policy-draft-duplicate"]') && !document.querySelector('[data-discarded-list] [data-form="policy-draft-discard"]')`),true,`${label}: a discarded draft offers duplicate only`)
+  assert.equal(await p.evaluate(`document.documentElement.scrollWidth<=window.innerWidth+1`),true,`${label}: discarded list fits 320px`)
+  assert.equal(await p.evaluate(`[...document.querySelectorAll('#app main button, #app main input')].every(b=>!b.offsetParent||b.getBoundingClientRect().height>=43)`),true,`${label}: discarded list targets are 44px`)
+  // Duplicate the discarded draft: a fresh draft appears in the active list.
+  await p.evaluate(`document.querySelector('[data-discarded-list] [data-draft="draft-new"] [data-action="policy-draft-duplicate"]').click()`)
+  await p.wait(`document.querySelector('[data-draft="draft-copy"][data-draft]') && document.querySelector('[data-duplicated-from="draft-new"]')`)
+  assert.equal(await p.evaluate(`window.posted.at(-1).path.endsWith('/draft-new/duplicate')`),true,`${label}: the duplicate is posted`)
+  await p.evaluate(`document.querySelector('[data-action="policy-discarded-toggle"]').click()`)
+  await p.wait(`!document.querySelector('[data-discarded-list]')`)
+  assert.ok(!/\[object|undefined|NaN/.test(await p.evaluate(`document.querySelector('#app main').textContent`)),`${label}: leaked value`)
  }
 })

@@ -142,3 +142,24 @@ test('card questions point at the screen that answers them in both languages and
   const other = host(); other.ask('Show policy drafts')
   assert.equal(other.getState().answer.action.route, 'studio', 'the existing intent is unchanged')
 })
+
+// 8.20.19: a discarded draft is not an active draft, so the card and the My drafts screen agree.
+test('the My drafts card and the lab card leave out discarded drafts, standalone and connected', async () => {
+  const store = host()
+  store.navigate('studio')
+  const a = store.createDraft('pol-overload', 20).id
+  store.createDraft('pol-waitlist', 12)
+  assert.equal(summaries(store).drafts, 'Demonstration data: 2 drafts of yours')
+  store.discardDraft(a)
+  const count = (html, attr) => (html.match(new RegExp(`<article[^>]* ${attr}="`, 'g')) || []).length
+  store.navigate('policy-drafts')
+  assert.equal(count(page(store), 'data-draft'), 1, 'the screen lists one active draft')
+  assert.equal(summaries(store).drafts, 'Demonstration data: 1 draft of yours')
+  assert.equal(summaries(store).lab, 'Demonstration data: 1 draft to replay on past cases')
+  const live = connected({ drafts: [draft('d1', 'draft'), draft('d2', 'discarded'), draft('d3', 'in_review')] })
+  await live.ready
+  assert.equal(summaries(live).drafts, '2 drafts of yours')
+  assert.equal(summaries(live).lab, '2 drafts to replay on past cases')
+  live.navigate('policy-drafts'); await live.load()
+  assert.equal(count(page(live), 'data-draft'), 2, 'the screen lists the same two')
+})

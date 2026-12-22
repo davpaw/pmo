@@ -433,3 +433,49 @@ test('the decision bindings post the reason, who decided is the server\'s, and a
  await policyAuthoringBindings.click['policy-finding-draft'](store,{dataset:{id:'f1',revision:'5'}})
  assert.deepEqual(calls,[['/v1/platform/policy-findings/f1/decision',{decision:'dismiss',reason:'Tracked elsewhere.',expectedRevision:3}],['/v1/platform/policy-findings/f1/decision',{decision:'reopen',expectedRevision:4}],['/v1/platform/policy-findings/f1/draft',{expectedRevision:5}],['navigate','policy-drafts']])
 })
+
+// Step 8.20.19: discard and duplicate come from the server's capabilities for the author; a discarded draft sits behind a Show discarded control.
+const discardedRow={...mine,id:'draft-gone',status:'discarded',displayState:'discarded',discard:{by:'me',at:'2026-10-19T09:00:00.000Z',from:'draft',reason:'Not needed <i>now</i>'},reviews:[],capabilities:{write:true,actions:['duplicate']}}
+const draftRow={...mine,id:'draft-open',status:'draft',displayState:'draft',reviews:[],capabilities:{write:true,actions:['revise','simulate','discard']}}
+test('My drafts offers discard only where the server lists it, and hides discarded drafts behind a Show discarded control',()=>{
+ const body={drafts:[mine,draftRow,discardedRow,{...draftRow,id:'theirs',author:{id:'someone'}}],context:{canCreate:false}}
+ const page=toHtml(renderPolicyDrafts(body,mineState()))
+ assert.match(page,/data-draft="draft-open"[\s\S]*data-form="policy-draft-discard" data-id="draft-open"/)
+ assert.doesNotMatch(page,/data-form="policy-draft-discard" data-id="draft-1"/,'a draft in review is not discarded')
+ assert.match(page,/You can discard it after a reviewer returns it to you\./)
+ assert.doesNotMatch(page,/data-draft="draft-gone"/,'discarded drafts are hidden')
+ assert.doesNotMatch(page,/data-draft="theirs"/)
+ assert.match(page,/data-action="policy-discarded-toggle"[^>]*data-show="yes"[^>]*aria-expanded="false"[\s\S]*Show discarded \(1 draft\)/)
+ assert.doesNotMatch(page,/data-action="policy-draft-duplicate"/,'no duplicate is listed on an open draft')
+ const shown=toHtml(renderPolicyDrafts(body,{...mineState(),viewState:{showDiscarded:true}}))
+ assert.match(shown,/data-discarded-list[\s\S]*data-draft="draft-gone"[\s\S]*Discarded Oct 19, 2026/)
+ assert.match(shown,/Reason: Not needed &lt;i&gt;now&lt;\/i&gt;/)
+ assert.match(shown,/data-draft="draft-gone"[\s\S]*data-action="policy-draft-duplicate" data-id="draft-gone"/)
+ assert.doesNotMatch(shown,/data-form="policy-draft-discard" data-id="draft-gone"/)
+ assert.match(shown,/Hide discarded drafts/)
+})
+test('a reviewer sees no discard or duplicate and the other screens leave discarded drafts out',()=>{
+ const reviewer=toHtml(renderPolicyDrafts({drafts:[{...draftRow,capabilities:{write:false,review:true,actions:[]}}],context:{canCreate:false}},{...mineState(),actor:{id:'rev'}}))
+ assert.doesNotMatch(reviewer,/policy-draft-discard|policy-draft-duplicate|policy-discarded-toggle/)
+ const lab=toHtml(renderPolicyDrafts({drafts:[draftRow,discardedRow],context:{}},{...mineState(),route:'policy-simulation'}))
+ assert.doesNotMatch(lab,/draft-gone/)
+ assert.doesNotMatch(lab,/policy-discarded-toggle/,'the control belongs to My drafts')
+})
+test('every draft discarded says so and offers them; Spanish shows the same screen',()=>{
+ const body={drafts:[discardedRow],context:{canCreate:true,taxonomy:{categories:['internal']},organizations:[]}}
+ assert.match(toHtml(renderPolicyDrafts(body,mineState())),/Every draft of yours is discarded\./)
+ const es=toHtml(renderPolicyDrafts({...body},{...mineState({language:'es-US',locale:'es-US'}),viewState:{showDiscarded:true}}))
+ assert.match(es,/Todos tus borradores están descartados\./)
+ assert.match(es,/Ocultar borradores descartados/)
+ assert.match(es,/Descartado el /)
+ assert.match(es,/Duplicar como borrador nuevo/)
+ assert.match(es,/Duplicado de|Un borrador descartado|Motivo/)
+})
+test('the discard and duplicate bindings post to the draft routes',async()=>{
+ const sent=[];const store={change:async(path,body)=>{sent.push([path,body]);return{status:200}},setViewState:patch=>{sent.push(['view',patch]);return{ok:true}}}
+ const form={dataset:{id:'draft-open'},elements:{namedItem:name=>name==='reason'?{value:' Not needed '}:null}}
+ await policyAuthoringBindings.submit['policy-draft-discard'](store,form)
+ await policyAuthoringBindings.click['policy-draft-duplicate'](store,{dataset:{id:'draft-gone'}})
+ await policyAuthoringBindings.click['policy-discarded-toggle'](store,{dataset:{show:'yes'}})
+ assert.deepEqual(sent,[['/v1/platform/policies/drafts/draft-open/discard',{reason:'Not needed'}],['/v1/platform/policies/drafts/draft-gone/duplicate',{}],['view',{showDiscarded:true}]])
+})

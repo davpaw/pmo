@@ -115,7 +115,7 @@ export const findingsSummary = state => {
 }
 export const draftsSummary = state => {
   const drafts = draftsOf(state)
-  return drafts ? finish(state, 'drafts.summary', { count: drafts.filter(draft => mine(state, draft)).length }) : finish(state, 'unavailable')
+  return drafts ? finish(state, 'drafts.summary', { count: drafts.filter(draft => draft.status !== 'discarded' && mine(state, draft)).length }) : finish(state, 'unavailable')
 }
 export const reviewSummary = state => {
   const drafts = draftsOf(state)
@@ -123,7 +123,7 @@ export const reviewSummary = state => {
 }
 export const labSummary = state => {
   const drafts = draftsOf(state)
-  return drafts ? finish(state, 'lab.summary', { count: connected(state) ? drafts.length : drafts.filter(draft => DRAFT_OPEN.includes(draft.status)).length }) : finish(state, 'unavailable')
+  return drafts ? finish(state, 'lab.summary', { count: connected(state) ? drafts.filter(draft => draft.status !== 'discarded').length : drafts.filter(draft => DRAFT_OPEN.includes(draft.status)).length }) : finish(state, 'unavailable')
 }
 
 export const policyMobile = Object.freeze({ cards: Object.freeze([

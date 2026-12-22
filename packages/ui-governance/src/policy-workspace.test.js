@@ -152,6 +152,13 @@ test('the owner decision and linked-draft routes are reachable only for a findin
  for(const path of ['/v1/platform/policy-findings/short/decision',`/v1/platform/policy-findings/${id}/decision/x`,`/v1/platform/policy-findings/${id}/publish`,`/v1/platform/policy-findings/${id.toUpperCase()}/decision`])assert.equal(api.allows(path,'POST'),false,path)
 })
 
+test('the discard and duplicate routes are reachable only for a draft id and only by POST (8.20.19)', () => {
+ const api=createPolicyWorkspace()
+ for(const tail of ['discard','duplicate'])assert.equal(api.allows(`/v1/platform/policies/drafts/draft-1/${tail}`,'POST'),true,tail)
+ for(const tail of ['discard','duplicate'])assert.equal(api.allows(`/v1/platform/policies/drafts/draft-1/${tail}`,'GET'),false,`${tail} is not a read`)
+ for(const path of ['/v1/platform/policies/drafts/draft-1/delete','/v1/platform/policies/drafts/draft-1/discard/x','/v1/platform/policies/drafts//discard','https://evil.invalid/v1/platform/policies/drafts/draft-1/discard'])assert.equal(api.allows(path,'POST'),false,path)
+})
+
 test('the connected Review queue shows a stored due time and overdue in text, and lists decided reviews with reason and date (8.20.20)',()=>{
  const base={id:'rev1',author:{id:'author-9'},status:'in_review',policy:{title:'Consent <b>rule</b>',version:2},requiredReviews:1,reviews:[],submittedAt:'2026-12-10T12:00:00.000Z',updatedAt:'2026-12-10T12:00:00.000Z',dueAt:'2026-12-15T12:00:00.000Z',overdue:false,simulation:{summary:{replayed:1,unchanged:1,looser:0,stricter:0}}}
  const decided=[{id:'d2',author:{id:'a'},status:'approved',policy:{title:'Aid <i>limit</i>',version:1},reviews:[{actorId:'rv-a',decision:'approve',rationale:'Replay <b>checked</b>',at:'2026-12-12T09:00:00.000Z'}]},

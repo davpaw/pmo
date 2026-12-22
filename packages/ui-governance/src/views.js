@@ -7,7 +7,7 @@ import { FINDING_REASON_MIN, POLICIES, REVIEW_DUE_DAYS, flaggedAt, flippedCases,
 const pill = ([label, tone = 'neutral']) => statusPill({ label, tone })
 const DRAFT_STEPS = Object.freeze(['draft', 'simulated', 'in-review', 'approved', 'published'])
 const DRAFT_INDEX = Object.freeze({ draft: 0, simulated: 1, 'in-review': 2, approved: 3, published: 4, rejected: 2 })
-const DRAFT_TONE = Object.freeze({ proposed: 'info', withdrawn: 'neutral', draft: 'neutral', simulated: 'info', 'in-review': 'warn', approved: 'ok', published: 'ok', rejected: 'danger' })
+const DRAFT_TONE = Object.freeze({ proposed: 'info', withdrawn: 'neutral', draft: 'neutral', simulated: 'info', 'in-review': 'warn', approved: 'ok', published: 'ok', rejected: 'danger', discarded: 'neutral' })
 const DIRECTION_TONE = Object.freeze({ looser: 'warn', stricter: 'info', same: 'neutral' })
 const CHECK_TONE = Object.freeze({ pass: 'ok', unaffected: 'neutral', fail: 'danger', preexisting: 'warn' })
 const text = (fragment) => toHtml(fragment)
@@ -15,7 +15,7 @@ const text = (fragment) => toHtml(fragment)
 const label = (fragment) => text(fragment).replaceAll('&amp;', '&').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&#39;', "'")
 
 const renderStepper = (draft, t) => {
-  if (draft.status === 'proposed' || draft.status === 'withdrawn') return ''
+  if (['proposed', 'withdrawn', 'discarded'].includes(draft.status)) return ''
   const current = DRAFT_INDEX[draft.status]
   return html`<ol class="steps" aria-label="${label(t.m('progress'))}">
     ${DRAFT_STEPS.map((step, index) => html`<li class="${index < current || draft.status === 'published' ? 'is-done' : index === current ? 'is-current' : ''}" ${index === current && draft.status !== 'published' ? raw('aria-current="step"') : ''}>
@@ -235,7 +235,23 @@ export const renderStudioDrafts = (state, meta) => {
   const f = createFormatters(state.preferences)
   const grants = meta.grants[state.role] || []
   const author = grants.includes('policy.author')
-  const mine = state.drafts.filter((draft) => draft.authorRole === state.role).slice().reverse()
+  const everything = state.drafts.filter((draft) => draft.authorRole === state.role).slice().reverse()
+  const mine = everything.filter((draft) => draft.status !== 'discarded')
+  const discarded = everything.filter((draft) => draft.status === 'discarded')
+  const showDiscarded = state.showDiscarded === true
+  const openFor = (policyId) => state.drafts.some((draft) => draft.policyId === policyId && ['proposed', 'draft', 'simulated', 'in-review', 'approved'].includes(draft.status))
+  // Discard and duplicate are the author's own, and only where the lifecycle allows them (8.20.19).
+  const tidy = (draft) => {
+    if (!author || ['proposed', 'withdrawn'].includes(draft.status)) return ''
+    const canDuplicate = !openFor(draft.policyId)
+    return html`${['draft', 'simulated', 'rejected'].includes(draft.status) ? html`<form class="fields" data-form="discard-draft" data-id="${draft.id}">
+        <div class="field"><label for="dc-${draft.id}">${t.m('dcReason')}</label><input id="dc-${draft.id}" name="reason" type="text" maxlength="500" autocomplete="off" /></div>
+        ${button({ label: label(t.m('dcDiscard')), type: 'submit' })}
+      </form><p class="muted">${t.m('dcDiscardNote')}</p>` : ''}
+      ${draft.status === 'in-review' ? html`<p class="muted">${t.m('dcInReview')}</p>` : ''}
+      ${canDuplicate ? html`<div class="row">${button({ label: label(t.m('dcDuplicate')), data: { action: 'duplicate-draft', id: draft.id } })}</div><p class="muted">${t.m('dcDuplicateNote')}</p>`
+        : ['rejected', 'discarded'].includes(draft.status) ? html`<p class="muted">${t.m('dcDuplicateBlocked')}</p>` : ''}`
+  }
   const card = (draft) => {
     const policy = policyById(draft.policyId)
     const words = t.policyText(policy)
@@ -245,6 +261,8 @@ export const renderStudioDrafts = (state, meta) => {
       <div class="row row--between"><h2 id="mine-${draft.id}">${t.m(`draftTitle.${policy.param.unit}`, { name: words.name, from: t.number(draft.currentValue), to: draft.newValue })}</h2>
         <span>${pill([label(t.m(`step.${draft.status}`)), DRAFT_TONE[draft.status]])} ${pill([label(t.m('draftSample')), 'neutral'])}</span></div>
       <p class="muted">${words.label}</p>
+      ${draft.status === 'discarded' ? html`<p data-discarded-at="${draft.discardedAt || ''}">${t.m('dcDiscardedOn', { date: label(f.dateTime(draft.discardedAt || last)) })}</p>` : ''}
+      ${draft.duplicatedFrom ? html`<p data-duplicated-from="${draft.duplicatedFrom}">${t.m('dcFrom')}</p>` : ''}
       ${draft.findingId ? html`<p data-from-finding="${draft.findingId}">${t.m('fndFromFinding', { title: findingTitle(draft.findingId, t) })}</p><div class="row">${button({ label: label(t.m('fndSeeFinding')), data: { action: 'navigate', route: 'policy-findings' } })}</div>` : ''}
       <dl class="compare">
         <div><dt>${t.m('valueNow')}</dt><dd>${t.m(unit, { value: draft.currentValue })}</dd></div>
@@ -253,7 +271,7 @@ export const renderStudioDrafts = (state, meta) => {
       </dl>
       ${renderStepper(draft, t)}
       ${draft.origin === 'assistant' && html`<p data-origin="assistant">${pill([label(t.m('proposedBadge')), 'info'])} ${draft.status === 'proposed' ? t.m('proposalWaiting') : ''}</p>`}
-      ${draft.status === 'withdrawn' ? '' : renderEffect(policy, draft, t, state)}
+      ${['withdrawn', 'discarded'].includes(draft.status) ? '' : renderEffect(policy, draft, t, state)}
       <h3>${t.m('reviewersHeading')}</h3>
       <p>${draft.required ? html`<strong>${t.m('needs', { count: draft.required })}</strong> ${t.m('reviewProgress', { done: t.number(draft.approvals.length), count: t.number(draft.required) })}` : t.m('reviewersUnknown')}</p>
       <p class="muted">${t.m('reviewerRule')}</p>
@@ -261,6 +279,7 @@ export const renderStudioDrafts = (state, meta) => {
       ${draft.changeRequest && ['draft', 'simulated'].includes(draft.status) && html`<p class="notice notice--warn">${t.m('rvChangesBy', { by: draft.changeRequest.by, note: draft.changeRequest.note })}</p>`}
       <div class="row">${button({ label: label(t.m('openDraft')), kind: 'primary', data: { action: 'navigate', route: 'studio' } })}</div>
       <p class="muted">${t.m('openDraftNote')}</p>
+      ${tidy(draft)}
     </article>`
   }
   return html`<div class="stack">
@@ -269,8 +288,11 @@ export const renderStudioDrafts = (state, meta) => {
     <section class="stack" data-sample="synthetic" aria-label="${label(t.m('draftSample'))}">
       <p class="muted">${t.m('draftSampleNote')}</p>
       ${mine.length ? html`<p role="status"><strong>${t.m('draftsCount', { count: mine.length })}</strong></p>${mine.map(card)}`
+        : discarded.length ? html`<section class="card"><p>${t.m('dcOnlyDiscarded')}</p></section>`
         : html`<section class="card"><p>${author ? t.m('draftsEmpty') : t.m('draftsEmptyReviewer')}</p>
           <div class="row">${button({ label: label(t.m('startNew')), kind: 'primary', data: { action: 'navigate', route: 'studio' } })}</div></section>`}
+      ${discarded.length ? html`<div class="row">${button({ label: label(showDiscarded ? t.m('dcHide') : t.m('dcShow', { count: discarded.length })), data: { action: 'discarded-toggle', show: showDiscarded ? 'no' : 'yes' }, attributes: { 'aria-expanded': String(showDiscarded) } })}</div>` : ''}
+      ${discarded.length && showDiscarded ? html`<section class="stack" data-discarded-list aria-label="${label(t.m('dcDiscardedList'))}"><h2>${t.m('dcDiscardedList')}</h2>${discarded.map(card)}</section>` : ''}
     </section>
   </div>`
 }
