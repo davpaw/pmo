@@ -104,3 +104,29 @@ test('malformed durable reminders fail visibly without preventing the operationa
  const result=await h.call('author-1','GET','/v1/platform/policy-assurance')
  assert.equal(result.body.error.code,'POLICY_STORE_CORRUPT');assert.doesNotMatch(JSON.stringify(result.body),/must-not-be-exported/)
 })
+test('overview lists each readable policy with owner, effective date and the latest two changes, bounded and scoped',async t=>{
+ const h=await fixture(t)
+ const mine=(await h.call('reviewer-1','GET','/v1/platform/policy-assurance')).body
+ assert.equal(mine.policyListTotal,1)
+ const row=mine.policyList[0]
+ assert.equal(row.policyId,'temporary-consent');assert.equal(row.ownerId,'author-1');assert.equal(row.effectiveFrom,'2026-10-01')
+ assert.equal(row.changes.length,1);assert.equal(row.changes[0].version,1);assert.ok(row.changes[0].at)
+ assert.deepEqual(Object.keys(row).sort(),['changes','effectiveFrom','ownerId','policyId','title','version'])
+ const other=(await h.call('reviewer-2','GET','/v1/platform/policy-assurance')).body
+ assert.deepEqual([other.policyList,other.policyListTotal],[[],0],'a caller without the grant sees no policy row')
+})
+test('overview policy list is capped, never lists more than two changes per policy',async t=>{
+ const many=Array.from({length:55},(_,n)=>policy({id:`bulk-${String(n).padStart(2,'0')}`,title:`Bulk ${n}`}))
+ const h=createHarness({seedPolicies:many});t.after(()=>fs.rmSync(h.dir,{recursive:true,force:true}))
+ const set=await h.call('admin-1','POST','/v1/platform/policy-catalog/configuration',{body:{configuration:configuration()}});assert.equal(set.status,200,JSON.stringify(set.body))
+ const body=(await h.call('reviewer-1','GET','/v1/platform/policy-assurance')).body
+ assert.equal(body.policyList.length,50);assert.equal(body.policyListTotal,55)
+ assert.ok(body.policyList.every(row=>row.changes.length<=2))
+})
+test('overview lists only the latest two versions of a policy, newest first',async t=>{
+ const versions=[1,2,3].map(version=>policy({id:'versioned',title:'Versioned',version,effectiveFrom:`2026-0${version}-01`,effectiveUntil:undefined,metadata:{...metadata,duration:'ongoing',reviewBy:'2027-12-01'}}))
+ const h=createHarness({seedPolicies:versions});t.after(()=>fs.rmSync(h.dir,{recursive:true,force:true}))
+ assert.equal((await h.call('admin-1','POST','/v1/platform/policy-catalog/configuration',{body:{configuration:configuration()}})).status,200)
+ const row=(await h.call('reviewer-1','GET','/v1/platform/policy-assurance')).body.policyList.find(item=>item.policyId==='versioned')
+ assert.deepEqual(row.changes.map(change=>change.version),[3,2]);assert.equal(row.version,3)
+})
