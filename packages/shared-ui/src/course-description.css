@@ -1,0 +1,38 @@
+.ds-course-description {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.ds-course-description__plain {
+  white-space: pre-wrap;
+}
+
+.ds-course-description pre,
+.ds-course-description__table {
+  max-inline-size: 100%;
+  overflow: auto;
+}
+
+.ds-course-description pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ds-course-description table {
+  border-collapse: collapse;
+  max-inline-size: 100%;
+}
+
+.ds-course-description th,
+.ds-course-description td {
+  border: 1px solid var(--border);
+  padding: var(--space-2, 0.5rem);
+  text-align: start;
+  vertical-align: top;
+}
+
+.ds-course-description__table:focus-visible,
+.ds-course-description a:focus-visible {
+  outline: 2px solid var(--focus, currentColor);
+  outline-offset: 2px;
+}
