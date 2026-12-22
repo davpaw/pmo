@@ -1,5 +1,5 @@
 import { personOf } from '@highered/ui-kernel'
-import { buildProgramChange, minimizationFor, statusLine } from '@highered/ui-requests'
+import { buildProgramChange, minimizationFor } from '@highered/ui-requests'
 import { FINANCE, degreeFor, scheduleGroupFor, selectedOptionFor } from './data.js'
 import { scheduleMessage } from './schedule-copy.js'
 import { acceptanceText } from './acceptance-copy.js'
@@ -7,6 +7,7 @@ import { PLAN_CATALOG, dueNotices, offerState, tasksView } from './acceptance-mo
 import { dueLines } from './due-view.js'
 import { FOCUS_STOPS, journeyModel } from './journey-model.js'
 import { assignmentOf } from './housing-model.js'
+import { whereAnswer } from './where-request.js'
 const PLAN_NAMES = Object.fromEntries(PLAN_CATALOG.map((plan) => [plan.id, plan.name]))
 import { dayLines, eventsFor, formattersFor, plainDayText, todayKey, weekDays } from './schedule-model.js'
 import { plainOf } from './schedule-copy.js'
@@ -38,6 +39,8 @@ const asksForWeek = (text) => /\bweek\b|\bsemana\b/.test(plainQuestion(text))
 export const interpret = (text) => {
   const t = String(text || '').toLowerCase()
   const es = plainQuestion(text)
+  // Where a request stands, in either language, whatever the request is about ("where is my housing request?").
+  if (/\bwhere\b.*\b(my|the)\b.*\brequests?\b|\bstatus of (my|the) .*\brequests?\b|\bmy .*\brequests?\b.*\b(status|stand)\b/.test(t) || /\b(donde|como va|como van|estado de)\b.*\bsolicitud(es)?\b/.test(es)) return 'status'
   if (SCHEDULE_ES.test(es) && !/opcion|comparar|ciencias de la computacion|cambiar/.test(es)) return 'schedule'
   if (SCHEDULE_EN_CALENDAR.test(t) && !/option|compare/.test(t)) return 'schedule'
   if (/\bwhat(?:'s| is| are)?\b.*\bdue\b|\bdue (?:dates?|soon)\b|\bwhat do i (?:still )?(?:need|have) to (?:do|finish)\b/.test(t) && !/\b(owe|balance|bill|tuition|pay)\b/.test(t)) return 'due'
@@ -164,17 +167,8 @@ export const answerFor = (ctx, kind, utterance) => {
     }
   }
   if (kind === 'status') {
-    const mine = state.proposals.filter((p) => p.subjectIsYou)
-    const latest = mine[mine.length - 1]
-    return {
-      answer: {
-        kind: 'status', utterance, scopesUsed: scopes, at,
-        title: latest ? latest.title : 'No open requests',
-        lines: latest ? [statusLine(latest)] : ['You have not asked for anything that needs approval.'],
-        proposalId: latest?.id,
-      },
-      lastAI: { question: utterance, ...minimizationFor(scopes) },
-    }
+    // Where a request stands (8.30.4): read from the student's own requests only; it says who has it, when it is due and what happens next.
+    return { answer: whereAnswer(state, utterance, scopes, at), lastAI: { question: utterance, ...minimizationFor(scopes) } }
   }
   if (kind === 'due') {
     // The same data as the Registration and important events widget and the Home notice.
