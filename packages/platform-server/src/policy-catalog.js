@@ -164,7 +164,10 @@ export const createPolicyCatalog = ({ storage, policies, now = () => new Date().
       const candidates = history.filter((policy) => can(actor, policy))
       const selected = filters.history === 'true' ? candidates : candidates.filter((policy) => !candidates.some((other) => other.id === policy.id && other.version > policy.version && Date.parse(other.effectiveFrom) <= Date.parse(at)))
       const result=policyInventory({ policies: selected, filters, at })
-      result.rows=result.rows.map(policy=>({...policy,capabilities:{write:actor?.kind==='person'&&actor.roles?.includes('policy-author')&&can(actor,policy,'write')&&can(actor,latest.get(policy.id)||policy,'write'),review:actor?.kind==='person'&&actor.roles?.includes('policy-reviewer')&&can(actor,policy,'review')}}))
+      const drafts=new Map(policies.listDrafts().map(draft=>[draft.id,draft]))
+      // Who wrote a published version and why come from the draft it was published from; the reviewers are already on the version.
+      const provenanceOf=policy=>{const draft=drafts.get(policy.publication?.draftId);return draft?{authorId:draft.author?.id,reason:draft.changeNote,rollbackOf:draft.rollbackOf}:undefined}
+      result.rows=result.rows.map(policy=>({...policy,provenance:provenanceOf(policy),capabilities:{write:actor?.kind==='person'&&actor.roles?.includes('policy-author')&&can(actor,policy,'write')&&can(actor,latest.get(policy.id)||policy,'write'),review:actor?.kind==='person'&&actor.roles?.includes('policy-reviewer')&&can(actor,policy,'review')}}))
       return {...result,context:context(actor)}
     },
     requirements({ actor, institutionId, organizationId }) {

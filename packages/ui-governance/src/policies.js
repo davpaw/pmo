@@ -37,7 +37,7 @@ export const POLICIES = Object.freeze([
     openCases: [19],
     param: { label: 'Credit limit before review', unit: 'credits', value: 18, min: 15, max: 24 },
     effectiveFrom: '2026-08-15',
-    changes: [{ at: '2026-08-15', version: 3, from: 20, to: 18, by: 'author' }, { at: '2026-01-12', version: 2, from: 21, to: 20, by: 'author' }],
+    changes: [{ at: '2026-08-15', version: 3, from: 20, to: 18, by: 'author', reviewers: 1 }, { at: '2026-01-12', version: 2, from: 21, to: 20, by: 'author', reviewers: 1 }],
     flagged: 'requests held for review', cases: history(7, 60, 12, 22), caseNoun: 'past load requests',
   },
   {
@@ -52,7 +52,7 @@ export const POLICIES = Object.freeze([
     openCases: [14, 31],
     param: { label: 'Credits accepted without review', unit: 'credits', value: 12, min: 6, max: 30 },
     effectiveFrom: '2026-06-01',
-    changes: [{ at: '2026-06-01', version: 2, from: 15, to: 12, by: 'author' }, { at: '2025-09-01', version: 1, to: 15, by: 'author' }],
+    changes: [{ at: '2026-06-01', version: 2, from: 15, to: 12, by: 'author', reviewers: 2 }, { at: '2025-09-01', version: 1, to: 15, by: 'author', reviewers: 1 }],
     flagged: 'transfers held for review', cases: history(11, 48, 3, 33), caseNoun: 'past transfer requests',
   },
   {
@@ -67,7 +67,7 @@ export const POLICIES = Object.freeze([
     openCases: [30, 8],
     param: { label: 'Hours to answer an offer', unit: 'hours', value: 24, min: 6, max: 72 },
     effectiveFrom: '2026-09-01',
-    changes: [{ at: '2026-09-01', version: 1, to: 24, by: 'author' }],
+    changes: [{ at: '2026-09-01', version: 1, to: 24, by: 'author', reviewers: 1 }],
     flagged: 'offers that lapse', cases: history(23, 80, 2, 70), caseNoun: 'past waitlist offers',
   },
 ])

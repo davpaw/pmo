@@ -46,3 +46,38 @@ test('draft and review views use the server author identity and lifecycle status
  assert.match(review,/Independent review/)
  assert.doesNotMatch(review,/<h3>My draft<\/h3>/)
 })
+
+test('History lists every authorized version with author, reviewers and reason, compares two, and offers a rollback only as a new draft', async()=>{
+ const versions=[
+  {id:'release',version:2,title:'Release rule',objective:'Protect records',explanation:'Consent <b>first</b>',effect:'require_consent',effectiveFrom:'2026-06-01',metadata:{ownerId:'office',reviewBy:'2027-06-01',frameworks:['ferpa'],sources:[{id:'s',reference:'source://approved',section:'4'}]},inventory:{state:'active',enforcement:'mapped'},publication:{at:'2026-05-20T15:00:00.000Z',reviewers:[{actorId:'rev-1'},{actorId:'rev-2'}]},provenance:{authorId:'author-1',reason:'Tighten <i>consent</i>'},capabilities:{write:true}},
+  {id:'release',version:1,title:'Release rule',objective:'Protect records',explanation:'Consent',effect:'require_consent',effectiveFrom:'2026-01-01',effectiveUntil:'2026-06-01',metadata:{ownerId:'office'},inventory:{state:'superseded',enforcement:'mapped'},publication:{at:'2025-12-20T15:00:00.000Z',reviewers:[]},capabilities:{write:true}},
+ ]
+ const historyState={...state,route:'policy-history',viewState:{policyFilters:{at:'2026-03-01'}}}
+ assert.match(api.readPath(policyWorkspaceResource,historyState),/history=true/)
+ const page=toHtml(api.render(policyWorkspaceResource.id,{rows:versions,total:1,versions:2,at:'2026-03-01T00:00:00.000Z',taxonomy:{}},historyState))
+ assert.match(page,/<h1>History<\/h1>/)
+ assert.match(page,/Inventory as of/)
+ assert.match(page,/rev-1, rev-2/)
+ assert.match(page,/author-1/)
+ assert.match(page,/Tighten &lt;i&gt;consent&lt;\/i&gt;/)
+ assert.match(page,/Consent &lt;b&gt;first&lt;\/b&gt;/)
+ assert.match(page,/Version 1 beside version 2|beside version 2/)
+ assert.match(page,/Changed/)
+ assert.match(page,/data-form="policy-history-rollback"/)
+ assert.doesNotMatch(page,/<b>|<i>|undefined|NaN|\[object/)
+ const reader=toHtml(api.render(policyWorkspaceResource.id,{rows:versions.map(v=>({...v,capabilities:{write:false}})),total:1,versions:2,at:'2026-03-01T00:00:00.000Z'},historyState))
+ assert.doesNotMatch(reader,/data-form="policy-history-rollback"/)
+ assert.match(reader,/Only a policy author can propose a rollback/)
+ assert.match(toHtml(api.render(policyWorkspaceResource.id,{rows:[],total:0,versions:0,at:'2026-03-01T00:00:00.000Z'},historyState)),/does not establish that there are none/)
+ const es=toHtml(api.render(policyWorkspaceResource.id,{rows:versions,total:1,versions:2,at:'2026-03-01T00:00:00.000Z'},{...historyState,preferences:{...state.preferences,language:'es-US',locale:'es-US'}}))
+ assert.match(es,/<h1>Historial<\/h1>/)
+ assert.match(es,/Proponer como borrador volver a la versión/)
+ assert.equal(api.allows('/v1/platform/policies/rollback','POST'),true)
+ const calls=[],form=(data,values)=>({dataset:data,elements:{namedItem:name=>({value:values[name]})}}),store={setViewState:patch=>{calls.push(['view',patch]);return{ok:true}},getState:()=>({viewState:{}}),change:(path,body)=>{calls.push([path,body]);return{ok:true}}}
+ api.bindings.submit['policy-history-compare'](store,form({id:'release'},{a:'1',b:'2'}))
+ assert.deepEqual(calls[0],['view',{historyCompare:{release:{a:1,b:2}}}])
+ await api.bindings.submit['policy-history-rollback'](store,form({id:'release'},{version:'1',effectiveFrom:'2027-01-01',changeNote:'Restore'}))
+ assert.deepEqual(calls[1],['/v1/platform/policies/rollback',{policyId:'release',version:1,effectiveFrom:'2027-01-01T00:00:00.000Z',effectiveUntil:null,changeNote:'Restore'}])
+ assert.equal((await api.bindings.submit['policy-history-rollback'](store,form({id:'release'},{version:'1',effectiveFrom:'',changeNote:''}))).code,'INVALID_ROLLBACK')
+ assert.equal(calls.length,2)
+})

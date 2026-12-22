@@ -57,6 +57,7 @@ window.store=createHost({modules:[policyModule],platform:{url:location.origin,de
   window.posted.push({path:u.pathname,body:data});status=200;
   if(u.pathname==='/v1/platform/policy-assurance/reassess')body={reopened:1};
   else if(u.pathname==='/v1/platform/policies/drafts'){const d={id:'draft-browser',revision:1,author:{id:window.actorId},policy:{...data.policy,version:1},status:'draft',reviews:[],requiredReviews:1,assuranceStale:false};window.apiDrafts.push(d);body={draft:d};status=201}
+  else if(u.pathname==='/v1/platform/policies/rollback'){body={draft:{id:'draft-rollback',status:'draft'}};status=201}
   else if(u.pathname.endsWith('/scenarios')){window.saved['draft-browser']={draftId:'draft-browser',revision:(window.saved['draft-browser']?.revision||0)+1,scenarios:data.scenarios,at:data.at,replay:data.replay};body={scenarioSet:window.saved['draft-browser']}}
   else if(u.pathname.endsWith('/compare'))body={report};
   else {const d=window.apiDrafts[0];if(u.pathname.endsWith('/simulate'))d.simulation={analysis:report};if(u.pathname.endsWith('/submit'))d.status='in_review';if(u.pathname.endsWith('/review')){d.status='approved';d.reviews.push({actorId:window.actorId,decision:data.decision})}if(u.pathname.endsWith('/publish'))d.status='published';body={draft:d}}
@@ -66,7 +67,7 @@ window.store=createHost({modules:[policyModule],platform:{url:location.origin,de
  else if(u.pathname.endsWith('/scenarios'))body={scenarioSet:window.saved['draft-browser']||{draftId:'draft-browser',revision:0,scenarios:[],at:'2030-01-01',replay:false}};
  else if(u.pathname.endsWith('/drafts'))body={context:context(),drafts:draftRows()};
  else if(u.pathname.endsWith('/effective'))body={scope:{organizationId:'campus'},at:'2026-12-05',precedence:'Compatible obligations accumulate',rows:[{id:'release',inherited:true,applies:true,reason:'Inherited from college'}]};
- else body={rows,total:1,versions:1,groups:{active:1},at:'2026-12-05',taxonomy:{categories:['privacy'],frameworks:['ferpa']},context:context()};
+ else body={rows:window.historyRows||rows,total:1,versions:(window.historyRows||rows).length,groups:{active:1},at:'2026-12-05',taxonomy:{categories:['privacy'],frameworks:['ferpa']},context:context()};
  return{status,json:async()=>body};
 }}});
 mountHost({root:document.querySelector('#app'),store:window.store});
@@ -249,4 +250,26 @@ test('browser Findings tab shows severity, policy, rule and source and says it p
   assert.equal(await p.evaluate(`document.documentElement.scrollWidth<=window.innerWidth+1`),true,`${label}: fits 320px`)
   assert.equal(await p.evaluate(`[...document.querySelectorAll('#app main button')].every(b=>!b.offsetParent||b.getBoundingClientRect().height>=43)`),true,`${label}: targets are 44px`)
  }
+})
+
+test('browser History tab lists versions with author, reviewers and reason, compares two and proposes a rollback only as a draft at 320px and 200% text in English and Spanish, left to right and right to left',{skip:chrome?false:'Chrome is not installed',timeout:120000},async t=>{
+ const page=await launch(t),p=await page()
+ await p.send('Emulation.setDeviceMetricsOverride',{width:320,height:800,deviceScaleFactor:1,mobile:false})
+ await p.evaluate(`window.historyRows=[{id:'release',version:2,title:'Server-owned release policy',objective:'Protect records',explanation:'Consent first',effect:'require_consent',effectiveFrom:'2026-06-01',metadata:{ownerId:'office',reviewBy:'2027-06-01',frameworks:['ferpa'],sources:[{id:'s',reference:'34 CFR 99',section:'99.31'}]},inventory:{state:'active',enforcement:'mapped'},publication:{at:'2026-05-20T15:00:00.000Z',reviewers:[{actorId:'reviewer-one'},{actorId:'reviewer-two'}]},provenance:{authorId:'author',reason:'Tighten consent after the audit'},capabilities:{write:true}},{id:'release',version:1,title:'Server-owned release policy',objective:'Protect records',explanation:'Consent',effect:'require_consent',effectiveFrom:'2026-01-01',effectiveUntil:'2026-06-01',metadata:{ownerId:'office'},inventory:{state:'superseded',enforcement:'mapped'},publication:{at:'2025-12-20T15:00:00.000Z',reviewers:[{actorId:'reviewer-one'}]},provenance:{authorId:'author',reason:'First version'},capabilities:{write:true}}]`)
+ for(const [language,dir,title,compare,reason,rollback] of [['en','ltr','History','Version 1 beside version 2','Tighten consent after the audit','Propose rollback as a draft'],['es','ltr','Historial','Versión 1 junto a la versión 2','Tighten consent after the audit','Proponer como borrador volver a la versión'],['es','rtl','Historial','Versión 1 junto a la versión 2','Tighten consent after the audit','Proponer como borrador volver a la versión'],['en','rtl','History','Version 1 beside version 2','Tighten consent after the audit','Propose rollback as a draft']]){
+  const label=`${language}/${dir}`
+  await p.evaluate(`document.documentElement.dir='${dir}';window.store.setPreferences({language:'${language}',locale:'${language==='es'?'es-US':'en-US'}',dir:'${dir}',textSize:2});window.store.navigate('policy-history')`)
+  await p.wait(`document.querySelectorAll('[data-history]').length===1 && document.querySelector('#app h1')?.textContent.includes(${JSON.stringify(title)})`)
+  assert.equal(await p.evaluate(`document.querySelectorAll('#app h1').length`),1,`${label}: one heading`)
+  const text=await p.evaluate(`document.querySelector('#app main').textContent`)
+  for(const word of [compare,reason,rollback,'reviewer-one, reviewer-two','34 CFR 99']) assert.ok(text.includes(word),`${label}: ${word}`)
+  assert.ok(!/\[object|undefined|NaN/.test(text),`${label}: leaked value`)
+  assert.equal(await p.evaluate(`document.documentElement.scrollWidth<=window.innerWidth+1`),true,`${label}: fits 320px`)
+  assert.equal(await p.evaluate(`[...document.querySelectorAll('#app main button, #app main select, #app main input')].every(b=>!b.offsetParent||b.getBoundingClientRect().height>=43)`),true,`${label}: targets are 44px`)
+  assert.equal(await p.evaluate(`[...document.querySelectorAll('#app main select, #app main input, #app main button')].every(c=>c.labels?.length||c.textContent.trim()||c.getAttribute('aria-label'))`),true,`${label}: controls are named`)
+ }
+ await p.evaluate(`window.posted.length=0;const form=document.querySelector('[data-form=policy-history-rollback]');form.elements.effectiveFrom.value='2027-01-01';form.elements.changeNote.value='Restore the first version';form.requestSubmit()`)
+ await p.wait(`window.posted.some(entry=>entry.path==='/v1/platform/policies/rollback')`)
+ assert.deepEqual(await p.evaluate(`window.posted.find(entry=>entry.path==='/v1/platform/policies/rollback').body`),{policyId:'release',version:1,effectiveFrom:'2027-01-01T00:00:00.000Z',effectiveUntil:null,changeNote:'Restore the first version'})
+ assert.equal(await p.evaluate(`window.posted.every(entry=>entry.path==='/v1/platform/policies/rollback')`),true,'a rollback only proposes a draft')
 })

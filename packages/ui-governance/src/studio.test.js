@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { toHtml } from '@highered/shared-ui'
-import { renderStudio, renderStudioBanner, renderStudioDrafts, renderStudioFindings } from './views.js'
+import { renderStudio, renderStudioBanner, renderStudioDrafts, renderStudioFindings, renderStudioHistory } from './views.js'
 import { POLICIES, flaggedAt, proposalFromWords } from './policies.js'
 import { POLICY_COPY, studioMessages } from './studio-copy.js'
 
@@ -157,4 +157,42 @@ test('Findings are in Spanish when the person prefers it and the connected catal
   for (const key of ['fndTitle', 'fndSub', 'fndNotAssessed', 'fndNone', 'fndSuggested', 'fndSeverity', 'fndRule', 'fndSource', 'fndFrameworkNone', 'fndSourceNone', 'fndDraftNone', 'fndOpenPolicy', 'fndStartDraft', 'fndConfirm', 'fndConflictTitle', 'fndNoSourceDetail', 'fndConnNote', 'fndConnNone', 'fndDraftLink', 'fndPolicyLink', 'fndSev.blocking', 'fndDraftLinkNote']) {
     assert.notEqual(toHtml(es.m(key, { count: 2, name: 'x', first: 'a', second: 'b', firstValue: 1, secondValue: 2 })), toHtml(en.m(key, { count: 2, name: 'x', first: 'a', second: 'b', firstValue: 1, secondValue: 2 })), key)
   }
+})
+
+// Step 8.20.8: the History tab lists published versions, compares two, shows an earlier date and offers a rollback only as a new draft.
+const history = (preferences, extra = {}) => toHtml(renderStudioHistory({ ...state(preferences, []), historyAt: '', ...extra }, meta))
+
+test('History names the tab and shows version, date, author, reviewers, reason and effect for each version', () => {
+  const out = history({})
+  assert.match(out, /<h1>History<\/h1>/)
+  assert.match(out, /data-sample="synthetic"/)
+  assert.match(out, /data-history="pol-transfer"/)
+  assert.match(out, /Version 2/)
+  assert.match(out, /2 reviewers approved/)
+  assert.match(out, /A guard policy, so two reviewers approved it\./)
+  assert.match(out, /First version: there is nothing earlier to compare with\./)
+  assert.match(out, /An illustrative replay on sample cases, not a measured result\./)
+  assert.match(out, /Version 1 beside version 2/)
+  assert.match(out, /Only one version has been published, so there is nothing to compare\./)
+  assert.match(out, /data-action="rollback-draft"/)
+  assert.doesNotMatch(out, /data-action="(publish|submit)-draft"|undefined|NaN|\[object/)
+})
+
+test('History at an earlier date shows the version in force then and offers no rollback', () => {
+  const out = history({}, { historyAt: '2026-03-01' })
+  assert.match(out, /data-as-of="2026-03-01"/)
+  assert.match(out, /In force on Mar 1, 2026: version 2, 20 credits\./)
+  assert.match(out, /No version of this policy was in force on Mar 1, 2026\./)
+  assert.match(out, /data-action="history-at-clear"/)
+  assert.doesNotMatch(out, /data-action="rollback-draft"/)
+})
+
+test('History is in Spanish with the same keys, and a reviewer sees no rollback button', () => {
+  assert.match(history({ language: 'es-US' }), /<h1>Historial<\/h1>[\s\S]*Inventario a fecha de[\s\S]*Versión 3/)
+  const en = studioMessages({}), es = studioMessages({ language: 'es-US' })
+  const keys = (['histTitle', 'histSub', 'histSampleNote', 'histAsOf', 'histAtLabel', 'histAtShow', 'histAtClear', 'histVersions', 'histPublished', 'histAuthor', 'histReviewers', 'histReason', 'histEffectFirst', 'histEffectNote', 'histCompare', 'histCompareOne', 'histChanged', 'histSame', 'histRollbackNote', 'histRollbackReader', 'hcNote', 'hcEmpty', 'hcRollbackNote', 'hcRollbackReader', 'hcRollbackHeading', 'hr.pol-overload.3', 'hr.pol-transfer.2', 'hr.pol-waitlist.1'])
+  for (const key of keys) assert.notEqual(toHtml(es.m(key, { count: 2 })), toHtml(en.m(key, { count: 2 })), key)
+  const reader = toHtml(renderStudioHistory({ ...state({}, []), role: 'reviewer', historyAt: '' }, meta))
+  assert.doesNotMatch(reader, /data-action="rollback-draft"/)
+  assert.match(reader, /Only a policy author can propose a rollback/)
 })

@@ -5,10 +5,10 @@ import { html, toHtml, button } from '@highered/shared-ui'
 import {
   POLICIES, assessPolicyChange, isValidValue, policyById, proposalFromWords, reviewersRequired, simulatePolicy,
 } from './policies.js'
-import { renderStudio, renderStudioDrafts, renderStudioFindings } from './views.js'
+import { renderStudio, renderStudioDrafts, renderStudioFindings, renderStudioHistory } from './views.js'
 
 export * from './policies.js'
-export { renderStudio, renderStudioBanner, renderStudioDrafts, renderStudioFindings } from './views.js'
+export { renderStudio, renderStudioBanner, renderStudioDrafts, renderStudioFindings, renderStudioHistory } from './views.js'
 
 export const DICTIONARY_ENTITIES = Object.freeze([
   {
@@ -163,6 +163,7 @@ export const governancePart = definePart({
   state: () => ({
     policies: POLICIES.map((policy) => ({ id: policy.id, value: policy.param.value, version: policy.version })),
     drafts: [],
+    historyAt: '',
   }),
 
   actions: (ctx) => {
@@ -173,6 +174,14 @@ export const governancePart = definePart({
     const { denied, refuse, paused, degraded, flash, record } = ctx
 
     const actions = {
+      /** Which date the History tab shows the policies on. A view setting only: no policy or draft changes. */
+      setHistoryAt(value) {
+        const day = String(value ?? '').trim()
+        if (day && (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(day)))) return { ok: false, code: 'INVALID_DATE' }
+        ctx.set({ historyAt: day })
+        return { ok: true }
+      },
+
       createDraft(policyId, value) {
         if (!ctx.can('policy.author')) return denied()
         const policy = policyById(policyId)
@@ -320,10 +329,14 @@ export const governancePart = definePart({
       'simulate-draft': (store, el) => store.simulateDraft(el.dataset.id),
       'submit-draft': (store, el, ui) => { ui.focusMain(); store.submitDraft(el.dataset.id) },
       'publish-draft': (store, el, ui) => { ui.focusMain(); store.publishDraft(el.dataset.id) },
+      'history-at-clear': (store) => store.setHistoryAt(''),
+      /** A rollback is only ever a new draft: it still has to be simulated, reviewed and published. */
+      'rollback-draft': (store, el) => { if (store.createDraft(el.dataset.id, el.dataset.value)?.ok) store.navigate('policy-drafts') },
     },
     submit: {
       'propose-draft': (store, form) => store.proposeDraft(form.elements.words.value),
       'new-draft': (store, form) => store.createDraft(form.dataset.id, form.elements.value.value),
+      'history-at': (store, form) => store.setHistoryAt(form.elements.at.value),
       'draft-value': (store, form) => store.setDraftValue(form.dataset.id, form.elements.value.value),
       review: (store, form, event) => store.reviewDraft(form.dataset.id, event.submitter?.value, form.elements.note.value),
     },

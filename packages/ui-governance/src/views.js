@@ -279,4 +279,84 @@ export const renderStudioFindings = (state) => {
   </div>`
 }
 
+/**
+ * The History tab of the standalone studio (8.20.8): every published version of each sample policy with when, who, why and what it
+ * changed, two versions side by side, the policies as they stood on an earlier date, and a rollback that is only ever a new draft.
+ * It reads; nothing here edits a past version. Reviewer notes written in this session are shown as the reason.
+ */
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
+const versionsOf = (policy, state) => {
+  const sample = policy.changes.map((change) => ({ version: change.version, at: change.at, by: change.by, from: change.from, to: change.to, reviewers: change.reviewers ?? 1, reasonKey: `hr.${policy.id}.${change.version}` }))
+  const session = state.drafts
+    .filter((draft) => draft.policyId === policy.id && draft.status === 'published')
+    .map((draft) => ({ version: draft.baseVersion + 1, at: draft.timeline.at(-1).at, by: 'author', from: draft.currentValue, to: draft.newValue, reviewers: draft.approvals.length, reason: draft.approvals.map((approval) => approval.note).filter(Boolean).join(' / ') }))
+  return [...session, ...sample].sort((a, b) => b.version - a.version)
+}
+const replayDiffers = (policy, from, to) => policy.cases.filter((entry) => (entry > from) !== (entry > to)).length
+export const renderStudioHistory = (state, meta) => {
+  const t = studioMessages(state.preferences)
+  const f = createFormatters(state.preferences)
+  const author = (meta.grants[state.role] || []).includes('policy.author')
+  const at = ISO_DAY.test(state.historyAt || '') ? state.historyAt : ''
+  const asOf = at ? label(f.date(at)) : t.s('histAsOfNow')
+  const reasonOf = (version) => (version.reasonKey ? t.m(version.reasonKey) : version.reason || t.m('histReasonNone'))
+  const card = (policy) => {
+    const words = t.policyText(policy)
+    const unit = `unitValue.${policy.param.unit}`
+    const versions = versionsOf(policy, state)
+    const shown = at ? versions.filter((version) => String(version.at).slice(0, 10) <= at) : versions
+    const inForce = shown[0]
+    const previous = shown[1]
+    const valueOf = (version) => t.m(unit, { value: version.to })
+    const row = (version) => html`<li data-version="${version.version}" ${version === inForce ? raw('aria-current="true"') : ''}>
+      <h4>${t.m('histVersion', { version: t.number(version.version) })} ${version === inForce ? pill([label(t.m(at ? 'histInForceThen' : 'histCurrentTag')), 'ok']) : ''}</h4>
+      <dl class="compare">
+        <div><dt>${t.m('histValue')}</dt><dd>${version.from === undefined ? valueOf(version) : t.m('histValueChange', { from: t.s(unit, { value: version.from }), to: t.s(unit, { value: version.to }) })}</dd></div>
+        <div><dt>${t.m('histPublished')}</dt><dd>${f.date(version.at)}</dd></div>
+        <div><dt>${t.m('histAuthor')}</dt><dd>${t.m(`by.${version.by}`)}</dd></div>
+        <div><dt>${t.m('histReviewers')}</dt><dd>${t.m('histReviewerCount', { count: version.reviewers })}</dd></div>
+        <div><dt>${t.m('histReason')}</dt><dd>${reasonOf(version)}</dd></div>
+        <div><dt>${t.m('histEffect')}</dt><dd>${version.from === undefined ? t.m('histEffectFirst') : html`${t.m('histEffectCases', { count: replayDiffers(policy, version.from, version.to), total: policy.cases.length })} <span class="muted">${t.m('histEffectNote')}</span>`}</dd></div>
+      </dl></li>`
+    const same = (a, b) => (a === b ? t.m('histSame') : t.m('histChanged'))
+    const compare = inForce && previous
+      ? html`<div class="table-wrap"><table class="data"><caption>${t.m('histCompareCaption', { older: t.number(previous.version), newer: t.number(inForce.version) })}</caption>
+          <thead><tr><th scope="col">${t.m('histField')}</th><th scope="col">${t.m('histVersion', { version: t.number(previous.version) })}</th><th scope="col">${t.m('histVersion', { version: t.number(inForce.version) })}</th><th scope="col">${t.m('histChanged')}</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">${words.label}</th><td>${valueOf(previous)}</td><td>${valueOf(inForce)}</td><td>${same(previous.to, inForce.to)}</td></tr>
+            <tr><th scope="row">${t.m('histPublished')}</th><td>${f.date(previous.at)}</td><td>${f.date(inForce.at)}</td><td>${same(previous.at, inForce.at)}</td></tr>
+            <tr><th scope="row">${t.m('histAuthor')}</th><td>${t.m(`by.${previous.by}`)}</td><td>${t.m(`by.${inForce.by}`)}</td><td>${same(previous.by, inForce.by)}</td></tr>
+            <tr><th scope="row">${t.m('histReviewers')}</th><td>${t.m('histReviewerCount', { count: previous.reviewers })}</td><td>${t.m('histReviewerCount', { count: inForce.reviewers })}</td><td>${same(previous.reviewers, inForce.reviewers)}</td></tr>
+            <tr><th scope="row">${t.m('histReason')}</th><td>${reasonOf(previous)}</td><td>${reasonOf(inForce)}</td><td>${same(previous.reasonKey || previous.reason || '', inForce.reasonKey || inForce.reason || '')}</td></tr>
+          </tbody></table></div>`
+      : html`<p class="muted">${t.m('histCompareOne')}</p>`
+    const rollback = previous && !at
+      ? html`${author ? html`<div class="row">${button({ label: label(t.m('histRollback', { version: t.number(previous.version) })), data: { action: 'rollback-draft', id: policy.id, value: previous.to } })}</div>` : html`<p class="muted">${t.m('histRollbackReader')}</p>`}<p class="muted">${t.m('histRollbackNote')}</p>`
+      : ''
+    return html`<article class="card" data-history="${policy.id}" aria-labelledby="hist-${policy.id}">
+      <div class="row row--between"><h2 id="hist-${policy.id}">${words.name}</h2>${pill([label(t.m('histCount', { count: versions.length })), 'neutral'])}</div>
+      <p class="muted">${words.label}</p>
+      <p data-in-force="${policy.id}">${inForce ? t.m(at ? 'histAtActive' : 'histNow', { date: asOf, version: t.number(inForce.version), value: t.s(unit, { value: inForce.to }) }) : t.m('histAtNone', { date: asOf })}</p>
+      <h3>${t.m('histVersions')}</h3>
+      <ol class="plain">${shown.map(row)}</ol>
+      <h3>${t.m('histCompare')}</h3>
+      ${compare}
+      ${rollback}
+    </article>`
+  }
+  return html`<div class="stack">
+    <header class="page-head"><div><h1>${t.m('histTitle')}</h1><p class="muted">${t.m('histSub')}</p></div></header>
+    ${pausedNote(state)}
+    <section class="stack" data-sample="synthetic" aria-label="${label(t.m('draftSample'))}">
+      <p class="muted">${t.m('histSampleNote')}</p>
+      <p role="status" data-as-of="${at || 'current'}"><strong>${t.m('histAsOf')}:</strong> ${asOf}</p>
+      <form class="fields" data-form="history-at">
+        <div class="field"><label for="history-at">${t.m('histAtLabel')}</label><input id="history-at" name="at" type="date" value="${at}" required /></div>
+        <div class="row">${button({ label: label(t.m('histAtShow')), type: 'submit', kind: 'primary' })}${at ? button({ label: label(t.m('histAtClear')), data: { action: 'history-at-clear' } }) : ''}</div>
+      </form>
+      ${POLICIES.map(card)}
+    </section>
+  </div>`
+}
+
 /* ---------- Audit ---------- */

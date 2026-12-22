@@ -3,6 +3,7 @@ import {renderPolicyEditor,renderPolicyDrafts,renderPolicyScenarios,renderPolicy
 import { html, raw, createFormatters, button } from '@highered/shared-ui'
 import { createGovernanceApi } from './api.js'
 import { renderApiRecord } from '@highered/ui-kernel'
+import { studioMessages } from './studio-copy.js'
 
 // Message keys are stable; dictionary codes and server labels are never reinterpreted as permissions.
 const lifecycle = createGovernanceApi({author:true,reviewer:true})
@@ -51,11 +52,56 @@ const details = (body,state) => {
  </table></div>
  ${rows.map(row => html`<article class="card"><h5>${t.version} ${f.number(row.version)} · ${row.inventory?.state || t.unknown}</h5><p>${row.explanation}</p><h6>${t.source}</h6>${sourceList(row,t)}<h6>${t.scope}</h6><p>${t.reach}</p>${renderApiRecord(row.metadata || { message:t.metadataMissing },0,state.preferences)}<h6>${t.enforcement}</h6>${renderApiRecord({ enforcement:row.inventory?.enforcement, appliesTo:row.appliesTo, ruleMappings:row.metadata?.ruleMappings || [], dependencies:row.dependencies || [] },0,state.preferences)}${row.capabilities?.write?renderPolicyEditor({...row,effectiveFrom:''},state):''}<h6>${t.evidence}</h6><p>${t.notAssessed}</p></article>`)}` : html`<p role="status">${t.empty}</p>`}`
 }
+// The history filters use stacked fields so they fit a narrow screen at large text. Filters this view does not show are kept as hidden values.
+const historyFilters = state => {
+ const t=policyWorkspaceCopy(state), filters=filtersOf(state), shown=['search','state','at','owner']
+ const field = key => key==='state'
+  ? html`<div class="field"><label for="hist-${key}">${t[key]}</label><select id="hist-${key}" name="${key}"><option value="">${t.all}</option>${['active','scheduled','expired','superseded'].map(value => html`<option value="${value}" ${selected(filters[key]===value)}>${value}</option>`)}</select></div>`
+  : html`<div class="field"><label for="hist-${key}">${t[key]}</label><input id="hist-${key}" name="${key}" type="${key==='at' ? 'date' : 'search'}" value="${filters[key] || ''}" /></div>`
+ return html`<form class="fields" data-form="policy-workspace-filters">${shown.map(field)}${filterNames.filter(key => !shown.includes(key) && filters[key]).map(key => html`<input type="hidden" name="${key}" value="${filters[key]}" />`)}${button({ label: t.apply, type: 'submit' })}</form>`
+}
+// History tab (8.20.8). Server labels, identifiers and codes are shown as sent; only fixed words are translated. Read-only: a rollback is a new draft.
+const listed = value => Array.isArray(value) ? value.join(', ') : value
+const historyView = (body,state) => {
+ const t=policyWorkspaceCopy(state), sm=studioMessages(state.preferences), f=createFormatters(state.preferences), rows=body.rows || []
+ const none=sm.m('hcNotRecorded'), byId=new Map()
+ for (const row of rows) byId.set(row.id,[...(byId.get(row.id) || []),row])
+ const text = (value) => value===undefined || value===null || value==='' ? none : value
+ const reviewers = row => row.publication?.reviewers?.length ? row.publication.reviewers.map(r => r.actorId).join(', ') : none
+ const section = ([id,list]) => {
+  const versions=[...list].sort((a,b) => b.version-a.version), picked=state.viewState?.historyCompare?.[id]
+  const later=versions.find(v => v.version===picked?.b) || versions[0], earlier=versions.find(v => v.version===picked?.a) || versions.find(v => v.version<later.version)
+  const option = (value,chosen) => html`<option value="${value.version}" ${selected(value===chosen)}>${t.version} ${f.number(value.version)}</option>`
+  const fields = [
+   [sm.m('hcFTitle'),v => text(v.title)], [sm.m('hcFObjective'),v => text(v.objective)], [sm.m('hcFText'),v => text(v.explanation)], [sm.m('hcFEffect'),v => text(v.effect)],
+   [sm.m('hcFFrom'),v => date(v.effectiveFrom,f,t)], [sm.m('hcFUntil'),v => v.effectiveUntil ? date(v.effectiveUntil,f,t) : t.ongoing], [t.owner,v => text(v.metadata?.ownerId)], [sm.m('hcFReview'),v => date(v.metadata?.reviewBy,f,t)],
+   [sm.m('hcFEnforcement'),v => text(v.inventory?.enforcement)], [sm.m('hcFFrameworks'),v => text(listed(v.metadata?.frameworks?.length ? v.metadata.frameworks : null))], [sm.m('hcFSources'),v => text(listed(v.metadata?.sources?.map(s => `${s.reference} ${s.section || ''}`.trim())))],
+   [sm.m('hcFConditions'),v => text(v.conditions ? JSON.stringify(v.conditions) : null)],
+   [sm.m('histAuthor'),v => text(v.provenance?.authorId)], [sm.m('histReviewers'),reviewers], [sm.m('histReason'),v => text(v.provenance?.reason)],
+  ]
+  const same = (a,b) => JSON.stringify(a)===JSON.stringify(b) ? sm.m('histSame') : sm.m('histChanged')
+  const compare = earlier && later && earlier!==later ? html`<div class="table-wrap"><table class="data"><caption>${sm.m('histCompareCaption',{older:sm.number(earlier.version),newer:sm.number(later.version)})}</caption>
+    <thead><tr><th scope="col">${sm.m('histField')}</th><th scope="col">${t.version} ${f.number(earlier.version)}</th><th scope="col">${t.version} ${f.number(later.version)}</th><th scope="col">${sm.m('histChanged')}</th></tr></thead>
+    <tbody>${fields.map(([name,read]) => { const a=read(earlier), b=read(later); return html`<tr><th scope="row">${name}</th><td>${a}</td><td>${b}</td><td>${same(a,b)}</td></tr>` })}</tbody></table></div>` : html`<p role="status">${sm.m('histCompareOne')}</p>`
+  const write=Boolean(versions[0].capabilities?.write)
+  const back=versions.filter(v => v.version<versions[0].version)
+  return html`<article class="card" data-history="${id}" aria-labelledby="hist-${id}"><h2 id="hist-${id}">${versions[0].title}</h2><p><code>${id}</code> · ${sm.m('histCount',{count:versions.length})}</p>
+   <div class="table-wrap"><table class="data policy-history-table"><caption>${sm.m('histVersions')}</caption>
+    <thead><tr><th scope="col" class="col-version">${t.version}</th><th scope="col">${sm.m('hcState')}</th><th scope="col" class="col-dates">${sm.m('hcEffective')}</th><th scope="col">${sm.m('histPublished')}</th><th scope="col">${sm.m('histAuthor')}</th><th scope="col">${sm.m('histReviewers')}</th><th scope="col">${sm.m('histReason')}</th></tr></thead>
+    <tbody>${versions.map(v => html`<tr data-version="${v.version}"><td class="num">${f.number(v.version)}</td><td>${text(v.inventory?.state)}</td><td class="nowrap">${date(v.effectiveFrom,f,t)} — ${v.effectiveUntil ? date(v.effectiveUntil,f,t) : t.ongoing}</td><td class="nowrap">${v.publication?.at ? f.dateTime(v.publication.at) : none}</td><td>${text(v.provenance?.authorId)}</td><td>${reviewers(v)}</td><td>${text(v.provenance?.reason)}</td></tr>`)}</tbody></table></div>
+   <h3>${sm.m('histCompare')}</h3>
+   ${versions.length>1 ? html`<form class="fields" data-form="policy-history-compare" data-id="${id}"><div class="field"><label for="hist-a-${id}">${sm.m('hcCompareEarlier')}</label><select id="hist-a-${id}" name="a">${versions.map(v => option(v,earlier))}</select></div><div class="field"><label for="hist-b-${id}">${sm.m('hcCompareLater')}</label><select id="hist-b-${id}" name="b">${versions.map(v => option(v,later))}</select></div>${button({ label: sm.s('hcCompareShow'), type: 'submit' })}</form>` : ''}
+   ${compare}
+   ${back.length ? html`<h3>${sm.m('hcRollbackHeading')}</h3>${write ? html`<form class="fields" data-form="policy-history-rollback" data-id="${id}"><div class="field"><label for="hist-v-${id}">${sm.m('hcRollbackVersion')}</label><select id="hist-v-${id}" name="version">${back.map(v => html`<option value="${v.version}">${t.version} ${f.number(v.version)}</option>`)}</select></div><div class="field"><label for="hist-d-${id}">${sm.m('hcRollbackDate')}</label><input id="hist-d-${id}" name="effectiveFrom" type="date" required /></div><div class="field"><label for="hist-n-${id}">${sm.m('hcRollbackReason')}</label><input id="hist-n-${id}" name="changeNote" type="text" maxlength="500" required /></div><p data-editor-error role="alert" tabindex="-1"></p>${button({ label: sm.s('hcRollbackSubmit'), type: 'submit' })}</form>` : html`<p>${sm.m('hcRollbackReader')}</p>`}<p class="muted">${sm.m('hcRollbackNote')}</p>` : ''}
+  </article>`
+ }
+ return html`<h1>${sm.m('histTitle')}</h1><p class="muted">${sm.m('histSub')}</p><p role="status">${sm.m('hcNote')}</p>${historyFilters(state)}<p><strong>${sm.m('histAsOf')}:</strong> ${body.at ? f.dateTime(body.at) : t.unknown}</p><dl><dt>${t.policies}</dt><dd>${f.number(body.total ?? byId.size)}</dd><dt>${t.versions}</dt><dd>${f.number(body.versions ?? rows.length)}</dd></dl>${byId.size ? [...byId].map(section) : html`<p role="status">${sm.m('hcEmpty')}</p>`}`
+}
 export const createPolicyWorkspace = () => ({
  viewState:true,
  allowsRead:(path,method)=>method==='POST'&&path==='/v1/platform/policies/compare',
  allows(path,method) {
-  if (method==='POST' && (path==='/v1/platform/policy-assurance/reassess'||path==='/v1/platform/policy-findings/refresh'||/^\/v1\/platform\/policy-findings\/[a-f0-9]{32}\/actions$/.test(path)||/^\/v1\/platform\/policies\/drafts\/[a-zA-Z0-9_-]+\/(revise|scenarios)$/.test(path)))return true
+  if (method==='POST' && (path==='/v1/platform/policy-assurance/reassess'||path==='/v1/platform/policies/rollback'||path==='/v1/platform/policy-findings/refresh'||/^\/v1\/platform\/policy-findings\/[a-f0-9]{32}\/actions$/.test(path)||/^\/v1\/platform\/policies\/drafts\/[a-zA-Z0-9_-]+\/(revise|scenarios)$/.test(path)))return true
   if (method!=='GET') return lifecycle.allows(path,method)
   if(path==='/v1/platform/policy-assurance'||path==='/v1/platform/policy-findings'||/^\/v1\/platform\/policies\/drafts\/[a-zA-Z0-9_-]+\/scenarios$/.test(path))return true
   if (path==='/v1/platform/policies/drafts') return true
@@ -71,6 +117,7 @@ export const createPolicyWorkspace = () => ({
   const t=policyWorkspaceCopy(state), f=createFormatters(state.preferences)
   if(state.route==='studio')return renderPolicyMonitor(body,state)
   if(state.route==='policy-findings')return renderPolicyFindings(body,state)
+  if(state.route==='policy-history'&&!state.viewState?.policyId)return historyView(body,state)
   if (isDraftRoute(state.route)) return renderPolicyDrafts(body,state)
   if (state.viewState?.policyId) return html`<h1>${t[routes.find(([route]) => route===state.route)?.[1] || 'library']}</h1><p>${t.historyTitle}</p>`
   const rows=body.rows || [], group=filtersOf(state).groupBy, facet={workspace:'workspaceIds',module:'moduleIds',category:'categories',organization:'organizationIds',jurisdiction:'jurisdictions',framework:'frameworks'}[group]
@@ -81,7 +128,10 @@ export const createPolicyWorkspace = () => ({
    'policy-workspace-open':(store,el) => { if (!store.setViewState({policyId:el.dataset.id}).ok) return; return store.loadDetail(catalogPath({search:el.dataset.id})) },
    'policy-workspace-back':store => { if (store.setViewState({policyId:null}).ok) return store.navigate('policy-library') },
   },
-  submit:{...policyAuthoringBindings.submit,'policy-assurance-reassess':store=>store.change('/v1/platform/policy-assurance/reassess',{}), 'policy-workspace-scope':(store,form) => {
+  submit:{...policyAuthoringBindings.submit,
+   'policy-history-compare':(store,form) => { const pick=name => Number(form.elements.namedItem(name)?.value); const id=form.dataset.id; if (Number.isFinite(pick('a')) && Number.isFinite(pick('b'))) return store.setViewState({historyCompare:{...(store.getState().viewState?.historyCompare || {}),[id]:{a:pick('a'),b:pick('b')}}}) },
+   'policy-history-rollback':(store,form) => { const value=name => String(form.elements.namedItem(name)?.value || '').trim(); if (!/^\d{4}-\d{2}-\d{2}$/.test(value('effectiveFrom')) || !value('changeNote')) return { ok:false, code:'INVALID_ROLLBACK' }; return store.change('/v1/platform/policies/rollback',{policyId:form.dataset.id,version:Number(value('version')),effectiveFrom:`${value('effectiveFrom')}T00:00:00.000Z`,effectiveUntil:null,changeNote:value('changeNote')}) },
+   'policy-assurance-reassess':store=>store.change('/v1/platform/policy-assurance/reassess',{}), 'policy-workspace-scope':(store,form) => {
    const keys={institution:'institutionId',organization:'organizationId',workspace:'workspaceId',module:'moduleId',jurisdiction:'jurisdictions',at:'at'}
    const params=new URLSearchParams(Object.entries(keys).flatMap(([key,target])=>{const value=String(form.elements.namedItem(key)?.value || '').trim();return value ? [[target,value]] : []}))
    return store.loadDetail(`/v1/platform/policy-catalog/effective?${params}`)

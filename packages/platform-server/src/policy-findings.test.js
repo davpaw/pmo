@@ -95,4 +95,6 @@ test('real author-reviewer flow keeps source versions, independent approval and 
  const published=await h.call('author-1','POST',`${path}/publish`,{body:{}})
  assert.equal(published.status,200,JSON.stringify(published.body));assert.equal(JSON.stringify(h.api.proposals.list()),operational)
  assert.ok(h.api.policies.history('release')[0].publication.reviewers.every(r=>r.actorId!=='author-1'))
+ const listed=(await h.call('author-1','GET','/v1/platform/policy-catalog',{query:{history:'true'}})).body.rows.find(r=>r.id==='release')
+ assert.equal(listed.provenance.authorId,'author-1','the history shows who wrote the version');assert.equal(listed.provenance.reason,'Source-aware independently reviewed rule.','and why');assert.equal(listed.publication.reviewers.length,packet.requiredReviews)
 })
