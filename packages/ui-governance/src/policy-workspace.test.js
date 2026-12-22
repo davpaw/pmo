@@ -192,3 +192,38 @@ test('the connected Review queue shows a stored due time and overdue in text, an
  assert.match(derived,/data-due="target"/)
  assert.match(derived,/This is a sample target and is not enforced/)
 })
+test('the connected Simulation lab shows before and after counts, flipped cases with reasons, the run version and a case-set picker only when there is more than one set (8.20.21)',()=>{
+ const run={runId:'lab1-run-3',version:3,at:'2026-12-22T15:00:00.000Z',caseSet:'history',caseCount:12,comparison:{before:{require_approval:12},after:{deny:9,require_approval:3},flipped:[{caseRef:1,workUnitIds:['unit-a'],direction:'stricter',reason:'outcome',before:{outcome:'require_approval',consentScopes:[],approverRoles:['advisor']},after:{outcome:'deny',consentScopes:[],approverRoles:[]}},{caseRef:2,workUnitIds:['unit-b'],direction:'mixed',reason:'consent',before:{outcome:'allow'},after:{outcome:'require_consent'}}],flippedTotal:9,flippedLimit:20}}
+ const draft={id:'lab1',author:{id:'author-9'},status:'draft',revision:2,policy:{title:'Consent rule',version:2},simulation:{summary:{replayed:12,unchanged:3,looser:0,stricter:9},run},caseSets:[{id:'synthetic'},{id:'history',count:12}],capabilities:{write:true,actions:['simulate']}}
+ const labState={...state,route:'policy-simulation',viewState:{}}
+ const page=toHtml(api.render(policyWorkspaceResource.id,{drafts:[draft]},labState))
+ assert.match(page,/data-run-version="3"/)
+ assert.match(page,/Run 3 on [^<]*2026[^<]*, 12 cases replayed\./)
+ assert.match(page,/data-lab-before[^]*0 allowed, 12 need approval/)
+ assert.match(page,/data-lab-after[^]*0 allowed, 3 need approval, 0 recommend only, 0 need consent, 9 denied/)
+ assert.match(page,/9 cases flip\. 2 are listed; cases are shown without names or identifiers\./)
+ assert.match(page,/data-flipped-case="1"[^>]*>Case 1, unit-a: stricter, the outcome changes\. Before: needs approval\. After: denied\./)
+ assert.match(page,/Case 2, unit-b: mixed, a different consent is required\. Before: allowed\. After: needs consent\./)
+ assert.match(page,/Authorized historical requests/)
+ assert.match(page,/data-live|data-source="live"/)
+ assert.doesNotMatch(page,/proposalId|undefined|NaN|\[object/)
+ // The picker lives in the run form and only with more than one set.
+ const editing={...labState,viewState:{editDraftId:'lab1'}}
+ const withPicker=toHtml(api.render(policyWorkspaceResource.id,{drafts:[draft]},editing))
+ assert.match(withPicker,/<fieldset data-case-set><legend>Case set<\/legend>/)
+ assert.match(withPicker,/name="caseSet" value="synthetic" checked \/> Saved synthetic scenarios<\/label><label><input type="radio" name="caseSet" value="history"\s*\/> Authorized historical requests/)
+ const single=toHtml(api.render(policyWorkspaceResource.id,{drafts:[{...draft,caseSets:[{id:'synthetic'}]}]},editing))
+ assert.doesNotMatch(single,/data-case-set/)
+ assert.doesNotMatch(toHtml(api.render(policyWorkspaceResource.id,{drafts:[{...draft,caseSets:undefined}]},editing)),/data-case-set/)
+ const none=toHtml(api.render(policyWorkspaceResource.id,{drafts:[{...draft,simulation:{summary:{replayed:0,unchanged:0,looser:0,stricter:0},run:{...run,comparison:{before:{},after:{},flipped:[],flippedTotal:0,flippedLimit:20}}}}]},labState))
+ assert.match(none,/No replayed case changes outcome\./)
+ const old=toHtml(api.render(policyWorkspaceResource.id,{drafts:[{...draft,simulation:{summary:draft.simulation.summary}}]},labState))
+ assert.match(old,/recorded before counts by outcome were kept/)
+ // The latest run is attached to the review packet.
+ const packet=toHtml(api.render(policyWorkspaceResource.id,{drafts:[{...draft,status:'in_review',submittedAt:'2026-12-20T12:00:00.000Z'}]},{...state,route:'policy-review',viewState:{}}))
+ assert.match(packet,/data-packet="lab1"[^]*data-run-version="3"[^]*data-flipped-case="1"/)
+ const es=toHtml(api.render(policyWorkspaceResource.id,{drafts:[draft]},{...labState,preferences:{...labState.preferences,language:'es-US',locale:'es-US'}}))
+ assert.match(es,/Ejecución 3 del [^<]*2026[^<]*, 12 casos reproducidos\./)
+ assert.match(es,/Cambian 9 casos\. Se muestran 2;/)
+ assert.match(es,/Caso 1, unit-a: más estricto, cambia el resultado\. Antes: requiere aprobación\. Después: denegado\./)
+})

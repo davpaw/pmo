@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -69,7 +69,7 @@ window.store=createHost({modules:[policyModule],platform:{url:location.origin,de
   else if(u.pathname.endsWith('/compare'))body={report};
   else if(u.pathname.includes('/policy-findings/')&&u.pathname.endsWith('/decision')){const f=window.apiFindings[0];if(data.decision==='reopen'){delete f.decision;f.status='open'}else{f.decision={outcome:data.decision==='confirm'?'confirmed':'dismissed',reason:data.reason,byId:window.actorId,at:'2026-12-21T10:00:00.000Z'};if(data.decision==='dismiss')f.status='dismissed'}f.revision++;body={finding:f}}
   else if(u.pathname.includes('/policy-findings/')&&u.pathname.endsWith('/draft')){const f=window.apiFindings[0];f.correctiveDraftId='draft-linked';f.revision++;window.apiDrafts.push({id:'draft-linked',revision:1,author:{id:window.actorId},policy:{id:'release',title:'Release policy',version:4},status:'draft',reviews:[],requiredReviews:1,assuranceStale:false,fromFinding:{id:f.id,draftId:'draft-mine'}});body={finding:f,draft:window.apiDrafts.at(-1)};status=201}
-  else {const d=window.apiDrafts[0];if(u.pathname.endsWith('/simulate'))d.simulation={analysis:report};if(u.pathname.endsWith('/submit'))d.status='in_review';if(u.pathname.endsWith('/review')){d.status='approved';d.reviews.push({actorId:window.actorId,decision:data.decision})}if(u.pathname.endsWith('/publish'))d.status='published';body={draft:d}}
+  else {const d=window.apiDrafts[0];if(u.pathname.endsWith('/simulate'))d.simulation=window.simResult?JSON.parse(JSON.stringify(window.simResult)):{analysis:report};if(u.pathname.endsWith('/submit'))d.status='in_review';if(u.pathname.endsWith('/review')){d.status='approved';d.reviews.push({actorId:window.actorId,decision:data.decision})}if(u.pathname.endsWith('/publish'))d.status='published';body={draft:d}}
  }
  else if(u.pathname==='/v1/platform/policy-assurance')body={schemaVersion:'2026-12-06.policy-assurance.v1',at:'2026-12-06',canReassess:true,canPropose:window.actorRoles.includes('policy-author'),counts:{policies:1,findings:1,overdueReviews:1,staleSimulations:1},queues:[{policyId:'release',version:2,title:'Server-owned release policy',reason:'overdue-review',dueAt:'2026-12-01',ownerId:'author'}],ownerQueue:[],coverage:{universe:'unknown',denominator:0,reports:[]},reminders:[{policyId:'release',version:2,title:'Server-owned release policy',reason:'overdue-review',status:'failed',error:'INBOX_DELIVERY_FAILED'}],monitor:{configured:true,enabled:true,timezone:'UTC'},unassessed:['External sources require review.']};
  else if(u.pathname==='/v1/platform/policy-findings')body={schemaVersion:'2026-12-05.policy-finding.v1',at:'2026-12-20T15:30:00.000Z',coverage:window.apiFindings.length?'bounded-reports':'unassessed',canCollect:false,rows:window.apiFindings,truncated:false};
@@ -453,4 +453,37 @@ test('browser My drafts discards and duplicates the author\'s own drafts and sho
   await p.wait(`!document.querySelector('[data-discarded-list]')`)
   assert.ok(!/\[object|undefined|NaN/.test(await p.evaluate(`document.querySelector('#app main').textContent`)),`${label}: leaked value`)
  }
+})
+// Step 8.20.21: the connected Simulation lab shows the server's before and after counts, the flipped cases with reasons and the run version.
+test('browser connected Simulation lab shows counts, flipped cases and the run version, with a case-set picker only for more than one set (8.20.21)', {skip:chrome?false:'Chrome is not installed',timeout:120000}, async t => {
+ const page=await launch(t),p=await page()
+ // The fixture page has no stylesheet; load the kernel's so the select is sized as it is in the app.
+ await p.evaluate(`document.head.appendChild(Object.assign(document.createElement('style'),{textContent:${JSON.stringify(readFileSync(fileURLToPath(new URL('../../ui-kernel/src/style.css', import.meta.url)), 'utf8'))}}))`)
+ const run={runId:'draft-lab-run-2',version:2,at:'2026-12-22T15:00:00.000Z',caseSet:'history',caseCount:30,comparison:{before:{require_approval:30},after:{deny:21,require_approval:9},flipped:Array.from({length:20},(_,i)=>({caseRef:i+1,workUnitIds:['highered.academics.academic-plan'],direction:'stricter',reason:'outcome',before:{outcome:'require_approval',consentScopes:[],approverRoles:['advisor']},after:{outcome:'deny',consentScopes:[],approverRoles:[]}})),flippedTotal:21,flippedLimit:20}}
+ await p.evaluate(`window.simResult={summary:{replayed:30,unchanged:9,looser:0,stricter:21},run:${JSON.stringify(run)}};window.apiDrafts=[{id:'draft-lab',revision:1,author:{id:window.actorId},policy:{id:'release',title:'Release policy',version:3},status:'draft',reviews:[],requiredReviews:1,assuranceStale:false,caseSets:[{id:'synthetic'},{id:'history',count:30}],simulation:null}]`)
+ const cases=[['en','en-US','ltr','Cases that flip','9 cases flip'.replace('9','21'),'Case set','Recorded run'],['es','es-US','ltr','Casos que cambian','Cambian 21 casos','Conjunto de casos','Ejecución registrada'],['es','es-US','rtl','Casos que cambian','Cambian 21 casos','Conjunto de casos','Ejecución registrada'],['en','en-US','rtl','Cases that flip','21 cases flip','Case set','Recorded run']]
+ for(const width of [1024,320]){
+  await p.send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false})
+  for(const [language,locale,dir,heading,summary,picker,runLabel] of cases){
+   const label=`${locale}/${dir}/${width}`
+   await p.evaluate(`window.posted=[];window.apiDrafts[0].simulation=null;window.apiDrafts[0].revision=1;document.documentElement.dir='${dir}';window.store.setPreferences({language:'${language}',locale:'${locale}',dir:'${dir}',textSize:2});window.store.setViewState({editDraftId:'draft-lab'});window.store.navigate('policy-simulation')`)
+   await p.wait(`document.querySelector('[data-draft=draft-lab] [data-lab-norun]') && document.querySelector('[data-case-set]')`)
+   assert.equal(await p.evaluate(`document.querySelectorAll('[data-case-set] input[name=caseSet]').length`),2,`${label}: the picker lists both sets`)
+   await p.evaluate(`var f=document.querySelector('[data-form=policy-lifecycle][data-operation=simulate]');f.elements.namedItem('caseSet').value='history';f.requestSubmit()`)
+   await p.wait(`document.querySelector('[data-lab-flipped]')`)
+   assert.equal(await p.evaluate(`window.posted.find(x=>x.path.endsWith('/simulate')).body.caseSet`),'history',`${label}: the chosen set was sent`)
+   const text=await p.evaluate(`document.querySelector('[data-draft=draft-lab]').textContent`)
+   for(const word of [heading,summary,runLabel]) assert.ok(text.includes(word),`${label}: ${word}`)
+   assert.equal(await p.evaluate(`document.querySelectorAll('[data-flipped-case]').length`),20,`${label}: the list is bounded`)
+   assert.ok(await p.evaluate(`!!document.querySelector('[data-lab-before]') && !!document.querySelector('[data-lab-after]') && !!document.querySelector('[data-run-version="2"]')`),`${label}: counts and version`)
+   assert.ok(await p.evaluate(`!!document.querySelector('[data-source=live]')`),`${label}: live label`)
+   assert.equal(await p.evaluate(`['[object','undefined','NaN','proposalId'].some(w=>document.querySelector('#app main').textContent.includes(w))`),false,`${label}: a value leaked`)
+   // The run, counts, flipped cases and picker must fit. (The existing revise form in the same packet is not part of this step.)
+   assert.equal(await p.evaluate(`[...document.querySelectorAll('[data-lab-run],[data-lab-run] *,[data-lab-flipped],[data-lab-flipped] *,[data-case-set]')].filter(el=>{var b=el.getBoundingClientRect();return b.right>innerWidth+1||b.left<-1}).map(el=>el.outerHTML.slice(0,100)).join('~')`),'',`${label}: the lab overflows`)
+   assert.equal(await p.evaluate(`[...document.querySelectorAll('#app main button, #app main select, #app main input:not([type=hidden]):not([type=checkbox]):not([type=radio]), #app main [data-case-set] label')].filter(el=>el.offsetParent&&el.getBoundingClientRect().height<43).map(el=>el.outerHTML.slice(0,90)).join('~')`),'',`${label}: a control is under 44px`)
+  }
+ }
+ // One set only: no picker.
+ await p.evaluate(`window.apiDrafts[0].caseSets=[{id:'synthetic'}];window.store.refresh()`)
+ await p.wait(`document.querySelector('[data-draft=draft-lab]') && !document.querySelector('[data-case-set]')`)
 })

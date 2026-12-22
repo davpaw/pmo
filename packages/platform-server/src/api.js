@@ -2006,13 +2006,15 @@ export const createPlatformApi = ({
   route('GET', '/v1/platform/policies', requireRole(...AUTHORS), ({ actor, query }) => respond(200, {
     active: policies.active().filter((p) => policyCatalog.can(actor, p)), history: query.history === 'true' ? policies.history(text(query.id, 80) || null).filter((p) => policyCatalog.can(actor, p)) : undefined,
   }))
-  route('GET', '/v1/platform/policies/drafts', requireRole(...AUTHORS), ({actor,query})=>{const related=policyFindings.list(actor).rows,openPolicies=new Set(policies.listDrafts().filter(d=>['proposed','draft','in_review','approved'].includes(d.status)).map(d=>d.policy.id));return respond(200,{context:policyCatalog.context(actor),drafts:policies.listDrafts({status:text(query.status,40)||undefined}).filter(d=>policyCatalog.can(actor,d.policy)).map(d=>{
+  // The case sets a caller can run a policy change against: their saved synthetic scenarios always, and the authorised historical requests only when they can read some.
+  const caseSetsFor=readable=>[{id:'synthetic'},...(readable.length?[{id:'history',count:readable.length}]:[])]
+  route('GET', '/v1/platform/policies/drafts', requireRole(...AUTHORS), ({actor,query})=>{const related=policyFindings.list(actor).rows,caseSets=caseSetsFor(proposals.list().filter(record=>canSeeProposal(actor,record)&&canReadDetail(actor,record))),openPolicies=new Set(policies.listDrafts().filter(d=>['proposed','draft','in_review','approved'].includes(d.status)).map(d=>d.policy.id));return respond(200,{context:policyCatalog.context(actor),drafts:policies.listDrafts({status:text(query.status,40)||undefined}).filter(d=>policyCatalog.can(actor,d.policy)).map(d=>{
     const write=actor.kind==='person'&&actor.roles.includes(PLATFORM_ROLES.POLICY_AUTHOR)&&d.author.id===actor.id&&policyCatalog.can(actor,d.policy,'write')
     const review=actor.kind==='person'&&actor.roles.includes(PLATFORM_ROLES.POLICY_REVIEWER)&&d.author.id!==actor.id&&policyCatalog.can(actor,d.policy,'review')
     const fresh=Boolean(d.simulation)&&!d.assuranceStale&&!d.simulation.analysis?.blocking
     const adopt=d.status==='proposed'&&actor.kind==='person'&&actor.roles.includes(PLATFORM_ROLES.POLICY_AUTHOR)&&policyCatalog.can(actor,d.policy,'write')
     const mine=write&&d.status!=='proposed',actions=[...(adopt?['adopt']:[]),...(mine&&['draft','rejected'].includes(d.status)?['discard']:[]),...(mine&&!openPolicies.has(d.policy.id)?['duplicate']:[]),...(write&&!['published','discarded'].includes(d.status)?['revise']:[]),...(write&&['draft','in_review','approved'].includes(d.status)?['simulate']:[]),...(write&&d.status==='draft'&&fresh?['submit']:[]),...(write&&d.status==='approved'&&fresh?['publish']:[]),...(review&&d.status==='in_review'&&fresh&&!(d.reviews||[]).some(r=>r.actorId===actor.id)?['review']:[])]
-    return{...d,relatedFindings:related.filter(f=>f.draftId===d.id),predecessor:policies.history(d.policy.id).filter(p=>p.version<d.policy.version&&policyCatalog.can(actor,p)).at(-1)||null,scenarioRevision:write?policyFindings.scenarioSummary(d.id).revision:undefined,capabilities:{write,review,actions}}
+    return{...d,relatedFindings:related.filter(f=>f.draftId===d.id),predecessor:policies.history(d.policy.id).filter(p=>p.version<d.policy.version&&policyCatalog.can(actor,p)).at(-1)||null,scenarioRevision:write?policyFindings.scenarioSummary(d.id).revision:undefined,capabilities:{write,review,actions},caseSets:write?caseSets:[]}
   })})})
   route('POST', '/v1/platform/policies/drafts', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, body }) => {
     const policy = isPlain(body.policy) ? body.policy : {}
@@ -2041,6 +2043,8 @@ export const createPlatformApi = ({
   route('POST','/v1/platform/policies/drafts/:id/scenarios',requireRole(PLATFORM_ROLES.POLICY_AUTHOR),({actor,params,body})=>respond(200,{scenarioSet:policyFindings.saveScenarios(actor,params.id,body)}),{writes:true})
   route('POST', '/v1/platform/policies/drafts/:id/simulate', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params, body }) => {
     scopeDraft(actor,params.id)
+    const readable=proposals.list().filter(record=>canSeeProposal(actor,record)&&canReadDetail(actor,record)),sets=caseSetsFor(readable)
+    if(body.caseSet!==undefined&&!sets.some(set=>set.id===body.caseSet))throw new PolicyWorkflowError('CASE_SET_UNAVAILABLE','That case set is not available to you.')
     let inputs
     if(body.useSavedScenarios===true){
       inputs=policyFindings.scenarios(actor,params.id)
@@ -2049,7 +2053,8 @@ export const createPlatformApi = ({
       const saved=policyFindings.scenarios(actor,params.id),current=policies.listDrafts().find(d=>d.id===params.id)
       inputs=policyFindings.saveScenarios(actor,params.id,{expectedRevision:saved.revision,expectedDraftRevision:current.revision,scenarios:body.scenarios||[],at:body.at||current.policy.effectiveFrom,replay:body.replay===true})
     }
-    const simulation=policies.simulate(params.id,{actor,scenarios:inputs.scenarios,at:inputs.at,scenarioPin:inputs.pin,expectedRevision:body.expectedDraftRevision,proposals:inputs.replay?proposals.list().filter(record=>canSeeProposal(actor,record)&&canReadDetail(actor,record)):[]})
+    const caseSet=body.caseSet===undefined?(inputs.replay&&sets.some(set=>set.id==='history')?'history':'synthetic'):body.caseSet
+    const simulation=policies.simulate(params.id,{actor,scenarios:inputs.scenarios,at:inputs.at,scenarioPin:inputs.pin,expectedRevision:body.expectedDraftRevision,caseSet,proposals:caseSet==='history'?readable:[]})
     policyFindings.ingest(actor,params.id)
     return respond(200,{simulation})
   }, { writes: true, proposals: true })

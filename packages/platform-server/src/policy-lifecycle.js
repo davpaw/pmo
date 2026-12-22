@@ -72,6 +72,32 @@ const authorityRank = (policy) => POLICY_AUTHORITIES.indexOf(authorityOf(policy)
  * @param {object} policy the new version
  * @param {{ predecessor?: object|null, simulation?: object|null, automated?: boolean }} context
  */
+export const FLIPPED_CASE_LIMIT = 20
+export const RUN_HISTORY_LIMIT = 50
+// Why a case flipped, as a code the lab words in the caller's language. Never free text from a case.
+const flipReason = (change) => change.dimensions.executableChanged && change.before.outcome === change.after.outcome ? 'executable'
+  : change.before.outcome !== change.after.outcome ? 'outcome' : change.dimensions.consentChanged ? 'consent' : change.dimensions.approvalsChanged ? 'approval' : 'other'
+/**
+ * Before and after counts by outcome and a bounded, minimised list of flipped cases.
+ * A case is shown by its position in this run, its work units, the direction, the reason code and
+ * the outcome, consent scopes and reviewer roles before and after. No proposal id, subject, actor
+ * or fact value leaves the server, so a caller learns nothing beyond the rule's effect.
+ */
+export const comparisonOf = (result) => ({
+  before: { ...(result.outcomes?.before || {}) },
+  after: { ...(result.outcomes?.after || {}) },
+  flipped: (result.changed || []).slice(0, FLIPPED_CASE_LIMIT).map((change, index) => ({
+    caseRef: index + 1,
+    workUnitIds: [...new Set(change.workUnitIds || [])].slice(0, 5),
+    direction: change.direction,
+    reason: flipReason(change),
+    before: { outcome: change.before.outcome, consentScopes: change.before.consentScopes, approverRoles: change.before.approverRoles },
+    after: { outcome: change.after.outcome, consentScopes: change.after.consentScopes, approverRoles: change.after.approverRoles },
+  })),
+  flippedTotal: (result.changed || []).length,
+  flippedLimit: FLIPPED_CASE_LIMIT,
+})
+
 export const requiredReviewsFor = (policy, { predecessor = null, simulation = null, automated = false } = {}) => {
   if ((policy.kind === 'autonomy' && policy.effect === 'allow') || isGuard(policy) || isGuard(predecessor)) return 2
   if (authorityOf(policy) === 'statute' || authorityOf(predecessor) === 'statute') return 2
@@ -376,7 +402,7 @@ export const createPolicyRegistry = ({
       return simulatePolicySet({ baseline: state.published, visiblePolicyIds: [...candidates, ...state.published.filter((p) => readablePolicy(actor, p))].map((p) => p.id), candidates, scenarios, at, workUnits, scopes: distinct(catalogs.flatMap((c) => c.scopes)), requirements: distinct(catalogs.flatMap((c) => c.requirements)), organizationSnapshot: distinct(catalogs.flatMap((c) => c.organizationSnapshot)) })
     },
 
-    simulate(draftId, { actor, proposals = [], scenarios = [], at, scenarioPin, expectedRevision } = {}) {
+    simulate(draftId, { actor, proposals = [], scenarios = [], at, scenarioPin, expectedRevision, caseSet = 'synthetic' } = {}) {
       requireRole(actor, POLICY_AUTHOR_ROLE, 'simulate a policy change')
       const current = draftIn(state, draftId)
       authorizePolicy(actor, current.policy, 'write')
@@ -406,7 +432,12 @@ export const createPolicyRegistry = ({
           changes.get(hash).count++
         }
         const { ids, ...openRequests } = requalification.openRequests
-        record.simulation = { at: now(), binding: bindingFor(record), analysis, summary: result.summary, changed: [...changes.values()].slice(0, 200), truncated: changes.size > 200 || proposals.length > 500, invariants: { ...invariants, examples: invariants.examples.map(({ facts, ...example }) => example) }, requalification: { ...requalification, openRequests } }
+        const comparison = comparisonOf(result)
+        const priorRuns = record.runs || []
+        const version = (priorRuns.at(-1)?.version || 0) + 1
+        const run = { runId: `${draftId}-run-${version}`, version, at: now(), draftRevision: record.revision || 1, caseSet, caseCount: result.summary.replayed, summary: result.summary, comparison, binding: bindingFor(record) }
+        record.runs = [...priorRuns, run].slice(-RUN_HISTORY_LIMIT)
+        record.simulation = { run: (({ binding, ...rest }) => clone(rest))(run), at: run.at, binding: bindingFor(record), analysis, summary: result.summary, changed: [...changes.values()].slice(0, 200), truncated: changes.size > 200 || proposals.length > 500, invariants: { ...invariants, examples: invariants.examples.map(({ facts, ...example }) => example) }, requalification: { ...requalification, openRequests } }
         record.reviews = []; record.status = 'draft'
         record.requiredReviews = Math.max(record.requiredReviews, recount(s, record))
         return clone(record.simulation)
