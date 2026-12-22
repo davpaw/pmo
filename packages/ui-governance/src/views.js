@@ -1,12 +1,13 @@
 import { createFormatters, decisionCard, html, raw, statusPill, toHtml, button } from '@highered/shared-ui'
 import { pausedNote, renderTimeline, roleLabel } from '@highered/ui-kernel'
 import { studioMessages } from './studio-copy.js'
+import { effectOf } from './policy-assistant.js'
 import { FINDING_REASON_MIN, POLICIES, REVIEW_DUE_DAYS, flaggedAt, flippedCases, policyById, reviewDueAt, suggestedFindings } from './policies.js'
 
 const pill = ([label, tone = 'neutral']) => statusPill({ label, tone })
 const DRAFT_STEPS = Object.freeze(['draft', 'simulated', 'in-review', 'approved', 'published'])
 const DRAFT_INDEX = Object.freeze({ draft: 0, simulated: 1, 'in-review': 2, approved: 3, published: 4, rejected: 2 })
-const DRAFT_TONE = Object.freeze({ draft: 'neutral', simulated: 'info', 'in-review': 'warn', approved: 'ok', published: 'ok', rejected: 'danger' })
+const DRAFT_TONE = Object.freeze({ proposed: 'info', withdrawn: 'neutral', draft: 'neutral', simulated: 'info', 'in-review': 'warn', approved: 'ok', published: 'ok', rejected: 'danger' })
 const DIRECTION_TONE = Object.freeze({ looser: 'warn', stricter: 'info', same: 'neutral' })
 const CHECK_TONE = Object.freeze({ pass: 'ok', unaffected: 'neutral', fail: 'danger', preexisting: 'warn' })
 const text = (fragment) => toHtml(fragment)
@@ -14,6 +15,7 @@ const text = (fragment) => toHtml(fragment)
 const label = (fragment) => text(fragment).replaceAll('&amp;', '&').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&#39;', "'")
 
 const renderStepper = (draft, t) => {
+  if (draft.status === 'proposed' || draft.status === 'withdrawn') return ''
   const current = DRAFT_INDEX[draft.status]
   return html`<ol class="steps" aria-label="${label(t.m('progress'))}">
     ${DRAFT_STEPS.map((step, index) => html`<li class="${index < current || draft.status === 'published' ? 'is-done' : index === current ? 'is-current' : ''}" ${index === current && draft.status !== 'published' ? raw('aria-current="step"') : ''}>
@@ -68,7 +70,27 @@ const renderSimulation = (policy, draft, t) => {
     <p><strong>${t.m('needs', { count: draft.required })}</strong> ${t.m(`reason.${reasonKey(policy, sim)}`)}</p>`
 }
 
+/**
+ * The plain-language effect of a draft (8.20.17): what would change if it were published, then the simulation the sentence cites. Before
+ * a person has simulated the draft the same figures are shown as a preview and labelled so. Counts only, never names.
+ */
+const renderEffect = (policy, draft, t, state) => {
+  const f = createFormatters(state.preferences)
+  const effect = effectOf(policy, draft)
+  const unit = `unitValue.${policy.param.unit}`
+  return html`<section aria-labelledby="effect-${draft.id}" data-effect="${draft.id}" data-effect-recorded="${effect.recorded ? 'yes' : 'no'}">
+    <h3 id="effect-${draft.id}">${t.m('effectHeading')}</h3>
+    <p>${t.m(`p.${policy.id}.effect`, { from: t.s(unit, { value: effect.from }), to: t.s(unit, { value: effect.to }), total: t.number(effect.total), before: t.number(effect.before), after: t.number(effect.after), changed: effect.changed })}</p>
+    <p class="notice">${effect.recorded ? t.m('effectCited', { total: t.number(effect.total), date: effect.at ? label(f.date(effect.at)) : t.s('rvNoDate') }) : t.m('effectPreview')}</p>
+  </section>`
+}
+
 const renderDraftActions = (state, draft, policy, { author, reviewer }, t) => {
+  if (author && draft.status === 'proposed') {
+    return html`<p class="notice" data-proposal-waiting="${draft.id}">${t.m('proposalWaiting')}</p><div class="row">
+      ${button({ label: label(t.m('takeProposal')), kind: 'primary', data: { action: 'adopt-proposal', id: draft.id } })}
+      ${button({ label: label(t.m('putAside')), data: { action: 'withdraw-proposal', id: draft.id } })}</div>`
+  }
   const reviewed = draft.approvals.some((entry) => entry.role === state.role)
   const words = t.policyText(policy)
   if (author && ['draft', 'simulated'].includes(draft.status)) {
@@ -94,6 +116,18 @@ const renderDraftActions = (state, draft, policy, { author, reviewer }, t) => {
   return ''
 }
 
+/** What the assistant answered to the last request: the proposal it made, or the reason it refused. Never the author's words. */
+const renderAssistantResult = (state, t) => {
+  const result = state.assistantResult
+  if (!result) return ''
+  if (result.outcome === 'proposed') return html`<p role="status" data-assistant="proposed">${t.m('assistProposedNote')}</p>`
+  const policy = result.policyId ? policyById(result.policyId) : null
+  const cue = result.cue ? t.s(`cue.${result.cue}`) : ''
+  return html`<div class="notice notice--warn" role="alert" data-assistant="refused" data-reason="${result.code}"><p><strong>${t.m('assistRefusedHeading')}</strong></p>
+    <p>${t.m(`refuse.${result.code}`, { cue, min: policy ? t.number(policy.param.min) : '', max: policy ? t.number(policy.param.max) : '' })}</p>
+    <p class="muted">${t.m('assistRefusedNote')}</p></div>`
+}
+
 const findingTitle = (id, t) => {
   const finding = suggestedFindings().find((entry) => entry.id === id)
   if (!finding) return id
@@ -107,7 +141,8 @@ const renderDraft = (state, draft, can, t) => {
     id: `draft-${draft.id}`, title: t.m(`draftTitle.${policy.param.unit}`, { name: words.name, from: t.number(draft.currentValue), to: draft.newValue }), headingLevel: 3,
     status: { label: label(t.m(`step.${draft.status}`)), tone: DRAFT_TONE[draft.status] },
     body: html`${renderStepper(draft, t)}
-    ${draft.origin === 'words' && html`<p class="notice" data-origin="words">${pill([label(t.m('proposedBadge')), 'info'])} ${t.m('proposalNote', { words: draft.statedChange })}</p>`}
+    ${draft.origin === 'assistant' && html`<p class="notice" data-origin="assistant">${pill([label(t.m('proposedBadge')), 'info'])} ${t.m('proposalNote', { words: draft.statedChange })}</p>`}
+    ${renderEffect(policy, draft, t, state)}
     ${draft.findingId && html`<p class="notice" data-from-finding="${draft.findingId}">${t.m('fndFromFinding', { title: findingTitle(draft.findingId, t) })}</p>`}
     ${renderSimulation(policy, draft, t)}
     ${renderAssessment(policy, draft, t)}
@@ -141,7 +176,7 @@ export const renderStudio = (state, meta) => {
   const grants = meta.grants[state.role] || []
   const can = { author: grants.includes('policy.author'), reviewer: grants.includes('policy.review') }
   const { author } = can
-  const open = (policyId) => state.drafts.some((draft) => draft.policyId === policyId && ['draft', 'simulated', 'in-review', 'approved'].includes(draft.status))
+  const open = (policyId) => state.drafts.some((draft) => draft.policyId === policyId && ['proposed', 'draft', 'simulated', 'in-review', 'approved'].includes(draft.status))
   const sorted = state.drafts.slice().reverse()
   const needsReview = state.drafts.filter((draft) => draft.status === 'in-review' && !draft.approvals.some((entry) => entry.role === state.role)).length
   return html`<div class="stack">
@@ -182,6 +217,7 @@ export const renderStudio = (state, meta) => {
           <p class="muted" id="words-hint">${t.m('wordsHint')}</p></div>
         ${button({ label: label(t.m('wordsButton')), type: 'submit' })}
       </form>
+      ${renderAssistantResult(state, t)}
     </section>`}
     <section aria-labelledby="draft-list-title" class="stack">
       <h2 id="draft-list-title">${t.m('draftsHeading')}</h2>
@@ -216,6 +252,8 @@ export const renderStudioDrafts = (state, meta) => {
         ${last ? html`<div><dt>${t.m('lastChange')}</dt><dd>${f.dateTime(last)}</dd></div>` : ''}
       </dl>
       ${renderStepper(draft, t)}
+      ${draft.origin === 'assistant' && html`<p data-origin="assistant">${pill([label(t.m('proposedBadge')), 'info'])} ${draft.status === 'proposed' ? t.m('proposalWaiting') : ''}</p>`}
+      ${draft.status === 'withdrawn' ? '' : renderEffect(policy, draft, t, state)}
       <h3>${t.m('reviewersHeading')}</h3>
       <p>${draft.required ? html`<strong>${t.m('needs', { count: draft.required })}</strong> ${t.m('reviewProgress', { done: t.number(draft.approvals.length), count: t.number(draft.required) })}` : t.m('reviewersUnknown')}</p>
       <p class="muted">${t.m('reviewerRule')}</p>
@@ -244,7 +282,7 @@ export const renderStudioDrafts = (state, meta) => {
  * keeps who and when. A dismissed finding stays in the decided list and can be reopened; a confirmed one starts a draft that links back.
  */
 const SEVERITY_TONE = Object.freeze({ warning: 'warn', info: 'info' })
-const OPEN_DRAFT = Object.freeze(['draft', 'simulated', 'in-review', 'approved'])
+const OPEN_DRAFT = Object.freeze(['proposed', 'draft', 'simulated', 'in-review', 'approved'])
 const suggestFindings = (t) => suggestedFindings().map((finding) => {
   if (finding.kind === 'conflict') {
     const [first, second] = finding.policies
@@ -532,6 +570,7 @@ export const renderStudioReview = (state, meta) => {
         <div><dt>${t.m('rvSimulation')}</dt><dd>${sim ? html`${t.m('rvSimLine', { changed: t.number(sim.changed), total: t.number(sim.total), direction: t.s(`direction.${sim.direction}`) })}` : t.m('rvNoSim')}</dd></div>
         ${results.length ? html`<div><dt>${t.m('checks')}</dt><dd>${t.m('rvChecks', { pass: t.number(results.filter((result) => result.status !== 'fail').length), total: t.number(results.length) })}</dd></div>` : ''}
       </dl>
+      ${renderEffect(policy, draft, t, state)}
       <h4>${t.m('reviewersHeading')}</h4>
       <p data-reviewers-needed="${draft.required - draft.approvals.length}"><strong>${t.m('rvStillNeeded', { count: draft.required - draft.approvals.length })}</strong> ${t.m('reviewProgress', { done: t.number(draft.approvals.length), count: t.number(draft.required) })}</p>
       ${draft.approvals.length ? html`<ul class="plain">${draft.approvals.map((entry) => html`<li>${entry.by} (${roleLabel(entry.role)}): ${entry.note}</li>`)}</ul>` : html`<p class="muted">${t.m('rvNoReviews')}</p>`}

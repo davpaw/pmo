@@ -1,5 +1,5 @@
 import {renderPolicyMonitor} from './policy-monitor.js'
-import {renderPolicyEditor,renderPolicyDrafts,renderPolicyScenarios,renderPolicyFindings,renderPolicyReport,policyAuthoringBindings} from './policy-authoring.js'
+import {renderPolicyAssistant,renderPolicyEditor,renderPolicyDrafts,renderPolicyScenarios,renderPolicyFindings,renderPolicyReport,policyAuthoringBindings} from './policy-authoring.js'
 import { html, raw, createFormatters, button } from '@highered/shared-ui'
 import { createGovernanceApi } from './api.js'
 import { renderApiRecord } from '@highered/ui-kernel'
@@ -106,7 +106,7 @@ export const createPolicyWorkspace = () => ({
  viewState:true,
  allowsRead:(path,method)=>method==='POST'&&path==='/v1/platform/policies/compare',
  allows(path,method) {
-  if (method==='POST' && (path==='/v1/platform/policy-assurance/reassess'||path==='/v1/platform/policies/rollback'||path==='/v1/platform/policy-findings/refresh'||/^\/v1\/platform\/policy-findings\/[a-f0-9]{32}\/(actions|decision|draft)$/.test(path)||/^\/v1\/platform\/policies\/drafts\/[a-zA-Z0-9_-]+\/(revise|scenarios)$/.test(path)))return true
+  if (method==='POST' && (path==='/v1/platform/policy-assurance/reassess'||path==='/v1/platform/policy-assistant/proposals'||path==='/v1/platform/policies/rollback'||path==='/v1/platform/policy-findings/refresh'||/^\/v1\/platform\/policy-findings\/[a-f0-9]{32}\/(actions|decision|draft)$/.test(path)||/^\/v1\/platform\/policies\/drafts\/[a-zA-Z0-9_-]+\/(revise|scenarios)$/.test(path)))return true
   if (method!=='GET') return lifecycle.allows(path,method)
   if(path==='/v1/platform/policy-assurance'||path==='/v1/platform/policy-findings'||/^\/v1\/platform\/policies\/drafts\/[a-zA-Z0-9_-]+\/scenarios$/.test(path))return true
   if (path==='/v1/platform/policies/drafts') return true
@@ -120,7 +120,7 @@ export const createPolicyWorkspace = () => ({
   if (id==='detail' && state.viewState?.policyId) return details(body,state)
   if (id!==policyWorkspaceResource.id) return undefined
   const t=policyWorkspaceCopy(state), f=createFormatters(state.preferences)
-  if(state.route==='studio')return renderPolicyMonitor(body,state)
+  if(state.route==='studio')return html`${renderPolicyMonitor(body,state)}${renderPolicyAssistant(body,state)}`
   if(state.route==='policy-findings')return renderPolicyFindings(body,state)
   if(state.route==='policy-history'&&!state.viewState?.policyId)return historyView(body,state)
   if (isDraftRoute(state.route)) return renderPolicyDrafts(body,state)

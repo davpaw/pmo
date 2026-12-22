@@ -8,6 +8,13 @@ const landing = () => createHost({ modules: [policyModule], clock })
 // The policy role lands on Home since 8.20.14; most tests here work on the Overview.
 const standalone = () => { const store = landing(); store.navigate('studio'); return store }
 const page = (store) => renderAppHtml(store.getState(), store.meta)
+// The policy role plus a second role that holds the review grant. The policy role lands on Home, so go to the studio.
+const withReviewerStore = () => {
+  const reviewer = defineModule({ ...policyModule, id: 'policy-review-fixture', role: roleOf('registrar', 'studio'), grants: ['policy.review'] })
+  const store = createHost({ modules: [policyModule, reviewer], clock })
+  store.navigate('studio')
+  return store
+}
 
 test('the policy module runs alone, opens on Home and reaches the studio', () => {
   const store = landing()
@@ -128,29 +135,98 @@ test('configured failures and denied identity never show seeded studio data or l
 })
 
 
-// Step 8.20.5: a sentence becomes a replayed draft that a person still submits and reviewers still approve.
-test('a stated change in words becomes a draft that is replayed but never submitted', () => {
+// Step 8.20.17: a sentence goes to the policy assistant. It proposes a draft that waits for a person, or refuses with a reason.
+test('a stated change becomes a proposal that waits for the author: not simulated, not submitted, nothing published', () => {
   const store = standalone()
-  const made = store.proposeDraft('allow 20 credits for seniors in good standing')
+  const made = store.proposeDraft('raise the credit overload limit to 20')
   assert.equal(made.ok, true)
   const [draft] = store.getState().drafts
   assert.equal(draft.policyId, 'pol-overload')
   assert.equal(draft.newValue, 20)
-  assert.equal(draft.origin, 'words')
-  assert.equal(draft.status, 'simulated', 'replayed, not submitted')
-  assert.ok(draft.simulation.total > 0)
-  assert.equal(store.getState().ledger.some((entry) => entry.action === 'policy.proposed'), true)
-  assert.equal(store.getState().ledger.some((entry) => /seniors/.test(entry.summary)), false, 'the free text is not copied into the ledger')
-  assert.match(page(store), /Proposed from your words/)
+  assert.equal(draft.origin, 'assistant')
+  assert.equal(draft.assistant.workUnit, 'policy-draft-proposal')
+  assert.equal(draft.status, 'proposed', 'a proposal, not a draft: the assistant cannot move it on')
+  assert.equal(draft.simulation, null)
+  assert.equal(store.getState().policies.find((entry) => entry.id === 'pol-overload').value, 18, 'nothing is published')
+  for (const move of [() => store.simulateDraft(draft.id), () => store.submitDraft(draft.id), () => store.publishDraft(draft.id), () => store.reviewDraft(draft.id, 'approve', 'fine')]) assert.equal(move().ok, false)
+  const entry = store.getState().ledger.find((item) => item.action === 'policy.proposed')
+  assert.match(entry.actor, /policy-assistant \(proposes only\)/)
+  assert.equal(store.getState().ledger.some((item) => /credit overload limit to 20/.test(item.summary)), false, 'the words are not copied into the ledger')
+  const out = page(store)
+  assert.match(out, /Proposed by the assistant/)
+  assert.match(out, /Take this proposal as my draft/)
+  assert.match(out, /data-effect-recorded="no"/)
+  assert.match(out, /Preview only/)
+  assert.equal(store.proposeDraft('raise the credit overload limit to 21').code, 'ASSISTANT_REFUSED', 'one open draft for each policy')
+  assert.equal(store.getState().assistantResult.code, 'DRAFT_EXISTS')
 })
 
-test('a proposal on a guard policy still needs two reviewers, and an unreadable sentence is refused', () => {
+test('the author takes the proposal, simulates it and sends it to the review queue; reviewers read the effect and the simulation it cites', () => {
+  const store = withReviewerStore()
+  const { id } = store.proposeDraft('give people 48 hours to answer a waitlist offer')
+  assert.equal(store.adoptProposal(id).ok, true)
+  assert.equal(store.getState().drafts[0].status, 'draft')
+  assert.equal(store.simulateDraft(id).ok, true)
+  const recorded = store.getState().drafts[0].simulation
+  assert.ok(recorded.at && recorded.total > 0)
+  assert.equal(store.submitDraft(id).ok, true)
+  assert.equal(store.getState().drafts[0].status, 'in-review')
+  assert.equal(store.getState().drafts[0].required, 2, 'a looser change needs two reviewers')
+  store.setRole('registrar')
+  store.navigate('policy-review')
+  const packet = page(store)
+  assert.match(packet, new RegExp(`data-review="${id}"`))
+  assert.match(packet, /An offer would lapse when no answer comes within 48 hours instead of 24 hours\./)
+  assert.match(packet, /Simulation cited: 80 past cases replayed/)
+  assert.match(packet, /data-effect-recorded="yes"/)
+  assert.equal(store.reviewDraft(id, 'approve', 'The replay is acceptable').ok, true)
+  assert.equal(store.getState().drafts[0].status, 'in-review', 'one of two reviews')
+  store.setRole('policy')
+  assert.equal(store.getState().policies.find((entry) => entry.id === 'pol-waitlist').value, 24, 'nothing is published until the author publishes an approved draft')
+})
+
+test('a stated change can be put aside and a proposal cannot be taken by a reader', () => {
+  const store = withReviewerStore()
+  const { id } = store.proposeDraft('raise the credit overload limit to 20')
+  store.setRole('registrar')
+  assert.equal(store.adoptProposal(id).ok, false)
+  assert.equal(store.withdrawProposal(id).ok, false)
+  store.setRole('policy')
+  assert.equal(store.withdrawProposal(id).ok, true)
+  assert.equal(store.getState().drafts[0].status, 'withdrawn')
+  assert.equal(store.adoptProposal(id).code, 'NOT_READY')
+  assert.equal(store.createDraft('pol-overload', 20).ok, true, 'the policy is free again')
+})
+
+test('a condition the policies cannot hold is refused with its reason and nothing is drafted, in English and Spanish', () => {
+  for (const [language, words, pattern] of [
+    ['en-US', 'allow 20 credits for seniors in good standing', /names a condition these policies cannot hold \(a standing\)/],
+    ['es-US', 'permitir 20 créditos para estudiantes de último año', /indica una condición que estas políticas no pueden contener \(una situación académica\)|un año de estudios/],
+  ]) {
+    const store = standalone()
+    store.setPreferences({ language, locale: language })
+    const refused = store.proposeDraft(words)
+    assert.equal(refused.code, 'ASSISTANT_REFUSED')
+    assert.equal(refused.reason, 'UNSUPPORTED_CONDITION')
+    assert.equal(store.getState().drafts.length, 0, 'the number is not applied without the condition')
+    assert.match(page(store), pattern)
+    assert.match(page(store), /data-assistant="refused"/)
+    const entry = store.getState().ledger.find((item) => item.action === 'policy.proposal-refused')
+    assert.match(entry.summary, /UNSUPPORTED_CONDITION/)
+    assert.doesNotMatch(JSON.stringify(entry), /seniors|estudiantes/, 'only the reason is recorded')
+  }
+})
+
+test('every other unreadable or unsafe request is refused with its own reason', () => {
   const store = standalone()
-  assert.equal(store.proposeDraft('accept 20 transfer credits without review').ok, true)
-  assert.equal(store.getState().drafts[0].required, 2)
-  assert.equal(store.proposeDraft('make things better').code, 'NO_PROPOSAL')
-  assert.equal(store.proposeDraft('raise the overload limit to 99').code, 'OUT_OF_RANGE')
-  assert.equal(store.getState().drafts.length, 1)
+  for (const [words, code] of [['', 'EMPTY'], ['make things better', 'NO_POLICY'], ['change the overload limit', 'NO_VALUE'], ['overload limit 19 or 20', 'AMBIGUOUS_VALUE'], ['raise the overload limit to 99', 'OUT_OF_RANGE'], ['set the overload limit to 18', 'NO_CHANGE']]) {
+    const out = store.proposeDraft(words)
+    assert.equal(out.code, 'ASSISTANT_REFUSED', words)
+    assert.equal(out.reason, code, words)
+    assert.match(page(store), new RegExp(`data-reason="${code}"`))
+  }
+  assert.equal(store.getState().drafts.length, 0)
+  assert.equal(store.setRole('policy').ok, true)
 })
 
 test('the studio overview renders in Spanish when the person prefers it', () => {

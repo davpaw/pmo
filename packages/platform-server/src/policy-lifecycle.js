@@ -189,9 +189,9 @@ export const createPolicyRegistry = ({
     if (governance.length) fail('POLICY_INVALID', governance.join('; '))
     return built
   }
-  const build = (actor, policy, changeNote, extra = {}) => {
+  const build = (actor, policy, changeNote, extra = {}, scopeActor = actor) => {
     if (!text(changeNote)) fail('CHANGE_NOTE_REQUIRED', 'Say why the policy is changing.')
-    const built = preparePolicy(actor, policy)
+    const built = preparePolicy(scopeActor, policy)
     const record = {
       id: `draft-${globalThis.crypto.randomUUID()}`,
       policy: built,
@@ -258,10 +258,12 @@ export const createPolicyRegistry = ({
      * An automated actor (a learning loop, an agent, a monitor) suggests a revision. It is held as
      * `proposed` and does nothing until a person adopts it; nothing learned is ever promoted on its own.
      */
-    propose({ actor, policy, changeNote, basis } = {}) {
+    propose({ actor, policy, changeNote, basis, onBehalfOf, assistant } = {}) {
       if (!text(actor?.id) || !isAutomated(actor)) fail('AUTOMATED_ACTOR_REQUIRED', 'People draft a change; propose is for automated actors.')
-      const record = build(actor, policy, changeNote, { status: 'proposed', origin: { kind: 'automated', actorId: actor.id, basis: text(basis) } })
-      emit('policy.proposed', actor, record.policy, { draftId: record.id, changeNote: record.changeNote })
+      // An assistant asked by a person (8.20.17) proposes within that person's own write scope, so it can never reach a policy they could not draft.
+      if (onBehalfOf) requireRole(onBehalfOf, POLICY_AUTHOR_ROLE, 'ask the assistant for a policy change')
+      const record = build(actor, policy, changeNote, { status: 'proposed', origin: { kind: 'automated', actorId: actor.id, basis: text(basis) }, ...(onBehalfOf && assistant ? { assistant: { ...clone(assistant), requestedBy: onBehalfOf.id } } : {}) }, onBehalfOf || actor)
+      emit('policy.proposed', actor, record.policy, { draftId: record.id, changeNote: record.changeNote, ...(onBehalfOf ? { requestedBy: onBehalfOf.id } : {}) })
       return clone(record)
     },
 

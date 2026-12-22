@@ -3,11 +3,13 @@ export { createGovernanceApi, governanceResources } from './api.js'
 import { definePart, personOf } from '@highered/ui-kernel'
 import { html, toHtml, button } from '@highered/shared-ui'
 import {
-  POLICIES, FINDING_REASON_MIN, assessPolicyChange, isValidValue, policyById, proposalFromWords, reviewersRequired, simulatePolicy, suggestedFindings,
+  POLICIES, FINDING_REASON_MIN, assessPolicyChange, isValidValue, policyById, reviewersRequired, simulatePolicy, suggestedFindings,
 } from './policies.js'
+import { POLICY_ASSISTANT, effectOf, interpretRequest } from './policy-assistant.js'
 import { renderStudio, renderStudioDrafts, renderStudioFindings, renderStudioHistory, renderStudioLab, renderStudioLibrary, renderStudioReview, LIBRARY_FILTERS } from './views.js'
 
 export * from './policies.js'
+export * from './policy-assistant.js'
 export { renderStudio, renderStudioBanner, renderStudioDrafts, renderStudioFindings, renderStudioHistory, renderStudioLab, renderStudioLibrary, renderStudioReview } from './views.js'
 
 export const DICTIONARY_ENTITIES = Object.freeze([
@@ -141,7 +143,7 @@ export const GOVERNANCE_ERRORS = Object.freeze({
   NOT_SIMULATED: { title: 'Simulate first', message: 'A change must be replayed against past cases before it goes to review.', action: 'Run the simulation, then submit.' },
   INVARIANT_VIOLATION: { title: 'A safeguard check failed', message: 'This value breaks a hard limit on the policy, so it cannot go to review.', action: 'Change the value so every safeguard check passes, then simulate again.' },
   ALREADY_REVIEWED: { title: 'Already reviewed', message: 'You have already recorded a review on this draft.', action: 'Another reviewer is needed.' },
-  NO_PROPOSAL: { title: 'Could not read that as a change', message: 'The sentence needs to name a policy and one whole number, for example: raise the credit overload limit to 20.', action: 'Rewrite it, or start a draft from the policy itself.' },
+  ASSISTANT_REFUSED: { title: 'The assistant did not draft a proposal', message: 'The request was refused. The reason is shown with the request.', action: 'Change the request, or start a draft from the policy itself.' },
   ALREADY_DECIDED: { title: 'Already decided', message: 'This finding already has an owner decision.', action: 'Reopen it first if you want to decide again.' },
   DRAFT_LINKED: { title: 'A draft was started from it', message: 'A draft that links back to this finding is open, so the decision stays.', action: 'Finish or reject that draft first.' },
   NOT_CONFIRMED: { title: 'Confirm the finding first', message: 'A draft can be started only from a finding its owner has confirmed.', action: 'Confirm the finding, then start the draft.' },
@@ -166,6 +168,7 @@ export const governancePart = definePart({
   state: () => ({
     policies: POLICIES.map((policy) => ({ id: policy.id, value: policy.param.value, version: policy.version })),
     drafts: [],
+    assistantResult: null,
     findingDecisions: [],
     historyAt: '',
     libraryFilters: {},
@@ -176,6 +179,7 @@ export const governancePart = definePart({
     const updateDraft = (id, change) => ctx.get().drafts.map((draft) => (draft.id === id ? { ...draft, ...change(draft) } : draft))
     const stamp = (draft, label) => [...draft.timeline, { at: ctx.nowIso(), label }]
     const currentValue = (policyId) => ctx.get().policies.find((entry) => entry.id === policyId)
+    const OPEN = ['proposed', 'draft', 'simulated', 'in-review', 'approved']
     const decisionOf = (id) => (ctx.get().findingDecisions ?? []).find((entry) => entry.id === id)
     const { denied, refuse, paused, degraded, flash, record } = ctx
 
@@ -256,7 +260,7 @@ export const governancePart = definePart({
         const current = currentValue(policyId)
         if (!isValidValue(policy, next)) return refuse('OUT_OF_RANGE')
         if (next === current.value) return refuse('NO_CHANGE')
-        if (ctx.get().drafts.some((draft) => draft.policyId === policyId && ['draft', 'simulated', 'in-review', 'approved'].includes(draft.status))) return refuse('DRAFT_EXISTS')
+        if (ctx.get().drafts.some((draft) => draft.policyId === policyId && OPEN.includes(draft.status))) return refuse('DRAFT_EXISTS')
         const draft = {
           id: ctx.newId('draft'), policyId, baseVersion: current.version, currentValue: current.value, newValue: next,
           authorRole: ctx.role(), status: 'draft', simulation: null, assessment: null, required: null, approvals: [], rejection: null,
@@ -291,7 +295,7 @@ export const governancePart = definePart({
         if (!['draft', 'simulated'].includes(draft.status)) return refuse('NOT_READY')
         if (degraded()) return paused()
         const policy = policyById(draft.policyId)
-        const simulation = simulatePolicy(policy, draft.currentValue, draft.newValue)
+        const simulation = { ...simulatePolicy(policy, draft.currentValue, draft.newValue), at: ctx.nowIso() }
         const required = reviewersRequired(policy, simulation)
         const assessment = assessPolicyChange(policy, draft.currentValue, draft.newValue)
         ctx.set({
@@ -379,22 +383,76 @@ export const governancePart = definePart({
         return { ok: true }
       },
 
-      /** An author's sentence becomes a draft that has already been replayed. It is never submitted: a person sends it for review. */
+      /**
+       * An author's sentence goes to the policy assistant (8.20.17). The answer is a proposal that waits for a person, or a refusal with a
+       * reason. The proposal is not simulated, not submitted and not reviewed: the assistant has no action for any of that. Only the
+       * kind of the refusal and the ids are written to the ledger, never the words.
+       */
       proposeDraft(text) {
         if (!ctx.can('policy.author')) return denied()
         if (degraded()) return paused()
-        const proposal = proposalFromWords(text)
-        if (!proposal) return refuse('NO_PROPOSAL')
-        const made = actions.createDraft(proposal.policyId, proposal.value)
-        if (!made.ok) return made
-        actions.simulateDraft(made.id)
-        const policy = policyById(proposal.policyId)
+        const read = interpretRequest(text, (policy) => currentValue(policy.id).value)
+        const actor = `${POLICY_ASSISTANT.id} (proposes only)`
+        const open = read.ok && ctx.get().drafts.some((draft) => draft.policyId === read.policyId && OPEN.includes(draft.status))
+        if (!read.ok || open) {
+          const reason = read.ok ? { code: 'DRAFT_EXISTS', policyId: read.policyId } : { code: read.code, ...(read.cue ? { cue: read.cue } : {}), ...(read.policyId ? { policyId: read.policyId } : {}) }
+          ctx.set({
+            assistantResult: { outcome: 'refused', ...reason, at: ctx.nowIso() },
+            ...record('policy.proposal-refused', reason.policyId || 'policy-assistant', `The assistant refused a request: ${reason.code}`, { actor }),
+            ...ctx.flash('The assistant did not draft a proposal. The reason is shown with the request.', 'warn'),
+          })
+          return { ok: false, code: 'ASSISTANT_REFUSED', reason: reason.code }
+        }
+        const policy = policyById(read.policyId)
+        const current = currentValue(read.policyId)
+        const id = ctx.newId('draft')
+        const simulation = simulatePolicy(policy, current.value, read.value)
+        const draft = {
+          id, policyId: read.policyId, baseVersion: current.version, currentValue: current.value, newValue: read.value,
+          authorRole: ctx.role(), status: 'proposed', simulation: null, assessment: null, required: reviewersRequired(policy, simulation), approvals: [], rejection: null,
+          origin: 'assistant', statedChange: read.words, assistant: { id: POLICY_ASSISTANT.id, workUnit: POLICY_ASSISTANT.workUnit },
+          timeline: [{ at: ctx.nowIso(), label: `The policy assistant proposed ${policy.param.label} ${current.value} to ${read.value} for ${personOf(ctx.role())}. A person takes it before it can be simulated.` }],
+        }
         ctx.set({
-          drafts: updateDraft(made.id, (d) => ({ origin: 'words', statedChange: proposal.words, timeline: stamp(d, 'Proposed from the author\'s words. A person reviews it before it can be submitted.') })),
-          ...record('policy.proposed', proposal.policyId, `${policy.name}: draft proposed from the author's words and replayed`),
-          ...flash('Draft proposed and replayed. Review it, then send it for review yourself.'),
+          drafts: [...ctx.get().drafts, draft],
+          assistantResult: { outcome: 'proposed', id, policyId: read.policyId, at: ctx.nowIso() },
+          ...record('policy.proposed', read.policyId, `${policy.name}: ${current.value} to ${read.value} ${policy.param.unit}, proposed by the assistant`, { actor }),
+          ...flash('The assistant proposed a draft. Take it to simulate it and send it for review.'),
         })
-        return { ok: true, id: made.id }
+        return { ok: true, id }
+      },
+
+      /** The author takes a proposal. They become its author and it becomes an ordinary draft; nothing else about it changes. */
+      adoptProposal(id) {
+        if (!ctx.can('policy.author')) return denied()
+        const draft = draftById(id)
+        if (!draft) return { ok: false, code: 'NOT_FOUND' }
+        if (draft.status !== 'proposed') return refuse('NOT_READY')
+        if (degraded()) return paused()
+        if (currentValue(draft.policyId).version !== draft.baseVersion) return refuse('STALE_DRAFT')
+        const policy = policyById(draft.policyId)
+        ctx.set({
+          drafts: updateDraft(id, (d) => ({ status: 'draft', authorRole: ctx.role(), adoptedAt: ctx.nowIso(), timeline: stamp(d, `${personOf(ctx.role())} took the proposal as their draft`) })),
+          ...record('policy.adopted', draft.policyId, `${policy.name}: proposal taken by the author`),
+          ...flash('Proposal taken. Simulate it next.'),
+        })
+        return { ok: true }
+      },
+
+      /** The author puts a proposal aside. It stays in the list as withdrawn; no policy changes. */
+      withdrawProposal(id) {
+        if (!ctx.can('policy.author')) return denied()
+        const draft = draftById(id)
+        if (!draft) return { ok: false, code: 'NOT_FOUND' }
+        if (draft.status !== 'proposed') return refuse('NOT_READY')
+        if (degraded()) return paused()
+        const policy = policyById(draft.policyId)
+        ctx.set({
+          drafts: updateDraft(id, (d) => ({ status: 'withdrawn', timeline: stamp(d, `${personOf(ctx.role())} put the proposal aside`) })),
+          ...record('policy.proposal-withdrawn', draft.policyId, `${policy.name}: proposal put aside`),
+          ...flash('Proposal put aside.'),
+        })
+        return { ok: true }
       },
     }
     return actions
@@ -403,6 +461,8 @@ export const governancePart = definePart({
   bindings: {
     click: {
       'simulate-draft': (store, el) => store.simulateDraft(el.dataset.id),
+      'adopt-proposal': (store, el) => store.adoptProposal(el.dataset.id),
+      'withdraw-proposal': (store, el) => store.withdrawProposal(el.dataset.id),
       'submit-draft': (store, el, ui) => { ui.focusMain(); store.submitDraft(el.dataset.id) },
       'publish-draft': (store, el, ui) => { ui.focusMain(); store.publishDraft(el.dataset.id) },
       'history-at-clear': (store) => store.setHistoryAt(''),

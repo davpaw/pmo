@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { toHtml } from '@highered/shared-ui'
 import { renderStudio, renderStudioBanner, renderStudioDrafts, renderStudioFindings, renderStudioHistory, renderStudioLab, renderStudioLibrary, renderStudioReview } from './views.js'
-import { POLICIES, flaggedAt, flippedCases, proposalFromWords, policyById, simulatePolicy } from './policies.js'
+import { POLICIES, flaggedAt, flippedCases, policyById, simulatePolicy } from './policies.js'
+import { effectOf, interpretRequest } from './policy-assistant.js'
 import { POLICY_COPY, studioMessages } from './studio-copy.js'
 
 // Step 8.20.5: the studio overview says what it is showing, who owns each policy, since when and what changed, in two languages.
@@ -53,30 +54,54 @@ test('the Spanish and English catalogs have the same keys, and no sample policy 
   const en = studioMessages({}), es = studioMessages({ language: 'es-US' })
   for (const policy of POLICIES) for (const field of ['name', 'summary', 'objective', 'label']) assert.ok(es.policyText(policy)[field] && en.policyText(policy)[field])
   // Same message keys: ask for each in both languages; a missing Spanish key would fall back to English text.
-  for (const key of ['banner', 'subAuthor', 'guardGloss', 'authority.unit', 'wordsHint', 'proposalNote', 'check.broken', 'needs']) {
-    assert.notEqual(toHtml(es.m(key, { count: 2, words: 'x', top: 1 })), toHtml(en.m(key, { count: 2, words: 'x', top: 1 })), key)
+  for (const key of ['banner', 'subAuthor', 'guardGloss', 'authority.unit', 'wordsHint', 'proposalNote', 'check.broken', 'needs', 'refuse.UNSUPPORTED_CONDITION', 'refuse.NO_POLICY', 'effectHeading', 'effectCited', 'takeProposal', 'p.pol-overload.effect', 'cue.standing']) {
+    assert.notEqual(toHtml(es.m(key, { count: 2, words: 'x', top: 1, cue: 'x', min: 1, max: 2, from: 'x', to: 'y', total: 5, before: 1, after: 2, changed: 1, date: 'd' })), toHtml(en.m(key, { count: 2, words: 'x', top: 1, cue: 'x', min: 1, max: 2, from: 'x', to: 'y', total: 5, before: 1, after: 2, changed: 1, date: 'd' })), key)
   }
 })
 
-test('a draft proposed from words shows the words escaped, says only the value is applied and keeps the reviewer count', () => {
+test('a proposal shows the words escaped and the effect as a preview; a recorded draft cites its simulation (8.20.17)', () => {
   const policy = POLICIES[1]
-  const draft = { id: 'd1', policyId: policy.id, currentValue: 12, newValue: 20, status: 'simulated', approvals: [], required: 2, timeline: [], origin: 'words', statedChange: 'allow 20 <b>credits</b>', assessment: null, simulation: { total: 48, before: 5, after: 3, changed: 2, direction: 'looser' }, baseVersion: 2 }
+  const draft = { id: 'd1', policyId: policy.id, currentValue: 12, newValue: 20, status: 'proposed', approvals: [], required: 2, timeline: [], origin: 'assistant', statedChange: 'allow 20 <b>credits</b>', assessment: null, simulation: null, baseVersion: 2 }
   const out = page({}, [draft])
-  assert.match(out, /data-origin="words"/)
+  assert.match(out, /data-origin="assistant"/)
   assert.match(out, /allow 20 &lt;b&gt;credits&lt;\/b&gt;/)
   assert.doesNotMatch(out, /<b>credits<\/b>/)
-  assert.match(out, /Needs 2 reviewers\./)
-  assert.match(out, /Only the value is applied/)
+  assert.match(out, /Transfers above 20 credits would be held for review instead of transfers above 12 credits\./)
+  assert.match(out, /data-effect-recorded="no"/)
+  assert.match(out, /Take this proposal as my draft/)
+  assert.doesNotMatch(out, /data-action="(simulate|submit|publish)-draft"/, 'a proposal has no simulate, submit or publish control')
+  const recorded = page({}, [{ ...draft, status: 'simulated', origin: 'assistant', simulation: { total: 48, before: 5, after: 3, changed: 2, direction: 'looser', newValue: 20, at: '2026-10-18T14:00:00.000Z' } }])
+  assert.match(recorded, /data-effect-recorded="yes"/)
+  assert.match(recorded, /Simulation cited: 48 past cases replayed, recorded Oct 18, 2026\./)
+  assert.match(recorded, /5 were held and 3 would be held; 2 requests would be treated differently/)
+  const spanish = page({ language: 'es-US' }, [{ ...draft, status: 'simulated', simulation: { total: 48, before: 5, after: 3, changed: 2, direction: 'looser', newValue: 20, at: '2026-10-18T14:00:00.000Z' } }])
+  assert.match(spanish, /Las transferencias por encima de 20 créditos quedarían retenidas para revisión, en lugar de las que superan 12 créditos\./)
+  assert.match(spanish, /Simulación citada: 48 casos pasados reproducidos, registrada el \d{1,2} \w+\.? 2026|registrada el 18/)
 })
 
-test('proposalFromWords finds the policy and the one number, and refuses anything else', () => {
-  assert.deepEqual(proposalFromWords('allow 20 credits for seniors in good standing'), { policyId: 'pol-overload', value: 20, words: 'allow 20 credits for seniors in good standing' })
-  assert.equal(proposalFromWords('accept 15 transfer credits without review').policyId, 'pol-transfer')
-  assert.equal(proposalFromWords('give people 48 hours to answer a waitlist offer').value, 48)
-  assert.equal(proposalFromWords('subir el límite de sobrecarga a 20').policyId, 'pol-overload')
-  assert.equal(proposalFromWords('make it better'), null)
-  assert.equal(proposalFromWords('change the overload limit'), null)
-  assert.equal(proposalFromWords(''), null)
+test('the assistant reading finds one policy and one number and refuses everything else with a reason (8.20.17)', () => {
+  assert.deepEqual(interpretRequest('raise the credit overload limit to 20'), { ok: true, policyId: 'pol-overload', value: 20, words: 'raise the credit overload limit to 20' })
+  assert.equal(interpretRequest('accept 15 transfer credits without review').policyId, 'pol-transfer')
+  assert.equal(interpretRequest('give people 48 hours to answer a waitlist offer').value, 48)
+  assert.equal(interpretRequest('subir el límite de sobrecarga a 20').policyId, 'pol-overload')
+  assert.equal(interpretRequest('change the overload limit from 18 to 21').value, 21)
+  assert.deepEqual(interpretRequest('allow 20 credits for seniors in good standing'), { ok: false, code: 'UNSUPPORTED_CONDITION', cue: 'standing' })
+  assert.equal(interpretRequest('raise overload to 20 only for athletes').code, 'UNSUPPORTED_CONDITION')
+  assert.equal(interpretRequest('permitir 20 créditos si el promedio es alto').cue, 'grades')
+  assert.equal(interpretRequest('make it better').code, 'NO_POLICY')
+  assert.equal(interpretRequest('change the overload limit').code, 'NO_VALUE')
+  assert.equal(interpretRequest('overload limit 19 or 20').code, 'AMBIGUOUS_VALUE')
+  assert.equal(interpretRequest('overload limit to 99').code, 'OUT_OF_RANGE')
+  assert.equal(interpretRequest('').code, 'EMPTY')
+})
+
+test('the effect figures come from the recorded simulation when there is one and from a preview when there is not (8.20.17)', () => {
+  const policy = policyById('pol-overload')
+  const draft = { currentValue: 18, newValue: 20 }
+  const preview = effectOf(policy, draft)
+  assert.equal(preview.recorded, false)
+  assert.deepEqual({ ...preview, at: undefined }, { ...effectOf(policy, { ...draft, simulation: { ...simulatePolicy(policy, 18, 20), at: 'x' } }), at: undefined, recorded: false })
+  assert.equal(effectOf(policy, { ...draft, simulation: { ...simulatePolicy(policy, 18, 20), at: 'x' } }).recorded, true)
 })
 
 // Step 8.20.6: the My drafts tab lists this author's drafts, says what each changes and who reviews it, and never publishes.

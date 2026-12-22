@@ -117,6 +117,22 @@ const renderReviewPacket=(d,sm,f)=>{
 }
 // The server's replay summary for the Simulation lab, or the plain statement that none is recorded, as the server sent them.
 const renderLabRun=(d,sm)=>{const sum=d.simulation?.summary;return sum&&!d.assuranceStale?html`<dl class="compare" data-lab-run="${d.id}"><div><dt>${sm.m('rvSimulation')}</dt><dd>${sm.m('labConnSim',{replayed:sm.number(sum.replayed||0),unchanged:sm.number(sum.unchanged||0),looser:sm.number(sum.looser||0),stricter:sm.number(sum.stricter||0)})}</dd></div></dl>`:html`<p role="alert" data-lab-norun="${d.id}">${sm.m('labConnNoSim')}</p>`}
+// The policy assistant (8.20.17). A sentence becomes a proposal the author must take; a refusal gives its reason in the person's language.
+const ASSISTANT_PATH='/v1/platform/policy-assistant/proposals'
+const REFUSALS=['EMPTY','UNSUPPORTED_CONDITION','NO_POLICY','AMBIGUOUS_POLICY','NO_VALUE','AMBIGUOUS_VALUE','NO_NUMERIC_CONDITION','AMBIGUOUS_CONDITION','NO_CHANGE','ROLE_REQUIRED']
+const CUES=['standing','class year','level','group','grades','status','condition']
+export const renderPolicyAssistant=(body,state)=>{
+ if(!body.canPropose)return''
+ const sm=studioMessages(state.preferences),r=state.viewState?.assistantResult
+ const refused=r?.outcome==='refused'?html`<div class="notice notice--warn" role="alert" data-assistant="refused" data-reason="${r.code}"><p><strong>${sm.m('assistRefusedHeading')}</strong></p><p>${sm.m('refuse.'+(REFUSALS.includes(r.code)?r.code:'OTHER'),{cue:CUES.includes(r.cue)?sm.s('cue.'+r.cue):'',min:'',max:''})}</p><p class="muted">${sm.m('assistRefusedNote')}</p></div>`:''
+ return html`<section class="card" aria-labelledby="words-title" data-source="live"><h2 id="words-title">${sm.m('wordsHeading')}</h2><form class="fields" data-form="policy-assistant-propose"><div class="field"><label for="words-input">${sm.m('wordsLabel')}</label><input id="words-input" name="words" type="text" maxlength="300" required aria-describedby="words-hint" autocomplete="off" /><p class="muted" id="words-hint">${sm.m('wordsHint')}</p></div>${button({ label: sm.s('wordsButton'), type: 'submit' })}</form><p class="muted">${sm.m('connAssistNote')}</p>${refused}</section>`
+}
+// What the assistant's proposal would change and the simulation the figures cite. The figures are the server's recorded run, never computed here.
+const assistantEffect=(d,sm,f)=>{
+ const a=d.assistant,i=a.interpretation||{},sum=d.simulation?.summary,recorded=Boolean(sum)&&!d.assuranceStale
+ const adopt=d.status==='proposed'&&d.capabilities?.actions?.includes('adopt')
+ return html`<section data-effect="${d.id}" data-effect-recorded="${recorded?'yes':'no'}" aria-label="${sm.s('effectHeading')}"><p data-origin="assistant"><strong>${sm.m('proposedBadge')}</strong> ${sm.m('proposalNote',{words:a.request||''})}</p><h4>${sm.m('effectHeading')}</h4><p>${sm.m('connEffect',{title:i.title||d.policy.title,path:i.path||'',from:sm.number(i.from),to:sm.number(i.to)})}</p>${recorded?html`<p>${sm.m('connEffectSim',{replayed:sm.number(sum.replayed||0),looser:sm.number(sum.looser||0),stricter:sm.number(sum.stricter||0),unchanged:sm.number(sum.unchanged||0)})}</p><p class="notice">${sm.m('connEffectCited',{date:Number.isFinite(Date.parse(d.simulation.at))?f.dateTime(d.simulation.at):sm.s('rvNoDate')})}</p>`:html`<p class="notice">${sm.m('connEffectNoSim')}</p>`}${d.status==='proposed'?html`<p data-proposal-waiting="${d.id}">${sm.m('connWaiting')}</p>`:''}${adopt?html`<form data-form="policy-adopt" data-id="${d.id}">${button({ label: sm.s('takeProposal'), type: 'submit', kind: 'primary' })}</form>`:''}</section>`
+}
 const draftCard=(d,t,sm,f,state)=>{
  const review=state.route==='policy-review',asked=d.status==='draft'?[...(d.reviewHistory||[])].reverse().find(r=>r.decision==='changes'):null
  const valid=Number.isFinite(Date.parse(d.updatedAt)),before=d.predecessor,after=d.policy
@@ -127,6 +143,7 @@ const draftCard=(d,t,sm,f,state)=>{
  <dl class="compare"><div><dt>${sm.m('lastChange')}</dt><dd>${valid?f.dateTime(d.updatedAt):sm.m('cNoDate')}</dd></div><div><dt>${sm.m('cNow')}</dt><dd>${before?sm.m('cVersion',{n:sm.number(before.version)}):sm.m('cNoPredecessor')}</dd></div><div><dt>${sm.m('cProposed')}</dt><dd>${sm.m('cVersion',{n:sm.number(after.version)})}</dd></div></dl>
  ${before?html`<h4>${sm.m('cChanges')}</h4>${changes.length?html`<dl class="compare">${changes.map(key=>html`<div><dt>${t[key]}</dt><dd>${sm.m('cFromTo',{from:shown(before[key]),to:shown(after[key])})}</dd></div>`)}</dl>`:html`<p class="muted">${sm.m('cNoChanges')}</p>`}`:''}
  ${d.changeNote?html`<p><strong>${t.changeNote}:</strong> ${d.changeNote}</p>`:''}
+ ${d.assistant?assistantEffect(d,sm,f):''}
  ${d.fromFinding?.id?html`<p data-from-finding="${d.fromFinding.id}">${sm.m('fndFromFinding',{title:d.fromFinding.id})}</p><div class="row">${button({ label: sm.s('fndSeeFinding'), type: 'submit', data: { action: 'navigate', route: 'policy-findings' } })}</div>`:''}
  ${asked?html`<p class="notice notice--warn" data-changes-requested>${sm.m('rvChangesBy',{by:asked.actorId,note:asked.rationale})}</p>`:''}
  ${review?renderReviewPacket(d,sm,f):''}${state.route==='policy-simulation'?renderLabRun(d,sm):''}<h4>${sm.m('reviewersHeading')}</h4>${Number.isSafeInteger(d.requiredReviews)?html`<p data-reviewers-needed="${Math.max(d.requiredReviews-approvals,0)}"><strong>${sm.m('rvStillNeeded',{count:Math.max(d.requiredReviews-approvals,0)})}</strong></p>`:''}${Number.isSafeInteger(d.requiredReviews)?html`<p><strong>${sm.m('needs',{count:d.requiredReviews})}</strong> ${sm.m('reviewProgress',{done:sm.number(approvals),count:sm.number(d.requiredReviews)})}</p>`:html`<p>${sm.m('reviewersUnknown')}</p>`}<p class="muted">${sm.m('reviewerRule')}</p>
@@ -135,7 +152,7 @@ const draftCard=(d,t,sm,f,state)=>{
 }
 export const renderPolicyDrafts=(body,state)=>{
  const t=copy(state),sm=studioMessages(state.preferences),f=createFormatters(state.preferences),mine=state.route==='policy-drafts',review=state.route==='policy-review',lab=state.route==='policy-simulation'
- const drafts=(body.drafts||[]).filter(d=>(!mine||d.author.id===state.actor?.id)&&(!review||d.status==='in_review'))
+ const drafts=(body.drafts||[]).filter(d=>(!mine||d.author.id===state.actor?.id||d.assistant?.requestedBy===state.actor?.id)&&(!review||d.status==='in_review'))
  const selected=drafts.find(d=>d.id===state.viewState?.editDraftId)
  const organization=body.context?.organizations?.find(o=>o.actions.includes('write'))
  const blank={id:'',title:'',objective:'',explanation:'',kind:'consent',effect:'require_consent',authority:'institution',conditions:[],appliesTo:{},metadata:organization?{schemaVersion:POLICY_METADATA_VERSION,institutionId:organization.institutionId,organizationIds:[organization.id],includeDescendants:false,ownerId:state.actor.id,workspaceIds:[],moduleIds:[],categories:body.context.taxonomy.categories.includes('internal')?['internal']:[body.context.taxonomy.categories[0]],frameworks:[],jurisdictions:[],roles:[],populations:[],dataClasses:[],duration:'ongoing',enforcement:'unmapped',reviewBy:'',timezone:state.preferences?.timeZone||'UTC',sources:[],relationship:{mode:'accumulate'},allowOverride:false,ruleMappings:[]}:null}
@@ -215,6 +232,14 @@ export const policyAuthoringBindings={click:{
  'policy-lifecycle':(store,form)=>store.change(`${path(form.dataset.id)}/${form.dataset.operation}`,form.dataset.operation==='simulate'?{useSavedScenarios:true,expectedDraftRevision:Number(form.dataset.draftRevision),expectedScenarioRevision:Number(form.dataset.scenarioRevision)}:{}),
  'policy-independent-review':(store,form,event)=>store.change(`${path(form.dataset.id)}/review`,{decision:event?.submitter?.value,rationale:field(form,'rationale')}),
  'policy-findings-collect':store=>store.change('/v1/platform/policy-findings/refresh',{}),
+ 'policy-adopt':(store,form)=>store.change(`${path(form.dataset.id)}/adopt`,{}),
+ 'policy-assistant-propose':async(store,form)=>{
+  const result=await store.change(ASSISTANT_PATH,{request:field(form,'words')})
+  if(result?.status>=200&&result.status<300){store.setViewState({assistantResult:{outcome:'proposed'}});await store.navigate('policy-drafts');return result}
+  const details=result?.body?.error?.details
+  if(result?.status===422&&details?.code)store.setViewState({assistantResult:{outcome:'refused',code:String(details.code).slice(0,40),cue:typeof details.cue==='string'?details.cue.slice(0,20):undefined}})
+  return result
+ },
  'policy-finding-decision':(store,form,event)=>store.change(`/v1/platform/policy-findings/${encodeURIComponent(form.dataset.id)}/decision`,{decision:event?.submitter?.value,reason:field(form,'reason'),expectedRevision:Number(form.dataset.revision)}),
  'policy-finding-action':(store,form)=>store.change(`/v1/platform/policy-findings/${encodeURIComponent(form.dataset.id)}/actions`,{action:field(form,'action'),expectedRevision:Number(form.dataset.revision),ownerId:field(form,'ownerId'),dueAt:field(form,'dueAt'),rationale:field(form,'rationale'),expiresAt:field(form,'expiresAt'),draftId:field(form,'draftId')}),
 }}

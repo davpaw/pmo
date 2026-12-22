@@ -62,6 +62,7 @@ import { BOOKING_UNIT, CANCEL_UNIT, RESCHEDULE_UNIT, SLOTS_UNIT, createSupportAc
 import { unitServedStatus } from './coverage.js'
 import { PolicyWorkflowError, createPolicyRegistry } from './policy-lifecycle.js'
 import { createPolicyFindings } from './policy-findings.js'
+import { createPolicyAssistant } from './policy-assistant.js'
 import { createPolicyCatalog } from './policy-catalog.js'
 import { RetentionError } from './retention.js'
 import { retentionDigest, retentionScheduleFromEnvironment } from './retention-storage.js'
@@ -135,6 +136,7 @@ const POLICY_STATUS = {
   ASSURANCE_STALE: 409,
   REVISION_CONFLICT: 409,
   ROLE_REQUIRED: 403,
+  ASSISTANT_REFUSED: 422,
   SEPARATION_OF_DUTIES: 403,
   AUTHOR_ONLY: 403,
   HUMAN_REQUIRED: 403,
@@ -1981,7 +1983,7 @@ export const createPlatformApi = ({
 
   // policy lifecycle
   const AUTHORS = [PLATFORM_ROLES.POLICY_AUTHOR, PLATFORM_ROLES.POLICY_REVIEWER, PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN]
-  route('GET','/v1/platform/policy-assurance',requireRole(...AUTHORS),({actor})=>respond(200,policyAssurance.overview(actor)))
+  route('GET','/v1/platform/policy-assurance',requireRole(...AUTHORS),({actor})=>respond(200,{...policyAssurance.overview(actor),canPropose:actor.kind==='person'&&actor.roles.includes(PLATFORM_ROLES.POLICY_AUTHOR)}))
   route('GET','/v1/platform/policy-assurance/configuration',requireRole(PLATFORM_ROLES.ADMIN),({actor})=>respond(200,policyAssurance.configuration(actor)))
   route('POST','/v1/platform/policy-assurance/configuration',requireRole(PLATFORM_ROLES.ADMIN),({actor,body})=>respond(200,policyAssurance.configure(actor,body.configuration)),{writes:true})
   route('POST','/v1/platform/policy-assurance/reassess',requireRole(PLATFORM_ROLES.POLICY_AUTHOR,PLATFORM_ROLES.POLICY_REVIEWER),({actor})=>respond(200,policyAssurance.reassess(actor)),{writes:true})
@@ -1997,7 +1999,8 @@ export const createPlatformApi = ({
     const write=actor.kind==='person'&&actor.roles.includes(PLATFORM_ROLES.POLICY_AUTHOR)&&d.author.id===actor.id&&policyCatalog.can(actor,d.policy,'write')
     const review=actor.kind==='person'&&actor.roles.includes(PLATFORM_ROLES.POLICY_REVIEWER)&&d.author.id!==actor.id&&policyCatalog.can(actor,d.policy,'review')
     const fresh=Boolean(d.simulation)&&!d.assuranceStale&&!d.simulation.analysis?.blocking
-    const actions=[...(write&&d.status!=='published'?['revise']:[]),...(write&&['draft','in_review','approved'].includes(d.status)?['simulate']:[]),...(write&&d.status==='draft'&&fresh?['submit']:[]),...(write&&d.status==='approved'&&fresh?['publish']:[]),...(review&&d.status==='in_review'&&fresh&&!(d.reviews||[]).some(r=>r.actorId===actor.id)?['review']:[])]
+    const adopt=d.status==='proposed'&&actor.kind==='person'&&actor.roles.includes(PLATFORM_ROLES.POLICY_AUTHOR)&&policyCatalog.can(actor,d.policy,'write')
+    const actions=[...(adopt?['adopt']:[]),...(write&&d.status!=='published'?['revise']:[]),...(write&&['draft','in_review','approved'].includes(d.status)?['simulate']:[]),...(write&&d.status==='draft'&&fresh?['submit']:[]),...(write&&d.status==='approved'&&fresh?['publish']:[]),...(review&&d.status==='in_review'&&fresh&&!(d.reviews||[]).some(r=>r.actorId===actor.id)?['review']:[])]
     return{...d,relatedFindings:related.filter(f=>f.draftId===d.id),predecessor:policies.history(d.policy.id).filter(p=>p.version<d.policy.version&&policyCatalog.can(actor,p)).at(-1)||null,scenarioRevision:write?policyFindings.scenarioSummary(d.id).revision:undefined,capabilities:{write,review,actions}}
   })})})
   route('POST', '/v1/platform/policies/drafts', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, body }) => {
@@ -2006,6 +2009,9 @@ export const createPlatformApi = ({
     return respond(201, { draft: policies.draft({ actor, policy, changeNote: body.changeNote }) })
   }, { writes: true })
   const policyAssurance=createPolicyAssurance({storage:storage.policy,policies,catalog:policyCatalog,findings:policyFindings,now,audit:(type,actor,payload)=>audit.append({event:createEvent({type,actor:{kind:actor.kind==='system'?'system':'person',id:actor.id},at:now(),payload})})})
+  // The policy assistant (8.20.17): a sentence becomes a proposal that waits for a person. It never adopts, simulates, submits, reviews or publishes.
+  const policyAssistant = createPolicyAssistant({ policies, catalog: policyCatalog, now, audit: (type, actor, payload) => auditEvent(type, actor, [], payload) })
+  route('POST', '/v1/platform/policy-assistant/proposals', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, body }) => respond(201, policyAssistant.propose(actor, isPlain(body) ? body : {})), { writes: true })
   const scopeDraft = (actor, id, action = 'write') => policyCatalog.requireScope(actor, policies.getDraft(id).policy, action)
   route('POST', '/v1/platform/policies/drafts/:id/revise', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params, body }) => respond(200, { draft: policies.revise(params.id, { actor, policy: body.policy, changeNote: body.changeNote, expectedRevision: body.expectedRevision }) }), { writes: true })
   route('POST', '/v1/platform/policies/rollback', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, body }) => respond(201, { draft: policies.rollback(body.policyId, { actor, version: body.version, effectiveFrom: body.effectiveFrom, effectiveUntil: body.effectiveUntil, changeNote: body.changeNote }) }), { writes: true })
@@ -2269,7 +2275,7 @@ export const createPlatformApi = ({
     if (error instanceof ProposalError) return failure(PROPOSAL_STATUS[error.code] || 409, error.code, error.message, error.details)
     if (error.code === 'SIMULATION_INVALID') return failure(400, error.code, error.message)
     if (error instanceof PolicyWorkflowError && error.code.startsWith('ACCESS_POLICY_')) return failure(error.code==='ACCESS_POLICY_CORRUPT'?503:error.code==='ACCESS_POLICY_INVALID'?400:error.code==='ACCESS_POLICY_NOT_FOUND'?404:403,error.code,error.message)
-    if (error instanceof PolicyWorkflowError) return failure(POLICY_STATUS[error.code] || 409, error.code, error.message)
+    if (error instanceof PolicyWorkflowError) return failure(POLICY_STATUS[error.code] || 409, error.code, error.message, error.reason)
     if (error instanceof RetentionError) return failure(error.status, error.code, error.message)
     if (error instanceof DictionaryApiError) return failure(error.status, error.code, error.message)
     if (error instanceof ProfileError) return failure(error.status, error.code, error.message)

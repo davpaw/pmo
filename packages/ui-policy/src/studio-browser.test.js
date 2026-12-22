@@ -24,13 +24,11 @@ const probe = async () => {
     const fits = label => check(document.documentElement.scrollWidth <= W + 1, `${label}: horizontal overflow at ${W}px (content ${document.documentElement.scrollWidth})`)
     const named = label => { for (const control of document.querySelectorAll('#app input:not([type=hidden]), #app textarea, #app select, #app button')) check(control.labels?.length || control.textContent.trim() || control.getAttribute('aria-label') || control.getAttribute('aria-labelledby'), `${label}: a control has no name`) }
     const inside = label => { for (const control of document.querySelectorAll('#app main .stack button, #app main .stack input')) { if (!control.offsetParent) continue; const box = control.getBoundingClientRect(); check(box.left >= -1 && box.right <= innerWidth + 1, `${label}: a control leaves the viewport (${control.outerHTML.slice(0, 80)})`); check(box.height >= 43, `${label}: a control is under 44px (${box.height}): ${control.outerHTML.slice(0, 80)}`) } }
-    const cases = [
-      ['en-US', 'ltr', 'Policy studio', 'Synthetic standalone demonstration', 'Owner: Registrar', 'Start a draft', 'Proposed from your words', 'allow 20 credits for seniors in good standing'],
-      ['es-US', 'ltr', 'Estudio de políticas', 'Demostración independiente con datos sintéticos', 'Responsable: Registro académico', 'Iniciar un borrador', 'Propuesto a partir de tus palabras', 'permitir 20 créditos a estudiantes de último año'],
-      ['es-US', 'rtl', 'Estudio de políticas', 'Demostración independiente con datos sintéticos', 'Responsable: Registro académico', 'Iniciar un borrador', 'Propuesto a partir de tus palabras', 'permitir 20 créditos a estudiantes de último año'],
-      ['en-US', 'rtl', 'Policy studio', 'Synthetic standalone demonstration', 'Owner: Registrar', 'Start a draft', 'Proposed from your words', 'allow 20 credits for seniors in good standing'],
-    ]
-    for (const [language, dir, title, banner, owner, start, proposed, words] of cases) {
+    const EN = ['en-US', 'Policy studio', 'Synthetic standalone demonstration', 'Owner: Registrar', 'Start a draft', 'The assistant did not draft a proposal', 'a standing', 'allow 20 credits for seniors in good standing', 'raise the credit overload limit to 20', 'Proposed by the assistant', 'Take this proposal as my draft', 'Simulation cited', 'Requests above 20 credits would be held for advisor review instead of requests above 18 credits.']
+    const ES = ['es-US', 'Estudio de políticas', 'Demostración independiente con datos sintéticos', 'Responsable: Registro académico', 'Iniciar un borrador', 'El asistente no redactó una propuesta', 'un año de estudios', 'permitir 20 créditos a estudiantes de último año', 'subir el límite de sobrecarga de créditos a 20', 'Propuesto por el asistente', 'Tomar esta propuesta como mi borrador', 'Simulación citada', 'Las solicitudes por encima de 20 créditos quedarían retenidas para revisión de un asesor, en lugar de las que superan 18 créditos.']
+    const cases = [['ltr', ...EN], ['ltr', ...ES], ['rtl', ...ES], ['rtl', ...EN]]
+    const tap = selector => document.querySelector(selector).click()
+    for (const [dir, language, title, banner, owner, start, refusedHead, cue, refusedWords, okWords, badge, take, cited, effect] of cases) {
       const label = `${language}/${dir}/2/${W}`
       document.documentElement.dir = dir
       store.reset()
@@ -45,13 +43,35 @@ const probe = async () => {
       check(document.querySelectorAll('[data-preview]').length === 3, `${label}: the past-case preview is missing`)
       check(!/\[object|undefined|NaN/.test(document.querySelector('#app main').textContent), `${label}: a value leaked into the text`)
       fits(label); named(label); inside(label)
-      const input = document.querySelector('[data-form=propose-draft] input')
-      input.value = words
-      document.querySelector('[data-form=propose-draft]').requestSubmit()
-      await until(() => document.querySelector('[data-origin=words]'), `${label}: no proposed draft`)
-      check(document.querySelector('[data-origin=words]').textContent.includes(proposed), `${label}: the proposal is not labelled`)
-      check(!document.querySelector('[data-action=publish-draft]') && document.querySelector('[data-action=submit-draft]'), `${label}: the proposal skipped the person's submit step`)
-      fits(label + '/draft'); named(label + '/draft'); inside(label + '/draft')
+      const ask = words => { document.querySelector('[data-form=propose-draft] input').value = words; document.querySelector('[data-form=propose-draft]').requestSubmit() }
+      // A condition the policies cannot hold is refused with its reason, and nothing is drafted.
+      ask(refusedWords)
+      await until(() => document.querySelector('[data-assistant=refused]'), `${label}: no refusal`)
+      const refused = document.querySelector('[data-assistant=refused]').textContent
+      check(refused.includes(refusedHead) && refused.includes(cue), `${label}: the refusal does not say why (${refused})`)
+      check(store.getState().drafts.length === 0, `${label}: a refused request drafted something`)
+      fits(label + '/refused'); named(label + '/refused'); inside(label + '/refused')
+      // A supported request is a proposal that waits for the author: no simulate, send or publish control until it is taken.
+      ask(okWords)
+      await until(() => document.querySelector('[data-origin=assistant]'), `${label}: no proposal`)
+      check(document.querySelector('[data-origin=assistant]').textContent.includes(badge), `${label}: the proposal is not labelled`)
+      check(document.querySelector('[data-effect]').textContent.includes(effect), `${label}: the plain-language effect is missing (${document.querySelector('[data-effect]').textContent})`)
+      check(document.querySelector('[data-effect]').dataset.effectRecorded === 'no', `${label}: the effect is not marked as a preview`)
+      check(document.body.textContent.includes(take), `${label}: the take control is missing`)
+      check(!document.querySelector('[data-action=publish-draft], [data-action=submit-draft], [data-action=simulate-draft]'), `${label}: the proposal can be simulated, sent or published by the assistant`)
+      check(store.getState().drafts[0].status === 'proposed' && store.getState().policies.find((entry) => entry.id === 'pol-overload').value === 18, `${label}: the proposal moved on or changed a policy`)
+      fits(label + '/proposal'); named(label + '/proposal'); inside(label + '/proposal')
+      // The author takes it, simulates it and sends it: the effect then cites the recorded simulation.
+      tap('[data-action=adopt-proposal]')
+      await until(() => document.querySelector('[data-action=simulate-draft]'), `${label}: taking the proposal did not open the draft`)
+      tap('[data-action=simulate-draft]')
+      await until(() => document.querySelector('[data-effect][data-effect-recorded=yes]'), `${label}: the simulation was not recorded`)
+      check(document.querySelector('[data-effect]').textContent.includes(cited), `${label}: the effect does not cite the simulation`)
+      fits(label + '/simulated'); named(label + '/simulated'); inside(label + '/simulated')
+      tap('[data-action=submit-draft]')
+      await until(() => store.getState().drafts[0].status === 'in-review', `${label}: the draft was not sent to the review queue`)
+      check(!document.querySelector('[data-action=publish-draft]'), `${label}: a control publishes an unapproved draft`)
+      fits(label + '/review'); named(label + '/review'); inside(label + '/review')
     }
     result({ ok: true })
   } catch (error) { result({ error: error.stack }) }

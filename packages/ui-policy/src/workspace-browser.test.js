@@ -49,7 +49,7 @@ const rows=[{id:'release',title:'Scoped release',version:2,effectiveFrom:'2026-0
 window.paths=[];window.readStatus=200;window.actorId='author';window.actorRoles=['policy-author'];window.apiDrafts=[];window.apiFindings=[];window.saved={};window.posted=[];
 const context=()=>({canCreate:window.actorRoles.includes('policy-author'),configured:false,organizations:[],taxonomy:{categories:['privacy'],frameworks:['ferpa']}});
 const report={id:'pinned-browser-report',mode:'prospective-effective-dates',pins:{at:'2030-01-01'},coverage:{status:'unknown'},bounds:{resultsTruncated:false},unassessed:['External obligations'],results:[],findings:[]};
-const draftRows=()=>window.apiDrafts.map(d=>({...d,scenarioRevision:window.saved[d.id]?.revision||0,capabilities:{write:window.actorId===d.author.id&&window.actorRoles.includes('policy-author'),actions:window.actorId===d.author.id?(d.status==='approved'?['publish']:d.status==='draft'?['revise','simulate',...(d.simulation?['submit']:[])]:[]):window.actorRoles.includes('policy-reviewer')&&d.status==='in_review'?['review']:[]}}));
+const draftRows=()=>window.apiDrafts.map(d=>({...d,scenarioRevision:window.saved[d.id]?.revision||0,capabilities:{write:window.actorId===d.author.id&&window.actorRoles.includes('policy-author'),actions:d.status==='proposed'?(window.actorRoles.includes('policy-author')?['adopt']:[]):window.actorId===d.author.id?(d.status==='approved'?['publish']:d.status==='draft'?['revise','simulate',...(d.simulation?['submit']:[])]:[]):window.actorRoles.includes('policy-reviewer')&&d.status==='in_review'?['review']:[]}}));
 window.store=createHost({modules:[policyModule],platform:{url:location.origin,development:true,fetchImpl:async(url,options={})=>{
  const u=new URL(url);window.paths.push(u.pathname+u.search);let body,status=window.readStatus;const data=options.body?JSON.parse(options.body):{};
  if(u.pathname.endsWith('session')){body={actor:{id:window.actorId,roles:window.actorRoles}};status=200}
@@ -57,6 +57,10 @@ window.store=createHost({modules:[policyModule],platform:{url:location.origin,de
   window.posted.push({path:u.pathname,body:data});status=200;
   if(u.pathname==='/v1/platform/policy-assurance/reassess')body={reopened:1};
   else if(u.pathname==='/v1/platform/policies/drafts'){const d={id:'draft-browser',revision:1,author:{id:window.actorId},policy:{...data.policy,version:1},status:'draft',reviews:[],requiredReviews:1,assuranceStale:false};window.apiDrafts.push(d);body={draft:d};status=201}
+  else if(u.pathname==='/v1/platform/policy-assistant/proposals'){
+   if(/senior|standing/i.test(data.request)){status=422;body={error:{code:'ASSISTANT_REFUSED',message:'refused',details:{code:'UNSUPPORTED_CONDITION',cue:'standing'}}}}
+   else{const d={id:'draft-proposed',revision:1,author:{id:'policy-assistant'},status:'proposed',policy:{id:'release',title:'Release policy',version:3},changeNote:'Proposed by the policy assistant.',reviews:[],requiredReviews:2,assuranceStale:false,assistant:{workUnit:'policy-draft-proposal',request:data.request,requestedBy:window.actorId,interpretation:{policyId:'release',title:'Release policy',path:'payload.credits',operator:'gte',from:18,to:20,fromVersion:2}}};window.apiDrafts.push(d);body={draft:d,interpretation:d.assistant.interpretation};status=201}}
+  else if(u.pathname==='/v1/platform/policies/drafts/draft-proposed/adopt'){const d=window.apiDrafts.find(x=>x.id==='draft-proposed');d.status='draft';d.author={id:window.actorId};body={draft:d}}
   else if(u.pathname==='/v1/platform/policies/rollback'){body={draft:{id:'draft-rollback',status:'draft'}};status=201}
   else if(u.pathname.endsWith('/scenarios')){window.saved['draft-browser']={draftId:'draft-browser',revision:(window.saved['draft-browser']?.revision||0)+1,scenarios:data.scenarios,at:data.at,replay:data.replay};body={scenarioSet:window.saved['draft-browser']}}
   else if(u.pathname.endsWith('/compare'))body={report};
@@ -64,7 +68,7 @@ window.store=createHost({modules:[policyModule],platform:{url:location.origin,de
   else if(u.pathname.includes('/policy-findings/')&&u.pathname.endsWith('/draft')){const f=window.apiFindings[0];f.correctiveDraftId='draft-linked';f.revision++;window.apiDrafts.push({id:'draft-linked',revision:1,author:{id:window.actorId},policy:{id:'release',title:'Release policy',version:4},status:'draft',reviews:[],requiredReviews:1,assuranceStale:false,fromFinding:{id:f.id,draftId:'draft-mine'}});body={finding:f,draft:window.apiDrafts.at(-1)};status=201}
   else {const d=window.apiDrafts[0];if(u.pathname.endsWith('/simulate'))d.simulation={analysis:report};if(u.pathname.endsWith('/submit'))d.status='in_review';if(u.pathname.endsWith('/review')){d.status='approved';d.reviews.push({actorId:window.actorId,decision:data.decision})}if(u.pathname.endsWith('/publish'))d.status='published';body={draft:d}}
  }
- else if(u.pathname==='/v1/platform/policy-assurance')body={schemaVersion:'2026-12-06.policy-assurance.v1',at:'2026-12-06',canReassess:true,counts:{policies:1,findings:1,overdueReviews:1,staleSimulations:1},queues:[{policyId:'release',version:2,title:'Server-owned release policy',reason:'overdue-review',dueAt:'2026-12-01',ownerId:'author'}],ownerQueue:[],coverage:{universe:'unknown',denominator:0,reports:[]},reminders:[{policyId:'release',version:2,title:'Server-owned release policy',reason:'overdue-review',status:'failed',error:'INBOX_DELIVERY_FAILED'}],monitor:{configured:true,enabled:true,timezone:'UTC'},unassessed:['External sources require review.']};
+ else if(u.pathname==='/v1/platform/policy-assurance')body={schemaVersion:'2026-12-06.policy-assurance.v1',at:'2026-12-06',canReassess:true,canPropose:window.actorRoles.includes('policy-author'),counts:{policies:1,findings:1,overdueReviews:1,staleSimulations:1},queues:[{policyId:'release',version:2,title:'Server-owned release policy',reason:'overdue-review',dueAt:'2026-12-01',ownerId:'author'}],ownerQueue:[],coverage:{universe:'unknown',denominator:0,reports:[]},reminders:[{policyId:'release',version:2,title:'Server-owned release policy',reason:'overdue-review',status:'failed',error:'INBOX_DELIVERY_FAILED'}],monitor:{configured:true,enabled:true,timezone:'UTC'},unassessed:['External sources require review.']};
  else if(u.pathname==='/v1/platform/policy-findings')body={schemaVersion:'2026-12-05.policy-finding.v1',at:'2026-12-20T15:30:00.000Z',coverage:window.apiFindings.length?'bounded-reports':'unassessed',canCollect:false,rows:window.apiFindings,truncated:false};
  else if(u.pathname.endsWith('/scenarios'))body={scenarioSet:window.saved['draft-browser']||{draftId:'draft-browser',revision:0,scenarios:[],at:'2030-01-01',replay:false}};
  else if(u.pathname.endsWith('/drafts'))body={context:context(),drafts:draftRows()};
@@ -330,5 +334,46 @@ test('browser connected Policy library lists the open filters and says what is m
   assert.equal(await p.evaluate(`document.documentElement.scrollWidth<=window.innerWidth+1`),true,`${label}: fits 320px`)
   assert.equal(await p.evaluate(`[...document.querySelectorAll('#app main button, #app main select, #app main input')].every(b=>!b.offsetParent||b.getBoundingClientRect().height>=43)`),true,`${label}: targets are 44px`)
   assert.equal(await p.evaluate(`[...document.querySelectorAll('#app main select, #app main input, #app main button')].every(c=>c.labels?.length||c.textContent.trim()||c.getAttribute('aria-label'))`),true,`${label}: controls are named`)
+ }
+})
+
+test('browser connected assistant: a sentence becomes a proposal the author must take, an unsupported condition is refused with its reason, and nothing is published (8.20.17)',{skip:chrome?false:'Chrome is not installed',timeout:120000},async t=>{
+ const page=await launch(t),p=await page()
+ const fits=async label=>{
+  assert.equal(await p.evaluate(`document.documentElement.scrollWidth<=window.innerWidth+1`),true,`${label}: fits`)
+  assert.equal(await p.evaluate(`[...document.querySelectorAll('#app main button, #app main input')].every(b=>!b.offsetParent||b.getBoundingClientRect().height>=43)`),true,`${label}: targets are 44px`)
+  assert.equal(await p.evaluate(`[...document.querySelectorAll('#app main select, #app main input, #app main button')].every(c=>c.labels?.length||c.textContent.trim()||c.getAttribute('aria-label'))`),true,`${label}: controls are named`)
+  assert.ok(!/\[object|undefined|NaN/.test(await p.evaluate(`document.querySelector('#app main').textContent`)),`${label}: leaked value`)
+ }
+ for(const width of [1024,320]){
+  await p.send('Emulation.setDeviceMetricsOverride',{width,height:800,deviceScaleFactor:1,mobile:false})
+  for(const [language,dir,heading,refusedHead,reason,badge,take,cited,effect] of [
+   ['en','ltr','Ask the policy assistant for a draft','The assistant did not draft a proposal','a standing','Proposed by the assistant','Take this proposal as my draft','Simulation cited','Proposed by the assistant: Release policy, payload.credits from 18 to 20.'],
+   ['es','rtl','Pide un borrador al asistente de políticas','El asistente no redactó una propuesta','una situación académica','Propuesto por el asistente','Tomar esta propuesta como mi borrador','Simulación citada','Propuesto por el asistente: Release policy, payload.credits de 18 a 20.'],
+  ]){
+   const label=`${language}/${dir}/${width}`
+   await p.evaluate(`window.posted=[];window.apiDrafts=[];document.documentElement.dir='${dir}';window.store.setPreferences({language:'${language}',locale:'${language==='es'?'es-US':'en-US'}',dir:'${dir}',textSize:2});window.store.setViewState({assistantResult:null});window.store.navigate('studio')`)
+   await p.wait(`document.querySelector('[data-form=policy-assistant-propose]') && document.querySelector('#app main').textContent.includes(${JSON.stringify(heading)})`)
+   await fits(label)
+   // The refused request: only the reason is shown, nothing is drafted.
+   await p.evaluate(`var f=document.querySelector('[data-form=policy-assistant-propose]');f.elements.words.value='allow 20 credits for seniors in good standing';f.requestSubmit()`)
+   await p.wait(`document.querySelector('[data-assistant=refused][data-reason=UNSUPPORTED_CONDITION]')`)
+   const refused=await p.evaluate(`document.querySelector('[data-assistant=refused]').textContent`)
+   for(const word of [refusedHead,reason]) assert.ok(refused.includes(word),`${label}: ${word}`)
+   assert.equal(await p.evaluate(`window.apiDrafts.length`),0,`${label}: nothing was drafted`)
+   await fits(label)
+   // The accepted request: a proposal in My drafts, waiting for the author.
+   await p.evaluate(`var f=document.querySelector('[data-form=policy-assistant-propose]');f.elements.words.value='raise the release limit to 20';f.requestSubmit()`)
+   await p.wait(`window.store.getState().route==='policy-drafts' && document.querySelector('[data-draft=draft-proposed] [data-effect][data-effect-recorded=no]')`)
+   const card=await p.evaluate(`document.querySelector('[data-draft=draft-proposed]').textContent`)
+   for(const word of [badge,take,effect]) assert.ok(card.includes(word),`${label}: ${word}`)
+   assert.equal(await p.evaluate(`!document.querySelector('[data-draft=draft-proposed] [data-form=policy-lifecycle]')`),true,`${label}: the proposal has no simulate, submit or publish control`)
+   assert.deepEqual(await p.evaluate(`window.posted.map(x=>x.path.split('/').slice(-2).join('/'))`),['policy-assistant/proposals','policy-assistant/proposals'],`${label}: the assistant was only asked`)
+   await fits(label)
+   // The author takes it; the same request path adopts it, and nothing is published.
+   await p.evaluate(`document.querySelector('[data-form=policy-adopt] button').click()`)
+   await p.wait(`window.apiDrafts[0].status==='draft' && !document.querySelector('[data-form=policy-adopt]')`)
+   assert.equal(await p.evaluate(`window.posted.some(x=>/publish|submit|review/.test(x.path))`),false,`${label}: the assistant path never publishes, sends or reviews`)
+  }
  }
 })

@@ -158,24 +158,6 @@ export const assessPolicyChange = (policy, currentValue, newValue) => {
 /** How many past cases the policy flags at a value (the replay at today's value, before any draft). */
 export const flaggedAt = (policy, value) => policy.cases.filter((entry) => entry > value).length
 
-const WORD_RULES = Object.freeze([
-  ['pol-transfer', /transfer|traslado|transferencia/i],
-  ['pol-waitlist', /wait ?list|offer|hours?|lista de espera|oferta|horas?/i],
-  ['pol-overload', /overload|credit|load|sobrecarga|cr[eé]dito|carga/i],
-])
-
-/**
- * Reads an author's sentence and finds the policy and the one number it names. It is deterministic and local: no model sees the
- * text. A sentence that names no policy or no whole number returns nothing; the author then uses the draft form instead.
- */
-export const proposalFromWords = (text) => {
-  const words = String(text ?? '').trim().slice(0, 300)
-  const number = /(?<![\d.])(\d{1,3})(?![\d.])/.exec(words)
-  const rule = WORD_RULES.find(([, pattern]) => pattern.test(words))
-  if (!words || !number || !rule) return null
-  return { policyId: rule[0], value: Number(number[1]), words }
-}
-
 /** A sample target for a review decision: this many days after the draft was sent. It is shown, never enforced. */
 export const REVIEW_DUE_DAYS = 5
 export const reviewDueAt = (sentIso) => {
