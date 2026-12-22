@@ -25,6 +25,9 @@ export const DECISIONS_MESSAGES = {
     'unit.grade-finalization': 'Finalize class grades',
     'unit.grade-unlock': 'Reopen a final gradebook',
     'unit.certificate-conferral': 'Confer a certificate',
+    'unit.report-build': 'Publish a report',
+    'unit.report-export': 'Export aggregate figures',
+    'unit.report-subscription': 'Subscribe to a report',
     'unit.academic-plan': 'Academic plan',
     'unit.advisor-appointment': 'Advising appointment',
     'facts.title': 'At a glance',
@@ -60,6 +63,9 @@ export const DECISIONS_MESSAGES = {
     'unit.grade-finalization': 'Finalizar las notas de una clase',
     'unit.grade-unlock': 'Reabrir un libro de notas final',
     'unit.certificate-conferral': 'Otorgar un certificado',
+    'unit.report-build': 'Publicar un informe',
+    'unit.report-export': 'Exportar cifras agregadas',
+    'unit.report-subscription': 'Suscribirse a un informe',
     'unit.academic-plan': 'Plan académico',
     'unit.advisor-appointment': 'Cita de asesoría',
     'facts.title': 'De un vistazo',
@@ -83,4 +89,8 @@ export const ROUTED_UNITS = Object.freeze({
     ['records', 'record-correction'], ['records', 'record-request'], ['records', 'grade-finalization'], ['records', 'grade-unlock'], ['records', 'certificate-conferral'],
   ]),
   advisor: Object.freeze([['academics', 'academic-plan'], ['academics', 'advisor-appointment']]),
+  // The reports a data steward decides: publication, aggregate export and subscription. Metric proposals have no platform API yet.
+  'data-steward': Object.freeze([['reports', 'report-build'], ['reports', 'report-export'], ['reports', 'report-subscription']]),
 })
+/** Roles whose requests never open a student's plan, so the sentence about the student seeing it is not theirs to read. */
+export const WITHOUT_STUDENT_PLANS = Object.freeze(['data-steward'])

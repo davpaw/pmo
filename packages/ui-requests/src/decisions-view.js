@@ -1,7 +1,7 @@
 import { button, html } from '@highered/shared-ui'
 import { decisionTitle } from './decision-header.js'
 import { requestsMessage as m, requestsText as text } from './requests-copy.js'
-import { ROUTED_UNITS } from './decisions-copy.js'
+import { ROUTED_UNITS, WITHOUT_STUDENT_PLANS } from './decisions-copy.js'
 import { approversOf, decidersOf, effectsOf } from './requests-model.js'
 import { dateOf, listOf, reasonBlock } from './requests-view.js'
 
@@ -18,7 +18,7 @@ export const renderRouted = (state) => {
   return html`<section class="stack" aria-labelledby="decisions-routed-title" data-decisions-routed>
     <h4 id="decisions-routed-title">${m(state, 'decisions.routed')}</h4>
     ${kinds.length ? html`<ul>${kinds.map((kind) => html`<li data-routed-unit="${kind.unit}">${m(state, `unit.${kind.key}`)}</li>`)}</ul>` : html`<p>${m(state, 'decisions.routedNone')}</p>`}
-    <p class="muted">${m(state, 'decisions.opening')}</p></section>`
+    ${WITHOUT_STUDENT_PLANS.includes(state?.role) ? '' : html`<p class="muted">${m(state, 'decisions.opening')}</p>`}</section>`
 }
 
 /** Who the request is for, what approving does, when it is due and who decides, from the server's fields; else "not stated". */

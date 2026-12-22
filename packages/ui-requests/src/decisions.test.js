@@ -89,3 +89,23 @@ test('the demonstration inbox also names what is routed to the office when nothi
   const out = toHtml(renderDecisionInbox({ proposals, role: 'registrar', selectedProposalId: null, consent: {}, platform: { mode: 'live' }, preferences: EN.preferences }))
   assert.match(out, /data-decisions-routed/); assert.match(out, /Clear a registration hold/)
 })
+
+// Step 8.24.16: the connected data steward inbox names the reports routed to the role and never speaks of a student's plan.
+test('the data steward inbox lists the reports routed to the role, in both languages, and omits the student-plan sentence', () => {
+  const out = inbox([], [], { ...EN, role: 'data-steward' })
+  assert.match(out, /data-routed-unit="highered\.reports\.report-build">Publish a report/)
+  assert.match(out, /data-routed-unit="highered\.reports\.report-export">Export aggregate figures/)
+  assert.match(out, /data-routed-unit="highered\.reports\.report-subscription">Subscribe to a report/)
+  assert.equal((out.match(/data-routed-unit=/g) ?? []).length, 3)
+  assert.doesNotMatch(out, /not listed here|Opening a student plan|student can see it/)
+  const es = inbox([], [], { ...ES, role: 'data-steward' })
+  assert.match(es, /Publicar un informe/); assert.match(es, /Exportar cifras agregadas/); assert.match(es, /Suscribirse a un informe/)
+  assert.doesNotMatch(es, /Abrir el plan de un estudiante|no se listan aquí/)
+})
+
+test('the registrar, the advisor and every other role read as before', () => {
+  for (const role of ['registrar', 'advisor']) assert.match(inbox([], [], { ...EN, role }), /Opening a student plan is logged and the student can see it\./)
+  const executive = inbox([], [], { ...EN, role: 'executive' })
+  assert.match(executive, /The kinds routed to your role are not listed here/); assert.match(executive, /Opening a student plan is logged/)
+  assert.match(inbox([], [], ES), /Abrir el plan de un estudiante queda registrado/)
+})

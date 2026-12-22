@@ -19,11 +19,13 @@ const probe = async () => {
     const { requestResources, apiRequests } = await import('/src/index.js')
     const { createHost, defineModule, roleOf } = await import('@highered/ui-kernel')
     const { mountHost } = await import('@highered/ui-kernel/bootstrap')
+    const roleId = mode === 'steward' ? 'data-steward' : 'registrar'
     const registrarLike = defineModule({
-      headerLayout: 'rail', id: 'registrar', role: roleOf('registrar', 'inbox'), routes: [{ id: 'inbox', label: 'Decisions', icon: 'D' }], views: { inbox: () => '' }, reads: {}, grants: [], tour: [],
-      platform: { roles: ['registrar'], domain: apiRequests, routes: { inbox: [requestResources.inbox] } },
+      headerLayout: 'rail', id: roleId, role: roleOf(roleId, 'inbox'), routes: [{ id: 'inbox', label: 'Decisions', icon: 'D' }], views: { inbox: () => '' }, reads: {}, grants: [], tour: [],
+      platform: { roles: [roleId], domain: apiRequests, routes: { inbox: [requestResources.inbox] } },
     })
-    const words = { 'en-US': { read: /Inbox read/, routed: 'Add, drop or swap a class', draft: 'Draft a reason to approve', due: 'Decision due' }, 'es-US': { read: /Bandeja leída/, routed: 'Agregar, dar de baja o cambiar una clase', draft: 'Redactar un motivo para aprobar', due: 'Decisión debida' } }
+    const steward = mode === 'steward'
+    const words = { 'en-US': { read: /Inbox read/, routed: steward ? 'Publish a report' : 'Add, drop or swap a class', draft: 'Draft a reason to approve', due: 'Decision due' }, 'es-US': { read: /Bandeja leída/, routed: steward ? 'Publicar un informe' : 'Agregar, dar de baja o cambiar una clase', draft: 'Redactar un motivo para aprobar', due: 'Decisión debida' } }
     for (const [language, dir] of [['en-US', 'ltr'], ['es-US', 'ltr'], ['es-US', 'rtl'], ['en-US', 'rtl']]) {
       const label = `${language}/${dir}/${mode}`, w = words[language]
       localStorage.clear(); const old = document.querySelector('#app'); old.replaceWith(old.cloneNode(false)); document.documentElement.dir = dir
@@ -39,8 +41,9 @@ const probe = async () => {
       const levels = [...document.querySelectorAll('#main h1, #main h2, #main h3, #main h4, #main h5, #main h6')].map(h => Number(h.tagName[1]))
       check(document.querySelectorAll('#app h1').length <= 1 && levels.every((level, index) => index === 0 || level <= levels[index - 1] + 1), `${label}: heading levels ${levels.join(',')}`)
       check(w.read.test(document.querySelector('[data-inbox-read]').textContent) && /2026/.test(document.querySelector('[data-inbox-read]').textContent), `${label}: what was read and when is missing`)
-      if (mode === 'empty') {
-        check(document.querySelector('[data-inbox-empty]') && text().includes(w.routed) && document.querySelectorAll('[data-routed-unit]').length === 9, `${label}: the routed kinds are missing`)
+      if (mode === 'empty' || mode === 'steward') {
+        check(document.querySelector('[data-inbox-empty]') && text().includes(w.routed) && document.querySelectorAll('[data-routed-unit]').length === (steward ? 3 : 9), `${label}: the routed kinds are missing`)
+        check(steward ? !/student plan|plan de un estudiante|not listed here|no se listan/i.test(text()) : /student plan|plan de un estudiante/i.test(text()), `${label}: the student-plan sentence is wrong for this role`)
       } else {
         const facts = document.querySelector('[data-decision-facts]')
         check(facts && facts.querySelector('[data-fact=asked]').textContent === 'S100' && /Approving records this decision/.test(facts.textContent) && /2026/.test(facts.querySelector('[data-fact=due]').textContent) && facts.querySelector('[data-fact=decides]').textContent.length > 3, `${label}: the facts are missing`)
@@ -67,12 +70,12 @@ const probe = async () => {
   } catch (error) { result({ error: error.stack || error.message }) }
 }
 
-for (const mode of ['empty', 'waiting']) {
+for (const mode of ['empty', 'waiting', 'steward']) {
   test(`the connected Decisions screen (${mode}) fits at 200% text in English and Spanish, left to right and right to left, and records a reason only on confirmation, in a real browser`, { skip: !chrome, timeout: 120000 }, async t => {
     const root = fileURLToPath(new URL('..', import.meta.url)), workspace = fileURLToPath(new URL('../../../', import.meta.url))
     let log = []
-    const queue = mode === 'empty' ? [] : [{ id: 'p1', status: 'awaiting_approval', revision: '1.1.0.0', agentId: 'agent', subjectId: 'S100', workUnitIds: ['highered.registration.registration-change'], intent: { goal: 'Drop MATH 120' }, createdAt: '2026-12-14T15:30:00Z', expiresAt: '2026-12-16T15:30:00Z', decision: { outcome: 'needs_approval', requiredApprovals: [{ role: 'registrar', policyId: 'a' }] }, effects: [{ notice: 'Approving records this decision and sends it to the registrar to carry out.' }], steps: [] }]
-    const recent = mode === 'empty' ? [] : [{ id: 'p2', status: 'rejected', revision: '1.2.0.0', agentId: 'agent', subjectId: 'S200', workUnitIds: ['highered.records.record-correction'], intent: { goal: 'Correct a record' }, createdAt: '2026-12-10T15:30:00Z', expiresAt: '2026-12-24T15:30:00Z', decision: { requiredApprovals: [{ role: 'registrar' }] }, history: [{ status: 'rejected', at: '2026-12-11T10:00:00Z', detail: 'Section is closed.' }], effects: [], steps: [] }]
+    const queue = mode === 'empty' || mode === 'steward' ? [] : [{ id: 'p1', status: 'awaiting_approval', revision: '1.1.0.0', agentId: 'agent', subjectId: 'S100', workUnitIds: ['highered.registration.registration-change'], intent: { goal: 'Drop MATH 120' }, createdAt: '2026-12-14T15:30:00Z', expiresAt: '2026-12-16T15:30:00Z', decision: { outcome: 'needs_approval', requiredApprovals: [{ role: 'registrar', policyId: 'a' }] }, effects: [{ notice: 'Approving records this decision and sends it to the registrar to carry out.' }], steps: [] }]
+    const recent = mode === 'empty' || mode === 'steward' ? [] : [{ id: 'p2', status: 'rejected', revision: '1.2.0.0', agentId: 'agent', subjectId: 'S200', workUnitIds: ['highered.records.record-correction'], intent: { goal: 'Correct a record' }, createdAt: '2026-12-10T15:30:00Z', expiresAt: '2026-12-24T15:30:00Z', decision: { requiredApprovals: [{ role: 'registrar' }] }, history: [{ status: 'rejected', at: '2026-12-11T10:00:00Z', detail: 'Section is closed.' }], effects: [], steps: [] }]
     const server = await createServer({ configFile: false, root, logLevel: 'silent', server: { host: '127.0.0.1', port: 0, fs: { allow: [workspace] } }, plugins: [{ name: 'decisions-fixture', configureServer(vite) { vite.middlewares.use(async (req, res, next) => {
       const path = new URL(req.url, 'http://localhost').pathname
       const send = (body, status = 200) => { res.statusCode = status; res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(body)) }
@@ -81,8 +84,8 @@ for (const mode of ['empty', 'waiting']) {
       if (path.startsWith('/v1/')) {
         let raw = ''; for await (const chunk of req) raw += chunk
         log.push({ method: req.method, path, body: raw })
-        if (path.endsWith('/auth/session')) return send({ actor: { id: 'registrar-1', roles: ['registrar'] } })
-        if (path === '/v1/platform/inbox') return send({ actorId: 'registrar-1', queue, recent })
+        if (path.endsWith('/auth/session')) return send(mode === 'steward' ? { actor: { id: 'steward-1', roles: ['data-steward'] } } : { actor: { id: 'registrar-1', roles: ['registrar'] } })
+        if (path === '/v1/platform/inbox') return send({ actorId: mode === 'steward' ? 'steward-1' : 'registrar-1', queue, recent })
         if (path === '/v1/platform/proposals/p1/approve') return send({ proposal: { id: 'p1', status: 'approved' } })
         return send({ error: { code: 'NOT_FOUND' } }, 404)
       }
