@@ -17,6 +17,7 @@ import { eventsPart } from './events-part.js'
 import { moderationReviewPart } from './moderation-part.js'
 import { housingReviewPart } from './housing-part.js'
 import { parkingReviewPart } from './parking-part.js'
+import { safetyReviewPart } from './safety-part.js'
 import { housingHomeRoute, renderHousingHome } from './housing-home.js'
 import { housingMobile, housingMobileText } from './housing-mobile.js'
 
@@ -253,7 +254,7 @@ export const safetyResponderModule = defineModule({
   headerLayout: 'rail',
   id: 'safety-responder',
   platform: { roles: ['safety-responder'], routes: campusResources['safety-responder'], domain: campusApi },
-  requires: [safetyPart, disclosurePart],
+  requires: [safetyPart, disclosurePart, safetyReviewPart],
   role: roleOf('safety-responder', 'safety'),
   routes: [CAMPUS_ROUTES.safety],
   views: { safety: renderSafety },

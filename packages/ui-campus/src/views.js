@@ -3,7 +3,7 @@ import { pausedNote } from '@highered/ui-kernel'
 import { HOUSING_RULE_LIMITS, ROOMMATE_RULE_LIMITS, SMALL_HOUSING_COUNT } from '@highered/dorms'
 import { DINING_RULE_LIMITS } from '@highered/food-plans'
 import { FINE_RULE_LIMITS, PARKING_RULE_LIMITS } from '@highered/parking'
-import { DISCLOSURE_RULE_LIMITS, SAFETY_RULE_LIMITS } from '@highered/safety'
+import { DISCLOSURE_RULE_LIMITS, SAFETY_RULE_LIMITS, createSafetyReadHandlers } from '@highered/safety'
 import { ANNOUNCEMENT_AUDIENCES, ANNOUNCEMENT_LIMITS, MODERATION_RULE_LIMITS } from '@highered/campus-life'
 import { diningMessage, plainOf } from './dining-copy.js'
 import { announcementMessage } from './announcements-copy.js'
@@ -13,6 +13,9 @@ import { HOUSING_MESSAGES, housingMessage } from './housing-copy.js'
 import { coverHalls, minimumDraft, minimumEffect, reserveDraft, reserveEffect, settingHistory } from './housing-part.js'
 import { PARKING_MESSAGES, parkingMessage } from './parking-copy.js'
 import { crowdedDraft, crowdedEffect, crowdedWithAlternatives, fineAgeing, fineEffect, parkingHistory } from './parking-part.js'
+import { SAFETY_MESSAGES, safetyMessage } from './safety-copy.js'
+import { disclosureEffect, escalationDraft, escalationEffect, grantCounts, safetyHistory } from './safety-part.js'
+import { campusResources } from './api.js'
 import { moderationMessage } from './moderation-copy.js'
 import { REPORT_DECISIONS, reportRows, suggestDecision, thresholdEffect, thresholdHistory } from './moderation-part.js'
 import {
@@ -320,36 +323,107 @@ export const renderParking = (state) => {
   </section>`
 }
 
-const disclosureCard = () => {
-  const view = disclosureSummary()
-  return html`<div class="card" data-card="disclosures">
-    <h3>Disclosure requests</h3>
-    <ul class="plain">${view.requests.map((request) => html`<li class="row row--between"><span>${label(request.to)} · ${request.fields.length} fields · ${request.status}</span>${request.active ? statusPill({ label: 'Open', tone: 'ok' }) : statusPill({ label: 'Closed', tone: 'muted' })}</li>`)}</ul>
-    <p class="small muted">Who asked for how many fields, and whether the grant is still open. The reasons and the incidents stay in the restricted record. ${SAMPLE_NOTE}</p>
-  </div>`
-}
-
 export const renderSafety = (state) => {
+  const m = (id, values) => safetyMessage(state, id, values)
+  const format = createFormatters(state.preferences)
+  const n = (value) => plainOf(format.number(value))
+  const has = (id) => id in SAFETY_MESSAGES['en-US']
+  // A count under the privacy floor stays a floor in every language.
+  const counted = (value) => (typeof value === 'number' ? n(value) : plainOf(m('floor', { count: n(Number(FLOOR_NUMBER.exec(value)?.[1] ?? 5)) })))
+  const owner = state.role === 'safety-responder'
   const rule = state.safetyRule
+  const validHours = state.disclosureRule.validHours
   const brief = safetyData().brief(rule)
+  const disclosures = disclosureSummary()
+  const lead = plainOf(m('role.lead'))
+  const escLimit = SAFETY_RULE_LIMITS.escalateAfterHours
+  const discLimit = DISCLOSURE_RULE_LIMITS.validHours
+  const escNow = state.sfPreviewHours != null && state.sfPreviewHours !== rule.escalateAfterHours ? state.sfPreviewHours : null
+  const discNow = state.sfPreviewValid != null && state.sfPreviewValid !== validHours ? state.sfPreviewValid : null
+  const escFx = owner && escNow != null ? escalationEffect(rule, escNow) : null
+  const discFx = owner && discNow != null ? disclosureEffect() : null
+  const assist = state.sfAssist ?? null
+  const pending = state.sfPending ?? null
+  const saved = state.sfSaved ?? null
+  const draft = assist === 'overdue' ? escalationDraft(rule) : null
+  const counts = grantCounts()
+  const history = safetyHistory(state.ledger)
+  const readRoles = createSafetyReadHandlers()['highered.safety.disclosure-requests'].roles ?? []
+  const recordPath = campusResources['safety-responder'].safety.find((read) => read.id === 'campus-disclosures')?.path
+  const canRead = readRoles.includes(state.role) && recordPath != null
+  const recipient = (to) => (has(`disc.to.${to}`) ? plainOf(m(`disc.to.${to}`)) : label(to))
+  const when = (value) => plainOf(format.dateTime(value))
+  const grantRow = (request) => {
+    const status = has(`disc.status.${request.status}`) ? m(`disc.status.${request.status}`) : label(request.status)
+    const detail = request.status === 'approved' ? (request.active ? m('disc.open', { when: when(request.expiresAt) }) : m('disc.expired', { when: when(request.expiresAt) }))
+      : request.status === 'requested' ? m('disc.pending', { hours: validHours }) : m('disc.denied')
+    return html`<li data-grant data-access="${request.active ? 'open' : 'closed'}"><div class="row row--between"><span>${m('disc.row', { to: recipient(request.to), fields: request.fields.length })}</span>
+      <span class="row">${statusPill({ label: status, tone: 'muted' })}${request.active ? statusPill({ label: m('disc.access.open'), tone: 'ok' }) : statusPill({ label: m('disc.access.closed'), tone: 'muted' })}</span></div>
+      <p class="small muted">${detail}</p></li>`
+  }
   return html`<section aria-labelledby="safety-h">
-    <h2 id="safety-h">Safety</h2>
+    <h2 id="safety-h">${m('title')}</h2>
     ${pausedNote(state)}
     ${errorsOf(state.safetyRuleErrors)}
-    <div class="card">
-      <h3>Open incidents</h3>
+    ${errorsOf(state.disclosureRuleErrors)}
+    <p class="notice" data-safety-emergency>${m('emergency')}</p>
+    <div class="card" data-card="brief">
+      <h3>${m('brief.title')}</h3>
       <dl class="impact">
-        <div><dt>Open</dt><dd>${brief.open}</dd></div>
-        ${Object.entries(brief.bySeverity).map(([severity, count]) => html`<div><dt>${severity} severity</dt><dd>${count}</dd></div>`)}
-        <div><dt>Follow-ups overdue</dt><dd>${brief.overdueFollowUps}</dd></div>
-        <div><dt>Escalated (${brief.escalateAfterHours} hours or more overdue)</dt><dd>${brief.escalated}</dd></div>
-        <div><dt>Responders with open work</dt><dd>${brief.responders}</dd></div>
+        <div><dt>${m('brief.open')}</dt><dd>${counted(brief.open)}</dd></div>
+        ${Object.entries(brief.bySeverity).map(([severity, count]) => html`<div><dt>${has(`sev.${severity}`) ? m(`sev.${severity}`) : label(severity)}</dt><dd>${counted(count)}</dd></div>`)}
+        <div><dt>${m('brief.overdue')}</dt><dd>${counted(brief.overdueFollowUps)}</dd></div>
+        <div><dt>${m('brief.escalated', { hours: brief.escalateAfterHours })}</dt><dd>${counted(brief.escalated)}</dd></div>
+        <div><dt>${m('brief.responders')}</dt><dd>${counted(brief.responders)}</dd></div>
       </dl>
-      <p class="small muted">Counts only. No incident, category, building or person is shown here; those stay in the restricted record with named readers.</p>
+      <p class="small muted" data-escalation-rule>${m('brief.escalation', { lead, hours: brief.escalateAfterHours })}</p>
+      <p class="small muted">${m('brief.note')} ${m('brief.noclock')}</p>
     </div>
-    ${disclosureCard()}
-    ${ruleForm({ form: 'disclosure-rule', id: 'disclosure-hours', title: 'How long a disclosure lasts', field: 'validHours', limit: DISCLOSURE_RULE_LIMITS.validHours, value: state.disclosureRule.validHours, unit: 'Hours a granted disclosure stays open', note: 'After this the recipient can no longer read the fields.', owner: state.role === 'safety-responder' })}
-    ${ruleForm({ form: 'safety-rule', id: 'safety-hours', title: 'When an overdue follow-up is escalated', field: 'escalateAfterHours', limit: SAFETY_RULE_LIMITS.escalateAfterHours, value: rule.escalateAfterHours, unit: 'Hours overdue', note: 'A follow-up this far past due goes to the on-call lead.', owner: state.role === 'safety-responder' })}
+    <div class="card" data-card="record">
+      <h3>${m('record.title')}</h3>
+      ${canRead ? html`<p><a href="${recordPath}" data-restricted-record>${m('record.link')}</a></p><p class="small muted">${m('record.allowed')}</p>` : html`<p class="small muted" data-record-denied>${m('record.denied')}</p>`}
+    </div>
+    <div class="card" data-card="disclosures">
+      <h3>${m('disc.title')}</h3>
+      <ul class="plain">${disclosures.requests.map(grantRow)}</ul>
+      <p class="small muted" data-grant-counts>${m('disc.counts', { open: n(counts.open), waiting: n(counts.waiting) })}</p>
+      <p class="small muted">${m('disc.note')}</p>
+    </div>
+    ${owner ? html`<div class="card" data-safety-assistant>
+      <h3>${m('assist.title')}</h3>
+      <div class="row">${button({ label: m('assist.overdue.button'), attributes: { 'aria-expanded': assist === 'overdue' ? 'true' : 'false' }, data: { action: 'safety-ask', topic: 'overdue' } })}${button({ label: m('assist.grants.button'), attributes: { 'aria-expanded': assist === 'grants' ? 'true' : 'false' }, data: { action: 'safety-ask', topic: 'grants' } })}</div>
+      ${assist === 'overdue' ? html`<div class="notice" data-assist-answer><p>${m('assist.overdue.answer', { overdue: counted(brief.overdueFollowUps), escalated: counted(brief.escalated), hours: rule.escalateAfterHours })}</p>
+        <p>${draft != null ? m('assist.overdue.draft', { hours: draft, lead }) : m('assist.overdue.none')}</p></div>` : ''}
+      ${assist === 'grants' ? html`<div class="notice" data-assist-answer><p>${m('assist.grants.answer', { open: counts.open, waiting: counts.waiting })}</p><p>${m('assist.grants.none')}</p></div>` : ''}
+      ${assist === 'overdue' && draft != null ? html`<div class="row">${button({ label: m('propose.button'), kind: 'primary', data: { action: 'safety-propose' } })}</div>` : ''}
+      <p class="small muted">${m('assist.note')}</p>
+    </div>` : ''}
+    ${pending ? html`<div class="card" role="status" data-safety-pending>
+      <p>${m(`pending.${pending.setting}`, { hours: pending.value })}</p>
+      <div class="row">${button({ label: m('propose.confirm'), kind: 'primary', data: { action: 'safety-confirm' } })}${button({ label: m('propose.cancel'), data: { action: 'safety-cancel' } })}</div></div>` : ''}
+    ${saved ? html`<div class="notice" role="status" data-safety-saved><p>${m(`saved.${saved.setting}`, { hours: saved.value })}</p></div>` : ''}
+    ${owner ? html`<form class="card" data-form="disclosure-window">
+      <h3>${m('disclosure.title')}</h3>
+      <div class="fields"><div class="field"><label for="disclosure-hours">${m('disclosure.label')}</label>
+        <input id="disclosure-hours" name="validHours" type="number" min="${discLimit.min}" max="${discLimit.max}" step="1" value="${state.sfPreviewValid ?? validHours}" data-change="disclosure-preview" /></div></div>
+      <p class="small muted">${m('disclosure.hint', { min: n(discLimit.min), max: n(discLimit.max) })}</p>
+      ${discFx ? html`<div class="notice" role="status" data-disclosure-effect><strong>${m('effect.disclosure.title', { hours: discNow })}</strong>
+        <p>${m('effect.disclosure.count', { open: discFx.open })}</p><p class="small muted">${m('effect.note')}</p></div>` : ''}
+      ${button({ label: m('review'), kind: 'primary', type: 'submit' })}
+    </form>
+    <form class="card" data-form="safety-escalation">
+      <h3>${m('escalation.title')}</h3>
+      <div class="fields"><div class="field"><label for="safety-hours">${m('escalation.label')}</label>
+        <input id="safety-hours" name="escalateAfterHours" type="number" min="${escLimit.min}" max="${escLimit.max}" step="1" value="${state.sfPreviewHours ?? rule.escalateAfterHours}" data-change="safety-preview" /></div></div>
+      <p class="small muted">${m('escalation.hint', { min: n(escLimit.min), max: n(escLimit.max), lead })}</p>
+      ${escFx ? html`<div class="notice" role="status" data-escalation-effect><strong>${m('effect.escalation.title', { hours: escNow })}</strong>
+        <p>${m('effect.escalation.count', { next: counted(escFx.next), now: counted(escFx.now) })}</p><p class="small muted">${m('effect.note')}</p></div>` : ''}
+      ${button({ label: m('review'), kind: 'primary', type: 'submit' })}
+    </form>
+    <div class="card" data-safety-history>
+      <h3>${m('history.title')}</h3>
+      ${history.length === 0 ? html`<p class="small muted">${m('history.none')}</p>` : html`<ul class="plain">${history.map((item) => html`<li>${m(`history.${item.setting}`, { by: item.by, when: when(item.at), from: n(item.from ?? 0), to: n(item.to ?? 0) })}</li>`)}</ul>`}
+    </div>` : html`<div class="card"><p class="small muted">${m('owner', { role: plainOf(m('role.responder')) })}</p></div>`}
   </section>`
 }
 
