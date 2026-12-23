@@ -1,6 +1,6 @@
 import { applicantPlatform } from './api.js'
 export { applicantApi, applicantResources } from './api.js'
-import { defineModule, roleOf } from '@highered/ui-kernel'
+import { defineModule, roleOf, routeLabel } from '@highered/ui-kernel'
 import { lifecyclePart, mineOf, nextStepFor } from '@highered/ui-lifecycle'
 import { renderJourney, renderNotices } from './views.js'
 import { RECOMMENDER_ACTIONS, emptyRecommenderUi, fieldsFrom, focusAfterEvent, nextRecommender, sendRecommendation, submitRecommender } from './recommender-wizard.js'
@@ -9,8 +9,8 @@ import { isWithheld, noticeSource } from './notices-model.js'
 import { createFormatters } from '@highered/shared-ui'
 
 export const APPLICANT_ROUTES = Object.freeze([
-  { id: 'journey', label: 'My application', icon: '→' },
-  { id: 'notices', label: 'Notices', icon: '✉' },
+  { id: 'journey', label: routeLabel('applicant.route.journey', { 'en-US': 'My application', 'es-US': 'Mi solicitud' }), icon: '→' },
+  { id: 'notices', label: routeLabel('applicant.route.notices', { 'en-US': 'Notices', 'es-US': 'Avisos' }), icon: '✉' },
 ])
 
 const aidText = (app) => {

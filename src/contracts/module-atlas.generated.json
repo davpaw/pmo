@@ -1973,12 +1973,16 @@
       "pilotPages": [
         {
           "id": "journey",
-          "label": "My application",
+          "label": {
+            "messageKey": "applicant.route.journey"
+          },
           "href": "#/applicant/journey"
         },
         {
           "id": "notices",
-          "label": "Notices",
+          "label": {
+            "messageKey": "applicant.route.notices"
+          },
           "href": "#/applicant/notices"
         }
       ],
@@ -4180,12 +4184,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "9a5ebfe92a56ec8de9aa97c2c36803dc029d4a89",
-    "committedAt": "2026-12-22T17:41:51-05:00",
-    "sha256": "f16dfc727b7ba0c89c49c2e3826325a418158fe272b3b5461c72485d8b3673b1",
+    "commit": "d6e5c03447f119ea0612c7a5b531a4abb2308a2b",
+    "committedAt": "2026-12-22T22:20:39-05:00",
+    "sha256": "de8c2120283e06220d14c500ffdf070bad831af9b29651d69d4c4082d8730b6b",
     "stepCounts": {
-      "complete": 962,
-      "roadmap": 277
+      "complete": 978,
+      "roadmap": 261
     },
     "modules": {
       "admissions": [
@@ -5756,8 +5760,8 @@
         {
           "id": "8.10.13",
           "title": "Move the ui-advisor screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.21.9",
@@ -8568,56 +8572,56 @@
         {
           "id": "8.14.20",
           "title": "Review and enrich the events-moderator Announcements screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.21",
           "title": "Review and enrich the events-moderator Events screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.22",
           "title": "Review and enrich the events-moderator Reported posts screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.23",
           "title": "Review and enrich the housing-coordinator Housing screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.24",
           "title": "Review and enrich the parking-manager Parking screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.25",
           "title": "Review and enrich the safety-responder Safety screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.26",
           "title": "Review and enrich the student-affairs Announcements screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.27",
           "title": "Review and enrich the student-affairs Decisions screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.28",
           "title": "Review and enrich the student-affairs Reported posts screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.29",
@@ -8628,8 +8632,8 @@
         {
           "id": "8.14.30",
           "title": "Show the dining pace trend over the term and by plan type",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.31",
@@ -8966,56 +8970,56 @@
         {
           "id": "8.14.20",
           "title": "Review and enrich the events-moderator Announcements screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.21",
           "title": "Review and enrich the events-moderator Events screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.22",
           "title": "Review and enrich the events-moderator Reported posts screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.23",
           "title": "Review and enrich the housing-coordinator Housing screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.24",
           "title": "Review and enrich the parking-manager Parking screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.25",
           "title": "Review and enrich the safety-responder Safety screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.26",
           "title": "Review and enrich the student-affairs Announcements screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.27",
           "title": "Review and enrich the student-affairs Decisions screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.28",
           "title": "Review and enrich the student-affairs Reported posts screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.29",
@@ -9026,8 +9030,8 @@
         {
           "id": "8.14.30",
           "title": "Show the dining pace trend over the term and by plan type",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.31",
@@ -9328,56 +9332,56 @@
         {
           "id": "8.14.20",
           "title": "Review and enrich the events-moderator Announcements screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.21",
           "title": "Review and enrich the events-moderator Events screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.22",
           "title": "Review and enrich the events-moderator Reported posts screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.23",
           "title": "Review and enrich the housing-coordinator Housing screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.24",
           "title": "Review and enrich the parking-manager Parking screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.25",
           "title": "Review and enrich the safety-responder Safety screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.26",
           "title": "Review and enrich the student-affairs Announcements screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.27",
           "title": "Review and enrich the student-affairs Decisions screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.28",
           "title": "Review and enrich the student-affairs Reported posts screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.29",
@@ -9388,8 +9392,8 @@
         {
           "id": "8.14.30",
           "title": "Show the dining pace trend over the term and by plan type",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.31",
@@ -9678,56 +9682,56 @@
         {
           "id": "8.14.20",
           "title": "Review and enrich the events-moderator Announcements screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.21",
           "title": "Review and enrich the events-moderator Events screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.22",
           "title": "Review and enrich the events-moderator Reported posts screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.23",
           "title": "Review and enrich the housing-coordinator Housing screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.24",
           "title": "Review and enrich the parking-manager Parking screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.25",
           "title": "Review and enrich the safety-responder Safety screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.26",
           "title": "Review and enrich the student-affairs Announcements screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.27",
           "title": "Review and enrich the student-affairs Decisions screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.28",
           "title": "Review and enrich the student-affairs Reported posts screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.29",
@@ -9738,8 +9742,8 @@
         {
           "id": "8.14.30",
           "title": "Show the dining pace trend over the term and by plan type",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.31",
@@ -10058,56 +10062,56 @@
         {
           "id": "8.14.20",
           "title": "Review and enrich the events-moderator Announcements screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.21",
           "title": "Review and enrich the events-moderator Events screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.22",
           "title": "Review and enrich the events-moderator Reported posts screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.23",
           "title": "Review and enrich the housing-coordinator Housing screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.24",
           "title": "Review and enrich the parking-manager Parking screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.25",
           "title": "Review and enrich the safety-responder Safety screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.26",
           "title": "Review and enrich the student-affairs Announcements screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.27",
           "title": "Review and enrich the student-affairs Decisions screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.28",
           "title": "Review and enrich the student-affairs Reported posts screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.29",
@@ -10118,8 +10122,8 @@
         {
           "id": "8.14.30",
           "title": "Show the dining pace trend over the term and by plan type",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.31",
@@ -11836,8 +11840,8 @@
         {
           "id": "8.10.13",
           "title": "Move the ui-advisor screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.10.14",
@@ -12168,56 +12172,56 @@
         {
           "id": "8.14.20",
           "title": "Review and enrich the events-moderator Announcements screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.21",
           "title": "Review and enrich the events-moderator Events screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.22",
           "title": "Review and enrich the events-moderator Reported posts screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.23",
           "title": "Review and enrich the housing-coordinator Housing screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.24",
           "title": "Review and enrich the parking-manager Parking screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.25",
           "title": "Review and enrich the safety-responder Safety screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.26",
           "title": "Review and enrich the student-affairs Announcements screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.27",
           "title": "Review and enrich the student-affairs Decisions screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.28",
           "title": "Review and enrich the student-affairs Reported posts screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.29",
@@ -12228,8 +12232,8 @@
         {
           "id": "8.14.30",
           "title": "Show the dining pace trend over the term and by plan type",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.14.31",
@@ -13340,8 +13344,8 @@
         {
           "id": "8.20.19",
           "title": "Let an author discard or duplicate a draft",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.20.20",
@@ -13352,14 +13356,14 @@
         {
           "id": "8.20.21",
           "title": "Return before and after counts and flipped cases from the policy simulation to the connected lab",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.20.22",
           "title": "Export policy history for auditors and answer what a policy said on a date",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.20.23",
@@ -13376,8 +13380,8 @@
         {
           "id": "8.20.25",
           "title": "Restore the escape guard for governance display text",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         }
       ],
       "ui-programs": [
@@ -13958,8 +13962,8 @@
         {
           "id": "8.30.4",
           "title": "Answer Where is my request? from the student's own requests",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         },
         {
           "id": "8.30.5",
