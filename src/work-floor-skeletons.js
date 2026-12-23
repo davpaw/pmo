@@ -4,6 +4,7 @@
  * and what it still needs. Coverage is computed from the registry, never typed in. Fixture data only.
  */
 import { html } from '@highered/shared-ui'
+import { districts, roles } from './work-floor-model.js'
 import { peopleText } from './work-floor-people.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from './contracts/gw-mcp-work-units.js'
 
@@ -14,6 +15,7 @@ export const SKELETON_TEXT = Object.freeze({
   open: 'Open skeleton',
   close: 'Close skeleton',
   host: 'Would live in',
+  serves: 'Roles served',
   workflow: 'Workflow needed',
   coverage: 'Coverage',
   coverageSummary: '{registered} of {total} capabilities registered, {partial} partial, {missing} missing',
@@ -41,7 +43,7 @@ const unitIndex = () => new Map(GW_MCP_WORK_UNIT_REGISTRY.map((unit) => [unit.id
 export const SKELETONS = Object.freeze([
   Object.freeze({
     id: 'course-search', district: 'registration', title: 'Find the right class',
-    host: 'Student, Registration',
+    roleIds: ['student'],
     summary: 'Ask for a class in your own words; see open sections that fit your major and your week, then save one to a plan.',
     workflow: [
       { actor: 'student', text: 'Asks: “Find an open calculus class that fits my Tuesday.”', unitId: 'highered.registration.course-search', ask: 'Find an open calculus class',
@@ -64,7 +66,7 @@ export const SKELETONS = Object.freeze([
   }),
   Object.freeze({
     id: 'seat-requests', district: 'registration', title: 'Ask for a seat in a full class',
-    host: 'Student, Requests',
+    roleIds: ['student'],
     summary: 'When a section is full or a prerequisite is missing, ask for a review; a person decides and the student sees the answer.',
     workflow: [
       { actor: 'student', text: 'Tries to add a full section and is told why.', unitId: 'highered.registration.registration-change', ask: 'Add this section',
@@ -87,7 +89,7 @@ export const SKELETONS = Object.freeze([
   }),
   Object.freeze({
     id: 'waitlist', district: 'registration', title: 'Join a waitlist and be enrolled when a seat opens',
-    host: 'Student, Registration',
+    roleIds: ['student'],
     summary: 'Join a waitlist for a full section, see your position, and let the system propose enrollment when a seat opens.',
     workflow: [
       { actor: 'student', text: 'Joins the waitlist for a full section.', unitId: 'highered.registration.waitlist', ask: 'Join the waitlist',
@@ -110,7 +112,7 @@ export const SKELETONS = Object.freeze([
 
   Object.freeze({
     id: 'scholarship-intake', district: 'admissions', title: 'Apply for scholarships without filling in the same form twice',
-    host: 'Applicant, Journey',
+    roleIds: ['applicant', 'aid'],
     summary: 'One intake that finds the scholarships a person may qualify for, collects the evidence once, and tracks each decision.',
     workflow: [
       { actor: 'student', text: 'Asks: “What scholarships could I get?”', unitId: 'highered.aid-eligibility.eligibility', ask: 'Why am I eligible for this grant?',
@@ -133,7 +135,7 @@ export const SKELETONS = Object.freeze([
   }),
   Object.freeze({
     id: 'deposit-intent', district: 'enrollment', title: 'Say yes, pay the deposit, and see what is left before day one',
-    host: 'Applicant, Journey',
+    roleIds: ['applicant'],
     summary: 'Accept the offer, state intent, pay the deposit, and watch readiness reach done.',
     workflow: [
       { actor: 'student', text: 'Reviews the offer and its deadline.', unitId: 'highered.enrollment.offer', ask: 'Show my offer details',
@@ -156,7 +158,7 @@ export const SKELETONS = Object.freeze([
   }),
   Object.freeze({
     id: 'attendance-records', district: 'records', title: 'See attendance, and ask about a gap',
-    host: 'Student, Progress',
+    roleIds: ['student'],
     summary: 'Show attendance by class, explain what counts, and send a correction request when a record looks wrong.',
     workflow: [
       { actor: 'student', text: 'Asks: “Show my attendance in biology.”', unitId: 'highered.records.attendance', ask: 'Show my attendance in biology',
@@ -176,7 +178,7 @@ export const SKELETONS = Object.freeze([
   }),
   Object.freeze({
     id: 'work-study', district: 'finances', title: 'Work-study hours and compliance',
-    host: 'Student, Money',
+    roleIds: ['student', 'student-accounts'],
     summary: 'Track hours against the award, flag the limit before it is passed, and show the supervisor the sign-off.',
     workflow: [
       { actor: 'student', text: 'Asks: “How many work-study hours can I still work?”', unitId: 'highered.student-aid.aid-summary', ask: 'What aid did I receive?',
@@ -200,7 +202,7 @@ export const SKELETONS = Object.freeze([
 
   Object.freeze({
     id: 'campus-wayfinding', district: 'campus-life', title: 'Find places and people on campus',
-    host: 'Student, Home',
+    roleIds: ['student'],
     summary: 'Ask where your next class, a class by code, a building or an office is, and see it on the map with directions. A friend appears only when they chose to share.',
     workflow: [
       { actor: 'student', text: 'Asks: “Where is my next class?”', unitId: 'highered.registration.schedule', ask: 'Show my schedule',
@@ -224,7 +226,7 @@ export const SKELETONS = Object.freeze([
 
   Object.freeze({
     id: 'resident-support', district: 'dorms', title: 'Get help in your residence hall, and see where the request stands',
-    host: 'Student, Housing',
+    roleIds: ['student'],
     summary: 'Tell your resident assistant or the housing office what is wrong in your own words, and see who has it, what happens next and when it is fixed.',
     workflow: [
       { actor: 'student', text: 'Asks: “The heater in my room is not working. Who do I tell?”', unitId: 'highered.housing.resident-assistant', ask: 'Who is my resident assistant?',
@@ -249,7 +251,7 @@ export const SKELETONS = Object.freeze([
 
   Object.freeze({
     id: 'student-dining', district: 'food-plans', title: 'Know your meal plan, see the menu, and change the plan',
-    host: 'Student, Housing',
+    roleIds: ['student'],
     summary: 'See what is left on the plan, what is served now with dietary needs in mind, and what a different plan would cost.',
     workflow: [
       { actor: 'student', text: 'Asks: “How many swipes do I have left, and what is for lunch?”', unitId: 'highered.dining.meal-plan-balance', ask: 'What meal plan do I have?',
@@ -275,7 +277,7 @@ export const SKELETONS = Object.freeze([
 
   Object.freeze({
     id: 'student-id', district: 'student-id', title: 'Get an ID card, and fix it when it does not work',
-    host: 'Student, Profile',
+    roleIds: ['student'],
     summary: 'See whether your card works, report it lost in one step, and follow the replacement from request to pickup.',
     workflow: [
       { actor: 'student', text: 'Asks: “Does my ID work at the library?”', unitId: 'highered.identity.credential-status', ask: 'Does my ID work?',
@@ -301,7 +303,7 @@ export const SKELETONS = Object.freeze([
 
   Object.freeze({
     id: 'student-parking', district: 'parking', title: 'Park without a ticket, and deal with one if you get it',
-    host: 'Student, Home',
+    roleIds: ['student'],
     summary: 'See whether your permit opens a lot, which lots have room now, and what to do about a citation.',
     workflow: [
       { actor: 'student', text: 'Asks: “Can I park in the Forbes lot today, and is there room?”', unitId: 'highered.parking.availability', ask: 'Find parking availability',
@@ -328,7 +330,7 @@ export const SKELETONS = Object.freeze([
 
   Object.freeze({
     id: 'student-health', district: 'student-health', title: 'See health appointments and follow-ups, with privacy decided first',
-    host: 'Student, Health (waits on the privacy decision in step 8.77.12)',
+    roleIds: ['student'],
     summary: 'See what is booked and what is due, and ask for an appointment. Nothing here is built until the owner decides how health information is classified and who may see it.',
     workflow: [
       { actor: 'student', text: 'Asks: “Do I have a health follow-up?”', unitId: 'highered.student-health.appointment', ask: 'Review health appointments',
@@ -354,7 +356,7 @@ export const SKELETONS = Object.freeze([
 
   Object.freeze({
     id: 'add-drop', district: 'registration', title: 'Add or drop a class, and see what it does to your record and your aid first',
-    host: 'Student, Registration',
+    roleIds: ['student', 'advisor'],
     summary: 'A drop is not just a class request: it can cross a deadline, move you toward a W, lower your credits and change your aid and bill. See all of that together before you approve one change.',
     workflow: [
       { actor: 'student', text: 'Asks: “Can I drop BIO-220?” in their own words.', unitId: 'highered.registration.registration-change', ask: 'Drop BIO-220',
@@ -385,7 +387,7 @@ export const SKELETONS = Object.freeze([
 
   Object.freeze({
     id: 'org-chart', district: 'people', title: 'See who reports to whom, and who owns what',
-    host: 'Access admin, Department admin',
+    roleIds: ['access-admin', 'department-admin'],
     summary: 'Ask who someone reports to, who runs a unit, or who can approve a change, and see the reporting line as a chart. Only people the viewer is authorised to see appear.',
     workflow: [
       { actor: 'staff', text: 'Asks: “Who does the Biology department chair report to?”', unitId: 'highered.people.directory', ask: 'Find an authorized person or office',
@@ -411,7 +413,7 @@ export const SKELETONS = Object.freeze([
 
   Object.freeze({
     id: 'accreditation', district: 'programs', title: 'Prepare accreditation evidence for a program',
-    host: 'Curriculum lead',
+    roleIds: ['curriculum-lead', 'provost'],
     summary: 'Pick an accreditation standard and see which evidence each program already has, what is missing and who owns it, then assemble an evidence package for review.',
     workflow: [
       { actor: 'staff', text: 'Asks: “What evidence do we need for the Biology B.S. review?”', unitId: 'highered.programs.program-details', ask: 'Inspect a program definition',
@@ -438,7 +440,7 @@ export const SKELETONS = Object.freeze([
 
   Object.freeze({
     id: 'faculty-workload', district: 'reports', title: 'See faculty workload by unit, and what the number means',
-    host: 'Institutional research',
+    roleIds: ['institutional-research', 'provost'],
     summary: 'Ask how heavy teaching, advising and service loads are across a department, and see the metric, how it is counted and which cases look unusual.',
     workflow: [
       { actor: 'staff', text: 'Asks: “Which departments are carrying the heaviest teaching load this term?”', unitId: 'highered.reports.metric', ask: 'Answer a governed metric question',
@@ -487,11 +489,15 @@ export const coverageOf = (skeleton) => {
 const fill = (template, values) => String(template).replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? ''))
 export const summaryLine = (coverage) => fill(SKELETON_TEXT.coverageSummary, coverage)
 
+const workspaceLabels = new Map(districts().map(({ id, label }) => [id, label]))
+const roleLabels = new Map(roles().map(({ id, label }) => [id, label]))
+
 /** The skeleton card in a workspace's list. */
 export const renderSkeletonCard = (skeleton, open) => html`<li class="floor-unit floor-unit--proposed">
   <div class="floor-unit-top"><span class="floor-effect">${SKELETON_TEXT.badge}</span></div>
   <h4>${skeleton.title}</h4><p class="muted">${skeleton.summary}</p>
-  <p class="floor-examples-label">${SKELETON_TEXT.host}: ${skeleton.host}</p>
+  <p class="floor-examples-label">${SKELETON_TEXT.host}: ${workspaceLabels.get(skeleton.district)}</p>
+  <p class="floor-examples-label">${SKELETON_TEXT.serves}: ${skeleton.roleIds.map(id => roleLabels.get(id)).join(', ')}</p>
   <div class="floor-unit-actions"><button type="button" class="secondary-button" data-floor-action="${open ? 'skeleton-close' : 'skeleton-open'}" data-skeleton="${skeleton.id}">${open ? SKELETON_TEXT.close : SKELETON_TEXT.open}</button></div>
 </li>`
 

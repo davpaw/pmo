@@ -13348,7 +13348,7 @@
             },
             {
               "id": "8.79.3", "title": "Name the Work Floor skeleton hosts by Atlas role", "summary": "Each Proposed skeleton says 'Would live in' with a persona-style label such as 'Student, Home' or 'Access admin, Department admin'. Replace the host with the Atlas roles it serves, taken from the Atlas, and with the workspace. Resident support, Dining, ID, Parking, Health and Wayfinding name Student; Scholarship intake names Applicant and Aid; Work-study names Student and Student accounts; Org chart names Access administrator and Department administrator; Accreditation names Curriculum lead and Provost; Faculty workload names Institutional research and Provost; Add or drop names Student and Advisor. A test fails when a host names something that is not an Atlas role.",
-              "status": "roadmap", "kind": "build", "modules": ["root-app"], "dependsOn": ["8.79.2"],
+              "status": "complete", "completedAt": "2026-12-23", "notes": "Owner approved the fixture prototype for the Work Floor role and workspace labels on 2026-12-23, after the candidate was opened for review.", "evidence": ["src/work-floor-skeletons.js", "src/work-floor-skeletons.test.js"], "kind": "build", "modules": ["root-app"], "dependsOn": ["8.79.2"],
               "scope": { "docs": ["docs/plans/DEMO-GAP-SKELETONS-2026-12-12.md"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Changes labels on demo skeletons only." },

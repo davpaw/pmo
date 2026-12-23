@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { GW_MCP_DOMAIN_MODULES, GW_MCP_WORK_UNIT_REGISTRY } from './contracts/gw-mcp-work-units.js'
 import { toHtml } from '@highered/shared-ui'
 import { SKELETONS, SKELETON_TEXT, coverageOf, renderSkeleton, renderSkeletonCard, skeletonsFor, summaryLine } from './work-floor-skeletons.js'
-import { districts } from './work-floor-model.js'
+import { districts, roles } from './work-floor-model.js'
 import { floorState, renderFloorHtml } from './work-floor.js'
 
 // Step 8.78.6: skeletons for proposed surfaces; coverage is computed from the registry.
@@ -13,6 +13,13 @@ test('every skeleton names a real workspace and every unit it names is in the re
   const workspaces = new Set(GW_MCP_DOMAIN_MODULES.map((module) => module.id))
   assert.equal(SKELETONS.length, 17)
   for (const skeleton of SKELETONS) {
+    assert.ok(skeleton.roleIds.length, skeleton.id)
+    const card = toHtml(renderSkeletonCard(skeleton, false))
+    for (const id of skeleton.roleIds) {
+      const role = roles().find(role => role.id === id)
+      assert.ok(role, `${skeleton.id} has unknown Atlas role ${id}`)
+      assert.ok(card.includes(role.label))
+    }
     assert.ok(workspaces.has(skeleton.district), skeleton.id)
     for (const step of skeleton.workflow) {
       if (step.unitId) assert.ok(ids.has(step.unitId), `${skeleton.id}: ${step.unitId}`)
@@ -64,7 +71,6 @@ test('the Work Floor shows the proposed surfaces in Registration and counts them
 
 test('Student Health names the privacy decision it waits on and keeps health content out of the assistant', () => {
   const health = SKELETONS.find((skeleton) => skeleton.id === 'student-health')
-  assert.match(health.host, /8\.77\.12/)
   assert.ok(health.needs.some((need) => !need.unitId && /8\.77\.12/.test(need.note)))
   assert.ok(health.workflow.some((step) => /never|does not keep/i.test(step.text + step.result.join(' '))))
 })
