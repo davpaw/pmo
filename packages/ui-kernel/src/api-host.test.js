@@ -234,3 +234,23 @@ test('the connected and demo hosts give a module with no header layout the same 
   assert.equal(demo.meta.headerLayouts.viewer, 'rail')
   assert.throws(() => defineModule({ ...bare, id: 'std', headerLayout: 'standard' }), /Unknown header layout/)
 })
+
+test('a refused read keeps its short contract reason, a false read path skips the read, and afterLoad runs once the reads settle (8.83.4)', async () => {
+  const calls = []
+  const afterLoad = []
+  const domain = { viewState: true, allows: (path, method) => method === 'GET' && path.startsWith('/v1/test'), readPath: (resource) => (resource.id === 'skipped' ? false : resource.path), afterLoad: async (store) => { afterLoad.push(Object.keys(store.getState().resources).sort().join(',')) } }
+  const withDomain = { ...module, platform: { ...module.platform, domain, routes: { home: [{ id: 'records', label: 'records', path: '/v1/test' }, { id: 'skipped', label: 'skipped', path: '/v1/test-skipped' }] } } }
+  const store = createHost({ modules: [withDomain], platform: { url: 'https://college.example', fetchImpl: async (url) => {
+    const path = new URL(url).pathname
+    calls.push(path)
+    if (path.endsWith('session')) return response({ actor: { id: 'person-a', roles: ['reader'] } })
+    return response({ error: { code: 'BROWSE_UNAVAILABLE', message: 'x', details: { contract: 'highered.catalog.browse.v1', reason: 'release_not_bound', field: 'f', secret: 'must not pass', long: 'y'.repeat(900) } } }, 503)
+  } } })
+  await store.ready
+  assert.ok(!calls.includes('/v1/test-skipped'))
+  assert.equal(store.getState().resources.skipped.status, 'idle')
+  const refused = store.getState().resources.records
+  assert.deepEqual(refused.refusal, { contract: 'highered.catalog.browse.v1', reason: 'release_not_bound', field: 'f' })
+  assert.doesNotMatch(JSON.stringify(refused), /must not pass|yyyy/)
+  assert.ok(afterLoad.length >= 1)
+})

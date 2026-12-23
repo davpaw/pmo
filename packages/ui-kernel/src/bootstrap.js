@@ -1,5 +1,6 @@
 import { browserSignInRedirect } from './sign-in-redirect.js'
 import '@highered/shared-ui/patterns.css'
+import '@highered/shared-ui/course-description.css'
 import '@highered/shared-ui/preferences-panel.css'
 import '@highered/shared-ui/theme-menu.css'
 import './style.css'

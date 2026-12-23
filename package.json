@@ -89,6 +89,7 @@
     "dev:ui-recruiting": "npm --workspace @highered/ui-recruiting run dev",
     "dev:ui-programs": "npm --workspace @highered/ui-programs run dev",
     "dev:ui-catalog": "npm --workspace @highered/ui-catalog run dev",
+    "dev:ui-catalog-browse": "npm --workspace @highered/ui-catalog-browse run dev",
     "dev:ui-scheduler": "npm --workspace @highered/ui-scheduler run dev",
     "dev:ui-money": "npm --workspace @highered/ui-money run dev",
     "dev:ui-services": "npm --workspace @highered/ui-services run dev",

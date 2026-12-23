@@ -74,6 +74,7 @@ export const GW_MCP_EXCLUDED_PACKAGES = Object.freeze([
   { packageName: '@highered/ui-suite', classification: 'composition', reason: 'Pilot composition of the role modules; child modules own actions.' },
   { packageName: '@highered/ui-admissions', classification: 'composition', reason: 'Admissions role surface; the admissions module owns actions.' },
   { packageName: '@highered/ui-advisor', classification: 'composition', reason: 'Advisor role surface; child modules own actions.' },
+  { packageName: '@highered/ui-catalog-browse', classification: 'composition', reason: 'Read-only course discovery surface for students and advisors over the published catalog browse contract; the catalog domain owns the data and the registrar owns publication, and the surface has no write action.' },
   { packageName: '@highered/ui-educator', classification: 'composition', reason: 'Educator role surface: classes, rosters and class setup from the registrar fixture; the registrar owns the records and grade decisions.' },
   { packageName: '@highered/ui-aid', classification: 'composition', reason: 'Aid role surface; aid modules own actions.' },
   { packageName: '@highered/ui-programs', classification: 'composition', reason: 'Curriculum lead, committee and dean role surfaces for requirement changes; the programs domain owns the review rules and impact.' },

@@ -4,7 +4,7 @@
     "workUnitRegistry": "2026-10-21.work-units.v2"
   },
   "counts": {
-    "modules": 78,
+    "modules": 79,
     "byKind": {
       "app": 5,
       "domain": 25,
@@ -14,7 +14,7 @@
       "ui-domain": 3,
       "ui-kernel": 1,
       "ui-prototype": 1,
-      "ui-role": 22,
+      "ui-role": 23,
       "ui-suite": 1
     },
     "capabilities": 189,
@@ -339,7 +339,8 @@
       "dependents": [
         "agent-runtime",
         "student-registration",
-        "ui-catalog"
+        "ui-catalog",
+        "ui-catalog-browse"
       ],
       "policies": [
         "Published catalog revisions and their cost relations are effective-dated and never silently rewritten.",
@@ -1877,6 +1878,7 @@
         "ui-auditor",
         "ui-campus",
         "ui-catalog",
+        "ui-catalog-browse",
         "ui-educator",
         "ui-executive",
         "ui-governance",
@@ -2860,6 +2862,44 @@
       ]
     },
     {
+      "id": "ui-catalog-browse",
+      "name": "@highered/ui-catalog-browse",
+      "title": "Read-only Academic Catalog browse for authorized students and advisors: guided search, course descriptions as safe Markdown, class schedules, instructors and comparison over an approved catalog release",
+      "summary": "Read-only Academic Catalog browse for authorized students and advisors: guided search, course descriptions as safe Markdown, class schedules, instructors and comparison over an approved catalog release. Runs alone (npm run dev) on fixture data and plugs into the shell. Imports only the kernel, shared UI and the catalog domain.",
+      "kind": "ui-role",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "phase": "post-beta",
+      "path": "packages/ui-catalog-browse",
+      "hasTests": true,
+      "dev": {
+        "command": "npm run dev:ui-catalog-browse",
+        "port": 5178,
+        "previewPort": 4178,
+        "base": "/"
+      },
+      "dependsOn": [
+        "catalog",
+        "shared-ui",
+        "ui-kernel"
+      ],
+      "dependents": [],
+      "policies": [],
+      "excluded": {
+        "classification": "composition",
+        "reason": "Read-only course discovery surface for students and advisors over the published catalog browse contract; the catalog domain owns the data and the registrar owns publication, and the surface has no write action."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null
+    },
+    {
       "id": "ui-educator",
       "name": "@highered/ui-educator",
       "title": "Pilot module: the educator experience, designed from the Teach Portal in the demo",
@@ -3048,6 +3088,7 @@
         "ui-auditor",
         "ui-campus",
         "ui-catalog",
+        "ui-catalog-browse",
         "ui-educator",
         "ui-executive",
         "ui-governance",
@@ -6536,6 +6577,11 @@
       "module": "ui-workflow",
       "dev": 5176,
       "preview": 4176
+    },
+    {
+      "module": "ui-catalog-browse",
+      "dev": 5178,
+      "preview": 4178
     },
     {
       "module": "ui-suite",

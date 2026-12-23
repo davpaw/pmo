@@ -1,0 +1,31 @@
+{
+  "name": "@highered/ui-catalog-browse",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Read-only Academic Catalog browse for authorized students and advisors: guided search, course descriptions as safe Markdown, class schedules, instructors and comparison over an approved catalog release. Runs alone (npm run dev) on fixture data and plugs into the shell. Imports only the kernel, shared UI and the catalog domain.",
+  "main": "./src/module.js",
+  "exports": {
+    ".": "./src/module.js",
+    "./browse.css": "./src/browse.css"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/catalog": "file:../catalog",
+    "@highered/shared-ui": "file:../shared-ui",
+    "@highered/ui-kernel": "file:../ui-kernel"
+  },
+  "devDependencies": {
+    "vite": "^8.2.2"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": [
+    "./src/dev.js",
+    "./src/browse.css"
+  ]
+}

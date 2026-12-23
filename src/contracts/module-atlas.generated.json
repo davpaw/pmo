@@ -1705,6 +1705,17 @@
       }
     },
     {
+      "id": "ui-catalog-browse",
+      "title": "Read-only Academic Catalog browse for authorized students and advisors: guided search, course descriptions as safe Markdown, class schedules, instructors and comparison over an approved catalog release",
+      "kind": "ui-role",
+      "rendersUi": true,
+      "modules": [],
+      "uiEpic": {
+        "id": "8.83",
+        "title": "ui-catalog-browse UI"
+      }
+    },
+    {
       "id": "ui-educator",
       "title": "Pilot module: the educator experience, designed from the Teach Portal in the demo",
       "kind": "ui-role",
@@ -4216,12 +4227,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "264d6a5ef564c17b7a79d6c522db24f27394dcf2",
-    "committedAt": "2026-12-23T07:06:29-05:00",
-    "sha256": "2dc0983d4f0e61c3881604852be4b81fb7a8b5b1088574ea7e0961e6bacd8763",
+    "commit": null,
+    "committedAt": null,
+    "sha256": "81def204ea24ef6de8fd17f0f2e60b9ff842f1778ff1667dca9f50b0ec3d5e63",
     "stepCounts": {
-      "complete": 983,
-      "roadmap": 256
+      "complete": 985,
+      "roadmap": 254
     },
     "modules": {
       "admissions": [
@@ -7128,8 +7139,8 @@
         {
           "id": "8.11.16",
           "title": "Move the ui-aid screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         },
         {
           "id": "8.27.18",
@@ -12012,8 +12023,8 @@
         {
           "id": "8.11.16",
           "title": "Move the ui-aid screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         }
       ],
       "ui-applicant": [
@@ -12452,6 +12463,44 @@
         {
           "id": "8.15.21",
           "title": "Move the ui-catalog screens to translated route labels",
+          "status": "roadmap",
+          "completedAt": null
+        }
+      ],
+      "ui-catalog-browse": [
+        {
+          "id": "8.83.1",
+          "title": "Approve the separate Academic Catalog browse UI prototype",
+          "status": "complete",
+          "completedAt": "2026-12-17"
+        },
+        {
+          "id": "8.83.2",
+          "title": "Publish a catalog browse query contract with descriptions, facets and class schedules",
+          "status": "complete",
+          "completedAt": "2026-12-22"
+        },
+        {
+          "id": "8.83.3",
+          "title": "Add a shared safe Markdown course-description reading component",
+          "status": "complete",
+          "completedAt": "2026-12-21"
+        },
+        {
+          "id": "8.83.4",
+          "title": "Create the separate ui-catalog-browse package with guided search and course/class detail",
+          "status": "complete",
+          "completedAt": "2026-12-23"
+        },
+        {
+          "id": "8.83.5",
+          "title": "Add governed conversational catalog query commands and contextual course help",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.83.6",
+          "title": "Compose catalog browsing into authorized roles and verify the approved design matrix",
           "status": "roadmap",
           "completedAt": null
         }
@@ -14851,55 +14900,7 @@
         }
       ]
     },
-    "pendingPackages": {
-      "ui-catalog-browse": {
-        "createdBy": [
-          "8.83.4"
-        ],
-        "uiEpic": {
-          "id": "8.83",
-          "title": "ui-catalog-browse UI"
-        },
-        "steps": [
-          {
-            "id": "8.83.1",
-            "title": "Approve the separate Academic Catalog browse UI prototype",
-            "status": "complete",
-            "completedAt": "2026-12-17"
-          },
-          {
-            "id": "8.83.2",
-            "title": "Publish a catalog browse query contract with descriptions, facets and class schedules",
-            "status": "complete",
-            "completedAt": "2026-12-22"
-          },
-          {
-            "id": "8.83.3",
-            "title": "Add a shared safe Markdown course-description reading component",
-            "status": "complete",
-            "completedAt": "2026-12-21"
-          },
-          {
-            "id": "8.83.4",
-            "title": "Create the separate ui-catalog-browse package with guided search and course/class detail",
-            "status": "roadmap",
-            "completedAt": null
-          },
-          {
-            "id": "8.83.5",
-            "title": "Add governed conversational catalog query commands and contextual course help",
-            "status": "roadmap",
-            "completedAt": null
-          },
-          {
-            "id": "8.83.6",
-            "title": "Compose catalog browsing into authorized roles and verify the approved design matrix",
-            "status": "roadmap",
-            "completedAt": null
-          }
-        ]
-      }
-    },
+    "pendingPackages": {},
     "states": {
       "admissions|student": "contextual-journey",
       "admissions|applicant": "live-api",

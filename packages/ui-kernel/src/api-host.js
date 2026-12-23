@@ -81,7 +81,13 @@ export const createApiHost = ({ modules = [], platform, theme = 'daylight', pref
   /** A host view opens only for an actor holding one of its audience roles; with no audience it never opens here. */
   const viewPermitted = (view) => Boolean((!view.keyChallenge || state.atlasAuthenticated) && state.actor && (view.audience || []).some((role) => state.actor.roles.includes(role)))
   const meta = { asks: Object.fromEntries(eligible.map(module => [module.role.id, asksSpecOf(module)])), mobile: Object.fromEntries(eligible.map(module => [module.role.id, mobileSpecOf(module)])), headerLayouts: Object.fromEntries(eligible.map(module => [module.role.id, headerLayoutOf(module)])), loginUrl: client.loginUrl, roles: eligible.map((module) => module.role), routes: Object.fromEntries(eligible.map((module) => [module.role.id, module.routes])), bindings: { click: {}, change: {}, submit: {}, pointerdown: {}, pointermove: {}, pointerup: {}, keyAttrs: [] }, platform: Object.fromEntries(eligible.map((module) => [module.role.id, module.platform || {}])), views: Object.fromEntries(eligible.map((module) => [module.role.id, module.views || {}])), stateLabels: roleStateLabels(eligible), hostViews: hostViews.map(({ id, label, view, audience = [], stateLabel, keyChallenge }) => ({ id, label, view, audience, stateLabel, keyChallenge })), drawers: {}, mode: 'platform' }
-  const record = (response) => ({ ...classifyRead(response), ...(response.status >= 200 && response.status < 300 ? { data: response.body } : { code: response.body?.error?.code }) })
+  // A refusal may say why (a contract's reason and field): only short text keys are kept, never the rest of the error body.
+  const refusalOf = (details) => {
+    if (!details || typeof details !== 'object' || Array.isArray(details)) return null
+    const kept = Object.fromEntries(['contract', 'reason', 'field'].filter((key) => typeof details[key] === 'string' && details[key]).map((key) => [key, details[key].slice(0, 120)]))
+    return Object.keys(kept).length ? kept : null
+  }
+  const record = (response) => ({ ...classifyRead(response), ...(response.status >= 200 && response.status < 300 ? { data: response.body } : { code: response.body?.error?.code, ...(refusalOf(response.body?.error?.details) ? { refusal: refusalOf(response.body.error.details) } : {}) }) })
   const markStale = (uncertain = false) => emit({ connection: { ...state.connection, needsRefresh: true, uncertain: state.connection.uncertain || uncertain }, resources: Object.fromEntries(Object.entries(state.resources).map(([id, read]) => [id, { ...read, stale: true }])), detail: state.detail ? { ...state.detail, stale: true } : null })
   const blocked = () => !state.connection.online ? { ok: false, code: 'OFFLINE' } : state.connection.needsRefresh || state.connection.uncertain ? { ok: false, code: 'RECONCILIATION_REQUIRED' } : null
   const busy = (value) => { pending = value; emit({ busy: value }) }
@@ -201,7 +207,10 @@ export const createApiHost = ({ modules = [], platform, theme = 'daylight', pref
       const resources = platformRoutes.routes?.[state.route] || platformRoutes.screens?.[state.route]?.reads || []
       emit({ resources: Object.fromEntries(resources.map((resource) => [resource.id, { status: 'loading' }])) })
       await Promise.all(resources.map(async (resource) => {
-        const path = current().platform.domain?.readPath?.(resource, state) || resource.path
+        const chosen = current().platform.domain?.readPath?.(resource, state)
+        // A domain may answer false (null still means the default path) for a read it does not need this time (a detail with nothing selected): nothing is requested.
+        if (chosen === false) { if (generation === epoch) emit({ resources: { ...state.resources, [resource.id]: { status: 'idle' } } }); return }
+        const path = chosen || resource.path
         if (path !== resource.path && !current().platform.domain?.allows?.(path, 'GET')) {
           emit({ resources: { ...state.resources, [resource.id]: { status: 'denied', code: 'READ_PATH_REQUIRED' } } })
           return
@@ -213,7 +222,9 @@ export const createApiHost = ({ modules = [], platform, theme = 'daylight', pref
         emit({ resources: { ...state.resources, [resource.id]: result } })
       }))
       // A quiet read only feeds a summary and shows its own unavailable state, so it does not hold the refresh-needed state (8.27.54).
-      if (generation === epoch && state.connection.online && (!state.connection.uncertain || resources.length) && resources.filter((resource) => !resource.quiet).every((resource) => ['loaded', 'partial', 'no-result'].includes(state.resources[resource.id]?.status))) emit({ connection: { ...state.connection, needsRefresh: false, lastCheckedAt: now() } })
+      if (generation === epoch && state.connection.online && (!state.connection.uncertain || resources.length) && resources.filter((resource) => !resource.quiet).every((resource) => ['loaded', 'partial', 'no-result', 'idle'].includes(state.resources[resource.id]?.status))) emit({ connection: { ...state.connection, needsRefresh: false, lastCheckedAt: now() } })
+      // A domain whose next read depends on what this one found (the first result's detail) says so here; it runs only for the load that is still current.
+      if (generation === epoch) await current()?.platform.domain?.afterLoad?.(store, state)
     },
     setRole(id) {
       const module = eligible.find((item) => item.role.id === id)

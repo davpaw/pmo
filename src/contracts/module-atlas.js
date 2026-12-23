@@ -332,7 +332,7 @@ export const UI_DEVELOPMENT_WORKSTREAM_TITLE = 'UI development'
 export const UI_RENDERING_PACKAGES = Object.freeze([
   'campus-life', 'catalog', 'feedback', 'file-ingestion-manager', 'flow-designer', 'map-views', 'module-atlas', 'pmo',
   'root-app', 'setup-orchestrator', 'shared-personalization', 'shared-ui', 'student-portal', 'suite-showcase',
-  'ui-admissions', 'ui-advisor', 'ui-aid', 'ui-applicant', 'ui-auditor', 'ui-campus', 'ui-catalog', 'ui-educator', 'ui-executive',
+  'ui-admissions', 'ui-advisor', 'ui-aid', 'ui-applicant', 'ui-auditor', 'ui-campus', 'ui-catalog', 'ui-catalog-browse', 'ui-educator', 'ui-executive',
   'ui-governance', 'ui-health', 'ui-kernel', 'ui-lifecycle', 'ui-money', 'ui-operations', 'ui-policy', 'ui-programs',
   'ui-workflow', 'ui-prototype', 'ui-recruiting', 'ui-registrar', 'ui-reports', 'ui-requests', 'ui-scheduler', 'ui-services',
   'ui-student', 'ui-suite',
