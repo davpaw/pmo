@@ -48,3 +48,12 @@ test('the real catalog gives every module with a dev command an entry that can s
   for (const module of withDev) assert.equal(list.find((item) => item.id === module.id)?.startable, true, module.id)
   assert.ok(list.some((item) => item.id === 'service:platform-server'))
 })
+
+test('the launcher lists the browse screens on their own port, and no entry shares that port (step 8.83.6)', async () => {
+  const { readFileSync } = await import('node:fs')
+  const read = (name) => JSON.parse(readFileSync(new URL(`../../pmo/data/${name}`, import.meta.url), 'utf8'))
+  const list = buildAllowlist({ catalog: read('catalog.generated.json'), project: read('project.json') })
+  const browse = list.find((item) => item.id === 'ui-catalog-browse')
+  assert.deepEqual([browse?.startable, browse?.port, browse?.command], [true, 5178, 'npm run dev:ui-catalog-browse'])
+  assert.deepEqual(list.filter((item) => item.port === 5178).map((item) => item.id), ['ui-catalog-browse'])
+})

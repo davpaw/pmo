@@ -1,5 +1,6 @@
 import { apiRequests, requestResources } from '@highered/ui-requests'
 import { defineModule, readGate, roleOf, routeAssistant, routeLabel } from '@highered/ui-kernel'
+import { withCatalogBrowse } from '@highered/ui-catalog-browse'
 import { decisionInboxRoute, decisionQueueIntent, requestsPart } from '@highered/ui-requests'
 import { advisorQueuePart } from './advisor-queue-part.js'
 import { renderAdvisorDecisions } from './advisor-decisions-view.js'
@@ -16,7 +17,7 @@ export const ADVISOR_READS = Object.freeze({ queue: 'platform.proposals' })
  * Advisor module: the decisions waiting on the advisor. Opening a request is
  * recorded and checked against the student's consent by the requests domain.
  */
-export const advisorModule = defineModule({
+export const advisorModule = defineModule(withCatalogBrowse({
   headerLayout: 'rail',
   platform: { roles: ['advisor'], domain: apiRequests, routes: { inbox: [requestResources.inbox] } },
   id: 'advisor',
@@ -43,4 +44,4 @@ export const advisorModule = defineModule({
     'Add a reason and approve or decline. The student sees your reason.',
     'Reasons are required, and every decision is written to the audit ledger.',
   ],
-})
+}, { role: 'advisor' }))

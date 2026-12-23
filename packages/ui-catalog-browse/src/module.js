@@ -12,6 +12,7 @@ export { BROWSE_MESSAGES } from './copy.js'
 export { browseOf, outcomeOf, recordOf, readsOf } from './model.js'
 export * from './query.js'
 export { connectBrowseUrl } from './url.js'
+export { BROWSE_ROLES, BROWSE_ROUTE_IDS, composeDomain, withCatalogBrowse } from './compose.js'
 
 export const ROUTES = Object.freeze({
   browse: { id: 'browse', label: routeLabel('catalog-browse.route.browse', routeMessages('route.browse')), icon: 'B' },

@@ -139,7 +139,7 @@ test('every UI package is either declared in a manifest or listed as not a role 
 })
 
 /** Packages that hold shared screens, not roles; roles import them, so the browser build already holds them. */
-const DOMAINS = ['ui-governance', 'ui-lifecycle', 'ui-requests', 'ui-review']
+const DOMAINS = ['ui-catalog-browse', 'ui-governance', 'ui-lifecycle', 'ui-requests', 'ui-review']
 
 /** A module as a manifest sees it: only what the checks read. */
 const stub = (id, role, extra = {}) => ({ id, role: { id: role, landing: 'home' }, routes: [{ id: 'home' }], views: { home: () => '' }, ...extra })

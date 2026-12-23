@@ -15,6 +15,7 @@
     "test": "node --test src/*.test.js"
   },
   "dependencies": {
+    "@highered/ui-catalog-browse": "file:../ui-catalog-browse",
     "@highered/ui-kernel": "file:../ui-kernel",
     "@highered/ui-requests": "file:../ui-requests",
     "@highered/shared-ui": "file:../shared-ui",

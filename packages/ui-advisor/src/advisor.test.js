@@ -12,7 +12,7 @@ test('the advisor module runs alone and opens on the decision inbox', () => {
   const store = standalone()
   assert.equal(store.getState().role, 'advisor')
   assert.equal(store.getState().route, 'inbox')
-  assert.deepEqual(store.meta.routes.advisor.map((route) => route.id), ['inbox'])
+  assert.deepEqual(store.meta.routes.advisor.map((route) => route.id), ['inbox', 'browse', 'compare'])
   assert.doesNotMatch(page(store), /id="role-select"/)
   assert.match(page(store), /Decisions/)
 })

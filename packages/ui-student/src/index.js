@@ -3,6 +3,7 @@ import { dataOf } from './connected-actions.js'
 import { requestResources, renderAskRequests } from '@highered/ui-requests'
 import { button, html } from '@highered/shared-ui'
 import { defineModule, readGate, roleOf, routeLabel } from '@highered/ui-kernel'
+import { withCatalogBrowse } from '@highered/ui-catalog-browse'
 import { mapBindings, renderMap } from './map-view.js'
 import { consentChip, fieldChips, minimizationFor, requestsPart, scopeLabel } from '@highered/ui-requests'
 import { STUDENT, STUDENT_AID_DISBURSEMENT_READ, scheduleGroupFor } from './data.js'
@@ -160,7 +161,7 @@ const connectedDomain = Object.freeze({
   },
 })
 
-export const studentModule = defineModule({
+export const studentModule = defineModule(withCatalogBrowse({
   headerLayout: 'rail',
   platform: {
     roles: ['student'], domain: connectedDomain,
@@ -212,6 +213,7 @@ export const studentModule = defineModule({
     askPanel: (state) => (state.route === 'home' ? renderAskRequests(dataOf(state, requestResources.proposals.id), state) : ''),
   },
   reads: STUDENT_READ_UNITS,
+  // Catalog browsing (step 8.83.6) adds the read-only catalog.browse grant and the Browse and Compare routes through withCatalogBrowse.
   grants: [],
   // The mobile home (8.27.28): four summary cards plus the AI section, below 768px, in place of the compact header on Home.
   mobile: studentMobile({ ...STUDENT_READS, offer: 'highered.enrollment.offer' }, 'highered.registration.schedule'),
@@ -429,4 +431,4 @@ export const studentModule = defineModule({
     'Open Privacy. Turn off Guidance, then ask “What should I do next?” to see the generic answer.',
     'Ask “What do I owe?” with Financial off and use the button to turn it on.',
   ],
-})
+}, { role: 'student' }))

@@ -1,4 +1,4 @@
-import { html, raw } from '@highered/shared-ui'
+import { button, html, raw } from '@highered/shared-ui'
 import { CLARIFY_REASONS, UNSUPPORTED_CONSTRAINTS } from '../../../src/contracts/catalog-browse.js'
 import { browseText as T, dateText, dayText, deliveryText, hasMessage, listText, numberText, timeText, zoneText } from './copy.js'
 
@@ -68,7 +68,7 @@ const renderProposal = (state, proposal) => {
       <p>${T(state, 'assist.context.courses', { count: context.courses ?? 0 })}</p></div>` : ''}
     <div data-cb-assist-sources><h4>${T(state, 'assist.sources.title')}</h4><ul>${sources.map((source) => html`<li data-cb-source-type="${source.type}">${sourceText(state, source)}</li>`)}</ul></div>
     ${modelNote(state, proposal.model)}
-    <p class="cb-actions">${changes.length ? html`<button type="button" class="btn btn--primary" data-action="cb-assist-apply">${T(state, 'assist.apply')}</button> ` : ''}<button type="button" class="btn" data-action="cb-assist-dismiss">${T(state, 'assist.dismiss')}</button></p>
+    <p class="cb-actions">${changes.length ? html`${button({ label: html`${T(state, 'assist.apply')}`, kind: 'primary', data: { action: 'cb-assist-apply' } })} ` : ''}${button({ label: html`${T(state, 'assist.dismiss')}`, data: { action: 'cb-assist-dismiss' } })}</p>
   </section>`
 }
 
@@ -78,9 +78,9 @@ const renderClarify = (state, result) => {
   return html`<section class="cb-assist__card" aria-labelledby="cb-assist-result-h" data-cb-assist-kind="clarify" data-cb-clarify="${reason}">
     <h3 id="cb-assist-result-h">${T(state, 'assist.clarify.title')}</h3>
     <p>${T(state, known ? `assist.clarify.${reason}` : 'assist.clarify.request_unclear', { code: detail ?? '' })}</p>
-    ${options.length ? html`<ul class="cb-pills" data-cb-assist-options>${options.map((option) => html`<li><button type="button" class="btn" data-action="cb-assist-choice" data-kind="${option.kind}" data-id="${option.id}">${optionLabel(state, option)}</button></li>`)}</ul>` : ''}
+    ${options.length ? html`<ul class="cb-pills" data-cb-assist-options>${options.map((option) => html`<li>${button({ label: html`${optionLabel(state, option)}`, data: { action: 'cb-assist-choice', kind: option.kind, id: option.id } })}</li>`)}</ul>` : ''}
     ${modelNote(state, result.model)}
-    <p class="cb-actions"><button type="button" class="btn" data-action="cb-assist-dismiss">${T(state, 'assist.dismiss')}</button></p>
+    <p class="cb-actions">${button({ label: html`${T(state, 'assist.dismiss')}`, data: { action: 'cb-assist-dismiss' } })}</p>
   </section>`
 }
 
@@ -102,13 +102,13 @@ const renderAnswer = (state, result) => html`<section class="cb-assist__card" ar
   ${result.retrievalLimit ? html`<p class="muted" data-cb-assist-limit="${result.retrievalLimit}">${T(state, `assist.retrieval.${result.retrievalLimit}`)}</p>` : ''}
   <div data-cb-assist-sources><h4>${T(state, 'assist.sources.title')}</h4><ul>${result.citations.map((citation) => html`<li data-cb-citation="${citation.type}">${citation.type === 'course' ? T(state, 'assist.cite.course', { release: citation.releaseId, code: citation.code }) : T(state, 'assist.cite.section', { release: citation.releaseId, code: citation.code, term: citation.term ?? '' })}</li>`)}</ul></div>
   ${modelNote(state, result.model)}
-  <p class="cb-actions"><button type="button" class="btn" data-action="cb-assist-dismiss">${T(state, 'assist.dismiss')}</button></p>
+  <p class="cb-actions">${button({ label: html`${T(state, 'assist.dismiss')}`, data: { action: 'cb-assist-dismiss' } })}</p>
 </section>`
 
 const renderUndo = (state, ui) => html`<section class="cb-assist__card" aria-labelledby="cb-assist-result-h" data-cb-assist-kind="undo">
   <h3 id="cb-assist-result-h">${T(state, 'assist.undo.title')}</h3>
-  ${ui.assist.history.length ? html`<p>${T(state, 'assist.undo.body')}</p><p class="cb-actions"><button type="button" class="btn btn--primary" data-action="cb-assist-apply">${T(state, 'assist.undo.apply')}</button> <button type="button" class="btn" data-action="cb-assist-dismiss">${T(state, 'assist.dismiss')}</button></p>`
-    : html`<p data-cb-assist-nothing>${T(state, 'assist.undo.none')}</p><p class="cb-actions"><button type="button" class="btn" data-action="cb-assist-dismiss">${T(state, 'assist.dismiss')}</button></p>`}
+  ${ui.assist.history.length ? html`<p>${T(state, 'assist.undo.body')}</p><p class="cb-actions">${button({ label: html`${T(state, 'assist.undo.apply')}`, kind: 'primary', data: { action: 'cb-assist-apply' } })} ${button({ label: html`${T(state, 'assist.dismiss')}`, data: { action: 'cb-assist-dismiss' } })}</p>`
+    : html`<p data-cb-assist-nothing>${T(state, 'assist.undo.none')}</p><p class="cb-actions">${button({ label: html`${T(state, 'assist.dismiss')}`, data: { action: 'cb-assist-dismiss' } })}</p>`}
 </section>`
 
 const renderError = (state, error) => {
@@ -118,7 +118,7 @@ const renderError = (state, error) => {
     <p>${T(state, known ? `assist.error.${error.code}` : 'assist.error.generic')}</p>
     ${error.handoff === 'registration' ? html`<p>${T(state, 'assist.error.registration')}</p>` : ''}
     <p class="muted">${T(state, 'assist.error.searchWorks')}</p>
-    <p class="cb-actions"><button type="button" class="btn" data-action="cb-assist-dismiss">${T(state, 'assist.dismiss')}</button></p>
+    <p class="cb-actions">${button({ label: html`${T(state, 'assist.dismiss')}`, data: { action: 'cb-assist-dismiss' } })}</p>
   </div>`
 }
 
@@ -132,12 +132,12 @@ export const renderAssist = (state, ui) => {
             : a.result?.kind === 'undo' ? renderUndo(state, ui) : ''
   return html`<section class="cb-panel cb-assist" aria-labelledby="cb-assist-h" data-container="catalog-browse.assistant" data-cb-assist>
     <div class="cb-panel__head"><h2 id="cb-assist-h" tabindex="-1">${T(state, 'assist.title')}</h2>
-      ${a.history.length ? html`<button type="button" class="btn" data-action="cb-assist-undo">${T(state, 'assist.undo')}</button>` : ''}</div>
+      ${a.history.length ? html`${button({ label: html`${T(state, 'assist.undo')}`, data: { action: 'cb-assist-undo' } })}` : ''}</div>
     <form data-form="cb-assist" novalidate>
       <div class="cb-field"><label for="cb-assist-q">${T(state, 'assist.label')}</label>
         <input id="cb-assist-q" name="text" maxlength="500" value="${a.text ?? ''}" autocomplete="off" placeholder="${T(state, 'assist.placeholder')}" aria-describedby="cb-assist-help" ${a.status === 'asking' ? raw('aria-busy="true"') : ''}></div>
       <p id="cb-assist-help" class="muted">${T(state, 'assist.help')}</p>
-      <div class="cb-actions"><button type="submit" class="btn btn--primary" ${a.status === 'asking' ? raw('disabled') : ''}>${T(state, 'assist.ask')}</button></div>
+      <div class="cb-actions">${button({ label: html`${T(state, 'assist.ask')}`, kind: 'primary', type: 'submit', disabled: a.status === 'asking' })}</div>
     </form>
     <div class="cb-assist__result" aria-live="polite" data-cb-assist-result>${body}</div>
   </section>`

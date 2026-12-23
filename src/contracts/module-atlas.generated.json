@@ -2705,7 +2705,22 @@
     {
       "module": "catalog",
       "role": "student",
-      "pilotPages": [],
+      "pilotPages": [
+        {
+          "id": "browse",
+          "label": {
+            "messageKey": "catalog-browse.route.browse"
+          },
+          "href": "#/student/browse"
+        },
+        {
+          "id": "compare",
+          "label": {
+            "messageKey": "catalog-browse.route.compare"
+          },
+          "href": "#/student/compare"
+        }
+      ],
       "demoRoutes": [],
       "access": "propose",
       "designed": null
@@ -2713,7 +2728,22 @@
     {
       "module": "catalog",
       "role": "advisor",
-      "pilotPages": [],
+      "pilotPages": [
+        {
+          "id": "browse",
+          "label": {
+            "messageKey": "catalog-browse.route.browse"
+          },
+          "href": "#/advisor/browse"
+        },
+        {
+          "id": "compare",
+          "label": {
+            "messageKey": "catalog-browse.route.compare"
+          },
+          "href": "#/advisor/compare"
+        }
+      ],
       "demoRoutes": [],
       "access": "propose",
       "designed": null
@@ -4410,12 +4440,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": null,
-    "committedAt": null,
-    "sha256": "fad1128c2f29f2888a6e8ec04c1428b28b1b4cff85ac71d2aba1c72911c5c53d",
+    "commit": "e81fcb2a6da543287e29aee05d94e7a2d88c1afd",
+    "committedAt": "2026-12-23T09:43:06-05:00",
+    "sha256": "52899bece74050ed38fd55e5477620d8b1a1cee239945ea621059d0a81052dbb",
     "stepCounts": {
-      "complete": 996,
-      "roadmap": 245
+      "complete": 997,
+      "roadmap": 244
     },
     "modules": {
       "admissions": [
@@ -15141,8 +15171,8 @@
       "academics|admin": "no-screen-open-work",
       "academics|provost": "no-screen-open-work",
       "academics|proxy": "no-screen-open-work",
-      "catalog|student": "no-screen-open-work",
-      "catalog|advisor": "no-screen-open-work",
+      "catalog|student": "live-api",
+      "catalog|advisor": "live-api",
       "catalog|registrar": "live-api",
       "catalog|curriculum-lead": "no-screen-open-work",
       "catalog|curriculum-committee": "no-screen-open-work",
@@ -15432,12 +15462,12 @@
       }
     },
     "summary": {
-      "live-api": 46,
+      "live-api": 48,
       "pilot-fixture": 0,
       "demo-only": 32,
       "contextual-journey": 8,
       "excluded": 7,
-      "no-screen-open-work": 69,
+      "no-screen-open-work": 67,
       "gap": 1
     }
   }

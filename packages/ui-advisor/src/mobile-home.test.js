@@ -13,7 +13,7 @@ const narrow = (store) => toHtml(renderApp(store.getState(), store.meta, '', { n
 
 test('the advisor declares no mobile cards and has one screen, which is also its landing screen', () => {
   assert.equal(advisorModule.mobile, undefined)
-  assert.deepEqual(advisorModule.routes.map((route) => route.id), ['inbox'])
+  assert.deepEqual(advisorModule.routes.map((route) => route.id), ['inbox', 'browse', 'compare'])
   assert.equal(advisorModule.role.landing, 'inbox')
   assert.equal(host().meta.mobile.advisor.declared, null)
 })

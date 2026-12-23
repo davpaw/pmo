@@ -1,4 +1,4 @@
-import { courseDescription, html, raw } from '@highered/shared-ui'
+import { button, courseDescription, html, raw } from '@highered/shared-ui'
 import { DAY_CODES, DELIVERY_MODES, UNSUPPORTED_CONSTRAINTS } from '../../../src/contracts/catalog-browse.js'
 import { renderAssist } from './assist-view.js'
 import {
@@ -45,7 +45,7 @@ export const renderState = (state, kind, { scope = 'results', outcome = {} } = {
     <h3>${T(state, title)}</h3>
     <p>${kind === 'unsupported' ? T(state, body, { field: field || '?' }) : T(state, body)}</p>
     ${reason ? html`<p data-cb-reason="${outcome.reason || 'unknown'}">${reason}</p>` : ''}
-    ${action ? html`<button type="button" class="btn" data-action="${action[0]}">${T(state, action[1])}</button>` : ''}
+    ${action ? html`${button({ label: html`${T(state, action[1])}`, data: { action: action[0] } })}` : ''}
   </div>`
 }
 
@@ -87,7 +87,7 @@ const renderFilters = (state, ui, capsOutcome, instructorOutcome) => {
   return html`<section class="cb-panel" aria-labelledby="cb-filters-h" data-container="catalog-browse.filters" data-cb-filters>
     <div class="cb-panel__head">
       <h2 id="cb-filters-h">${T(state, 'filters.title')}</h2>
-      <button type="button" class="btn cb-toggle" data-action="cb-toggle-filters" aria-expanded="${open ? 'true' : 'false'}" aria-controls="cb-filters-body">${T(state, 'filters.toggle', { count })}</button>
+      ${button({ label: html`${T(state, 'filters.toggle', { count })}`, data: { action: 'cb-toggle-filters' }, attributes: { 'aria-expanded': open ? 'true' : 'false', 'aria-controls': 'cb-filters-body' } })}
     </div>
     <div id="cb-filters-body" class="cb-panel__body" ${open ? '' : raw('hidden')}>
       <form id="cb-filters-form" data-form="cb-filters" novalidate>
@@ -102,7 +102,7 @@ const renderFilters = (state, ui, capsOutcome, instructorOutcome) => {
           ${checkGroup(state, 'days', T(state, 'field.days'), DAY_CODES.map((day) => ({ value: day, label: dayText(state, day) })), query.days)}
         </div>
         <div class="cb-more">
-          <button type="button" class="btn cb-toggle" data-action="cb-toggle-advanced" aria-expanded="${advancedOpen ? 'true' : 'false'}" aria-controls="cb-advanced">${T(state, 'filters.more')}</button>
+          ${button({ label: html`${T(state, 'filters.more')}`, data: { action: 'cb-toggle-advanced' }, attributes: { 'aria-expanded': advancedOpen ? 'true' : 'false', 'aria-controls': 'cb-advanced' } })}
           <div id="cb-advanced" class="cb-advanced" ${advancedOpen ? '' : raw('hidden')}>
             <div class="cb-grid">
               ${field('cb-time-from', T(state, 'field.timeFrom'), html`<input id="cb-time-from" name="timeFrom" type="time" value="${query.timeFrom}">`)}
@@ -120,13 +120,13 @@ const renderFilters = (state, ui, capsOutcome, instructorOutcome) => {
           </div>
         </div>
         <div class="cb-actions">
-          <button type="submit" class="btn btn--primary">${T(state, 'filters.apply')}</button>
-          <button type="button" class="btn" data-action="cb-clear" ${count ? '' : raw('disabled')}>${T(state, 'filters.clear')}</button>
+          ${button({ label: html`${T(state, 'filters.apply')}`, kind: 'primary', type: 'submit' })}
+          ${button({ label: html`${T(state, 'filters.clear')}`, data: { action: 'cb-clear' }, disabled: !(count) })}
         </div>
       </form>
       <div class="cb-starters" role="group" aria-label="${T(state, 'starters.title')}">
         <p class="cb-eyebrow">${T(state, 'starters.title')}</p>
-        <ul class="cb-pills">${Object.keys(STARTERS).map((id) => html`<li><button type="button" class="btn" data-action="cb-starter" data-id="${id}">${T(state, `starters.${id}`)}</button></li>`)}</ul>
+        <ul class="cb-pills">${Object.keys(STARTERS).map((id) => html`<li>${button({ label: html`${T(state, `starters.${id}`)}`, data: { action: 'cb-starter', id: id } })}</li>`)}</ul>
       </div>
       <details class="cb-unavailable" data-cb-unavailable><summary>${T(state, 'unavailable.title')}</summary>
         <ul>${unavailable.map((name) => html`<li data-cb-unavailable-field="${name}">${T(state, `unavailable.${name}`)}</li>`)}</ul>
@@ -155,13 +155,13 @@ const renderChips = (state, ui) => {
   if (!chips.length) return ''
   return html`<ul class="cb-chips" aria-label="${T(state, 'filters.chips')}" data-cb-chips>${chips.map((chip) => {
     const label = chipLabel(state, chip)
-    return html`<li><button type="button" class="btn cb-chip" data-action="cb-remove" data-field="${chip.id}" aria-label="${T(state, 'chip.remove', { label })}">${label} <span aria-hidden="true">×</span></button></li>`
+    return html`<li>${button({ label: html`${label} <span aria-hidden="true">×</span>`, data: { action: 'cb-remove', field: chip.id }, attributes: { 'aria-label': T(state, 'chip.remove', { label }) } })}</li>`
   })}</ul>`
 }
 const renderFacets = (state, payload) => {
   const groups = [['subject', payload.facets?.subject], ['delivery', payload.facets?.delivery], ['building', payload.facets?.building]].filter(([, list]) => list?.length > 1).slice(0, 3)
   if (!groups.length) return ''
-  return html`<div class="cb-facets" data-cb-facets>${groups.map(([name, list]) => html`<div role="group" aria-label="${T(state, `facet.${name}`)}"><p class="cb-eyebrow">${T(state, `facet.${name}`)}</p><ul class="cb-pills">${list.slice(0, 6).map((item) => html`<li><button type="button" class="btn" data-action="cb-facet" data-id="${name}:${item.value}">${T(state, 'facet.option', { value: name === 'delivery' ? deliveryText(state, item.value) || item.value : item.value, count: numberText(state, item.count) })}</button></li>`)}</ul></div>`)}</div>`
+  return html`<div class="cb-facets" data-cb-facets>${groups.map(([name, list]) => html`<div role="group" aria-label="${T(state, `facet.${name}`)}"><p class="cb-eyebrow">${T(state, `facet.${name}`)}</p><ul class="cb-pills">${list.slice(0, 6).map((item) => html`<li>${button({ label: html`${T(state, 'facet.option', { value: name === 'delivery' ? deliveryText(state, item.value) || item.value : item.value, count: numberText(state, item.count) })}`, data: { action: 'cb-facet', id: `${name}:${item.value}` } })}</li>`)}</ul></div>`)}</div>`
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -198,10 +198,10 @@ const renderPaging = (state, ui, outcome) => {
   const previous = canGoPrevious(ui), next = page.hasMore && page.nextCursor, back = ui.pages.length > 0
   if (!previous && !next && !back) return ''
   return html`<nav class="cb-paging" aria-label="${T(state, 'page.nav')}" data-cb-paging>
-    ${previous ? html`<button type="button" class="btn" data-action="cb-previous">${T(state, 'page.previous')}</button>` : ''}
-    ${back && !previous ? html`<button type="button" class="btn" data-action="cb-first">${T(state, 'page.first')}</button>` : ''}
+    ${previous ? html`${button({ label: html`${T(state, 'page.previous')}`, data: { action: 'cb-previous' } })}` : ''}
+    ${back && !previous ? html`${button({ label: html`${T(state, 'page.first')}`, data: { action: 'cb-first' } })}` : ''}
     <span class="cb-page" data-cb-page="${pageNumber(ui)}">${T(state, 'results.page', { page: numberText(state, pageNumber(ui)) })}</span>
-    ${next ? html`<button type="button" class="btn" data-action="cb-next" data-cursor="${page.nextCursor}">${T(state, 'page.next')}</button>` : ''}
+    ${next ? html`${button({ label: html`${T(state, 'page.next')}`, data: { action: 'cb-next', cursor: page.nextCursor } })}` : ''}
   </nav>`
 }
 
@@ -298,7 +298,7 @@ const renderDetail = (state, ui, rows, resultsOutcome, detailOutcome) => {
   if (resultsOutcome.kind !== 'ok' || !rows.length) return ''
   const wrap = (body, attrs = '') => html`<article id="cb-detail" class="cb-detail" tabindex="-1" aria-label="${T(state, 'detail.label')}" data-container="catalog-browse.detail" data-cb-detail ${raw(attrs)}>${body}</article>`
   if (!ui.courseId || !rows.some((row) => row.courseId === ui.courseId)) return wrap(html`<p class="muted">${T(state, 'detail.empty')}</p>`)
-  const back = html`<button type="button" class="btn cb-back" data-action="cb-back" data-id="${ui.courseId}">${T(state, 'detail.back')}</button>`
+  const back = html`${button({ label: html`${T(state, 'detail.back')}`, data: { action: 'cb-back', id: ui.courseId } })}`
   if (detailOutcome.kind !== 'ok' || detailOutcome.payload.course?.courseId !== ui.courseId) {
     if (detailOutcome.kind === 'ok' || detailOutcome.kind === 'idle' || detailOutcome.kind === 'loading') return wrap(html`${back}<p role="status" data-cb-state="loading" data-cb-scope="detail">${T(state, 'state.detailLoading')}</p>`)
     return wrap(html`${back}${renderState(state, detailOutcome.kind, { scope: 'detail', outcome: detailOutcome })}`)
@@ -314,7 +314,7 @@ const renderDetail = (state, ui, rows, resultsOutcome, detailOutcome) => {
     <p class="cb-facts"><span class="ds-pill">${creditsText(state, course.credits)}</span>${course.subject ? html` <span class="ds-pill">${course.subject}</span>` : ''}</p>
     ${renderDescription(state, course)}
     ${renderClasses(state, ui, payload)}
-    <p><button type="button" class="btn" data-action="cb-compare" data-id="${course.courseId}" aria-pressed="${compared ? 'true' : 'false'}">${T(state, compared ? 'compare.remove' : 'compare.add')}</button></p>
+    <p>${button({ label: html`${T(state, compared ? 'compare.remove' : 'compare.add')}`, data: { action: 'cb-compare', id: course.courseId }, attributes: { 'aria-pressed': compared ? 'true' : 'false' } })}</p>
     ${renderSource(state, payload)}`, identity)
 }
 
@@ -325,7 +325,7 @@ const notice = (state, ui) => {
   const item = ui.notice
   if (!item) return html`<p class="sr-only" role="status" aria-live="polite" data-cb-status></p>`
   const values = { code: item.code ?? '', count: item.count ?? 0 }
-  return html`<p class="cb-notice" role="status" aria-live="polite" data-cb-status="${item.id}">${T(state, item.id, values)} <button type="button" class="btn" data-action="cb-dismiss">${T(state, 'notice.dismiss')}</button></p>`
+  return html`<p class="cb-notice" role="status" aria-live="polite" data-cb-status="${item.id}">${T(state, item.id, values)} ${button({ label: html`${T(state, 'notice.dismiss')}`, data: { action: 'cb-dismiss' } })}</p>`
 }
 
 const header = (state, payload, fixture) => {
@@ -399,12 +399,12 @@ export const renderCompare = (state) => {
     ${header(state, payloadOf(reads.results) ?? payloadOf(reads.capabilities), Boolean(state.catalogBrowseFixture))}
     ${notice(state, ui)}
     <section class="cb-panel" aria-labelledby="cb-compare-h">
-      <div class="cb-panel__head"><h2 id="cb-compare-h">${T(state, 'compare.title')}</h2>${items.length ? html`<button type="button" class="btn" data-action="cb-compare-clear">${T(state, 'compare.clear')}</button>` : ''}</div>
+      <div class="cb-panel__head"><h2 id="cb-compare-h">${T(state, 'compare.title')}</h2>${items.length ? html`${button({ label: html`${T(state, 'compare.clear')}`, data: { action: 'cb-compare-clear' } })}` : ''}</div>
       ${items.length ? html`<ul class="cb-compare" aria-label="${T(state, 'compare.items')}" data-cb-compare-count="${items.length}" data-cb-compare-limit="${COMPARE_LIMIT}">${items.map((entry) => html`<li><article class="cb-compared" data-course="${entry.courseId}">
         <h3><bdi>${entry.code}</bdi> · ${entry.title}</h3>
         <dl class="cb-dl">${FIELD_ROWS.map((name) => html`<div><dt>${T(state, `compare.field.${name}`)}</dt><dd>${compareValue(state, entry, name)}</dd></div>`)}</dl>
-        <p class="cb-actions"><button type="button" class="btn" data-action="cb-open" data-id="${entry.courseId}">${T(state, 'compare.open', { code: entry.code })}</button> <button type="button" class="btn" data-action="cb-compare-remove" data-id="${entry.courseId}">${T(state, 'compare.remove')}</button></p>
-      </article></li>`)}</ul>` : html`<p data-cb-compare-empty>${T(state, 'compare.empty')}</p><p><button type="button" class="btn" data-action="navigate" data-route="browse">${T(state, 'compare.back')}</button></p>`}
+        <p class="cb-actions">${button({ label: html`${T(state, 'compare.open', { code: entry.code })}`, data: { action: 'cb-open', id: entry.courseId } })} ${button({ label: html`${T(state, 'compare.remove')}`, data: { action: 'cb-compare-remove', id: entry.courseId } })}</p>
+      </article></li>`)}</ul>` : html`<p data-cb-compare-empty>${T(state, 'compare.empty')}</p><p>${button({ label: html`${T(state, 'compare.back')}`, data: { action: 'navigate', route: 'browse' } })}</p>`}
     </section>
   </div>`
 }

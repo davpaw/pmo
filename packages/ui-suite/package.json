@@ -29,6 +29,7 @@
     "@highered/ui-applicant": "file:../ui-applicant",
     "@highered/ui-auditor": "file:../ui-auditor",
     "@highered/ui-catalog": "file:../ui-catalog",
+    "@highered/ui-catalog-browse": "file:../ui-catalog-browse",
     "@highered/ui-educator": "file:../ui-educator",
     "@highered/ui-executive": "file:../ui-executive",
     "@highered/ui-kernel": "file:../ui-kernel",

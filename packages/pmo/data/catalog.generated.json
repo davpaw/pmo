@@ -2624,6 +2624,7 @@
       },
       "dependsOn": [
         "shared-ui",
+        "ui-catalog-browse",
         "ui-kernel",
         "ui-requests"
       ],
@@ -2889,7 +2890,11 @@
         "shared-ui",
         "ui-kernel"
       ],
-      "dependents": [],
+      "dependents": [
+        "ui-advisor",
+        "ui-student",
+        "ui-suite"
+      ],
       "policies": [],
       "excluded": {
         "classification": "composition",
@@ -3714,6 +3719,7 @@
         "map-views",
         "shared-personalization",
         "shared-ui",
+        "ui-catalog-browse",
         "ui-kernel",
         "ui-requests"
       ],
@@ -3763,6 +3769,7 @@
         "ui-auditor",
         "ui-campus",
         "ui-catalog",
+        "ui-catalog-browse",
         "ui-educator",
         "ui-executive",
         "ui-kernel",
