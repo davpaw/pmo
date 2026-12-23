@@ -9,7 +9,7 @@ import { execFile } from 'node:child_process'
 import { createServer } from 'vite'
 const chrome = [process.env.CHROME_PATH, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].filter(Boolean).find(path => { try { accessSync(path); return true } catch { return false } })
 
-test('real PMO buttons show pending/success/error and update decision cards and Roadmap without a page reload', { skip: !chrome, timeout: 60000 }, async t => {
+test('real PMO buttons refresh the canonical roadmap and decisions across routes without a page reload', { skip: !chrome, timeout: 60000 }, async t => {
   const root = fileURLToPath(new URL('../..', import.meta.url)), profile = mkdtempSync(join(tmpdir(), 'pmo-refresh-browser-'))
   const plan = JSON.parse(readFileSync(join(root, 'data/plan.json')))
   plan.workstreams[0].epics[0].steps.push({ id: '1.1.999', title: 'Browser decision fixture', kind: 'decision', status: 'roadmap', modules: ['pmo'], questions: [{ id: 'q', blocking: true, ask: 'Browser fixture question' }], effort: { size: 'S' }, risk: { level: 'low' }, value: { score: 3 } })
@@ -28,27 +28,33 @@ test('real PMO buttons show pending/success/error and update decision cards and 
       }
       if (path !== '/refresh-probe') return next()
       const html = `<!doctype html><html><meta name="viewport" content="width=device-width"><div id="app"></div><pre id="result">PENDING</pre><script type="module">
-      import '/src/main.js';
-      const wait=async(fn)=>{for(let n=0;n<400;n++){if(fn())return;await new Promise(r=>setTimeout(r,20))}throw Error('Refresh view did not settle')};
+      window.setInterval=()=>0;
+      await import('/src/main.js');
+      let stage='initial load';
+      const wait=async(fn)=>{for(let n=0;n<400;n++){if(fn())return;await new Promise(r=>setTimeout(r,20))}throw Error('Refresh view did not settle at '+stage+': '+document.body.textContent.slice(0,800))};
       const check=(value,message)=>{if(!value)throw Error(message)};
       try {
-        await wait(()=>document.body.textContent.includes('Browser fixture question')&&document.querySelector('[data-refresh-status="facts"]').textContent.includes('refreshed')&&document.querySelector('[data-refresh-status="prs"]').textContent.includes('checked'));
-        document.querySelector('[data-refresh]').click();
-        check(document.querySelector('[data-refresh]').disabled,'facts did not disable immediately');
-        check(document.querySelector('[data-refresh-status="facts"]').textContent.includes('Refreshing'),'no pending facts feedback');
+        await wait(()=>document.body.textContent.includes('Browser fixture question')&&document.querySelector('[data-refresh-status="facts"]').textContent.includes('Roadmap snapshot')&&document.querySelector('[data-refresh-status="prs"]').textContent.includes('checked'));
+        stage='manual roadmap refresh';document.querySelector('[data-refresh]').click();
+        check(document.querySelector('[data-refresh]').disabled,'roadmap refresh did not disable immediately');
+        check(document.querySelector('[data-refresh-status="facts"]').textContent.includes('Refreshing'),'no pending roadmap feedback');
         await wait(()=>!document.body.textContent.includes('Browser fixture question')&&!document.querySelector('[data-refresh]').disabled);
-        location.hash='#/decisions';await wait(()=>document.querySelector('[data-pr-refresh]'));
+        stage='decisions route';location.hash='#/decisions';await wait(()=>document.querySelector('[data-pr-refresh]'));
         document.querySelector('[data-pr-refresh]').click();
-        check(document.querySelector('[data-pr-refresh]').disabled,'PR refresh did not disable');
+        check(document.querySelector('[data-pr-refresh]').disabled,'PR refresh did not disable immediately');
         check(document.querySelector('[data-refresh-status="prs"]').textContent.includes('Refreshing'),'no PR pending feedback');
-        await wait(()=>document.querySelector('[data-refresh-status="prs"]').textContent.includes('synced'));
-        location.hash='#/overview';await wait(()=>document.body.textContent.includes('Needs a human decision'));
+        stage='PR sync';await wait(()=>document.querySelector('[data-refresh-status="prs"]').textContent.includes('synced'));
+        stage='overview route';location.hash='#/overview';await wait(()=>document.body.textContent.includes('Needs a human decision'));
         const decisions=[...document.querySelectorAll('section')].find(el=>el.querySelector('h2')?.textContent==='Needs a human decision');
         check(!decisions.textContent.includes('Browser scope review'),'merged scope decision still shown');
-        location.hash='#/roadmap';await wait(()=>document.querySelector('[data-filter="roadmap.status"]'));
-        const filter=document.querySelector('[data-filter="roadmap.status"]');check(JSON.stringify([...filter.options].map(o=>o.text))===JSON.stringify(['Completed','Roadmap']),'wrong status options');check(filter.value==='roadmap','wrong default');check(!document.body.textContent.includes('Jump to module:'),'obsolete jump links');
+        stage='roadmap route';location.hash='#/roadmap';await wait(()=>document.querySelector('[data-filter="roadmap.status"]'));
+        const filter=document.querySelector('[data-filter="roadmap.status"]');
+        check(JSON.stringify([...filter.options].map(o=>o.text))===JSON.stringify(['Completed','Roadmap']),'wrong status options');
+        check(filter.value==='roadmap','wrong status filter default');
+        check(!document.body.textContent.includes('Jump to module:'),'obsolete jump links');
         location.hash='#/decisions';await wait(()=>document.querySelector('[data-pr-refresh]'));
-        document.querySelector('[data-pr-refresh]').click();await wait(()=>document.querySelector('[data-refresh-status="prs"]').textContent.includes('failed'));
+        document.querySelector('[data-pr-refresh]').click();
+        stage='failed PR refresh';await wait(()=>document.querySelector('[data-refresh-status="prs"]').textContent.includes('failed'));
         check(!document.querySelector('[data-pr-refresh]').disabled,'failed refresh stayed disabled');
         document.querySelector('#result').textContent=JSON.stringify({passed:true});
       }catch(error){document.querySelector('#result').textContent=JSON.stringify({error:error.message})}

@@ -33,6 +33,9 @@ export const NAV = [
 
 const chip = (tone, text) => html`<span class="chip chip-${tone}">${text}</span>`
 const statusChip = (status) => chip(STATUS_TONE[status] ?? 'neutral', STATUS_LABEL[status] ?? status)
+const roadmapSnapshotDetail = ctx => ctx.refresh?.facts?.status === 'error'
+  ? `Roadmap refresh failed. Showing ${ctx.roadmapSnapshot ? `last good snapshot ${ctx.roadmapSnapshot.generation}, checked ${ctx.roadmapSnapshot.checkedAt}` : 'the bundled plan; freshness is unverified'}.`
+  : snapshotState(ctx.live, ctx.plan, Date.now(), ctx.catalog).detail
 const riskChip = (risk) => (risk ? chip(RISK_TONE[risk.level] ?? 'neutral', risk.level) : '')
 const stepLink = (id, title) => html`<a href="#/steps/${id}">${id}${title ? html` ${title}` : ''}</a>`
 const moduleLink = (id) => html`<a href="#/modules/${id}">${id}</a>`
@@ -70,7 +73,7 @@ const search = (name, value, label) => html`<label class="field"><span>${label}<
 // ---------------------------------------------------------------- overview
 const overview = (ctx) => {
   const { index, catalog } = ctx
-  const roll = rollup(index)
+  const roll = ctx.roadmapSnapshot?.plan === index.plan ? ctx.roadmapSnapshot.rollup : rollup(index)
   const o = roll.overall
   const latestMerge = lastMergedPullRequest(index.pullRequests)
   const next = nextSteps(index, 5)
@@ -241,7 +244,7 @@ const stepDetail = (ctx, id) => {
   return html`
     <p><a href="#/roadmap">Roadmap</a> / ${entry.workstream.id}. ${entry.workstream.title} / ${entry.epic.id} ${entry.epic.title}</p>
     ${prTracking(ctx, id)}
-    <p class="muted" role="status">${snapshotState(ctx.live, ctx.plan, Date.now(), ctx.catalog).detail}</p>
+    <p class="muted" role="status">${roadmapSnapshotDetail(ctx)}</p>
     <div class="panel">
       <h2>${id} ${step.title} ${statusChip(step.status)}</h2>
       <p>${step.summary}</p>

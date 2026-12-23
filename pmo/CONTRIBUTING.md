@@ -4,6 +4,16 @@ The source repository is https://github.com/davpaw/pmo. Its own plan tracks PMO 
 
 For a reusable change discovered in a host:
 
+## Canonical roadmap refresh contract
+
+The standalone UI refreshes the full approved roadmap from `/api/pmo/snapshot`;
+the optional `step` query scopes only local machine facts and never narrows the
+returned `approvedPlan`. Consumers must serve that plan with its canonical head
+and generation time. The UI builds one immutable plan/index/aggregate generation
+from the response, independent of active filters. PR tracking remains a separate
+overlay and must not replace the canonical roadmap. If the endpoint fails or
+returns an older/incomplete generation, retain the last good roadmap and report
+the refresh as stale/error; do not write refreshed statuses back to the plan.
 1. Add a scoped product step in PMO's plan and a linked integration step in the host plan.
 2. Implement and test the generic change in PMO. Keep dependencies and fixtures standalone. Open a PMO PR and merge it to configured main.
 3. Update the host integration. `data/upstream.json` pins the source revision and records a generic receipt with `upstream.repository`, `upstream.pullRequest`, `upstream.commit`, and `files` containing each host package-relative `path`, current `sha256`, and mapped repository-relative `upstreamPath`. The commit is the upstream PR's merge commit.

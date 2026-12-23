@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { toHtml } from './ui/index.js'
 import { indexPlan } from './plan.js'
+import { createRoadmapSnapshot } from './refresh-client.js'
 import { DEFAULT_UI, NAV, answersNeeded, parseRoute, renderRoute } from './views.js'
 
 // Normalize literals already present in fixture prose; keep the rendered-output detector strict.
@@ -147,4 +148,39 @@ test('Roadmap uses only Completed and Roadmap status choices and defaults to Roa
   assert.match(filter, /value="roadmap"[^>]*selected[^>]*>Roadmap/)
   assert.doesNotMatch(filter, /value="all"|in_progress|incomplete/)
   assert.doesNotMatch(out, /Jump to module:/)
+})
+
+test('roadmap filters do not narrow the immutable snapshot or workstream aggregates', () => {
+  const source = { workstreams: [
+    { id: '1', title: 'First', summary: 'first', epics: [{ id: '1.1', title: 'One', summary: 'one', steps: [
+      { id: '1.1.1', title: 'Complete one', status: 'complete', modules: ['pmo'] },
+      { id: '1.1.2', title: 'Roadmap one', status: 'roadmap', modules: ['pmo'] },
+    ] }] },
+    { id: '2', title: 'Second', summary: 'second', epics: [{ id: '2.1', title: 'Two', summary: 'two', steps: [
+      { id: '2.1.1', title: 'Complete two', status: 'complete', modules: ['pmo'] },
+    ] }] },
+  ] }
+  const snapshot = createRoadmapSnapshot({ plan: source, generatedAt: '2026-12-23T12:00:00.000Z', checkedAt: '2026-12-23T12:00:01.000Z', canonicalHead: 'a'.repeat(40) })
+  const refreshed = { ...ctx, plan: snapshot.plan, index: snapshot.index, roadmapSnapshot: snapshot }
+  const ui = DEFAULT_UI()
+  ui.roadmap.status = 'complete'
+  const roadmap = render('#/roadmap', refreshed, ui)
+  assert.match(roadmap, /Complete one/)
+  assert.match(roadmap, /Complete two/)
+  assert.doesNotMatch(roadmap, /Roadmap one/)
+  const overview = render('#/overview', refreshed)
+  assert.match(overview, /2<span class="muted"> \/ 3<\/span>/)
+    assert.match(overview, /1\. First<\/strong><div class="muted">1 complete, 0 to finish, 1 roadmap/)
+    assert.match(overview, /2\. Second<\/strong><div class="muted">1 complete, 0 to finish, 0 roadmap/)
+  assert.equal(snapshot.rollup.overall.total, 3)
+  assert.equal(snapshot.rollup.workstreams[0].counts.total, 2)
+  assert.equal(snapshot.rollup.workstreams[1].counts.total, 1)
+  assert.equal(snapshot.index.plan, snapshot.plan)
+})
+
+test('step detail reports a failed refresh as stale while retaining last-good provenance', () => {
+  const open = [...ctx.index.steps.values()].find(({ step }) => step.status !== 'complete')
+  const failed = { ...ctx, refresh: { facts: { status: 'error' } }, roadmapSnapshot: { generation: 'canonical-head:generation-time', checkedAt: '2026-12-23T12:00:00.000Z' } }
+  const out = render(`#/steps/${open.id}`, failed)
+  assert.match(out, /Roadmap refresh failed\. Showing last good snapshot canonical-head:generation-time, checked 2026-12-23T12:00:00\.000Z/)
 })
