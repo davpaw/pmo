@@ -1,4 +1,4 @@
-import { definePart, defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
+import { definePart, defineModule, roleOf, routeAssistant, routeLabel } from '@highered/ui-kernel'
 import { decisionInboxRoute, decisionQueueIntent, requestsPart } from '@highered/ui-requests'
 import { DEFAULT_HOUSING_RULE, DEFAULT_ROOMMATE_RULE, applyHousingRuleChange, applyRoommateRuleChange } from '@highered/dorms'
 import { DEFAULT_DINING_RULE, applyDiningRuleChange } from '@highered/food-plans'
@@ -168,15 +168,17 @@ export const announcementPart = definePart({
   },
 })
 
+const DECISIONS_ROUTE = Object.freeze({ ...decisionInboxRoute, label: routeLabel('campus.route.inbox', { 'en-US': 'Decisions', 'es-US': 'Decisiones' }) })
+
 export const CAMPUS_ROUTES = Object.freeze({
   housingHome: housingHomeRoute,
-  housing: Object.freeze({ id: 'housing', label: 'Housing', icon: '⌂' }),
-  dining: Object.freeze({ id: 'dining', label: 'Dining', icon: '◔' }),
-  parking: Object.freeze({ id: 'parking', label: 'Parking', icon: '▤' }),
-  safety: Object.freeze({ id: 'safety', label: 'Safety', icon: '◈' }),
-  events: Object.freeze({ id: 'events', label: 'Events', icon: '✦' }),
-  announcements: Object.freeze({ id: 'announcements', label: 'Announcements', icon: '✉' }),
-  moderation: Object.freeze({ id: 'moderation', label: 'Reported posts', icon: '⚑' }),
+  housing: Object.freeze({ id: 'housing', label: routeLabel('campus.route.housing', { 'en-US': 'Housing', 'es-US': 'Vivienda' }), icon: '⌂' }),
+  dining: Object.freeze({ id: 'dining', label: routeLabel('campus.route.dining', { 'en-US': 'Dining', 'es-US': 'Comedor' }), icon: '◔' }),
+  parking: Object.freeze({ id: 'parking', label: routeLabel('campus.route.parking', { 'en-US': 'Parking', 'es-US': 'Estacionamiento' }), icon: '▤' }),
+  safety: Object.freeze({ id: 'safety', label: routeLabel('campus.route.safety', { 'en-US': 'Safety', 'es-US': 'Seguridad' }), icon: '◈' }),
+  events: Object.freeze({ id: 'events', label: routeLabel('campus.route.events', { 'en-US': 'Events', 'es-US': 'Eventos' }), icon: '✦' }),
+  announcements: Object.freeze({ id: 'announcements', label: routeLabel('campus.route.announcements', { 'en-US': 'Announcements', 'es-US': 'Anuncios' }), icon: '✉' }),
+  moderation: Object.freeze({ id: 'moderation', label: routeLabel('campus.route.moderation', { 'en-US': 'Reported posts', 'es-US': 'Publicaciones reportadas' }), icon: '⚑' }),
 })
 
 /** Housing coordinator: open beds, arrivals, and the accessible reserve. */
@@ -298,7 +300,7 @@ export const studentAffairsModule = defineModule({
   platform: { roles: ['student-affairs'], routes: campusResources['student-affairs'], domain: campusApi },
   requires: [announcementPart, announcementReviewPart, decisionsReviewPart, moderationPart, moderationSightPart],
   role: roleOf('student-affairs', 'inbox'),
-  routes: [decisionInboxRoute, CAMPUS_ROUTES.announcements, CAMPUS_ROUTES.moderation],
+  routes: [DECISIONS_ROUTE, CAMPUS_ROUTES.announcements, CAMPUS_ROUTES.moderation],
   views: { inbox: renderStudentAffairsDecisions, announcements: renderAnnouncements, moderation: renderModeration },
   grants: [],
   assistant: routeAssistant({

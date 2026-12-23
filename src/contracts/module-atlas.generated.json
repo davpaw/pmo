@@ -3598,7 +3598,9 @@
       "pilotPages": [
         {
           "id": "housing",
-          "label": "Housing",
+          "label": {
+            "messageKey": "campus.route.housing"
+          },
           "href": "#/housing-coordinator/housing"
         },
         {
@@ -3665,7 +3667,9 @@
       "pilotPages": [
         {
           "id": "dining",
-          "label": "Dining",
+          "label": {
+            "messageKey": "campus.route.dining"
+          },
           "href": "#/dining-manager/dining"
         }
       ],
@@ -3725,7 +3729,9 @@
       "pilotPages": [
         {
           "id": "parking",
-          "label": "Parking",
+          "label": {
+            "messageKey": "campus.route.parking"
+          },
           "href": "#/parking-manager/parking"
         }
       ],
@@ -3771,7 +3777,9 @@
       "pilotPages": [
         {
           "id": "safety",
-          "label": "Safety",
+          "label": {
+            "messageKey": "campus.route.safety"
+          },
           "href": "#/safety-responder/safety"
         }
       ],
@@ -3831,17 +3839,23 @@
       "pilotPages": [
         {
           "id": "announcements",
-          "label": "Announcements",
+          "label": {
+            "messageKey": "campus.route.announcements"
+          },
           "href": "#/events-moderator/announcements"
         },
         {
           "id": "events",
-          "label": "Events",
+          "label": {
+            "messageKey": "campus.route.events"
+          },
           "href": "#/events-moderator/events"
         },
         {
           "id": "moderation",
-          "label": "Reported posts",
+          "label": {
+            "messageKey": "campus.route.moderation"
+          },
           "href": "#/events-moderator/moderation"
         }
       ],
@@ -3855,17 +3869,23 @@
       "pilotPages": [
         {
           "id": "announcements",
-          "label": "Announcements",
+          "label": {
+            "messageKey": "campus.route.announcements"
+          },
           "href": "#/student-affairs/announcements"
         },
         {
           "id": "inbox",
-          "label": "Decisions",
+          "label": {
+            "messageKey": "campus.route.inbox"
+          },
           "href": "#/student-affairs/inbox"
         },
         {
           "id": "moderation",
-          "label": "Reported posts",
+          "label": {
+            "messageKey": "campus.route.moderation"
+          },
           "href": "#/student-affairs/moderation"
         }
       ],
@@ -4279,12 +4299,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "954323e28087af6acc4b472e0d4fc7df200c4c44",
-    "committedAt": "2026-12-23T08:07:22-05:00",
-    "sha256": "5477ab8c8b66ee12c1fe7e30aa31461f37c7e707526b873c5008d53bd6499822",
+    "commit": "1d7679c4215d3966b30328569b4b6ebc8e7d4070",
+    "committedAt": "2026-12-23T08:13:29-05:00",
+    "sha256": "2999a61b7b069929dc3428dc651cddaceb7a5b8acf711839a1cbbf62b0d79e8c",
     "stepCounts": {
-      "complete": 986,
-      "roadmap": 253
+      "complete": 987,
+      "roadmap": 252
     },
     "modules": {
       "admissions": [
@@ -7741,8 +7761,8 @@
         {
           "id": "8.26.26",
           "title": "Move the ui-services screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         },
         {
           "id": "8.52.8",
@@ -8081,8 +8101,8 @@
         {
           "id": "8.26.26",
           "title": "Move the ui-services screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         },
         {
           "id": "8.27.58",
@@ -8431,8 +8451,8 @@
         {
           "id": "8.26.26",
           "title": "Move the ui-services screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         },
         {
           "id": "8.50.1",
@@ -14371,8 +14391,8 @@
         {
           "id": "8.26.26",
           "title": "Move the ui-services screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         }
       ],
       "ui-student": [
