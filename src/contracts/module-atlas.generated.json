@@ -2961,22 +2961,30 @@
       "pilotPages": [
         {
           "id": "accounts",
-          "label": "Accounts",
+          "label": {
+            "messageKey": "money.route.accounts"
+          },
           "href": "#/student-accounts/accounts"
         },
         {
           "id": "plan-check",
-          "label": "Plan check",
+          "label": {
+            "messageKey": "money.route.plan-check"
+          },
           "href": "#/student-accounts/plan-check"
         },
         {
           "id": "plan-terms",
-          "label": "Plan terms",
+          "label": {
+            "messageKey": "money.route.plan-terms"
+          },
           "href": "#/student-accounts/plan-terms"
         },
         {
           "id": "reconciliation",
-          "label": "Reconciliation",
+          "label": {
+            "messageKey": "money.route.reconciliation"
+          },
           "href": "#/student-accounts/reconciliation"
         }
       ],
@@ -3045,22 +3053,30 @@
       "pilotPages": [
         {
           "id": "aid-disbursement",
-          "label": "Disbursement",
+          "label": {
+            "messageKey": "money.route.aid-disbursement"
+          },
           "href": "#/aid-reviewer/aid-disbursement"
         },
         {
           "id": "aid-exceptions",
-          "label": "Exceptions",
+          "label": {
+            "messageKey": "money.route.aid-exceptions"
+          },
           "href": "#/aid-reviewer/aid-exceptions"
         },
         {
           "id": "aid-multi-year",
-          "label": "Aid by year",
+          "label": {
+            "messageKey": "money.route.aid-multi-year"
+          },
           "href": "#/aid-reviewer/aid-multi-year"
         },
         {
           "id": "aid-terms",
-          "label": "Timeframe and renewal",
+          "label": {
+            "messageKey": "money.route.aid-terms"
+          },
           "href": "#/aid-reviewer/aid-terms"
         }
       ],
@@ -3074,12 +3090,16 @@
       "pilotPages": [
         {
           "id": "aid-terms",
-          "label": "Timeframe and renewal",
+          "label": {
+            "messageKey": "money.route.aid-terms"
+          },
           "href": "#/aid-director/aid-terms"
         },
         {
           "id": "inbox",
-          "label": "Decisions",
+          "label": {
+            "messageKey": "money.route.inbox"
+          },
           "href": "#/aid-director/inbox"
         }
       ],
@@ -3141,12 +3161,16 @@
       "pilotPages": [
         {
           "id": "eligibility",
-          "label": "Eligibility",
+          "label": {
+            "messageKey": "money.route.eligibility"
+          },
           "href": "#/aid-reviewer/eligibility"
         },
         {
           "id": "impact-gate",
-          "label": "Impact gate",
+          "label": {
+            "messageKey": "money.route.impact-gate"
+          },
           "href": "#/aid-reviewer/impact-gate"
         }
       ],
@@ -3160,12 +3184,16 @@
       "pilotPages": [
         {
           "id": "eligibility",
-          "label": "Eligibility",
+          "label": {
+            "messageKey": "money.route.eligibility"
+          },
           "href": "#/aid-director/eligibility"
         },
         {
           "id": "impact-gate",
-          "label": "Impact gate",
+          "label": {
+            "messageKey": "money.route.impact-gate"
+          },
           "href": "#/aid-director/impact-gate"
         }
       ],
@@ -4229,10 +4257,10 @@
     "source": "packages/pmo/data/plan.json",
     "commit": null,
     "committedAt": null,
-    "sha256": "81def204ea24ef6de8fd17f0f2e60b9ff842f1778ff1667dca9f50b0ec3d5e63",
+    "sha256": "5477ab8c8b66ee12c1fe7e30aa31461f37c7e707526b873c5008d53bd6499822",
     "stepCounts": {
-      "complete": 985,
-      "roadmap": 254
+      "complete": 986,
+      "roadmap": 253
     },
     "modules": {
       "admissions": [
@@ -6909,8 +6937,8 @@
         {
           "id": "8.18.30",
           "title": "Move the ui-money screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         },
         {
           "id": "8.52.8",
@@ -7465,8 +7493,8 @@
         {
           "id": "8.18.30",
           "title": "Move the ui-money screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         },
         {
           "id": "8.42.1",
@@ -13253,8 +13281,8 @@
         {
           "id": "8.18.30",
           "title": "Move the ui-money screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         }
       ],
       "ui-operations": [

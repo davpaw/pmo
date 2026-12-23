@@ -14,7 +14,7 @@ test('one name, Exceptions, says what an exception is and that a flag never deci
   const store = demo()
   const out = page(store)
   assert.match(out, /<h1 id="exc-h">Exceptions<\/h1>/)
-  assert.ok(store.meta.routes['aid-reviewer'].some((route) => route.id === 'aid-exceptions' && route.label === 'Exceptions'))
+  assert.ok(store.meta.routes['aid-reviewer'].some((route) => route.id === 'aid-exceptions' && route.label.messages['en-US'] === 'Exceptions'))
   // 8.2.39: what an exception is moved to the page explanation; the lead line keeps the flag notice on screen.
   assert.match(text(out), /Only you decide a case\. A flag never does\./)
   assert.doesNotMatch(text(out), /Authoritative standing|Review eligibility exceptions|Aid exception review/)

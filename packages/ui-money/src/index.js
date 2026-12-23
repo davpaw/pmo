@@ -1,6 +1,6 @@
 import { moneyPlatform } from './api.js'
 export { moneyApi, moneyResources } from './api.js'
-import { definePart, defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
+import { definePart, defineModule, roleOf, routeAssistant, routeLabel } from '@highered/ui-kernel'
 import { decisionInboxRoute, decisionQueueIntent, requestsPart } from '@highered/ui-requests'
 import { DEFAULT_IMPACT_GATE, IMPACT_GATE_CEILING, applyImpactGateChange, applyEligibilityRuleChange } from '@highered/aid-eligibility'
 import { DEFAULT_PLAN_TERMS, PLAN_TERM_LIMITS, applyPlanTermsChange, evaluatePlanRequest } from '@highered/finance-operations'
@@ -404,16 +404,16 @@ export const accountsPart = definePart({
 })
 
 export const MONEY_ROUTES = Object.freeze({
-  eligibility: Object.freeze({ id: 'eligibility', label: 'Eligibility', icon: '✓' }),
-  gate: Object.freeze({ id: 'impact-gate', label: 'Impact gate', icon: '⚙' }),
-  accounts: Object.freeze({ id: 'accounts', label: 'Accounts', icon: '$' }),
-  terms: Object.freeze({ id: 'plan-terms', label: 'Plan terms', icon: '⚙' }),
-  exceptions: Object.freeze({ id: 'aid-exceptions', label: 'Exceptions', icon: '!' }),
-  reconciliation: Object.freeze({ id: 'reconciliation', label: 'Reconciliation', icon: '≠' }),
-  planCheck: Object.freeze({ id: 'plan-check', label: 'Plan check', icon: '?' }),
-  disbursement: Object.freeze({ id: 'aid-disbursement', label: 'Disbursement', icon: '→' }),
-  multiYear: Object.freeze({ id: 'aid-multi-year', label: 'Aid by year', icon: '≡' }),
-  aidTerms: Object.freeze({ id: 'aid-terms', label: 'Timeframe and renewal', icon: '⌛' }),
+  eligibility: Object.freeze({ id: 'eligibility', label: routeLabel('money.route.eligibility', { 'en-US': 'Eligibility', 'es-US': 'Elegibilidad' }), icon: '✓' }),
+  gate: Object.freeze({ id: 'impact-gate', label: routeLabel('money.route.impact-gate', { 'en-US': 'Impact gate', 'es-US': 'Control de impacto' }), icon: '⚙' }),
+  accounts: Object.freeze({ id: 'accounts', label: routeLabel('money.route.accounts', { 'en-US': 'Accounts', 'es-US': 'Cuentas' }), icon: '$' }),
+  terms: Object.freeze({ id: 'plan-terms', label: routeLabel('money.route.plan-terms', { 'en-US': 'Plan terms', 'es-US': 'Condiciones del plan' }), icon: '⚙' }),
+  exceptions: Object.freeze({ id: 'aid-exceptions', label: routeLabel('money.route.aid-exceptions', { 'en-US': 'Exceptions', 'es-US': 'Excepciones' }), icon: '!' }),
+  reconciliation: Object.freeze({ id: 'reconciliation', label: routeLabel('money.route.reconciliation', { 'en-US': 'Reconciliation', 'es-US': 'Conciliación' }), icon: '≠' }),
+  planCheck: Object.freeze({ id: 'plan-check', label: routeLabel('money.route.plan-check', { 'en-US': 'Plan check', 'es-US': 'Revisión del plan' }), icon: '?' }),
+  disbursement: Object.freeze({ id: 'aid-disbursement', label: routeLabel('money.route.aid-disbursement', { 'en-US': 'Disbursement', 'es-US': 'Desembolso' }), icon: '→' }),
+  multiYear: Object.freeze({ id: 'aid-multi-year', label: routeLabel('money.route.aid-multi-year', { 'en-US': 'Aid by year', 'es-US': 'Ayuda por año' }), icon: '≡' }),
+  aidTerms: Object.freeze({ id: 'aid-terms', label: routeLabel('money.route.aid-terms', { 'en-US': 'Timeframe and renewal', 'es-US': 'Plazo y renovación' }), icon: '⌛' }),
 })
 
 /** The Aid by year intent answers as a modeled draft; it explains and proposes nothing that changes a record. */
@@ -460,7 +460,7 @@ export const aidReviewerModule = defineModule({
   ],
 })
 
-const DECISIONS_ROUTE = Object.freeze({ ...decisionInboxRoute })
+const DECISIONS_ROUTE = Object.freeze({ ...decisionInboxRoute, label: routeLabel('money.route.inbox', { 'en-US': 'Decisions', 'es-US': 'Decisiones' }) })
 
 /** Aid director: decides threshold changes and sets how many students a change may newly put at risk. */
 export const aidDirectorModule = defineModule({

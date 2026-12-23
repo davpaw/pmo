@@ -15,7 +15,7 @@ const sendOne = (store) => { const sent = store.proposeEligibility({ minGpa: 2.2
 test('the nav label and the screen title use one noun, Decisions, in both languages', () => {
   const store = asDirector(host())
   const out = page(store)
-  assert.ok(store.meta.routes['aid-director'].some((route) => route.id === 'inbox' && route.label === 'Decisions'))
+  assert.ok(store.meta.routes['aid-director'].some((route) => route.id === 'inbox' && route.label.messages['en-US'] === 'Decisions'))
   assert.match(out, /<h1 id="queue-title">Decisions<\/h1>/)
   assert.doesNotMatch(out, /Needs your decision/)
   store.setPreferences({ language: 'es-US', locale: 'es-US' })
