@@ -3307,12 +3307,16 @@
       "pilotPages": [
         {
           "id": "caseload",
-          "label": "Caseload",
+          "label": {
+            "messageKey": "services.route.caseload"
+          },
           "href": "#/support-coach/caseload"
         },
         {
           "id": "routing",
-          "label": "Case routing",
+          "label": {
+            "messageKey": "services.route.routing"
+          },
           "href": "#/support-coach/routing"
         }
       ],
@@ -3397,12 +3401,16 @@
       "pilotPages": [
         {
           "id": "credentials",
-          "label": "Credentials",
+          "label": {
+            "messageKey": "services.route.credentials"
+          },
           "href": "#/id-office/credentials"
         },
         {
           "id": "production",
-          "label": "Card production",
+          "label": {
+            "messageKey": "services.route.production"
+          },
           "href": "#/id-office/production"
         }
       ],
@@ -3478,22 +3486,30 @@
       "pilotPages": [
         {
           "id": "access",
-          "label": "Access",
+          "label": {
+            "messageKey": "services.route.access"
+          },
           "href": "#/department-admin/access"
         },
         {
           "id": "inbox",
-          "label": "Decisions",
+          "label": {
+            "messageKey": "services.route.inbox"
+          },
           "href": "#/department-admin/inbox"
         },
         {
           "id": "reviews",
-          "label": "Review schedule",
+          "label": {
+            "messageKey": "services.route.reviews"
+          },
           "href": "#/department-admin/reviews"
         },
         {
           "id": "separation",
-          "label": "Separation of duties",
+          "label": {
+            "messageKey": "services.route.separation"
+          },
           "href": "#/department-admin/separation"
         }
       ],
@@ -3507,22 +3523,30 @@
       "pilotPages": [
         {
           "id": "access",
-          "label": "Access",
+          "label": {
+            "messageKey": "services.route.access"
+          },
           "href": "#/access-admin/access"
         },
         {
           "id": "inbox",
-          "label": "Decisions",
+          "label": {
+            "messageKey": "services.route.inbox"
+          },
           "href": "#/access-admin/inbox"
         },
         {
           "id": "reviews",
-          "label": "Review schedule",
+          "label": {
+            "messageKey": "services.route.reviews"
+          },
           "href": "#/access-admin/reviews"
         },
         {
           "id": "separation",
-          "label": "Separation of duties",
+          "label": {
+            "messageKey": "services.route.separation"
+          },
           "href": "#/access-admin/separation"
         }
       ],
@@ -4255,8 +4279,8 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": null,
-    "committedAt": null,
+    "commit": "954323e28087af6acc4b472e0d4fc7df200c4c44",
+    "committedAt": "2026-12-23T08:07:22-05:00",
     "sha256": "5477ab8c8b66ee12c1fe7e30aa31461f37c7e707526b873c5008d53bd6499822",
     "stepCounts": {
       "complete": 986,

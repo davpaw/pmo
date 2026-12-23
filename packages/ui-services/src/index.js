@@ -1,5 +1,5 @@
 import { servicePlatform } from './api.js'
-import { definePart, defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
+import { definePart, defineModule, roleOf, routeAssistant, routeLabel } from '@highered/ui-kernel'
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
 import { DEFAULT_SUPPORT_RULE, applySupportRuleChange } from '@highered/student-support'
 import { DEFAULT_ISSUE_RULE, applyIssueRuleChange } from '@highered/student-id'
@@ -206,14 +206,16 @@ export const accessPart = definePart({
   },
 })
 
+const DECISIONS_ROUTE = Object.freeze({ ...decisionInboxRoute, label: routeLabel('services.route.inbox', { 'en-US': 'Decisions', 'es-US': 'Decisiones' }) })
+
 export const SERVICES_ROUTES = Object.freeze({
-  caseload: Object.freeze({ id: 'caseload', label: 'Caseload', icon: '☰' }),
-  credentials: Object.freeze({ id: 'credentials', label: 'Credentials', icon: '▣' }),
-  access: Object.freeze({ id: 'access', label: 'Access', icon: '⚿' }),
-  separation: Object.freeze({ id: 'separation', label: 'Separation of duties', icon: '⚙' }),
-  routing: Object.freeze({ id: 'routing', label: 'Case routing', icon: '⇄' }),
-  production: Object.freeze({ id: 'production', label: 'Card production', icon: '▤' }),
-  reviews: Object.freeze({ id: 'reviews', label: 'Review schedule', icon: '◷' }),
+  caseload: Object.freeze({ id: 'caseload', label: routeLabel('services.route.caseload', { 'en-US': 'Caseload', 'es-US': 'Casos' }), icon: '☰' }),
+  credentials: Object.freeze({ id: 'credentials', label: routeLabel('services.route.credentials', { 'en-US': 'Credentials', 'es-US': 'Credenciales' }), icon: '▣' }),
+  access: Object.freeze({ id: 'access', label: routeLabel('services.route.access', { 'en-US': 'Access', 'es-US': 'Acceso' }), icon: '⚿' }),
+  separation: Object.freeze({ id: 'separation', label: routeLabel('services.route.separation', { 'en-US': 'Separation of duties', 'es-US': 'Separación de funciones' }), icon: '⚙' }),
+  routing: Object.freeze({ id: 'routing', label: routeLabel('services.route.routing', { 'en-US': 'Case routing', 'es-US': 'Asignación de casos' }), icon: '⇄' }),
+  production: Object.freeze({ id: 'production', label: routeLabel('services.route.production', { 'en-US': 'Card production', 'es-US': 'Producción de tarjetas' }), icon: '▤' }),
+  reviews: Object.freeze({ id: 'reviews', label: routeLabel('services.route.reviews', { 'en-US': 'Review schedule', 'es-US': 'Calendario de revisiones' }), icon: '◷' }),
 })
 
 /** Support coach: how many cases are open and waiting, and how long a case may wait. */
@@ -267,7 +269,7 @@ export const departmentAdminModule = defineModule({
   platform: servicePlatform('department-admin'),
   requires: [accessPart],
   role: roleOf('department-admin', 'access'),
-  routes: [SERVICES_ROUTES.access, decisionInboxRoute, SERVICES_ROUTES.separation, SERVICES_ROUTES.reviews],
+  routes: [SERVICES_ROUTES.access, DECISIONS_ROUTE, SERVICES_ROUTES.separation, SERVICES_ROUTES.reviews],
   views: { access: renderAccess, inbox: renderDecisionInbox, separation: renderSeparation, reviews: renderReviewSchedule },
   grants: ['access.request'],
   assistant: routeAssistant({
@@ -288,7 +290,7 @@ export const accessAdminModule = defineModule({
   platform: servicePlatform('access-admin'),
   requires: [accessPart],
   role: roleOf('access-admin', 'inbox'),
-  routes: [decisionInboxRoute, SERVICES_ROUTES.access, SERVICES_ROUTES.separation, SERVICES_ROUTES.reviews],
+  routes: [DECISIONS_ROUTE, SERVICES_ROUTES.access, SERVICES_ROUTES.separation, SERVICES_ROUTES.reviews],
   views: { inbox: renderDecisionInbox, access: renderAccess, separation: renderSeparation, reviews: renderReviewSchedule },
   grants: ['rules.separation', 'access.review', 'rules.review'],
   assistant: routeAssistant({
