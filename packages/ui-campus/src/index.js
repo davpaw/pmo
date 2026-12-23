@@ -14,6 +14,7 @@ import { campusApi, campusResources } from './api.js'
 import { diningExtrasPart } from './dining-part.js'
 import { announcementDraftPart } from './announcements-part.js'
 import { eventsPart } from './events-part.js'
+import { moderationReviewPart } from './moderation-part.js'
 import { housingHomeRoute, renderHousingHome } from './housing-home.js'
 import { housingMobile, housingMobileText } from './housing-mobile.js'
 
@@ -270,7 +271,7 @@ export const safetyResponderModule = defineModule({
 export const eventsModeratorModule = defineModule({
   id: 'events-moderator',
   platform: { roles: ['events-moderator'], routes: campusResources['events-moderator'], domain: campusApi },
-  requires: [announcementPart, moderationPart, eventsPart],
+  requires: [announcementPart, moderationPart, moderationReviewPart, eventsPart],
   role: roleOf('events-moderator', 'announcements'),
   routes: [CAMPUS_ROUTES.announcements, CAMPUS_ROUTES.events, CAMPUS_ROUTES.moderation],
   views: { announcements: renderAnnouncements, events: renderEvents, moderation: renderModeration },

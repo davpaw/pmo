@@ -9,9 +9,11 @@ import { diningMessage, plainOf } from './dining-copy.js'
 import { announcementMessage } from './announcements-copy.js'
 import { eventMessage } from './events-copy.js'
 import { EVENT_GROUPS, STALE_DRAFT_DAYS, eventRows } from './events-part.js'
+import { moderationMessage } from './moderation-copy.js'
+import { REPORT_DECISIONS, reportRows, suggestDecision, thresholdEffect, thresholdHistory } from './moderation-part.js'
 import {
   AUDIENCE_LABEL, STATUS_CHIP, announcementStatus, campusLifeData, crewSummary, diningData, disclosureSummary, fineSummary, gateSample,
-  housingData, moderationData, parkingData, roommateSummary, safetyData,
+  housingData, parkingData, roommateSummary, safetyData,
 } from './data.js'
 
 const errorsOf = (list) => list.length > 0 && html`<div class="notice notice--warn" role="alert"><ul class="plain">${list.map((item) => html`<li>${item}</li>`)}</ul></div>`
@@ -329,24 +331,72 @@ export const renderAnnouncements = (state) => {
   </section>`
 }
 
-/** Reported posts: how many wait, which are urgent, and the threshold that sends a post to review. */
+/** Reported posts: what waits, in words, one post opened for a proposed decision, and the threshold with its effect and history. */
 export const renderModeration = (state) => {
-  const { summary, queue } = moderationData(state.moderationRule)
+  const m = (id, values) => moderationMessage(state, id, values)
+  const format = createFormatters(state.preferences)
+  const n = (value) => plainOf(format.number(value))
+  const rule = state.moderationRule
+  const limit = MODERATION_RULE_LIMITS.reviewAfterReports
+  const owner = state.role === 'events-moderator'
+  const rows = reportRows(rule)
+  const kindOf = (row) => plainOf(m(`kind.${row.targetKind}`))
+  const reasonsOf = (row) => plainOf(format.list(row.reasons.map((reason) => plainOf(m(`reason.${reason}`)))))
+  const open = state.modOpen ? rows.find((row) => row.targetKind === state.modOpen.targetKind && row.targetId === state.modOpen.targetId) : null
+  const proposal = state.modProposal ?? null
+  const recorded = state.modRecorded ?? null
+  const decisionOf = (value) => plainOf(m(`decision.${value}`))
+  const idsOf = (value) => ({ kind: plainOf(m(`kind.${value.targetKind}`)), id: value.targetId })
+  const suggestion = open ? suggestDecision(open, rule) : null
+  const effect = owner && state.modPreview != null && state.modPreview !== rule.reviewAfterReports ? thresholdEffect(rule, state.modPreview) : null
+  const history = thresholdHistory(state.ledger)
+  const count = (kind, urgent) => n(rows.filter((row) => (kind ? row.targetKind === kind : true) && (!urgent || row.urgent)).length)
   return html`<section aria-labelledby="mod-h">
-    <h2 id="mod-h">Reported posts</h2>
+    <h2 id="mod-h">${m('title')}</h2>
     ${pausedNote(state)}
     ${errorsOf(state.moderationRuleErrors)}
-    <div class="card">
-      <h3>Waiting for review</h3>
+    <div class="card" data-moderation-counts>
+      <h3>${m('counts.title')}</h3>
       <dl class="impact">
-        <div><dt>Waiting</dt><dd>${summary.waiting}</dd></div>
-        <div><dt>Urgent</dt><dd>${summary.urgent}</dd></div>
-        <div><dt>Messages</dt><dd>${summary.messages}</dd></div>
-        <div><dt>Events</dt><dd>${summary.events}</dd></div>
+        <div><dt>${m('counts.waiting')}</dt><dd>${count()}</dd></div>
+        <div><dt>${m('counts.urgent')}</dt><dd>${count(null, true)}</dd></div>
+        <div><dt>${m('counts.messages')}</dt><dd>${count('message')}</dd></div>
+        <div><dt>${m('counts.events')}</dt><dd>${count('event')}</dd></div>
       </dl>
-      <ul class="plain">${queue.map((item) => html`<li class="row row--between" data-report="${item.targetId}"><span>${item.targetKind} · ${item.reports} ${item.reports === 1 ? 'report' : 'reports'} · ${item.reasons.join(', ')}</span>${item.urgent ? statusPill({ label: 'Urgent', tone: 'danger' }) : statusPill({ label: 'Review', tone: 'warn' })}</li>`)}</ul>
-      <p class="small muted">Reporters are never named. A safety report goes to review at once; others after ${state.moderationRule.reviewAfterReports} reports. ${SAMPLE_NOTE}</p>
+      <p class="small muted">${m('counts.note')}</p>
+      ${rows.length === 0 ? html`<p class="small muted">${m('list.empty')}</p>` : html`<ul class="plain">${rows.map((item) => html`<li data-report="${item.targetId}"><div class="row row--between"><span>${m('row.line', { kind: kindOf(item), id: item.targetId, reports: item.reports, reasons: reasonsOf(item) })}</span>${item.urgent ? statusPill({ label: m('badge.urgent'), tone: 'danger' }) : statusPill({ label: m('badge.review'), tone: 'warn' })}</div>
+        ${owner ? html`<div class="row">${button({ label: m(open && open.targetId === item.targetId && open.targetKind === item.targetKind ? 'open.close' : 'open.button', { kind: kindOf(item), id: item.targetId }), attributes: { 'aria-expanded': open && open.targetId === item.targetId && open.targetKind === item.targetKind ? 'true' : 'false' }, data: { action: 'report-open', kind: item.targetKind, target: item.targetId } })}</div>` : ''}</li>`)}</ul>`}
+      <p class="small muted">${m('rule.note', { count: rule.reviewAfterReports })} ${m('sample.note')}</p>
     </div>
-    ${ruleForm({ form: 'moderation-rule', id: 'moderation-after', title: 'Reports before review', field: 'reviewAfterReports', limit: MODERATION_RULE_LIMITS.reviewAfterReports, value: state.moderationRule.reviewAfterReports, unit: 'Reports on one post', note: 'A post with this many reports waits for a reviewer.', owner: state.role === 'events-moderator' })}
+    ${open ? html`<div class="card" data-report-detail="${open.targetId}">
+      <h3>${m('detail.title', { kind: kindOf(open), id: open.targetId })}</h3>
+      <p>${m('detail.reasons', { reasons: reasonsOf(open) })}</p>
+      <p>${m('detail.reports', { reports: open.reports })}</p>
+      <p>${open.urgent ? m('detail.urgent') : m('detail.due')}</p>
+      <p class="small muted">${m('detail.noText')}</p>
+      <div class="notice" data-report-suggestion><strong>${m('assist.title')}</strong>
+        <p>${m(`assist.${suggestion}`)}</p>
+        <p class="small">${m('assist.reply', { decision: decisionOf(suggestion), ...idsOf(open) })}</p>
+        <p class="small muted">${m('assist.note')}</p></div>
+      <div class="row">${REPORT_DECISIONS.map((decision) => button({ label: m(`propose.${decision}`), kind: suggestion === decision ? 'primary' : 'secondary', data: { action: 'report-propose', decision } }))}</div>
+      ${proposal ? html`<div class="notice" role="status" data-report-proposal><p>${m('propose.summary', { decision: decisionOf(proposal.decision), ...idsOf(proposal) })}</p>
+        <div class="row">${button({ label: m('propose.confirm'), kind: 'primary', data: { action: 'report-confirm' } })}${button({ label: m('propose.cancel'), data: { action: 'report-cancel' } })}</div></div>` : ''}
+      <p class="small muted">${m('gap.note')}</p>
+    </div>` : ''}
+    ${recorded ? html`<div class="notice" role="status" data-report-recorded><p>${m('propose.recorded', { decision: decisionOf(recorded.decision), ...idsOf(recorded) })}</p></div>` : ''}
+    ${owner ? html`<form class="card" data-form="moderation-rule">
+      <h3>${m('threshold.title')}</h3>
+      <div class="fields"><div class="field"><label for="moderation-after">${m('threshold.label')}</label>
+        <input id="moderation-after" name="reviewAfterReports" type="number" min="${limit.min}" max="${limit.max}" step="1" value="${state.modPreview ?? rule.reviewAfterReports}" data-change="moderation-preview" /></div></div>
+      <p class="small muted">${m('threshold.hint', { min: n(limit.min), max: n(limit.max) })}</p>
+      ${effect ? html`<div class="notice" role="status" data-threshold-effect><strong>${m('effect.title', { count: state.modPreview })}</strong>
+        <p>${m('effect.counts', { waiting: effect.waiting, now: n(effect.now) })}</p>
+        <p>${effect.added > 0 ? m('effect.added', { count: effect.added }) : effect.removed > 0 ? m('effect.removed', { count: effect.removed }) : m('effect.same')}</p></div>` : ''}
+      ${button({ label: m('threshold.save'), kind: 'primary', type: 'submit' })}
+    </form>
+    <div class="card" data-threshold-history>
+      <h3>${m('history.title')}</h3>
+      ${history.length === 0 ? html`<p class="small muted">${m('history.none')}</p>` : html`<ul class="plain">${history.map((item) => html`<li>${item.from == null ? m('history.unknown', { by: item.by, when: plainOf(format.dateTime(item.at)) }) : m('history.row', { by: item.by, when: plainOf(format.dateTime(item.at)), from: n(item.from), to: n(item.to) })}</li>`)}</ul>`}
+    </div>` : html`<div class="card"><p class="small muted">${m('threshold.owner')}</p></div>`}
   </section>`
 }
