@@ -10,7 +10,7 @@ import { POLICY_ASSURANCE_VERSION, POLICY_FINDING_VERSION, policyFindingRecordEr
  */
 export const POLICY_MOBILE_MESSAGES = Object.freeze({
   'en-US': {
-    'findings.title': 'Findings and reviews',
+    'findings.title': 'Findings',
     'findings.question': 'Show open findings and overdue reviews',
     'findings.summary': '{open, plural, one {# open finding} other {# open findings}}',
     'findings.overdue': '{overdue, plural, one {# overdue policy review} other {# overdue policy reviews}}',
@@ -33,17 +33,17 @@ export const POLICY_MOBILE_MESSAGES = Object.freeze({
     'answer.detail': 'This question is answered on the {screen} screen.',
   },
   'es-US': {
-    'findings.title': 'Hallazgos y revisiones',
+    'findings.title': 'Hallazgos',
     'findings.question': 'Mostrar hallazgos abiertos y revisiones vencidas',
     'findings.summary': '{open, plural, one {# hallazgo abierto} other {# hallazgos abiertos}}',
     'findings.overdue': '{overdue, plural, one {# revisión de política vencida} other {# revisiones de política vencidas}}',
     'drafts.title': 'Mis borradores',
     'drafts.question': 'Mostrar mis borradores',
     'drafts.summary': '{count, plural, =0 {No tiene borradores} one {# borrador suyo} other {# borradores suyos}}',
-    'review.title': 'Cola de revisión',
+    'review.title': 'Revisiones',
     'review.question': 'Mostrar la cola de revisión',
     'review.summary': '{count, plural, =0 {No hay nada pendiente de revisión} one {# borrador pendiente de revisión} other {# borradores pendientes de revisión}}',
-    'lab.title': 'Laboratorio de simulación',
+    'lab.title': 'Simulaciones',
     'lab.question': 'Abrir el laboratorio de simulación',
     'lab.summary': '{count, plural, =0 {No hay borradores para repetir con casos pasados} one {# borrador para repetir con casos pasados} other {# borradores para repetir con casos pasados}}',
     'screen.policy-findings': 'Hallazgos',

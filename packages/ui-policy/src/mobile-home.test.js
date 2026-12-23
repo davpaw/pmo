@@ -10,7 +10,11 @@ const clock = () => new Date('2026-10-18T14:00:00Z')
 const preferences = { language: 'en-US', locale: 'en-US', textSize: 1, dir: 'ltr' }
 const host = () => createHost({ modules: [policyModule], clock, preferences })
 const narrow = store => toHtml(renderApp(store.getState(), store.meta, '', { narrow: true }))
-const page = store => renderAppHtml(store.getState(), store.meta)
+const page = store => {
+  const state = store.getState()
+  if (!state.resources && state.route !== 'policy-home' && !state.openPolicyViews?.[state.route]) store.togglePolicyDetails(state.route)
+  return renderAppHtml(store.getState(), store.meta)
+}
 const summaries = store => Object.fromEntries(mobileCards(store.getState(), store.meta).cards.map(card => [card.id, card.summary]))
 const response = (body, status = 200) => ({ status, json: async () => body })
 const hex = (char, length) => char.repeat(length)
@@ -50,6 +54,7 @@ test('on a narrow screen the AI section comes before the cards, every card opens
   assert.doesNotMatch(out, /data-form="propose-draft"/)
   for (const route of ['policy-drafts', 'policy-review', 'policy-simulation', 'policy-findings']) { assert.equal(store.navigate(route).ok, true); assert.equal(store.getState().route, route) }
   assert.equal(store.navigate('studio').ok, true)
+  store.togglePolicyDetails('studio')
   assert.match(narrow(store), /data-form="propose-draft"/)
 })
 
@@ -117,7 +122,7 @@ test('card text is whole in both languages with key and placeholder parity, and 
   const store = connected({ findings: [finding(1)], drafts: [draft('d1', 'in_review')], overdue: 1 }); await store.ready
   store.setPreferences({ language: 'es-US', locale: 'es-US', dir: 'rtl', textSize: 2 })
   assert.deepEqual(summaries(store), { findings: '1 hallazgo abierto · 1 revisión de política vencida', drafts: '1 borrador suyo', review: '1 borrador pendiente de revisión', lab: '1 borrador para repetir con casos pasados' })
-  assert.deepEqual(mobileCards(store.getState(), store.meta).cards.map(card => card.title), ['Hallazgos y revisiones', 'Mis borradores', 'Cola de revisión', 'Laboratorio de simulación'])
+  assert.deepEqual(mobileCards(store.getState(), store.meta).cards.map(card => card.title), ['Hallazgos', 'Mis borradores', 'Revisiones', 'Simulaciones'])
   const out = toHtml(renderApp(store.getState(), store.meta, '', { narrow: true }))
   assert.match(out, /Mis borradores/)
 })

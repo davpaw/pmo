@@ -36,6 +36,7 @@ const probe = async () => {
       store.reset()
       store.setPreferences({ language, locale: language, dir, textSize: 2 })
       store.navigate('policy-drafts')
+      document.querySelector('[data-action="policy-details"][aria-expanded="false"]')?.click()
       await until(() => document.querySelector('#app h1')?.textContent.includes(title), `${label}: the screen did not draw`)
       check(document.documentElement.dir === dir, `${label}: direction not applied`)
       check(document.querySelectorAll('#app h1').length === 1, `${label}: not one h1 (${document.querySelectorAll('#app h1').length})`)

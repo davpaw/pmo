@@ -39,6 +39,7 @@ const probe = async () => {
       store.setPreferences({ language, locale: language, dir, textSize: 2 })
       store.setRole('policy')
       store.navigate('policy-review')
+      document.querySelector('[data-action="policy-details"][aria-expanded="false"]')?.click()
       await until(() => document.querySelector('#app h1')?.textContent.includes(title), `${label}: the screen did not draw`)
       check(document.documentElement.dir === dir, `${label}: direction not applied`)
       check(document.querySelectorAll('#app h1').length === 1, `${label}: not one h1 (${document.querySelectorAll('#app h1').length})`)
@@ -56,6 +57,7 @@ const probe = async () => {
       fits(label + '/author'); named(label + '/author'); inside(label + '/author')
       store.setRole('registrar')
       store.navigate('policy-review')
+      document.querySelector('[data-action="policy-details"][aria-expanded="false"]')?.click()
       await until(() => document.querySelector('[data-review] [data-form=review]'), `${label}: the reviewer has no decision form`)
       text = document.querySelector('#app main').textContent
       for (const word of [reason, ask]) check(text.includes(word), `${label}: '${word}' is missing`)

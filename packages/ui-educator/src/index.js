@@ -47,6 +47,10 @@ export const educatorPart = definePart({
   state: (ctx) => ({ person: INSTRUCTOR, classes: classesTaught(INSTRUCTOR), activeClassId: null, roster: [], classNames: {}, teacherNames: {}, changes: [], problem: null, grades: {}, gradeFilter: { section: '', search: '' }, activeStudentId: null, intake: null, finalRequests: {}, missingNames: [] }),
   onRoleChange: () => ({ problem: null }),
   actions: (ctx) => ({
+    togglePrivacyDetails() {
+      ctx.set({ privacyDetails: !ctx.get().privacyDetails })
+      return { ok: true }
+    },
     selectClass(id) {
       if (!ctx.can('class.view')) return ctx.denied()
       const state = ctx.get()
@@ -211,6 +215,7 @@ export const educatorPart = definePart({
   }),
   bindings: {
     click: {
+      'educator-privacy': store => store.togglePrivacyDetails(),
       'select-class': (store, el) => store.selectClass(el.dataset.id),
       'select-student': (store, el, ui) => { ui?.focusAfter('#gb-grade'); return store.selectStudent(el.dataset.id) },
       'prev-student': (store, el, ui) => { ui?.focusAfter('#gb-grade'); return store.selectStudent(el.dataset.id) },
@@ -238,6 +243,20 @@ export const educatorModule = defineModule({
   role: roleOf('educator', 'classes'),
   routes: [ROUTES.classes, ROUTES.gradebook, ROUTES['grade-intake'], ROUTES['grade-history'], ROUTES['class-setup']],
   views: { classes: renderClasses, gradebook: renderGradebook, 'grade-intake': renderIntakeRoute, 'grade-history': renderHistory, 'class-setup': renderSetup },
+  asks: [{
+    id: 'classes', route: 'classes', grant: 'class.view',
+    title: routeLabel('educator.ask.load', { 'en-US': 'Teaching load', 'es-US': 'Carga docente' }),
+    example: routeLabel('educator.ask.classes', { 'en-US': 'Show classes', 'es-US': 'Ver clases' }),
+    box: {
+      relevant: state => Array.isArray(state.classes) && !state.identity && !state.actor,
+      values: state => {
+        const f = new Intl.NumberFormat(state.preferences.locale)
+        const es = state.preferences.language === 'es-US'
+        return [{ label: es ? 'Clases' : 'Classes', value: f.format(state.classes.length) },
+          { label: es ? 'Plazas ocupadas' : 'Roster seats', value: f.format(state.classes.reduce((n, item) => n + item.size, 0)) }]
+      },
+    },
+  }],
   grants: ['class.view', 'class.setup', 'roster.report', 'grades.enter', 'grades.finalize', 'grades.unlock'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “Show my classes”',
@@ -246,7 +265,7 @@ export const educatorModule = defineModule({
       { id: 'intake', match: /import|upload|spreadsheet|csv|scan|ocr|voice|transcript|paste/, route: 'grade-intake' },
       { id: 'history', match: /history|audit|trail|log/, route: 'grade-history' },
       { id: 'gradebook', match: /grade|gradebook|finalize|unlock|score/, route: 'gradebook' },
-      { id: 'classes', match: /class|roster|student|section|course/, route: 'classes' },
+      { id: 'classes', match: /class|clase|roster|student|section|course|curso/, route: 'classes' },
       { id: 'setup', match: /setup|set up|rename|teacher name/, route: 'class-setup' },
     ],
   }),

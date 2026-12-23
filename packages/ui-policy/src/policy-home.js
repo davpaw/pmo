@@ -5,12 +5,12 @@ export const POLICY_HOME_MESSAGES = Object.freeze({
   'en-US': {
     home: 'Home',
     open: 'Open Overview',
-    detail: 'Open the Overview to see assurance counts, owner and review queues, and to start a draft.',
+    detail: 'Sample policies. Transfers above the limit need review.',
   },
   'es-US': {
     home: 'Inicio',
     open: 'Abrir Resumen',
-    detail: 'Abra el Resumen para ver los recuentos de garantía, las colas de responsables y de revisión, y para iniciar un borrador.',
+    detail: 'Políticas de muestra. Las transferencias que exceden el límite requieren revisión.',
   },
 })
 

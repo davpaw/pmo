@@ -1,3 +1,4 @@
+import { detailsOpen } from './summary.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHost, defineModule, renderAppHtml, roleOf, verifyLedger } from '@highered/ui-kernel'
@@ -7,7 +8,11 @@ const clock = () => new Date('2026-10-18T14:00:00Z')
 const landing = () => createHost({ modules: [policyModule], clock })
 // The policy role lands on Home since 8.20.14; most tests here work on the Overview.
 const standalone = () => { const store = landing(); store.navigate('studio'); return store }
-const page = (store) => renderAppHtml(store.getState(), store.meta)
+const page = store => {
+  const state = store.getState()
+  if (!state.remote && !state.identity && !state.resources && state.route !== 'policy-home' && !detailsOpen(state, state.route)) store.togglePolicyDetails(state.route)
+  return renderAppHtml(store.getState(), store.meta)
+}
 // The policy role plus a second role that holds the review grant. The policy role lands on Home, so go to the studio.
 const withReviewerStore = () => {
   const reviewer = defineModule({ ...policyModule, id: 'policy-review-fixture', role: roleOf('registrar', 'studio'), grants: ['policy.review'] })

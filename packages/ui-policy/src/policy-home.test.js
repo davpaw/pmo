@@ -15,6 +15,8 @@ test('policy Home is the landing route beside the Overview and opens it on a wid
   assert.match(page(store), /data-action="navigate" data-route="studio"[^>]*>Open Overview/)
   assert.doesNotMatch(page(store), /data-form="propose-draft"/)
   store.navigate('studio')
+  assert.match(page(store), /data-action="policy-details"/)
+  store.togglePolicyDetails('studio')
   assert.match(page(store), /data-form="propose-draft"/)
   store.navigate('policy-home')
   assert.match(page(store), /Open Overview/)

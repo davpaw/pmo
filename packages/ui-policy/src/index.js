@@ -1,13 +1,26 @@
 import { reviewPart, reviewPlatform } from '@highered/ui-review'
-import { defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
-import { createPolicyWorkspace, policyWorkspaceRoutes, policyWorkspaceResource, renderPolicyWorkspaceUnavailable, governancePart, renderStudio, renderStudioBanner, renderStudioDrafts, renderStudioFindings, renderStudioHistory, renderStudioLab, renderStudioLibrary, renderStudioReview, studioIntent } from '@highered/ui-governance'
+import { defineModule, definePart, roleOf, routeAssistant } from '@highered/ui-kernel'
+import { createPolicyWorkspace, policyWorkspaceRoutes, policyWorkspaceResource, governancePart, renderStudio, renderStudioBanner, renderStudioDrafts, renderStudioFindings, renderStudioHistory, renderStudioLab, renderStudioLibrary, renderStudioReview, studioIntent } from '@highered/ui-governance'
 import { html } from '@highered/shared-ui'
+import { detailsOpen, summaryView, transferAsk } from './summary.js'
 import { renderCommitteeReview } from './committee-review.js'
 import { policyHomeRoute, renderPolicyHome } from './policy-home.js'
 import { policyMobile, policyMobileIntents } from './policy-mobile.js'
 export { renderCommitteeReview } from './committee-review.js'
 export { POLICY_OUTCOMES, openPolicyCycle, policyDecisionHandoff, policyReviewPath, policyRubric, reviewerPanel } from './review-workspace.js'
 const policyDomain = createPolicyWorkspace()
+const policyDisclosure = definePart({
+  id: 'policy-disclosure',
+  actions: ctx => ({
+    togglePolicyDetails(route) {
+      if (!policyWorkspaceRoutes.some(item => item.id === route)) return { ok: false, code: 'UNKNOWN_ROUTE' }
+      const open = ctx.get().openPolicyViews ?? {}
+      ctx.set({ openPolicyViews: { ...open, [route]: !detailsOpen(ctx.get(), route) } })
+      return { ok: true }
+    },
+  }),
+  bindings: { click: { 'policy-details': (store, el) => store.togglePolicyDetails(el.dataset.id) } },
+})
 /**
  * Policy author module: draft a policy change, replay it on past cases, and
  * send it for review. The author can never review their own change.
@@ -22,17 +35,25 @@ export const policyModule = defineModule({
     routes: { 'policy-home': [{ ...policyWorkspaceResource, id: 'policy-home-inventory', quiet: true }, { ...policyWorkspaceResource, id: 'policy-home-findings', path: '/v1/platform/policy-findings', quiet: true }, { ...policyWorkspaceResource, id: 'policy-home-drafts', path: '/v1/platform/policies/drafts', quiet: true }], ...Object.fromEntries(policyWorkspaceRoutes.map(route => [route.id, [policyWorkspaceResource]])) },
     domain: policyDomain,
   }, 'policy-review'),
-  requires: [governancePart, reviewPart],
+  requires: [governancePart, reviewPart, policyDisclosure],
   role: roleOf('policy', 'policy-home'),
   routes: [policyHomeRoute, ...policyWorkspaceRoutes],
-  views: { 'policy-home': renderPolicyHome, ...Object.fromEntries(policyWorkspaceRoutes.map(route => [route.id, route.id === 'studio' ? (state,meta) => html`${renderStudioBanner(state)}${renderStudio(state,meta)}` : route.id === 'policy-drafts' ? (state,meta) => html`${renderStudioBanner(state)}${renderStudioDrafts(state,meta)}` : route.id === 'policy-findings' ? (state,meta) => html`${renderStudioBanner(state)}${renderStudioFindings(state,meta)}` : route.id === 'policy-history' ? (state,meta) => html`${renderStudioBanner(state)}${renderStudioHistory(state,meta)}` : route.id === 'policy-library' ? (state,meta) => html`${renderStudioBanner(state)}${renderStudioLibrary(state,meta)}` : route.id === 'policy-simulation' ? (state,meta) => html`${renderStudioBanner(state)}${renderStudioLab(state,meta)}` : route.id === 'policy-review' ? (state,meta) => html`${renderStudioBanner(state)}${renderCommitteeReview(state)}${renderStudioReview(state,meta)}` : renderPolicyWorkspaceUnavailable])) },
+  views: {
+    'policy-home': renderPolicyHome,
+    ...Object.fromEntries(Object.entries({
+      studio: renderStudio, 'policy-drafts': renderStudioDrafts, 'policy-findings': renderStudioFindings,
+      'policy-history': renderStudioHistory, 'policy-library': renderStudioLibrary, 'policy-simulation': renderStudioLab,
+      'policy-review': (state, meta) => html`${renderCommitteeReview(state)}${renderStudioReview(state, meta)}`,
+    }).map(([route, render]) => [route, summaryView(route, (state, meta) => html`${renderStudioBanner(state)}${render(state, meta)}`)])),
+  },
+  asks: [transferAsk],
   grants: ['policy.author'],
   // The mobile home (8.20.15): four cards over existing screens, after the AI section. Each card only opens a screen.
   mobile: policyMobile,
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “Show policy drafts”',
     hint: 'For example: show policy drafts.',
-    intents: [...policyMobileIntents, studioIntent],
+    intents: [...policyMobileIntents, { id: 'transfer-policy', match: /transfer|transferencia/, route: 'policy-home' }, studioIntent],
   }),
   tour: [
     'Start a draft that raises the transfer limit, then run the simulation.',

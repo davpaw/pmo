@@ -44,14 +44,13 @@ export const renderClasses = (state) => {
   const active = classOf(state, state.activeClassId)
   return html`<section aria-labelledby="classes-h" data-educator-classes>
     <h2 id="classes-h">${T(state, 'classes.title')}</h2>
-    <p class="small muted">${T(state, 'classes.intro')}</p>
-    <p class="small muted" data-synthetic>${T(state, 'classes.synthetic')}</p>
+    ${state.composed ? '' : html`<p class="small muted" data-synthetic>${T(state, 'classes.synthetic')}</p>`}
     ${state.problem && html`<div class="notice notice--warn" role="alert" data-educator-problem>${errorText(state, state.problem)}</div>`}
     ${state.classes.length === 0 ? html`<p class="muted" data-classes-empty>${T(state, 'classes.none')}</p>` : state.classes.map((item) => html`<article class="card" data-class="${item.id}" data-selected="${item.id === state.activeClassId ? 'yes' : 'no'}">
       <h3>${titleOf(state, item)}</h3>
       <p class="small muted">${T(state, 'classes.card', { term: item.term, sections: item.sections.length, size: item.size })}</p>
       ${classStatus(state, item)}
-      <button type="button" class="btn ${item.id === state.activeClassId ? 'btn--primary' : ''}" data-action="select-class" data-id="${item.id}" aria-pressed="${item.id === state.activeClassId ? 'true' : 'false'}">${item.id === state.activeClassId ? T(state, 'classes.selected') : T(state, 'classes.open', { title: titleOf(state, item) })}</button>
+      <button type="button" class="btn ${item.id === state.activeClassId ? 'btn--primary' : ''}" aria-label="${T(state, 'classes.open', { title: titleOf(state, item) })}" data-action="select-class" data-id="${item.id}" aria-pressed="${item.id === state.activeClassId ? 'true' : 'false'}">${item.id === state.activeClassId ? T(state, 'classes.selected') : T(state, 'classes.openShort')}</button>
     </article>`)}
     ${active ? html`<section aria-labelledby="roster-h" data-roster="${active.id}">
       <h2 id="roster-h">${T(state, 'roster.title', { title: titleOf(state, active) })}</h2>
@@ -66,7 +65,10 @@ export const renderClasses = (state) => {
         <button type="submit" class="btn">${T(state, 'roster.reportSend')}</button>
       </form>`}
     </section>` : html`<p class="muted" data-roster-empty>${T(state, 'roster.empty')}</p>`}
-    ${renderPrivacy(state)}
+    <p data-educator-boundaries>${T(state, 'privacy.short')}</p>
+    ${state.composed ? html`<details><summary class="btn">${T(state, 'privacy.title')}</summary>${renderPrivacy(state)}</details>` : html`
+      <button type="button" class="btn" data-action="educator-privacy" aria-expanded="${Boolean(state.privacyDetails)}">${T(state, 'privacy.title')}</button>
+      ${state.privacyDetails ? renderPrivacy(state) : ''}`}
   </section>`
 }
 

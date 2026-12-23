@@ -43,7 +43,7 @@ const probe = async () => {
         check(ask && visible(ask) && (ask.compareDocumentPosition(cards[0]) & Node.DOCUMENT_POSITION_FOLLOWING), `${label}: the AI section must come before the cards`)
         const text = cards.map(card => card.textContent).join(' ')
         const spanish = language === 'es-US'
-        for (const word of spanish ? ['Hallazgos y revisiones', 'Mis borradores', 'Cola de revisión', 'Laboratorio de simulación', 'Datos de demostración:'] : ['Findings and reviews', 'My drafts', 'Review queue', 'Simulation lab', 'Demonstration data:']) check(text.includes(word), `${label}: the card text lacks ${word}`)
+        for (const word of spanish ? ['Hallazgos', 'Mis borradores', 'Revisiones', 'Simulaciones', 'Datos de demostración:'] : ['Findings', 'My drafts', 'Review queue', 'Simulation lab', 'Demonstration data:']) check(text.includes(word), `${label}: the card text lacks ${word}`)
         check(getComputedStyle(root).direction === dir, `${label}: direction was not applied`)
         const routes = cards.map(card => card.dataset.cardRoute)
         check(JSON.stringify(routes) === JSON.stringify(['policy-findings', 'policy-drafts', 'policy-review', 'policy-simulation']), `${label}: card routes ${routes}`)
@@ -63,8 +63,9 @@ const probe = async () => {
         }
       }
       store.navigate('studio'); await frame()
+      document.querySelector('[data-action="policy-details"][aria-expanded="false"]')?.click()
       check(root.querySelector('[data-form=propose-draft]') && root.querySelector('[data-source=synthetic]'), `${label}: the Overview screen is not shown`)
-      check(root.querySelector('#intent-input'), `${label}: the ask box is missing on the Overview`)
+      check(root.querySelector('form[data-form="ask"] input[name="utterance"]'), `${label}: the ask box is missing on the Overview`)
       check(document.documentElement.scrollWidth <= W + 1, `${label}: horizontal overflow on the Overview ${document.documentElement.scrollWidth} (${widest()})`)
       mounted.stop(); root.remove()
       out.push(label)
