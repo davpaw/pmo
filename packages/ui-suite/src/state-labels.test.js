@@ -104,7 +104,7 @@ test('the cell panel labels each screen it links, and hostile text stays escaped
   const host = store()
   for (const meta of [DEMO, PLATFORM]) {
     const panel = renderAppHtml({ ...host.getState(), hostView: 'atlas', drawer: { topic: 'atlas-cell', ref: 'dorms|housing-coordinator' } }, { ...host.meta, mode: meta.mode })
-    assert.match(panel, /<a href="#\/housing-coordinator\/housing">Housing<\/a> <code>#\/housing-coordinator\/housing<\/code> <span class="atlas-state"><span class="atlas-glyph[^>]*>[^<]+<\/span> (Live on the platform API|Sample data)<\/span>/)
+    assert.match(panel, /<a href="#\/housing-coordinator\/housing">campus\.route\.housing<\/a> <code>#\/housing-coordinator\/housing<\/code> <span class="atlas-state"><span class="atlas-glyph[^>]*>[^<]+<\/span> (Live on the platform API|Sample data)<\/span>/)
   }
   assert.ok(cellDrawer(host.getState(), { ref: 'dorms|housing-coordinator' }, DEMO).body)
   const hostile = renderAppHtml({ ...host.getState(), hostView: 'atlas', atlas: { ...host.getState().atlas, layout: 'screens', query: '<img src=x onerror=1>' } }, host.meta)

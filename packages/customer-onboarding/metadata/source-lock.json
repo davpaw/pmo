@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "metadataSha256": "2aa564b84a6760d1391632518a1491e9948e7229138b0be1e112e4daad458a6c",
+  "metadataSha256": "52f9ecc5a93adf792282a02d9c6fc3a51c6973db198ecbb77607925a7ee8e220",
   "entities": 37,
   "sources": [
     {
@@ -26,7 +26,7 @@
     },
     {
       "path": "src/contracts/gw-mcp-work-units.js",
-      "sha256": "1d9d8a7bd88e3c75fe99d02a49dea7def399a4233c3eb52d29a54b9b4481ab19",
+      "sha256": "5c7081aa2766552358262b9a7ae1311d713e9825c12568966be7548086a602c8",
       "revision": null,
       "schemaVersion": null,
       "status": "supported"

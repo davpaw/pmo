@@ -4152,7 +4152,7 @@
             },
             {
               "id": "6.1.112", "title": "Repair catalog extraction, public metadata and Atlas screen checks on main", "summary": "Implement docs/reports/MAIN-CATALOG-ATLAS-QUALITY.md. Main CI run 51344839102 records the baseline failures.",
-              "status": "roadmap", "kind": "build", "modules": ["customer-onboarding", "ui-suite"],
+              "status": "complete", "completedAt": "2026-12-23", "notes": "The Atlas presents a translated route descriptor by its registered message key. Verified housing route, state and escaping against that contract.", "evidence": ["docs/beta-core-manifest.json", "packages/customer-onboarding/metadata/source-lock.json", "packages/ui-suite/src/atlas.test.js", "packages/ui-suite/src/state-labels.test.js"], "kind": "build", "modules": ["customer-onboarding", "ui-suite"],
               "scope": { "docs": ["docs/beta-core-manifest.json", "docs/reports/MAIN-CATALOG-ATLAS-QUALITY.md"], "crossModuleReason": "Onboarding owns the public metadata lock and UI suite owns Atlas screen verification. Both fail the main quality gate." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review the derived artifacts against their sources." },

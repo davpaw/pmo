@@ -314,6 +314,11 @@
    "reason": "Domain module experience; comes over as a module."
   },
   {
+   "path": "packages/ui-catalog-browse",
+   "class": "core",
+   "reason": "Role-authorized academic catalog browsing UI."
+  },
+  {
    "path": "packages/ui-educator",
    "class": "core",
    "reason": "Domain module experience; comes over as a module."
