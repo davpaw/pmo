@@ -16,6 +16,7 @@ import { announcementDraftPart } from './announcements-part.js'
 import { eventsPart } from './events-part.js'
 import { moderationReviewPart } from './moderation-part.js'
 import { housingReviewPart } from './housing-part.js'
+import { parkingReviewPart } from './parking-part.js'
 import { housingHomeRoute, renderHousingHome } from './housing-home.js'
 import { housingMobile, housingMobileText } from './housing-mobile.js'
 
@@ -231,7 +232,7 @@ export const parkingManagerModule = defineModule({
   headerLayout: 'rail',
   id: 'parking-manager',
   platform: { roles: ['parking-manager'], routes: campusResources['parking-manager'], domain: campusApi },
-  requires: [parkingPart, finePart],
+  requires: [parkingPart, finePart, parkingReviewPart],
   role: roleOf('parking-manager', 'parking'),
   routes: [CAMPUS_ROUTES.parking],
   views: { parking: renderParking },

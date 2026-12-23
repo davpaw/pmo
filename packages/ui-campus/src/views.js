@@ -11,6 +11,8 @@ import { eventMessage } from './events-copy.js'
 import { EVENT_GROUPS, STALE_DRAFT_DAYS, eventRows } from './events-part.js'
 import { HOUSING_MESSAGES, housingMessage } from './housing-copy.js'
 import { coverHalls, minimumDraft, minimumEffect, reserveDraft, reserveEffect, settingHistory } from './housing-part.js'
+import { PARKING_MESSAGES, parkingMessage } from './parking-copy.js'
+import { crowdedDraft, crowdedEffect, crowdedWithAlternatives, fineAgeing, fineEffect, parkingHistory } from './parking-part.js'
 import { moderationMessage } from './moderation-copy.js'
 import { REPORT_DECISIONS, reportRows, suggestDecision, thresholdEffect, thresholdHistory } from './moderation-part.js'
 import {
@@ -19,7 +21,6 @@ import {
 } from './data.js'
 
 const errorsOf = (list) => list.length > 0 && html`<div class="notice notice--warn" role="alert"><ul class="plain">${list.map((item) => html`<li>${item}</li>`)}</ul></div>`
-const money = (cents) => `$${(cents / 100).toFixed(2)}`
 const SAMPLE_NOTE = 'Sample records for demonstration; a college publishes its own.'
 const label = (value) => String(value).replace(/-/g, ' ')
 
@@ -209,42 +210,113 @@ export const renderDining = (state) => {
   </section>`
 }
 
-const gateCard = () => html`<div class="card" data-card="gate">
-    <h3>Gate check</h3>
-    <ul class="plain">${gateSample().map((check) => html`<li class="row row--between"><span>${check.lot} · ${label(check.reason)}</span>${check.allowed ? statusPill({ label: 'Let in', tone: 'ok' }) : statusPill({ label: 'Turned away', tone: 'warn' })}</li>`)}</ul>
-    <p class="small muted">The same permit checked at two lots. The gate answers yes or no with a reason, never a name.</p>
-  </div>`
-
-const fineCard = (state) => {
-  const fines = fineSummary(state.fineRule)
-  return html`<div class="card" data-card="fines">
-    <h3>Fines</h3>
-    <dl class="impact">
-      <div><dt>Citations</dt><dd>${fines.citations}</dd></div>
-      <div><dt>Late (past ${state.fineRule.lateAfterDays} days)</dt><dd>${fines.late}</dd></div>
-      <div><dt>Owed</dt><dd>${money(fines.owedCents)}</dd></div>
-      <div><dt>Of which late fees (${state.fineRule.lateFeePct}%)</dt><dd>${money(fines.lateFeeCents)}</dd></div>
-    </dl>
-    <p class="small muted">Totals only. A payment posts to the student’s account and the ledger. ${SAMPLE_NOTE}</p>
-  </div>`
-}
-
 export const renderParking = (state) => {
+  const m = (id, values) => parkingMessage(state, id, values)
+  const format = createFormatters(state.preferences)
+  const n = (value) => plainOf(format.number(value))
+  const pct = (value) => plainOf(format.number(value / 100, { style: 'percent', maximumFractionDigits: 0 }))
+  const money = (cents) => plainOf(format.currency(cents / 100))
+  const has = (id) => id in PARKING_MESSAGES['en-US']
+  const permitName = (type) => (has(`permit.${type}`) ? plainOf(m(`permit.${type}`)) : label(type))
+  const owner = state.role === 'parking-manager'
   const rule = state.parkingRule
+  const fineRule = state.fineRule
   const view = parkingData().availability(rule)
+  const fines = fineSummary(fineRule)
+  const ageing = fineAgeing(fineRule)
+  const crowdedLimit = PARKING_RULE_LIMITS.crowdedPct
+  const fineLimit = FINE_RULE_LIMITS.lateAfterDays
+  const crowdedNow = state.pkPreviewCrowded != null && state.pkPreviewCrowded !== rule.crowdedPct ? state.pkPreviewCrowded : null
+  const fineNow = state.pkPreviewFine != null && state.pkPreviewFine !== fineRule.lateAfterDays ? state.pkPreviewFine : null
+  const crowdedFx = owner && crowdedNow != null ? crowdedEffect(rule, crowdedNow) : null
+  const fineFx = owner && fineNow != null ? fineEffect(fineRule, fineNow) : null
+  const assist = state.pkAssist ?? null
+  const proposal = state.pkProposal ?? null
+  const recorded = state.pkRecorded ?? null
+  const saved = state.pkSaved ?? null
+  const crowdedLots = crowdedWithAlternatives(rule)
+  const draft = assist === 'threshold' ? crowdedDraft(rule) : null
+  const lotName = (id) => view.lots.find((lot) => lot.id === id)?.name ?? id
+  const lotType = (id) => permitName(view.lots.find((lot) => lot.id === id)?.permitType ?? '')
+  const history = parkingHistory(state.ledger)
+  const lotLine = (lot) => m('lot.row', { name: lot.name, permit: permitName(lot.permitType), pct: pct(lot.occupancyPct), spaces: lot.spacesLeft })
+  const canPropose = (assist === 'lot' && crowdedLots.some((item) => item.alternative)) || (assist === 'threshold' && draft != null)
   return html`<section aria-labelledby="parking-h">
-    <h2 id="parking-h">Parking</h2>
+    <h2 id="parking-h">${m('title')}</h2>
     ${pausedNote(state)}
     ${errorsOf(state.parkingRuleErrors)}
-    <div class="card">
-      <h3>Lots</h3>
-      <ul class="plain">${view.lots.map((lot) => html`<li class="row row--between" data-lot="${lot.id}"><span>${lot.name} · ${lot.permitType} · ${lot.occupancyPct}% full · ${lot.spacesLeft} spaces left</span>${lot.crowded ? statusPill({ label: 'Crowded', tone: 'warn' }) : statusPill({ label: 'Space', tone: 'ok' })}</li>`)}</ul>
-      <p class="small muted">${view.crowded} of ${view.lots.length} lots are at or over ${view.crowdedPct}% full. Occupancy is a sample reading, not a live count.</p>
+    <div class="card" data-card="lots">
+      <h3>${m('lots.title')}</h3>
+      <ul class="plain">${view.lots.map((lot) => html`<li data-lot="${lot.id}"><div class="row row--between"><span>${lotLine(lot)}</span>${lot.crowded ? statusPill({ label: m('tag.crowded'), tone: 'warn' }) : statusPill({ label: m('tag.space'), tone: 'ok' })}</div>
+        ${lot.crowded ? (() => { const alt = crowdedLots.find((item) => item.lot.id === lot.id)?.alternative; return html`<p class="small muted" data-lot-alternative="${lot.id}">${alt ? m('lot.alt', { alt: alt.name, spaces: alt.spacesLeft }) : m('lot.noalt')}</p>` })() : ''}</li>`)}</ul>
+      <p class="small muted" data-crowded-summary>${m('lots.summary', { pct: pct(view.crowdedPct), crowded: n(view.crowded), total: n(view.lots.length) })}</p>
+      <p class="small muted">${m('lots.note')}</p>
     </div>
-    ${gateCard()}
-    ${fineCard(state)}
-    ${ruleForm({ form: 'fine-rule', id: 'fine-late', title: 'When a fine is late', field: 'lateAfterDays', limit: FINE_RULE_LIMITS.lateAfterDays, value: state.fineRule.lateAfterDays, unit: 'Days after the fine is issued', note: 'An unpaid fine past this adds the late fee.', owner: state.role === 'parking-manager' })}
-    ${ruleForm({ form: 'parking-rule', id: 'parking-crowded', title: 'When a lot is crowded', field: 'crowdedPct', limit: PARKING_RULE_LIMITS.crowdedPct, value: rule.crowdedPct, unit: 'Percent full', note: 'A lot at or over this is called crowded.', owner: state.role === 'parking-manager' })}
+    <div class="card" data-card="gate">
+      <h3>${m('gate.title')}</h3>
+      <ul class="plain">${gateSample().map((check) => html`<li class="row row--between"><span>${m('gate.row', { lot: check.lot, reason: has(`gate.reason.${check.reason}`) ? plainOf(m(`gate.reason.${check.reason}`)) : label(check.reason) })}</span>${check.allowed ? statusPill({ label: m('gate.in'), tone: 'ok' }) : statusPill({ label: m('gate.out'), tone: 'warn' })}</li>`)}</ul>
+      <p class="small muted">${m('gate.note')}</p>
+    </div>
+    <div class="card" data-card="fines">
+      <h3>${m('fines.title')}</h3>
+      <dl class="impact">
+        <div><dt>${m('fines.citations')}</dt><dd>${n(fines.citations)}</dd></div>
+        <div><dt>${m('fines.late', { days: n(fineRule.lateAfterDays) })}</dt><dd>${n(fines.late)}</dd></div>
+        <div><dt>${m('fines.owed')}</dt><dd>${money(fines.owedCents)}</dd></div>
+        <div><dt>${m('fines.fee', { pct: pct(fineRule.lateFeePct) })}</dt><dd>${money(fines.lateFeeCents)}</dd></div>
+      </dl>
+      <p class="small muted">${m('fines.note')} ${m('sample.note')}</p>
+    </div>
+    <div class="card" data-card="ageing">
+      <h3>${m('ageing.title')}</h3>
+      <dl class="impact">
+        <div><dt>${m('ageing.within30')}</dt><dd>${n(ageing.within30)}</dd></div>
+        <div><dt>${m('ageing.within60')}</dt><dd>${n(ageing.within60)}</dd></div>
+        <div><dt>${m('ageing.over60')}</dt><dd>${n(ageing.over60)}</dd></div>
+      </dl>
+      <p class="small muted">${m('ageing.note')}</p>
+    </div>
+    ${owner ? html`<div class="card" data-parking-assistant>
+      <h3>${m('assist.title')}</h3>
+      <div class="row">${button({ label: m('assist.lot.button'), attributes: { 'aria-expanded': assist === 'lot' ? 'true' : 'false' }, data: { action: 'parking-ask', topic: 'lot' } })}${button({ label: m('assist.threshold.button'), attributes: { 'aria-expanded': assist === 'threshold' ? 'true' : 'false' }, data: { action: 'parking-ask', topic: 'threshold' } })}</div>
+      ${assist === 'lot' ? html`<div class="notice" data-assist-answer>${crowdedLots.length === 0 ? html`<p>${m('assist.lot.none')}</p>` : crowdedLots.map((item) => html`<p>${item.alternative ? m('assist.lot.answer', { lot: item.lot.name, pct: pct(item.lot.occupancyPct), permit: permitName(item.lot.permitType), alt: item.alternative.name, spaces: item.alternative.spacesLeft }) : m('assist.lot.noalt', { lot: item.lot.name, permit: permitName(item.lot.permitType) })}</p>`)}</div>` : ''}
+      ${assist === 'threshold' ? html`<div class="notice" data-assist-answer><p>${m('assist.threshold.answer', { pct: pct(rule.crowdedPct), crowded: n(view.crowded), total: n(view.lots.length) })}</p>
+        <p>${draft != null ? m('assist.threshold.draft', { pct: pct(draft) }) : m('assist.threshold.none')}</p></div>` : ''}
+      ${canPropose ? html`<div class="row">${button({ label: m('propose.button'), kind: 'primary', data: { action: 'parking-propose' } })}</div>` : ''}
+      <p class="small muted">${m('assist.note')}</p>
+    </div>` : ''}
+    ${proposal ? html`<div class="card" role="status" data-parking-proposal>
+      <p>${proposal.kind === 'alternative' ? m('propose.alternative', { to: lotName(proposal.to), from: lotName(proposal.from), permit: lotType(proposal.from) }) : m('propose.crowded', { pct: pct(proposal.value) })}</p>
+      <div class="row">${button({ label: m('propose.confirm'), kind: 'primary', data: { action: 'parking-confirm' } })}${button({ label: m('propose.cancel'), data: { action: 'parking-cancel' } })}</div></div>` : ''}
+    ${saved ? html`<div class="notice" role="status" data-parking-saved><p>${m('saved.crowded', { pct: pct(saved.value) })}</p></div>` : ''}
+    ${recorded ? html`<div class="notice" role="status" data-parking-recorded><p>${m('recorded', { to: lotName(recorded.to), from: lotName(recorded.from) })}</p></div>` : ''}
+    ${owner ? html`<form class="card" data-form="fine-rule">
+      <h3>${m('fine.title')}</h3>
+      <div class="fields"><div class="field"><label for="fine-late">${m('fine.label')}</label>
+        <input id="fine-late" name="lateAfterDays" type="number" min="${fineLimit.min}" max="${fineLimit.max}" step="1" value="${state.pkPreviewFine ?? fineRule.lateAfterDays}" data-change="fine-preview" /></div></div>
+      <p class="small muted">${m('fine.hint', { min: n(fineLimit.min), max: n(fineLimit.max) })}</p>
+      ${fineFx ? html`<div class="notice" role="status" data-fine-effect><strong>${m('effect.fine.title', { days: n(fineNow) })}</strong>
+        <p>${m('effect.fine.late', { late: fineFx.late, now: n(fineFx.lateNow) })}</p>
+        <p>${m('effect.fine.owed', { owed: money(fineFx.owedCents), owedNow: money(fineFx.owedNowCents), fee: money(fineFx.feeCents), feeNow: money(fineFx.feeNowCents) })}</p>
+        <p class="small muted">${m('effect.note')}</p></div>` : ''}
+      ${button({ label: m('save'), kind: 'primary', type: 'submit' })}
+    </form>
+    <form class="card" data-form="parking-rule">
+      <h3>${m('crowded.title')}</h3>
+      <div class="fields"><div class="field"><label for="parking-crowded">${m('crowded.label')}</label>
+        <input id="parking-crowded" name="crowdedPct" type="number" min="${crowdedLimit.min}" max="${crowdedLimit.max}" step="1" value="${state.pkPreviewCrowded ?? rule.crowdedPct}" data-change="parking-preview" /></div></div>
+      <p class="small muted">${m('crowded.hint', { min: n(crowdedLimit.min), max: n(crowdedLimit.max) })}</p>
+      ${crowdedFx ? html`<div class="notice" role="status" data-crowded-effect><strong>${m('effect.crowded.title', { pct: pct(crowdedNow) })}</strong>
+        <p>${m('effect.crowded.count', { next: crowdedFx.next, now: n(crowdedFx.now) })}</p>
+        ${crowdedFx.added.length > 0 ? html`<p>${m('effect.crowded.added', { lots: plainOf(format.list(crowdedFx.added)) })}</p>` : ''}
+        ${crowdedFx.removed.length > 0 ? html`<p>${m('effect.crowded.removed', { lots: plainOf(format.list(crowdedFx.removed)) })}</p>` : ''}
+        <p class="small muted">${m('effect.note')}</p></div>` : ''}
+      ${button({ label: m('save'), kind: 'primary', type: 'submit' })}
+    </form>
+    <div class="card" data-parking-history>
+      <h3>${m('history.title')}</h3>
+      ${history.length === 0 ? html`<p class="small muted">${m('history.none')}</p>` : html`<ul class="plain">${history.map((item) => html`<li>${m(`history.${item.setting}`, { by: item.by, when: plainOf(format.dateTime(item.at)), from: item.setting === 'crowded' ? pct(item.from ?? 0) : n(item.from ?? 0), to: item.setting === 'crowded' ? pct(item.to ?? 0) : n(item.to ?? 0) })}</li>`)}</ul>`}
+    </div>` : html`<div class="card"><p class="small muted">${m('owner', { role: plainOf(m('role.manager')) })}</p></div>`}
   </section>`
 }
 

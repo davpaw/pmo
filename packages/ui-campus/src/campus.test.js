@@ -201,7 +201,7 @@ test('housing, parking and safety show the new answers as counts only, labelled 
   assert.match(page(store), /Minimum to match<\/dt><dd>90/)
   as(store, 'parking-manager')
   assert.match(page(store), /Gate check/)
-  assert.match(page(store), /wrong lot/)
+  assert.match(page(store), /different kind of lot/)
   assert.match(page(store), /\$100\.00/)
   assert.doesNotMatch(page(store), /sample-\d|cit-\d/)
   store.setFineRule({ lateAfterDays: 90 })
