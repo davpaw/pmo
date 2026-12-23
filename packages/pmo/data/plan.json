@@ -7147,6 +7147,18 @@
               "tags": ["ai", "explain", "cleanup"],
               "acceptance": ["The kernel no longer exports MAX_EXPLAIN_WORDS or explanationOf and its asks validation no longer mentions a box explain", "Every package that depends on the kernel still passes its tests", "The empty ui-student explain.js is deleted once step 8.2.38's evidence no longer names it"],
               "onboarding": "none"
+            },
+            {
+              "id": "8.2.70", "title": "Use the supplied header logo and separate the rail from the branding bar", "summary": "Requirements: docs/plans/HEADER-LOGO-RAIL-GAP.md. Owner requested the supplied HigherEd-header-logo.svg in the header and a small gap above the rail. Replace the shared desktop branding bar mark/wordmark with the transparent local artwork, using a dark-lettered variant on light header surfaces and the supplied colors on dark surfaces. Use --space-2 (8px at normal text) between bar and rail/main frame, accounting for it in sticky offsets and viewport height. Fixture revision 2 docs/prototypes/header-logo-rail-gap.html covers student/advisor/registrar, widths, themes and preferences. G-039 owner approval is pending and mandatory before product code; record it in own notes first. This proposal leaves the existing below-768px compact/mobile header intact; revise the fixture if mobile branding is also requested.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["8.2.16"],
+              "scope": { "docs": ["docs/plans/HEADER-LOGO-RAIL-GAP.md", "docs/prototypes/header-logo-rail-gap.html", "docs/prototypes/header-logo-rail-gap-wide.png", "docs/prototypes/header-logo-rail-gap-dark.png", "docs/prototypes/header-logo-rail-gap-mobile.png", "docs/prototypes/assets/HigherEd-header-logo.svg", "docs/prototypes/assets/HigherEd-header-logo-light.svg"], "onboardingReason": "Existing local bundled assets and shared theme tokens; no new configuration, keys, credential, URL, service or setup choice." },
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Shared desktop header affects every role and host view. Preserve mobile rendering, accessible names, theme readability, sticky sizing and keyboard navigation." },
+              "value": { "score": 3, "why": "Uses the owner-supplied product identity and adds visible breathing room above navigation." },
+              "tags": ["ui", "branding", "g-039"],
+              "env": { "node": ">=24.0.0", "keys": [], "services": [], "ports": [] },
+              "acceptance": ["Owner approves fixture revision 2 or a corrected revision and approval is recorded in owning step notes before UI code", "Shared desktop demo, connected and host-view branding uses the supplied logo geometry, bundled locally, with its aspect ratio and accessible name; no Downloads or remote runtime dependency", "Select the transparent logo variant for the resolved header background across presets and custom themes.", "An 8px --space-2 gap at normal text separates the branding bar from the rail/main frame; 200 percent text scales it, and rail sticky offset and available height preserve separation after scrolling", "Student, advisor and registrar at 320/390/768/1024/1440px, en-US/es-US, LTR/RTL, 100/200 percent text and three themes have no horizontal overflow and retain accessible keyboard navigation and 44px controls", "Narrow compact/mobile headers, role titles, AI/navigation behavior and domain authority retain current behavior; no deployment", "Run generated brief verification, PMO scope/fresh validation, exact-head CI, remote upstream and finish before reporting main delivery"],
+              "onboarding": "none"
             }
           ]
         },
