@@ -1,0 +1,3 @@
+# Main quality repair, 23 December 2026
+
+Main CI run 51344839102 reported a missing beta extraction disposition for ui-catalog-browse, drift in the reviewed public onboarding metadata lock, and stale Housing link assertions in the Atlas UI tests. Classify the package and its dependencies consistently with the beta manifest. Review metadata source changes before refreshing the lock. Verify the actual Housing coordinator route and label against its role module and keep test coverage of the link, screen state and escaping. Run the extraction and manifest checks, metadata check, and the affected UI tests.
