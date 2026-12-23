@@ -970,7 +970,8 @@
             },
             {
               "id": "6.1.31", "title": "Refresh every roadmap step status from one canonical snapshot", "summary": "Extend the PMO refresh flow so one user-triggered refresh obtains the latest approved/canonical roadmap snapshot and recomputes displayed status for every step and workstream, not only repository facts, PR tracking or the filtered slice. Preserve persisted plan statuses as read-only, refresh every view and aggregate from one coherent snapshot generation, retain existing host filters and public-plan behavior, and report freshness or failure honestly while preserving the last good data.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.26"],
+              "status": "complete", "evidence": ["pmo/src/refresh-client.js", "pmo/src/refresh-client.test.js", "pmo/src/views.test.js", "pmo/src/node/refresh-browser.test.js", "pmo/CONTRIBUTING.md"], "completedAt": "2026-12-23",
+              "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.26"],
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "A partial or mixed-generation refresh could misstate roadmap progress. Preserve canonical versus local provenance, existing aggregation semantics, stale/error signaling, host filters and read-only plan behavior across the standalone PMO and attached consumers." },
               "value": { "score": 5, "why": "A single refresh should show current progress across the complete roadmap, including steps outside active filters, for every PMO consumer." },

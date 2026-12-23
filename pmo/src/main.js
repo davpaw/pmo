@@ -39,7 +39,7 @@ const ctx = { plan, index: indexPlan(plan), catalog, guardrails, project, live: 
 
 const frame = (route) => html`<div class="shell">
   <header class="topbar"><h1>Program management</h1>
-    <button type="button" class="button" data-refresh>Refresh facts</button><span role="status" aria-live="polite" data-refresh-status="facts">${refreshMessage(ctx.refresh?.facts)}</span><span role="status" aria-live="polite" data-refresh-status="prs">${refreshMessage(ctx.refresh?.prs)}</span>
+    <button type="button" class="button" data-refresh>Refresh roadmap and facts</button><span role="status" aria-live="polite" data-refresh-status="facts">${refreshMessage(ctx.refresh?.facts)}</span><span role="status" aria-live="polite" data-refresh-status="prs">${refreshMessage(ctx.refresh?.prs)}</span>
     <span class="sub">Plan updated ${ctx.plan.updated || 'not recorded'}. ${ctx.repositoryState || ctx.live ? 'Local checkout facts are shown under Git and rules.' : 'No local checkout snapshot.'}</span></header>
   <nav class="nav" aria-label="Sections">${NAV.map(([key, label]) => html`<a href="#/${key}" ${route.name === key ? html`aria-current="page"` : ''}>${label}</a>`)}</nav>
   <main><h2 class="visually-hidden">${pageTitle(route)}</h2>${renderRoute(route, ctx, ui)}</main>
@@ -138,7 +138,6 @@ fetch('/data/live.json', { cache: 'no-store' })
     if (live && typeof live === 'object') {
       if (ctx.refresh?.facts?.status !== 'success') ctx.live = { ...live, ...ctx.live }
       if ((!ctx.index.pullRequests && ctx.refresh?.facts?.status !== 'success') || Date.parse(live.pullRequests?.checkedAt) > Date.parse(ctx.index.pullRequests?.checkedAt)) {
-        ctx.plan = live.pullRequests?.approvedPlan ? resolvePlanRenames(live.pullRequests.approvedPlan, project.moduleRenames) : ctx.plan
         ctx.index = indexPlan(ctx.plan, { pullRequests: live.pullRequests })
       }
       render()
