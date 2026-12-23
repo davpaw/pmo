@@ -1,0 +1,93 @@
+import { createMessages } from '@highered/shared-ui'
+
+/**
+ * Whole messages for the Events screen (G-036). Counts and dates are formatted by the caller with the shared Intl formatters
+ * and passed in as plain text; plural words are ICU plurals. A missing translation falls back to English.
+ */
+export const EVENT_MESSAGES = {
+  'en-US': {
+    'title': 'Events',
+    'counts.title': 'Campus events',
+    'counts.note': 'Students see open and full events. Drafts stay internal until they are opened. Choose a group to see the events behind it.',
+    'filter.open': 'Open: {count}',
+    'filter.full': 'Full: {count}',
+    'filter.draft': 'Draft: {count}',
+    'filter.draftNote': 'A draft is not shown to students.',
+    'list.open': 'Open events',
+    'list.full': 'Full events',
+    'list.draft': 'Draft events',
+    'list.empty': 'No events in this group.',
+    'list.choose': 'No group is open. Choose Open, Full or Draft above.',
+    'row.date': 'Starts {when}',
+    'row.numbers': 'RSVPs: {registered} · Capacity: {capacity}',
+    'mark.full': 'Full: no places left',
+    'mark.near': 'Stale draft: still not open and {days, plural, =0 {starts today} one {starts in # day} other {starts in # days}}',
+    'mark.past': 'Stale draft: still not open and its start date has passed',
+    'gap.note': 'The events data has no place, waitlist or last-changed date yet, so none is shown. A draft is marked stale when it is still not open within {days} days of its start.',
+    'assist.title': 'Ask about these events',
+    'assist.label': 'Ask about full events or stale drafts',
+    'assist.button': 'Ask',
+    'assist.q.full': 'Which events are full this week?',
+    'assist.q.stale': 'Which drafts have not changed in two weeks?',
+    'assist.note': 'Answers come from the events on this screen. The assistant only proposes a change; nothing changes until you confirm it.',
+    'answer.full.some': '{count, plural, one {# event is full this week: {names}.} other {# events are full this week: {names}.}}',
+    'answer.full.none': 'No event is full this week.',
+    'answer.stale.some': 'The events data has no last-changed date, so unchanged drafts cannot be told. {count, plural, one {# draft is stale by its start date: {names}.} other {# drafts are stale by their start dates: {names}.}}',
+    'answer.stale.none': 'The events data has no last-changed date, so unchanged drafts cannot be told. No draft is stale by its start date.',
+    'answer.unknown': 'I can answer which events are full this week, and which drafts are stale.',
+    'propose.open': 'Propose opening {name}',
+    'propose.capacity': 'Propose raising the capacity of {name}',
+    'propose.summary.open': 'Proposed: open the draft {name}. Nothing has changed until you confirm.',
+    'propose.summary.capacity': 'Proposed: ask for more capacity for {name}. Nothing has changed until you confirm.',
+    'propose.confirm': 'Confirm the request',
+    'propose.cancel': 'Cancel',
+    'propose.recorded.open': 'Request recorded: open the draft {name}. The event is not changed here; it changes only when the events work unit applies it.',
+    'propose.recorded.capacity': 'Request recorded: more capacity for {name}. The event is not changed here, and the new capacity is set where it is applied.',
+  },
+  'es-US': {
+    'title': 'Eventos',
+    'counts.title': 'Eventos del campus',
+    'counts.note': 'Los estudiantes ven los eventos abiertos y llenos. Los borradores son internos hasta que se abren. Elija un grupo para ver los eventos que lo forman.',
+    'filter.open': 'Abiertos: {count}',
+    'filter.full': 'Llenos: {count}',
+    'filter.draft': 'Borradores: {count}',
+    'filter.draftNote': 'Un borrador no se muestra a los estudiantes.',
+    'list.open': 'Eventos abiertos',
+    'list.full': 'Eventos llenos',
+    'list.draft': 'Eventos en borrador',
+    'list.empty': 'No hay eventos en este grupo.',
+    'list.choose': 'No hay ningún grupo abierto. Elija Abiertos, Llenos o Borradores arriba.',
+    'row.date': 'Comienza {when}',
+    'row.numbers': 'Confirmaciones: {registered} · Capacidad: {capacity}',
+    'mark.full': 'Lleno: no quedan lugares',
+    'mark.near': 'Borrador atrasado: sigue sin abrirse y {days, plural, =0 {comienza hoy} one {comienza en # día} other {comienza en # días}}',
+    'mark.past': 'Borrador atrasado: sigue sin abrirse y su fecha de inicio ya pasó',
+    'gap.note': 'Los datos de eventos todavía no tienen lugar, lista de espera ni fecha del último cambio, así que no se muestran. Un borrador se marca como atrasado si sigue sin abrirse a {days} días o menos de su inicio.',
+    'assist.title': 'Preguntar sobre estos eventos',
+    'assist.label': 'Pregunte sobre eventos llenos o borradores atrasados',
+    'assist.button': 'Preguntar',
+    'assist.q.full': '¿Qué eventos están llenos esta semana?',
+    'assist.q.stale': '¿Qué borradores no han cambiado en dos semanas?',
+    'assist.note': 'Las respuestas salen de los eventos de esta pantalla. El asistente solo propone un cambio; nada cambia hasta que usted lo confirme.',
+    'answer.full.some': '{count, plural, one {# evento está lleno esta semana: {names}.} other {# eventos están llenos esta semana: {names}.}}',
+    'answer.full.none': 'Ningún evento está lleno esta semana.',
+    'answer.stale.some': 'Los datos de eventos no tienen fecha del último cambio, así que no se pueden distinguir los borradores sin cambios. {count, plural, one {# borrador está atrasado por su fecha de inicio: {names}.} other {# borradores están atrasados por su fecha de inicio: {names}.}}',
+    'answer.stale.none': 'Los datos de eventos no tienen fecha del último cambio, así que no se pueden distinguir los borradores sin cambios. Ningún borrador está atrasado por su fecha de inicio.',
+    'answer.unknown': 'Puedo responder qué eventos están llenos esta semana y qué borradores están atrasados.',
+    'propose.open': 'Proponer abrir {name}',
+    'propose.capacity': 'Proponer aumentar la capacidad de {name}',
+    'propose.summary.open': 'Propuesta: abrir el borrador {name}. Nada cambia hasta que usted lo confirme.',
+    'propose.summary.capacity': 'Propuesta: pedir más capacidad para {name}. Nada cambia hasta que usted lo confirme.',
+    'propose.confirm': 'Confirmar la solicitud',
+    'propose.cancel': 'Cancelar',
+    'propose.recorded.open': 'Solicitud registrada: abrir el borrador {name}. El evento no cambia aquí; cambia solo cuando la unidad de trabajo de eventos lo aplica.',
+    'propose.recorded.capacity': 'Solicitud registrada: más capacidad para {name}. El evento no cambia aquí, y la nueva capacidad se fija donde se aplica.',
+  },
+}
+
+const cache = new Map()
+export const eventMessage = (state, id, values) => {
+  const preferences = state?.preferences ?? {}, key = JSON.stringify([preferences.language, preferences.locale])
+  if (!cache.has(key)) { if (cache.size >= 16) cache.clear(); cache.set(key, createMessages(EVENT_MESSAGES, preferences)) }
+  return cache.get(key).message(id, values)
+}

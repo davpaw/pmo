@@ -7,6 +7,8 @@ import { DISCLOSURE_RULE_LIMITS, SAFETY_RULE_LIMITS } from '@highered/safety'
 import { ANNOUNCEMENT_AUDIENCES, ANNOUNCEMENT_LIMITS, MODERATION_RULE_LIMITS } from '@highered/campus-life'
 import { diningMessage, plainOf } from './dining-copy.js'
 import { announcementMessage } from './announcements-copy.js'
+import { eventMessage } from './events-copy.js'
+import { EVENT_GROUPS, STALE_DRAFT_DAYS, eventRows } from './events-part.js'
 import {
   AUDIENCE_LABEL, STATUS_CHIP, announcementStatus, campusLifeData, crewSummary, diningData, disclosureSummary, fineSummary, gateSample,
   housingData, moderationData, parkingData, roommateSummary, safetyData,
@@ -208,19 +210,53 @@ export const renderSafety = (state) => {
 }
 
 export const renderEvents = (state) => {
+  const m = (id, values) => eventMessage(state, id, values)
+  const format = createFormatters(state.preferences)
+  const n = (value) => plainOf(format.number(value))
+  const rows = eventRows()
   const summary = campusLifeData().eventSummary()
+  const group = state.evGroup ?? null
+  const answer = state.evAnswer ?? null
+  const proposal = state.evProposal ?? null
+  const recorded = state.evRecorded ?? null
+  const byId = (id) => rows.find((row) => row.id === id)
+  const names = (ids) => plainOf(format.list(ids.map((id) => byId(id)?.name ?? id)))
+  const answerText = !answer ? '' : answer.kind === 'full'
+    ? (answer.ids.length ? m('answer.full.some', { count: answer.ids.length, names: names(answer.ids) }) : m('answer.full.none'))
+    : answer.kind === 'stale' ? (answer.ids.length ? m('answer.stale.some', { count: answer.ids.length, names: names(answer.ids) }) : m('answer.stale.none')) : m('answer.unknown')
+  const mark = (row) => row.status === 'full'
+    ? html`<span data-event-mark="full">${m('mark.full')}</span>`
+    : row.stale ? html`<span data-event-mark="stale">${row.days < 0 ? m('mark.past') : m('mark.near', { days: row.days })}</span>` : ''
+  const proposeButton = (row) => (row.status === 'draft' || row.status === 'full')
+    ? button({ label: m(row.status === 'draft' ? 'propose.open' : 'propose.capacity', { name: row.name }), data: { action: 'event-propose', event: row.id, change: row.status === 'draft' ? 'open' : 'capacity' } }) : ''
   return html`<section aria-labelledby="events-h">
-    <h2 id="events-h">Events</h2>
+    <h2 id="events-h">${m('title')}</h2>
     ${pausedNote(state)}
-    <div class="card">
-      <h3>Campus events</h3>
-      <dl class="impact">
-        <div><dt>Open</dt><dd>${summary.open}</dd></div>
-        <div><dt>Full</dt><dd>${summary.full}</dd></div>
-        <div><dt>Draft, not shown to students</dt><dd>${summary.draft}</dd></div>
-      </dl>
-      <p class="small muted">Students see open and full events. Drafts stay internal until they are opened.</p>
+    <div class="card" data-events-counts>
+      <h3>${m('counts.title')}</h3>
+      <div class="row">${EVENT_GROUPS.map((name) => button({ label: m(`filter.${name}`, { count: n(summary[name]) }), kind: group === name ? 'primary' : 'secondary', data: { action: 'event-group', group: name }, attributes: { 'aria-pressed': group === name ? 'true' : 'false' } }))}</div>
+      <p class="small muted">${m('counts.note')}</p>
+      <p class="small muted">${m('filter.draftNote')}</p>
     </div>
+    <div class="card" data-events-list>
+      ${group === null ? html`<p class="small muted">${m('list.choose')}</p>` : html`<h3>${m(`list.${group}`)}</h3>
+      ${rows.filter((row) => row.status === group).length === 0 ? html`<p class="small muted">${m('list.empty')}</p>` : html`<ul class="plain">${rows.filter((row) => row.status === group).map((row) => html`<li data-event="${row.id}">
+        <strong>${row.name}</strong>
+        <div class="small">${m('row.date', { when: plainOf(format.dateTime(row.startsAt)) })} · ${m('row.numbers', { registered: n(row.registered), capacity: n(row.capacity) })}</div>
+        ${mark(row)}</li>`)}</ul>`}`}
+      <p class="small muted">${m('gap.note', { days: n(STALE_DRAFT_DAYS) })}</p>
+    </div>
+    <form class="card" data-form="event-question">
+      <h3>${m('assist.title')}</h3>
+      <div class="fields"><div class="field"><label for="event-question">${m('assist.label')}</label><input id="event-question" name="question" type="text" maxlength="200" autocomplete="off" /></div></div>
+      <div class="row">${button({ label: m('assist.q.full'), data: { action: 'event-ask', question: 'full' } })}${button({ label: m('assist.q.stale'), data: { action: 'event-ask', question: 'stale' } })}${button({ label: m('assist.button'), kind: 'primary', type: 'submit' })}</div>
+      <p class="small muted">${m('assist.note')}</p>
+      ${answer ? html`<div class="notice" role="status" data-event-answer><p>${answerText}</p>
+        ${answer.ids.length ? html`<div class="row">${answer.ids.map((id) => proposeButton(byId(id)))}</div>` : ''}</div>` : ''}
+      ${proposal ? html`<div class="notice" role="status" data-event-proposal><p>${m(`propose.summary.${proposal.change}`, { name: byId(proposal.eventId)?.name ?? proposal.eventId })}</p>
+        <div class="row">${button({ label: m('propose.confirm'), kind: 'primary', data: { action: 'event-confirm' } })}${button({ label: m('propose.cancel'), data: { action: 'event-cancel' } })}</div></div>` : ''}
+      ${recorded ? html`<div class="notice" role="status" data-event-recorded><p>${m(`propose.recorded.${recorded.change}`, { name: byId(recorded.eventId)?.name ?? recorded.eventId })}</p></div>` : ''}
+    </form>
   </section>`
 }
 

@@ -139,7 +139,8 @@ test('an invalid announcement is stopped before it is sent', () => {
 test('draft events are counted for the moderator and are not listed for students', () => {
   const store = as(standalone(), 'events-moderator')
   store.navigate('events')
-  assert.match(page(store), /Draft, not shown to students/)
+  assert.match(page(store), /Draft: 2/)
+  assert.match(page(store), /A draft is not shown to students/)
 })
 
 test('forms appear only for the role that may use them', () => {
