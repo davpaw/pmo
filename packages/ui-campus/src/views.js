@@ -8,6 +8,9 @@ import { ANNOUNCEMENT_AUDIENCES, ANNOUNCEMENT_LIMITS, MODERATION_RULE_LIMITS } f
 import { diningMessage, plainOf } from './dining-copy.js'
 import { announcementMessage } from './announcements-copy.js'
 import { announcementRequests, approvedThisWeek } from './announcements-part.js'
+import { decisionMessage } from './decisions-copy.js'
+import { waitingDecisions } from './decisions-part.js'
+import { renderDecisionInbox } from '@highered/ui-requests'
 import { eventMessage } from './events-copy.js'
 import { EVENT_GROUPS, STALE_DRAFT_DAYS, eventRows } from './events-part.js'
 import { HOUSING_MESSAGES, housingMessage } from './housing-copy.js'
@@ -665,4 +668,51 @@ export const renderModeration = (state) => {
       ${history.length === 0 ? html`<p class="small muted">${m('history.none')}</p>` : html`<ul class="plain">${history.map((item) => html`<li>${item.from == null ? m('history.unknown', { by: item.by, when: plainOf(format.dateTime(item.at)) }) : m('history.row', { by: item.by, when: plainOf(format.dateTime(item.at)), from: n(item.from), to: n(item.to) })}</li>`)}</ul>`}
     </div>` : html`<div class="card"><p class="small muted">${m('threshold.owner')}</p></div>`}
   </section>`
+}
+
+/**
+ * Student affairs Decisions: the shared inbox (the one place a request is approved or declined, with a reason) and, under it,
+ * what the approver needs to decide in place: kinds, due time, audience size and screening from the server's fields, and an
+ * assistant that summarises and drafts a decline reason. The assistant decides nothing.
+ */
+export const renderStudentAffairsDecisions = (state) => {
+  const m = (id, values) => decisionMessage(state, id, values)
+  const format = createFormatters(state.preferences)
+  const n = (value) => plainOf(format.number(value))
+  const when = (value) => (value ? plainOf(format.dateTime(value)) : '')
+  const rows = waitingDecisions(state)
+  const dueOf = (row) => (row.due ? plainOf(m(`due.${row.due.unit}`, { n: row.due.n })) : row.dueText)
+  const reachOf = (row) => (row.reach == null ? plainOf(m('item.reach.none')) : plainOf(m('item.reach', { count: n(row.reach) })))
+  const screening = (row) => (row.risk == null ? m('item.screen.none.stated') : row.risk === 'none' ? m('item.screen.none') : m(row.risk === 'high' ? 'item.screen.high' : 'item.screen.low', { terms: row.terms }))
+  const flagged = rows.filter((row) => row.risk && row.risk !== 'none')
+  const reasonOf = (row) => plainOf(row.risk && row.risk !== 'none' ? m('assist.reason.flagged', { terms: row.terms }) : m('assist.reason.plain'))
+  const kinds = [...new Set(rows.map((row) => row.kind))]
+  const card = (row) => html`<li data-waiting="${row.id}" data-kind="${row.kind}">
+    <div class="row row--between"><strong>${row.title}</strong>${statusPill({ label: m(`kind.${row.kind}`), tone: 'info' })}</div>
+    <p class="small" data-due>${row.dueText === '' ? '' : m('item.due', { due: dueOf(row) })}</p>
+    <p class="small" data-reach>${row.audience === '' ? '' : html`${m('item.audience', { audience: row.audience })} · `}${reachOf(row)}</p>
+    <p class="small" data-screening-result>${screening(row)}</p>
+    <p class="small muted">${m('item.requested', { when: when(row.requestedAt) })}</p>
+    <div class="row">${button({ label: m('item.draft'), attributes: { 'aria-label': plainOf(m('item.draft.for', { title: row.title })) }, data: { action: 'decisions-draft-reason', id: row.id, text: reasonOf(row) } })}</div>
+  </li>`
+  return html`<div>${renderDecisionInbox(state)}
+  <section aria-labelledby="sad-h" data-decisions-panel>
+    <h2 id="sad-h">${m('title')}</h2>
+    <p data-role-lead>${m('lead')}</p>
+    ${rows.length === 0 ? html`<p class="small muted" data-empty>${m('empty')}</p>` : html`<div class="card" data-card="waiting">
+      <h3>${m('counts.title')}</h3>
+      <ul class="plain" data-kind-counts>${kinds.map((kind) => html`<li data-kind-count="${kind}">${m('counts.item', { kind: plainOf(m(`kind.${kind}`)), count: rows.filter((row) => row.kind === kind).length })}</li>`)}</ul>
+      <ul class="plain">${rows.map(card)}</ul>
+      <p class="small muted">${m('item.decider')}</p>
+    </div>`}
+    <div class="card" data-decisions-assistant>
+      <h3>${m('assist.title')}</h3>
+      <div class="row">${button({ label: m('assist.summary'), attributes: { 'aria-expanded': state.saDecAsk ? 'true' : 'false' }, data: { action: 'decisions-ask' } })}</div>
+      ${state.saDecAsk ? html`<div class="notice" role="status" data-assist-answer>
+        ${rows.length === 0 ? html`<p>${m('assist.none')}</p>` : html`<p>${m('assist.answer', { waiting: rows.length, flagged: flagged.length })}</p>
+        <ul class="plain">${rows.map((row) => html`<li><p>${m('assist.item', { title: row.title, kind: plainOf(m(`kind.${row.kind}`)), due: dueOf(row), reach: reachOf(row) })}</p></li>`)}</ul>
+        ${flagged.length ? html`<ul class="plain" data-risks>${flagged.map((row) => html`<li class="small">${m('assist.risk', { title: row.title, terms: row.terms })}</li>`)}</ul>` : ''}`}</div>` : ''}
+      <p class="small muted">${m('assist.note')}</p>
+    </div>
+  </section></div>`
 }

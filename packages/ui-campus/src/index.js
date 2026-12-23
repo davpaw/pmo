@@ -1,5 +1,5 @@
 import { definePart, defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
-import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
+import { decisionInboxRoute, decisionQueueIntent, requestsPart } from '@highered/ui-requests'
 import { DEFAULT_HOUSING_RULE, DEFAULT_ROOMMATE_RULE, applyHousingRuleChange, applyRoommateRuleChange } from '@highered/dorms'
 import { DEFAULT_DINING_RULE, applyDiningRuleChange } from '@highered/food-plans'
 import { DEFAULT_FINE_RULE, DEFAULT_PARKING_RULE, applyFineRuleChange, applyParkingRuleChange } from '@highered/parking'
@@ -9,10 +9,11 @@ import {
   ANNOUNCE_ERRORS, DINING_ERRORS, DISCLOSURE_ERRORS, FINE_ERRORS, HOUSING_ERRORS, MODERATION_ERRORS, PARKING_ERRORS, ROOMMATE_ERRORS, SAFETY_ERRORS,
   announcementProposal, campusLifeData, screenAnnouncement,
 } from './data.js'
-import { renderAnnouncements, renderDining, renderEvents, renderHousing, renderModeration, renderParking, renderSafety } from './views.js'
+import { renderStudentAffairsDecisions, renderAnnouncements, renderDining, renderEvents, renderHousing, renderModeration, renderParking, renderSafety } from './views.js'
 import { campusApi, campusResources } from './api.js'
 import { diningExtrasPart } from './dining-part.js'
 import { announcementDraftPart, announcementReviewPart } from './announcements-part.js'
+import { decisionsReviewPart } from './decisions-part.js'
 import { eventsPart } from './events-part.js'
 import { moderationReviewPart } from './moderation-part.js'
 import { housingReviewPart } from './housing-part.js'
@@ -295,10 +296,10 @@ export const eventsModeratorModule = defineModule({
 export const studentAffairsModule = defineModule({
   id: 'student-affairs',
   platform: { roles: ['student-affairs'], routes: campusResources['student-affairs'], domain: campusApi },
-  requires: [announcementPart, announcementReviewPart, moderationPart],
+  requires: [announcementPart, announcementReviewPart, decisionsReviewPart, moderationPart],
   role: roleOf('student-affairs', 'inbox'),
   routes: [decisionInboxRoute, CAMPUS_ROUTES.announcements, CAMPUS_ROUTES.moderation],
-  views: { inbox: renderDecisionInbox, announcements: renderAnnouncements, moderation: renderModeration },
+  views: { inbox: renderStudentAffairsDecisions, announcements: renderAnnouncements, moderation: renderModeration },
   grants: [],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “What needs my decision?”',
