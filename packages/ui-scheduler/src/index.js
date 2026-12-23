@@ -1,7 +1,7 @@
 import { gateExceptionText } from './gate-review.js'
 import { schedulerPlatform } from './api.js'
 export { schedulerApi, schedulerResources, scenarioSnapshot } from './api.js'
-import { definePart, defineModule, personOf, roleOf, routeAssistant } from '@highered/ui-kernel'
+import { definePart, defineModule, personOf, roleOf, routeAssistant, routeLabel } from '@highered/ui-kernel'
 import { decisionInboxRoute, requestsPart } from '@highered/ui-requests'
 import { DEFAULT_SCENARIO_GATE, applyScenarioGateChange } from '@highered/schedule-optimizer'
 import { DEMAND_RANGE, SCHEDULER_ERRORS, TERM, currentView, evaluateGate, handoffProposal, roomsOf, sameAssumptions, scenarioProposal, scenarioStatus, scheduleData } from './data.js'
@@ -208,10 +208,10 @@ export const schedulerPart = definePart({
 })
 
 const BASE_ROUTES = Object.freeze({
-  scenario: Object.freeze({ id: 'scenario', label: 'Scenario', icon: '▦' }),
-  gate: Object.freeze({ id: 'scenario-gate', label: 'Scenario gate', icon: '⚙' }),
+  scenario: Object.freeze({ id: 'scenario', label: routeLabel('scheduler.route.scenario', { 'en-US': 'Scenario', 'es-US': 'Escenario' }), icon: '▦' }),
+  gate: Object.freeze({ id: 'scenario-gate', label: routeLabel('scheduler.route.scenario-gate', { 'en-US': 'Scenario gate', 'es-US': 'Puerta de escenarios' }), icon: '⚙' }),
 })
-export const SCHEDULER_ROUTES = Object.freeze({ scenario: BASE_ROUTES.scenario, gate: BASE_ROUTES.gate, inbox: decisionInboxRoute })
+export const SCHEDULER_ROUTES = Object.freeze({ scenario: BASE_ROUTES.scenario, gate: BASE_ROUTES.gate, inbox: Object.freeze({ ...decisionInboxRoute, label: routeLabel('scheduler.route.inbox', { 'en-US': 'Decisions', 'es-US': 'Decisiones' }) }) })
 
 /** The assistant explains the newest scenario sent against the gate and proposes a limit with its cost. It never saves or decides. */
 const explainIntent = {

@@ -28,7 +28,7 @@ test('new Home messages have key and placeholder parity and use the current rout
   for (const key of Object.keys(en)) assert.deepEqual(en[key].match(/\{\w+\}/g), es[key].match(/\{\w+\}/g), key)
   const store = createHost({ modules: [schedulerModule], preferences: { language: 'es-US', locale: 'es-US', dir: 'rtl', textSize: 2 } })
   assert.match(page(store), /<h1[^>]*>Inicio<\/h1>/)
-  assert.match(page(store), /Abrir Scenario/)
+  assert.match(page(store), /Abrir Escenario/)
   assert.doesNotMatch(page(store), /What happens with high demand/)
   const routes = ['scenario', 'inbox', 'scenario-gate'].map((id, i) => ({ id, label: routeLabel(`fixture.${id}`, { 'en-US': ['Scenario', 'Decisions', 'Scenario gate'][i], 'es-US': ['Escenario', 'Decisiones', 'Condiciones'][i] }) }))
   const localized = toHtml(renderSchedulerHome(store.getState(), { routes: { scheduler: routes } }))

@@ -2777,17 +2777,23 @@
       "pilotPages": [
         {
           "id": "inbox",
-          "label": "Decisions",
+          "label": {
+            "messageKey": "scheduler.route.inbox"
+          },
           "href": "#/scheduler/inbox"
         },
         {
           "id": "scenario",
-          "label": "Scenario",
+          "label": {
+            "messageKey": "scheduler.route.scenario"
+          },
           "href": "#/scheduler/scenario"
         },
         {
           "id": "scenario-gate",
-          "label": "Scenario gate",
+          "label": {
+            "messageKey": "scheduler.route.scenario-gate"
+          },
           "href": "#/scheduler/scenario-gate"
         },
         {
@@ -4309,12 +4315,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "7e1302364d23c9a4e521d2b317ed423cda67cddb",
-    "committedAt": "2026-12-23T08:23:24-05:00",
-    "sha256": "fe977220ed047c9e93d3936e91430a28678a4a774b6aac644ef86e15e915128e",
+    "commit": "ba76324dd7590a1133923e85e1c055ca3aad9a86",
+    "committedAt": "2026-12-23T08:32:55-05:00",
+    "sha256": "ac33eb29d38e44e2b6f5085553ef062b1e3f31c5d71d28e89fe51fa413021fb1",
     "stepCounts": {
-      "complete": 989,
-      "roadmap": 250
+      "complete": 991,
+      "roadmap": 249
     },
     "modules": {
       "admissions": [
@@ -5601,8 +5607,8 @@
         {
           "id": "8.23.16",
           "title": "Move the ui-registrar screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         },
         {
           "id": "8.23.17",
@@ -6623,8 +6629,8 @@
         {
           "id": "8.23.16",
           "title": "Move the ui-registrar screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         },
         {
           "id": "8.23.17",
@@ -12577,8 +12583,8 @@
         {
           "id": "8.83.5",
           "title": "Add governed conversational catalog query commands and contextual course help",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         },
         {
           "id": "8.83.6",
@@ -13147,6 +13153,12 @@
           "title": "Remove the kernel's unused explain exports and box explain validation",
           "status": "complete",
           "completedAt": "2026-12-19"
+        },
+        {
+          "id": "8.2.70",
+          "title": "Use the supplied header logo and separate the rail from the branding bar",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-lifecycle": [
@@ -13881,8 +13893,8 @@
         {
           "id": "8.23.16",
           "title": "Move the ui-registrar screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         },
         {
           "id": "8.23.17",
