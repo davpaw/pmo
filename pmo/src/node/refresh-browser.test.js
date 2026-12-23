@@ -49,8 +49,11 @@ test('real PMO buttons refresh the canonical roadmap and decisions across routes
         check(!decisions.textContent.includes('Browser scope review'),'merged scope decision still shown');
         stage='roadmap route';location.hash='#/roadmap';await wait(()=>document.querySelector('[data-filter="roadmap.status"]'));
         const filter=document.querySelector('[data-filter="roadmap.status"]');
-        check(JSON.stringify([...filter.options].map(o=>o.text))===JSON.stringify(['Completed','Roadmap']),'wrong status options');
+        check(JSON.stringify([...filter.options].map(o=>o.text))===JSON.stringify(['Completed','Roadmap','All']),'wrong status options');
         check(filter.value==='roadmap','wrong status filter default');
+        filter.value='all';
+        filter.dispatchEvent(new Event('change',{bubbles:true}));
+        await wait(()=>document.querySelector('.steps a[href="#/steps/1.1.999"]'));
         check(!document.body.textContent.includes('Jump to module:'),'obsolete jump links');
         location.hash='#/decisions';await wait(()=>document.querySelector('[data-pr-refresh]'));
         document.querySelector('[data-pr-refresh]').click();

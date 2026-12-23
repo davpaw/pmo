@@ -982,7 +982,7 @@
             },
             {
               "id": "6.1.32", "title": "Show All as the third Roadmap status filter", "summary": "Offer Completed, Roadmap and All in that order. All includes every status and preserves the existing default and filter behavior.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "status": "complete", "completedAt": "2026-12-23", "evidence": ["pmo/src/views.js", "pmo/src/views.test.js", "pmo/src/node/refresh-browser.test.js"], "kind": "build", "modules": ["pmo"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Verify filtering after switching between statuses." },
               "value": { "score": 3, "why": "Users can see all roadmap steps together." },

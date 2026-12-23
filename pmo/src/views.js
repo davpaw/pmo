@@ -153,7 +153,7 @@ const moduleDetail = (ctx, id) => {
 const roadmapView = (ctx, ui) => {
   const { plan } = ctx
   const f = ui.roadmap
-  const statusOptions = [['complete', 'Completed'], ['roadmap', 'Roadmap']]
+  const statusOptions = [['complete', 'Completed'], ['roadmap', 'Roadmap'], ['all', 'All']]
   return html`<div class="filters">${select('roadmap.status', f.status, statusOptions, 'Status')}</div>
     ${plan.workstreams.map((ws) => html`<section class="panel"><h2>${ws.id}. ${ws.title}</h2><p class="muted">${ws.summary}</p>
       ${ws.epics.map((epic) => {

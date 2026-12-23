@@ -140,13 +140,13 @@ test('overview shows the latest verified merge and an unknown fallback', () => {
   assert.match(missing, /No verified merged pull request is available in current PR tracking\./)
 })
 
-test('Roadmap uses only Completed and Roadmap status choices and defaults to Roadmap', () => {
+test('Roadmap offers Completed, Roadmap and All and defaults to Roadmap', () => {
   const out = render('#/roadmap')
   const filter = out.match(/<select data-filter="roadmap.status">([\s\S]*?)<\/select>/)?.[1] || out.match(/data-filter="roadmap.status"[^>]*>([\s\S]*?)<\/select>/)?.[1]
   assert.ok(filter)
   assert.match(filter, /value="complete"[^>]*>Completed/)
   assert.match(filter, /value="roadmap"[^>]*selected[^>]*>Roadmap/)
-  assert.doesNotMatch(filter, /value="all"|in_progress|incomplete/)
+  assert.deepEqual([...filter.matchAll(/<option value="([^"]+)"/g)].map(match => match[1]), ['complete', 'roadmap', 'all'])
   assert.doesNotMatch(out, /Jump to module:/)
 })
 
@@ -168,6 +168,9 @@ test('roadmap filters do not narrow the immutable snapshot or workstream aggrega
   assert.match(roadmap, /Complete one/)
   assert.match(roadmap, /Complete two/)
   assert.doesNotMatch(roadmap, /Roadmap one/)
+  ui.roadmap.status = 'all'
+  const allSteps = render('#/roadmap', refreshed, ui)
+  for (const { step } of snapshot.index.steps.values()) assert.ok(allSteps.includes(step.title), step.title)
   const overview = render('#/overview', refreshed)
   assert.match(overview, /2<span class="muted"> \/ 3<\/span>/)
     assert.match(overview, /1\. First<\/strong><div class="muted">1 complete, 0 to finish, 1 roadmap/)
