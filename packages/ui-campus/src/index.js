@@ -12,7 +12,7 @@ import {
 import { renderAnnouncements, renderDining, renderEvents, renderHousing, renderModeration, renderParking, renderSafety } from './views.js'
 import { campusApi, campusResources } from './api.js'
 import { diningExtrasPart } from './dining-part.js'
-import { announcementDraftPart } from './announcements-part.js'
+import { announcementDraftPart, announcementReviewPart } from './announcements-part.js'
 import { eventsPart } from './events-part.js'
 import { moderationReviewPart } from './moderation-part.js'
 import { housingReviewPart } from './housing-part.js'
@@ -295,7 +295,7 @@ export const eventsModeratorModule = defineModule({
 export const studentAffairsModule = defineModule({
   id: 'student-affairs',
   platform: { roles: ['student-affairs'], routes: campusResources['student-affairs'], domain: campusApi },
-  requires: [announcementPart, moderationPart],
+  requires: [announcementPart, announcementReviewPart, moderationPart],
   role: roleOf('student-affairs', 'inbox'),
   routes: [decisionInboxRoute, CAMPUS_ROUTES.announcements, CAMPUS_ROUTES.moderation],
   views: { inbox: renderDecisionInbox, announcements: renderAnnouncements, moderation: renderModeration },

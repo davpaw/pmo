@@ -7,6 +7,7 @@ import { DISCLOSURE_RULE_LIMITS, SAFETY_RULE_LIMITS, createSafetyReadHandlers } 
 import { ANNOUNCEMENT_AUDIENCES, ANNOUNCEMENT_LIMITS, MODERATION_RULE_LIMITS } from '@highered/campus-life'
 import { diningMessage, plainOf } from './dining-copy.js'
 import { announcementMessage } from './announcements-copy.js'
+import { announcementRequests, approvedThisWeek } from './announcements-part.js'
 import { eventMessage } from './events-copy.js'
 import { EVENT_GROUPS, STALE_DRAFT_DAYS, eventRows } from './events-part.js'
 import { HOUSING_MESSAGES, housingMessage } from './housing-copy.js'
@@ -478,6 +479,54 @@ export const renderEvents = (state) => {
   </section>`
 }
 
+/** Student affairs: the announcement requests the server returned, with status, audience, reach and screening; a decision is made only in Decisions. */
+const renderApproverAnnouncements = (state) => {
+  const m = (id, values) => announcementMessage(state, id, values)
+  const format = createFormatters(state.preferences)
+  const n = (value) => plainOf(format.number(value))
+  const when = (value) => (value ? plainOf(format.dateTime(value)) : '')
+  const rows = announcementRequests(state)
+  const count = (status) => rows.filter((row) => row.status === status).length
+  const ask = state.saAsk ?? null
+  const flagged = rows.filter((row) => row.status === 'awaiting' && row.risk && row.risk !== 'none')
+  const waiting = rows.filter((row) => row.status === 'awaiting')
+  const told = ask?.topic === 'told' ? approvedThisWeek(rows, ask.now) : []
+  const screening = (row) => (row.risk == null ? '' : row.risk === 'none' ? m('sa.screen.none') : m(row.risk === 'high' ? 'sa.screen.high' : 'sa.screen.low', { terms: row.terms }))
+  const card = (row) => html`<li data-announcement="${row.id}" data-status="${row.status}">
+    <div class="row row--between"><strong>${row.title}</strong>${statusPill({ label: m(`status.${row.status}`), tone: STATUS_CHIP[row.status][1] })}</div>
+    <p class="small" data-reach>${row.reach == null ? row.audience : m('sa.reach', { audience: row.audience, count: n(row.reach) })}</p>
+    <p class="small" data-screening-result>${screening(row)}</p>
+    <p class="small muted">${m('sa.requested', { when: when(row.requestedAt) })}</p>
+    <div class="notice" data-preview><strong>${m('sa.preview')}</strong>${row.body == null ? html`<p class="small muted">${m('sa.preview.missing')}</p>` : html`<p><strong>${row.title}</strong></p><p>${row.body}</p>`}</div>
+    ${row.status === 'awaiting' ? html`<div class="row">${button({ label: m('sa.open'), kind: 'primary', data: { action: 'navigate', route: 'inbox' } })}</div>`
+    : html`<p class="small" data-decided>${m('sa.decided', { decision: plainOf(m(`sa.decision.${row.status}`)), by: row.decision?.by ?? '', when: when(row.decision?.at) })}</p>
+      ${row.status === 'declined' ? html`<p class="small" data-decline-reason>${row.decision?.reason ? m('sa.reason', { reason: row.decision.reason }) : m('sa.noReason')}</p>` : ''}`}
+  </li>`
+  return html`<section aria-labelledby="ann-h">
+    <h2 id="ann-h">${m('title')}</h2>
+    ${pausedNote(state)}
+    <p data-role-lead>${m('sa.lead')}</p>
+    <div class="card" data-announcement-assistant>
+      <h3>${m('sa.assist.title')}</h3>
+      <div class="row">${button({ label: m('sa.assist.waiting'), attributes: { 'aria-expanded': ask?.topic === 'waiting' ? 'true' : 'false' }, data: { action: 'announcement-ask', topic: 'waiting' } })}${button({ label: m('sa.assist.told'), attributes: { 'aria-expanded': ask?.topic === 'told' ? 'true' : 'false' }, data: { action: 'announcement-ask', topic: 'told' } })}</div>
+      ${ask?.topic === 'waiting' ? html`<div class="notice" role="status" data-assist-answer>
+        ${waiting.length === 0 ? html`<p>${m('sa.assist.waiting.none')}</p>` : html`<p>${m('sa.assist.waiting.answer', { waiting: waiting.length, flagged: flagged.length })}</p>
+        <ul class="plain">${flagged.map((row) => html`<li><p>${m('sa.assist.waiting.item', { title: row.title, audience: row.audience, terms: row.terms })}</p><p class="small muted" data-suggested-reason>${m('sa.assist.waiting.reason', { title: row.title, terms: row.terms })}</p></li>`)}</ul>`}</div>` : ''}
+      ${ask?.topic === 'told' ? html`<div class="notice" role="status" data-assist-answer>
+        ${told.length === 0 ? html`<p>${m('sa.assist.told.none')}</p>` : html`<p>${m('sa.assist.told.answer', { count: told.length })}</p>
+        <ul class="plain">${told.map((row) => html`<li>${m('sa.assist.told.item', { title: row.title, audience: row.audience, count: n(row.reach ?? 0), when: when(row.decision.at) })}</li>`)}</ul>`}
+        <p class="small muted">${m('sa.assist.told.note')}</p></div>` : ''}
+      <p class="small muted">${m('sa.assist.note')}</p>
+    </div>
+    <div class="card" data-card="requests">
+      <h3>${m('sa.list.title')}</h3>
+      ${rows.length === 0 ? html`<p class="small muted" data-empty>${m('sa.empty')}</p>` : html`<p class="small muted" data-announcement-counts>${m('sa.counts', { waiting: count('awaiting'), approved: count('approved'), declined: count('declined') })}</p>
+      <ul class="plain">${rows.map(card)}</ul>
+      <p class="small muted">${m('sa.open.note')}</p>`}
+    </div>
+  </section>`
+}
+
 export const renderAnnouncements = (state) => {
   const m = (id, values) => announcementMessage(state, id, values)
   const format = createFormatters(state.preferences)
@@ -502,6 +551,7 @@ export const renderAnnouncements = (state) => {
     : html`<li>${m('timeline.awaiting')}</li>`}
     </ol>`
   }
+  if (state.role === 'student-affairs') return renderApproverAnnouncements(state)
   return html`<section aria-labelledby="ann-h">
     <h2 id="ann-h">${m('title')}</h2>
     ${pausedNote(state)}

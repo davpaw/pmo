@@ -41,3 +41,37 @@ export const announcementDraftPart = definePart({
     submit: { 'announcement-assist': (store, form) => store.proposeAnnouncementDraft(new FormData(form).get('sentence')) },
   },
 })
+
+/** Announcement requests as the approver sees them: only the proposals the server returned for this office, newest first as given. */
+export const announcementRequests = (state) => (state.proposals ?? []).filter((proposal) => proposal.kind === 'campus-announcement').map((proposal) => {
+  const status = proposal.status === 'pending' ? 'awaiting' : proposal.status === 'approved' ? 'approved' : 'declined'
+  const local = (state.announcements ?? []).find((item) => item.proposalId === proposal.id)
+  return {
+    id: proposal.id, status, title: String(proposal.title ?? '').replace(/^Announce:\s*/, ''), audience: proposal.subjectName ?? '',
+    reach: proposal.impact?.['people reached'] ?? null, risk: proposal.impact?.['screening result'] ?? null, terms: proposal.impact?.['review terms hit'] ?? 0,
+    requestedAt: proposal.requestedAt ?? null, decision: proposal.decision ?? null, body: local?.body ?? null,
+  }
+})
+
+const WEEK_MS = 7 * 24 * 3600 * 1000
+/** Approved in the seven days before now: approval is what the data records; delivery is not in it. */
+export const approvedThisWeek = (rows, now) => rows.filter((row) => row.status === 'approved' && row.decision?.at && Date.parse(row.decision.at) <= Date.parse(now) && Date.parse(now) - Date.parse(row.decision.at) <= WEEK_MS)
+
+/**
+ * What student affairs asks the assistant about the requests on screen. The answer is computed from those requests and shown; it
+ * dispatches nothing and never approves or declines, because a decision is made only in Decisions with the approver's reason.
+ */
+export const announcementReviewPart = definePart({
+  id: 'campus-announcement-review',
+  state: () => ({ saAsk: null }),
+  onRoleChange: () => ({ saAsk: null }),
+  actions: (ctx) => ({
+    askAnnouncements(topic) {
+      if (ctx.get().role !== 'student-affairs') return ctx.denied()
+      if (!['waiting', 'told'].includes(topic)) return { ok: false, code: 'UNKNOWN_QUESTION' }
+      ctx.set({ saAsk: { topic, now: ctx.nowIso() } })
+      return { ok: true }
+    },
+  }),
+  bindings: { click: { 'announcement-ask': (store, el) => store.askAnnouncements(el.dataset.topic) } },
+})
