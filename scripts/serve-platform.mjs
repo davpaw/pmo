@@ -128,6 +128,7 @@ import { CATALOG_PUBLISHED_ENTITIES, createCatalogActionRecords, createCatalogAc
 import { createScheduleReadHandlers, generateStudentOptions, studentRulesFromCalendar } from '../packages/schedule-optimizer/src/index.js'
 import { withGeneratedRegistrationOptions } from '../packages/platform-server/src/registration-options.js'
 import { REGISTRATION_CALENDAR_ENV } from '../packages/student-registration/src/index.js'
+import { campusTimeZoneFromEnvironment } from '../packages/student-registration/src/campus-time-zone.js'
 import { RECORDS_PUBLISHED_ENTITIES, createRecordsActionHandlers, createRecordsReadHandlersFromPublished, createRecordsService, createTranscriptExporter, createTranscriptVerificationHandler, recordsTablesFromPublished } from '../packages/student-records/src/index.js'
 import { FINANCE_PUBLISHED_ENTITIES, createFinanceActionHandlers, createFinanceReadHandlersFromPublished, financeTablesFromPublished } from '../packages/finance-operations/src/index.js'
 import { AID_PUBLISHED_ENTITIES, createAidLifecycleOwner, aidTablesFromPublished, createStudentAidReadHandlers, createStudentAidService, createStudentAidActionHandlers, createStudentAidReadHandlersFromPublished } from '../packages/student-aid/src/index.js'
@@ -275,8 +276,11 @@ try {
 const storage = store.storage
 // Only each owning module interprets or writes its decision records. Reuse onboarded storage, with separate locked keys.
 let academicActions
+// The catalog owner's recorded release decisions: the authority a browse binding must cite (8.83.2). Read-only from here.
+let catalogActionRecords
 try {
   const options = { storage: storage.records, failed: () => storage.failed() }
+  catalogActionRecords = createCatalogActionRecords(options)
   academicActions = {
     ...createRegistrationActionHandlers({ records: createRegistrationActionRecords(options) }),
     ...createAcademicsActionHandlers({ records: createAcademicsActionRecords(options) }),
@@ -311,7 +315,9 @@ let api
 const live = (entities, build, loadedWhen, always) => liveReadHandlers({ getImports: () => api?.imports, entities, build, demonstration: demonstration.on, loadedWhen, always })
 const demonstrationOnly = (handlers) => (demonstration.on ? handlers : notLoadedHandlers(handlers))
 const liveRegistration = live(REGISTRATION_PUBLISHED_ENTITIES, createRegistrationReadHandlersFromPublished, ['sections', 'enrollments'])
-const liveCatalog = live(CATALOG_PUBLISHED_ENTITIES, createCatalogReadHandlersFromPublished, ['courses'])
+// Browse reads only through a verified binding of an approved release to the published snapshot (8.83.2); `api` is created after the handlers.
+const catalogBrowseBindings = { verify: () => (api?.catalogBindings ? api.catalogBindings.verify() : { ok: false, reason: 'release_not_bound' }) }
+const liveCatalog = live(CATALOG_PUBLISHED_ENTITIES, (source, options) => createCatalogReadHandlersFromPublished(source, { ...options, bindings: catalogBrowseBindings }), ['courses'])
 const liveRecords = live(RECORDS_PUBLISHED_ENTITIES, createRecordsReadHandlersFromPublished, ['grades'])
 const liveFinance = live(FINANCE_PUBLISHED_ENTITIES, createFinanceReadHandlersFromPublished, ['charges'])
 const currentSapRule = () => {
@@ -733,6 +739,8 @@ api = createPlatformApi({
   auditSigner,
   auditCheckpoint,
   readHandlers,
+  catalogReleaseDecisions: () => catalogActionRecords.read(),
+  campusTimeZone: () => campusTimeZoneFromEnvironment(process.env),
   deliveryHandlers,
   actionHandlers,
   payloadGuards: acceptanceGate.payloadGuards,
@@ -746,6 +754,7 @@ api = createPlatformApi({
     readHandlers,
     eligibilityRule: currentSapRule,
     reportVersion: (id, version) => reportHost?.get(id, version)?.report || null,
+    catalogPublication: () => api?.catalogBindings?.publicationFacts() ?? null,
     services: {
       catalog: () => demonstration.on && !api?.imports.datasetRows('courses').length ? createCatalogService() : null,
       housing: () => demonstration.on ? housingService : null,

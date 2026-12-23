@@ -7,6 +7,8 @@ export const CATALOG_IMPORT_FIELDS = Object.freeze([
   { id: 'credits', required: true, label: 'Credits' },
   { id: 'subject', required: false, label: 'Subject' },
   { id: 'description', required: false, label: 'Description' },
+  { id: 'description_format', required: false, label: 'Description format' },
+  { id: 'description_language', required: false, label: 'Description language' },
   { id: 'term_code', required: false, label: 'Term' },
   { id: 'program_code', required: false, label: 'Program' },
   { id: 'section_code', required: false, label: 'Section' },

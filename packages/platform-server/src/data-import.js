@@ -32,6 +32,8 @@ export class ImportError extends Error {
 export const MAX_ROWS_PER_BATCH = 5000
 const MAX_COLUMNS = 60
 const MAX_TEXT = 1000
+// A course description is prose people read and may be Markdown; it is kept whole up to this bound rather than cut at the general limit.
+const MAX_TEXT_BY_COLUMN = Object.freeze({ 'courses.description': 8000 })
 const MAX_REJECTS_KEPT = 200
 const MAX_ORPHAN_IDS = 20
 const BATCHES_KEY = 'imports-v1'
@@ -70,17 +72,20 @@ export const createImportStore = ({ storage, audit, now = () => new Date().toISO
     return event
   }
 
-  const checkRows = (rows) => {
+  const checkRows = (rows, entity) => {
     if (!Array.isArray(rows) || !rows.length) throw new ImportError('IMPORT_INVALID', 'Send rows as a non-empty list.')
     if (rows.length > MAX_ROWS_PER_BATCH) throw new ImportError('IMPORT_INVALID', `Send at most ${MAX_ROWS_PER_BATCH} rows in a batch; send the rest as another batch.`)
-    return rows.map((row) => {
+    return rows.map((row, position) => {
       if (!row || typeof row !== 'object' || Array.isArray(row)) throw new ImportError('IMPORT_INVALID', 'Every row must be an object of column to value.')
       const entries = Object.entries(row)
       if (entries.length > MAX_COLUMNS) throw new ImportError('IMPORT_INVALID', `A row has more than ${MAX_COLUMNS} columns.`)
       const clean = Object.create(null)
       for (const [name, value] of entries) {
         if (name.length > 100 || (value !== null && !['string', 'number', 'boolean'].includes(typeof value))) throw new ImportError('IMPORT_INVALID', 'Values must be text, numbers, or empty.')
-        clean[name] = value === null ? '' : String(value).slice(0, MAX_TEXT)
+        // Prose with its own bound is refused when it is longer, never cut: a shortened description would read as the whole one.
+        const bound = MAX_TEXT_BY_COLUMN[`${entity}.${name}`]
+        if (bound && value !== null && String(value).length > bound) throw new ImportError('IMPORT_INVALID', `Row ${position + 1}: ${name} is longer than ${bound} characters. Shorten it; it is not cut for you.`)
+        clean[name] = value === null ? '' : String(value).slice(0, bound ?? MAX_TEXT)
       }
       return clean
     })
@@ -97,7 +102,7 @@ export const createImportStore = ({ storage, audit, now = () => new Date().toISO
 
     stage({ actor, entity, rows, headers, approvedMappings, source } = {}) {
       if (!ENTITIES[entity]) throw new ImportError('ENTITY_UNKNOWN', 'That is not an entity this platform loads.', { entities: entityNames() })
-      const clean = checkRows(rows)
+      const clean = checkRows(rows, entity)
       const names = Array.isArray(headers) ? headers.slice(0, MAX_COLUMNS * 2).map((item) => clip(item, 100)) : undefined
       const mappings = approvedMappings && typeof approvedMappings === 'object' && !Array.isArray(approvedMappings)
         ? Object.fromEntries(Object.entries(approvedMappings).slice(0, MAX_COLUMNS).map(([column, header]) => [clip(column, 60), clip(header, 100)])) : {}

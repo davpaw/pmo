@@ -37,6 +37,7 @@
     "validate:gw-mcp-api-management": "node scripts/validate-gw-mcp-api-management.mjs",
     "check:oidc": "node scripts/check-oidc.mjs",
     "validate:lti": "node scripts/validate-lti.mjs",
+    "validate:catalog-browse": "node scripts/validate-catalog-browse.mjs",
     "validate:data-dictionary": "node scripts/validate-data-dictionary.mjs",
     "validate:data-dictionary:drift": "node scripts/validate-data-dictionary.mjs --drift",
     "validate:person-profile": "node scripts/validate-person-profile.mjs",

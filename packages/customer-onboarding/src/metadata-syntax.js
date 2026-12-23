@@ -82,10 +82,10 @@ export const metadataSyntax = (source, { catalogFields = null } = {}) => {
       return { ...result, start, end: i - 1, next: i }
     }
     if (raw === 'CATALOG_IMPORT_FIELDS') {
-      const reviewed = "CATALOG_IMPORT_FIELDS.filter((field) => ['course_code', 'title', 'credits', 'subject', 'description'].includes(field.id)).map((field) => col(field.id, field.id === 'credits' ? 'number' : 'string', field.required))"
+      const reviewed = "CATALOG_IMPORT_FIELDS.filter((field) => ['course_code', 'title', 'credits', 'subject', 'description', 'description_format', 'description_language'].includes(field.id)).map((field) => col(field.id, field.id === 'credits' ? 'number' : 'string', field.required))"
       const expected = tokenizeMetadata(reviewed).map(token => token.raw)
       if (!catalogFields || expected.some((token, index) => tokens[i + index]?.raw !== token)) throw Error('Unsupported catalog derivation')
-      const selected = catalogFields.filter(field => ['course_code', 'title', 'credits', 'subject', 'description'].includes(field.id))
+      const selected = catalogFields.filter(field => ['course_code', 'title', 'credits', 'subject', 'description', 'description_format', 'description_language'].includes(field.id))
       return { value: selected.map(field => ({ id: field.id, type: field.id === 'credits' ? 'number' : 'string', required: field.required })), derived: true, start, end: i + expected.length - 1, next: i + expected.length }
     }
     if (['col', 'ref', 'supply', 'needs', 'MODULE'].includes(raw) && tokens[i + 1]?.raw === '(') {

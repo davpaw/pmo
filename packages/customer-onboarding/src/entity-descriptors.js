@@ -125,7 +125,9 @@ export const COLUMN_METADATA = Object.freeze({
   'courses.title': PUB('The title of the course.'),
   'courses.credits': PUB('The credits the course carries.', CREDITS),
   'courses.subject': PUB('The subject area the course belongs to.'),
-  'courses.description': PUB('The catalog description of the course.'),
+  'courses.description': PUB('The catalog description of the course, kept as the source wrote it.'),
+  'courses.description_format': PUB('How the description is written: plain_text or markdown. Left empty unless the source says so.'),
+  'courses.description_language': PUB('The language of the description as the source states it, such as en-US. Left empty unless the source says so.'),
 
   'sections.term_code': TERM('the section runs in'),
   'sections.course_code': COURSE('the section teaches'),

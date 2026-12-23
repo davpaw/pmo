@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "metadataSha256": "09b2b720006eb30d0a34fb545595bb05250cd2f2747cb4fd6ddb09117d511c20",
+  "metadataSha256": "2aa564b84a6760d1391632518a1491e9948e7229138b0be1e112e4daad458a6c",
   "entities": 37,
   "sources": [
     {
       "path": "packages/customer-onboarding/src/templates.js",
-      "sha256": "a1be612800439a0de33ce9edbb34cb8fb845fdc7f511fc4ea9f77a1b22ab6fbc",
+      "sha256": "ee8d4edd55100fc807df4bb93caa57261b63870fb89f8f93c4f212e2eb84de0e",
       "revision": null,
       "schemaVersion": null,
       "status": "supported"
@@ -19,7 +19,7 @@
     },
     {
       "path": "packages/setup-orchestrator/src/catalog-import.js",
-      "sha256": "9b76b6d6ad83372b376c287cfb6c35645b86f42802ee0a09682839e0cb5ad42b",
+      "sha256": "bf8523b9d4ee4ed12b19be1ba8f18178014256e32abcfa547c3e8c777452b9a8",
       "revision": null,
       "schemaVersion": null,
       "status": "supported"
@@ -54,7 +54,7 @@
     },
     {
       "path": "packages/customer-onboarding/metadata/delivered-dictionary.json",
-      "sha256": "a0200f02cbd08cfcb5a70a3ce08b0abd20ac2e8f894114ee800955918abe942d",
+      "sha256": "eb88ea239f7b4f42b1e728d179909be05be39815bcd206ddeb4b1a7813acbc34",
       "revision": null,
       "schemaVersion": null,
       "status": "supported"
@@ -62,7 +62,7 @@
   ],
   "persistence": {
     "version": 1,
-    "factsSha256": "f1bdfdc1d3958b40e39ba4e4be365f2c872444b91152026bb1d52a37ba54d9b3",
+    "factsSha256": "a1d9180caeffb14c0c2027daa932d7a35623bcf1576a2a8cf68e32840f1a249f",
     "variants": 26,
     "dependencies": 34,
     "sources": [

@@ -26,7 +26,7 @@ export const ENTITIES = Object.freeze({
   courses: {
     wave: 1, key: ['course_code'], via: 'csv', title: 'Courses (catalog)',
     // The catalog fields are the setup orchestrator's own, so the two cannot drift apart.
-    columns: CATALOG_IMPORT_FIELDS.filter((field) => ['course_code', 'title', 'credits', 'subject', 'description'].includes(field.id))
+    columns: CATALOG_IMPORT_FIELDS.filter((field) => ['course_code', 'title', 'credits', 'subject', 'description', 'description_format', 'description_language'].includes(field.id))
       .map((field) => col(field.id, field.id === 'credits' ? 'number' : 'string', field.required)),
   },
   sections: {

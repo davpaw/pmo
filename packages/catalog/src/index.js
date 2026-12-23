@@ -25,6 +25,7 @@ export * from './scheduler-workflows.js'
 export * from './continuing-education.js'
 export * from './certificate-programs.js'
 export * from './service.js'
+export * from './browse.js'
 
 /**
  * The catalog is institution-owned, but its published releases are consumed

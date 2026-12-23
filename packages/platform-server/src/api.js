@@ -71,6 +71,8 @@ import { createRetentionDisposal } from './retention-disposal.js'
 import { checkEventPayload, cleanEntityRefs } from './event-payload.js'
 import { countHidden, mayView, projectAuditEntry, projectFeedEvent, protectedWorkspacesOfEvent } from './ledger-feed.js'
 import { ImportError, createImportStore } from './data-import.js'
+import { BindingError, CATALOG_BINDING_ROLES, createCatalogReleaseBindings } from './catalog-release-bindings.js'
+import { CATALOG_BROWSE_CONTRACT_ID, browseRefusal } from '../../../src/contracts/catalog-browse.js'
 import { createIntegrationFailureRecorder } from './integration-events.js'
 import { ATTENTION_FAMILIES, attentionOf } from './registrar-attention.js'
 import { REGISTRATION_EVENT_TYPES } from './registration-events.js'
@@ -192,6 +194,10 @@ export const createPlatformApi = ({
   /** Domain read handlers keyed by work-unit id: ({ actor, subject, query, unit }) => data.
    *  A handler may instead be `{ roles, run }`: only those roles may call it, for reads that are not about the caller. */
   readHandlers = {},
+  /** The catalog owner's recorded release decisions (approved `release-publication` executions), read by the browse binding (8.83.2). Never values from a request. */
+  catalogReleaseDecisions = () => [],
+  /** The recorded campus time zone, { zone, source } or null, copied into a catalog release binding when it is made. */
+  campusTimeZone = () => null,
   /** Setup reference names of the ask feeds the launcher found connected (8.10.18); a feed whose named environment variable is set also counts. Never values. */
   connectedFeeds = [],
   // Grades from a learning management system (8.81.10). Absent means neither path is configured and nothing is read.
@@ -321,6 +327,8 @@ export const createPlatformApi = ({
   const supportGuards = createSupportPayloadGuards(supportAppointments)
   const supportActions = createSupportActionHandlers(supportAppointments)
   const imports = createImportStore({ storage: storage.records, audit, now })
+  // The approved catalog release is bound to the exact published snapshot browse reads; browse refuses without a verifying binding (8.83.2).
+  const catalogBindings = createCatalogReleaseBindings({ storage: storage.records, imports, decisions: catalogReleaseDecisions, audit, now, campusTimeZone })
   const profiles = createPersonProfileStore({ storage: storage.records, audit, now, sourceFor: (id) => {
     const students = imports.datasetRows('students').filter(row => String(row.student_id) === id)
     const staff = imports.datasetRows('staff').filter(row => String(row.staff_id) === id)
@@ -1980,6 +1988,19 @@ export const createPlatformApi = ({
     import: imports.discard(params.id, { actor, rationale: body.rationale }),
   }), { writes: true })
 
+  // Catalog browse binding (8.83.2): the registrar binds one approved release decision to the data published now, and can revoke it.
+  const BINDERS = [...CATALOG_BINDING_ROLES]
+  route('GET', '/v1/platform/catalog-release-bindings', requireRole(PLATFORM_ROLES.AUDITOR, ...BINDERS, PLATFORM_ROLES.DATA_STEWARD), () => {
+    const check = catalogBindings.verify()
+    return respond(200, { bindings: catalogBindings.list(), verification: check.ok ? { ok: true, bindingId: check.binding.id } : { ok: false, reason: check.reason }, evidence: catalogBindings.evidence() })
+  })
+  route('POST', '/v1/platform/catalog-release-bindings', requireRole(...BINDERS), ({ actor, body }) => respond(201, {
+    binding: catalogBindings.bind({ actor, catalogReleaseId: body.catalogReleaseId, releaseDecisionId: body.releaseDecisionId, termCode: body.termCode, rationale: body.rationale }),
+  }), { writes: true })
+  route('POST', '/v1/platform/catalog-release-bindings/:id/revoke', requireRole(...BINDERS), ({ actor, params, body }) => respond(200, {
+    binding: catalogBindings.revoke(params.id, { actor, rationale: body.rationale }),
+  }), { writes: true })
+
   // Definition-only dictionary boundary. No source records are read by these handlers.
   const DICTIONARY_READERS = [PLATFORM_ROLES.DATA_STEWARD, PLATFORM_ROLES.ADMIN]
   route('GET', '/v1/platform/dictionary', requireRole(...DICTIONARY_READERS), ({ query }) => respond(200, { data: dictionary.list(query) }))
@@ -2084,6 +2105,15 @@ export const createPlatformApi = ({
     const handler = typeof entry === 'function' ? entry : entry?.run
     if (typeof handler !== 'function' && projection.view !== 'gate') return failure(501, 'NOT_IMPLEMENTED', `${unit.label} is planned; no service provides this data yet.`, { workUnitId: unit.id })
     let data = projection.view === 'gate' ? gateFor(context.actor, resolved.subject) : await handler({ actor: context.actor, subject: resolved.subject, query: context.query, unit, consentScopes: consent.scopesFor(resolved.subject) })
+    // The catalog browse contract (8.83.2) refuses rather than answering from unverified data: its refusal becomes its own status and code.
+    if (context.query?.contract === CATALOG_BROWSE_CONTRACT_ID && data?.notLoaded) {
+      const proof = catalogBindings.verify()
+      data = browseRefusal('BROWSE_UNAVAILABLE', { reason: proof.ok ? 'not_loaded' : proof.reason })
+    }
+    if (data?.contract === CATALOG_BROWSE_CONTRACT_ID && data.available === false && data.refusal) {
+      const { status, code, message, details, ...rest } = data.refusal
+      return failure(status, code, message, { contract: CATALOG_BROWSE_CONTRACT_ID, ...rest, ...(details || {}) })
+    }
     const governedReads = policies.active().filter((p) => p.metadata && p.effect !== 'flag')
     if (governedReads.length) {
       const facts = await factsProvider({ unit, subject: resolved.subject, actor: context.actor, payload: {}, data })
@@ -2311,13 +2341,14 @@ export const createPlatformApi = ({
     if (error instanceof WorkspaceError) return failure(error.status, error.code, error.message, error.details)
     if (error instanceof StateError) return failure(error.status, error.code, error.message, error.details)
     if (error instanceof ImportError) return failure(IMPORT_STATUS[error.code] || 409, error.code, error.message, error.details)
+    if (error instanceof BindingError) return failure({ BINDING_INVALID: 400, RATIONALE_REQUIRED: 400, PERSON_REQUIRED: 403, NOT_FOUND: 404, BINDING_STORE_UNREADABLE: 503 }[error.code] ?? 409, error.code, error.message, error.details)
     onError(error, requestId)
     return failure(500, 'INTERNAL_ERROR', 'The request could not be completed.', { requestId })
   }
 
   const executionsInFlight = new Set()
   const api = {
-    audit, eventStore, dictionary, consent, authorizations, accessReports, supportAppointments, assignments, privateWorkspaces, policies, policyCatalog, policyFindings, policyAssurance, institutionAccess, proposals, imports, profiles, state, freeText, retention, workflows, notifications: notifier,
+    audit, eventStore, dictionary, consent, authorizations, accessReports, supportAppointments, assignments, privateWorkspaces, policies, policyCatalog, policyFindings, policyAssurance, institutionAccess, proposals, imports, catalogBindings, profiles, state, freeText, retention, workflows, notifications: notifier,
     /** An owner calls after its successful decision is persisted. Disconnected owners are refused, not simulated. */
     recordOwnerDecision: (owner, id) => serviceEvents.record(owner, id),
     /** A connected system failed or sent inconsistent data (8.23.26): recorded once per system and kind in a quiet period, with no record content. */

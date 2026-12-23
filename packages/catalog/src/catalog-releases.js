@@ -9,6 +9,7 @@
 export const CATALOG_RELEASE_VERSION = '2026-09-13.catalog-release.v1'
 export const CATALOG_RELEASE_STATES = Object.freeze(['draft', 'in_review', 'published', 'superseded', 'retired'])
 import { CATALOG_ADMIN_ROLE } from './roles.js'
+import { DESCRIPTION_FORMATS, normaliseSourceLanguage } from '../../../src/contracts/catalog-browse.js'
 import { CLASS_PRICING_BASES, validateClassMetadataDefinition, validateClassMetadataValues } from './class-metadata.js'
 
 const clone = (value) => JSON.parse(JSON.stringify(value))
@@ -62,6 +63,10 @@ export const validateCatalogCourse = (course = {}) => {
   if (course.sections !== undefined && !Array.isArray(course.sections)) errors.push('course.sections must be an array')
   if (course.extensions !== undefined && !isObject(course.extensions)) errors.push('course.extensions must be an object')
   if (course.metadata !== undefined && !isObject(course.metadata)) errors.push('course.metadata must be an object')
+  if (course.description !== undefined && typeof course.description !== 'string') errors.push('course.description must be text')
+  if (course.descriptionFormat !== undefined && !DESCRIPTION_FORMATS.includes(course.descriptionFormat)) errors.push('course.descriptionFormat must be plain_text or markdown when stated')
+  if (course.descriptionFormat !== undefined && !course.description) errors.push('course.descriptionFormat needs a description')
+  if (course.descriptionLanguage !== undefined && !normaliseSourceLanguage(course.descriptionLanguage)) errors.push('course.descriptionLanguage must be a language tag when stated')
   if (course.pricingBasis !== undefined && !CLASS_PRICING_BASES.includes(course.pricingBasis)) errors.push('course.pricingBasis is invalid')
   return errors
 }
@@ -192,6 +197,8 @@ export const applyReviewedCatalogRows = (release, {
       credits: Number(row.credits),
       subject: row.subject || undefined,
       description: row.description || undefined,
+      descriptionFormat: row.description ? row.descriptionFormat || undefined : undefined,
+      descriptionLanguage: row.description ? row.descriptionLanguage || undefined : undefined,
       extensions: row.courseExtensions || {},
       sections: next.courses.find((item) => item.id === (row.courseId || row.courseCode))?.sections || [],
     }

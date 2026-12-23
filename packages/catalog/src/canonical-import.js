@@ -8,6 +8,7 @@
  */
 import { applyReviewedCatalogRows, createCatalogRelease } from './catalog-releases.js'
 import { CATALOG_ADMIN_ROLE } from './roles.js'
+import { DESCRIPTION_FORMATS, normaliseDescriptionFormat, normaliseSourceLanguage } from '../../../src/contracts/catalog-browse.js'
 
 export const CANONICAL_CATALOG_IMPORT_VERSION = '2026-09-23.canonical-catalog-import.v1'
 
@@ -15,7 +16,11 @@ const clone = (value) => JSON.parse(JSON.stringify(value))
 const text = (value) => String(value ?? '').trim()
 const unique = (items = []) => [...new Set((Array.isArray(items) ? items : [items]).map(text).filter(Boolean))]
 const first = (row, keys) => keys.map((key) => row?.[key]).find((value) => value !== undefined && value !== null && text(value))
-const normalizeDescription = (value) => text(value).replace(/\s+/g, ' ')
+// The description is the source's own prose: only line endings and surrounding space are normalised, so Markdown structure survives.
+const preserveDescription = (value) => text(value).replace(/\r\n?/g, '\n')
+const comparableDescription = (value) => text(value).replace(/\s+/g, ' ')
+// A format is recorded only when the source declares a known one; nothing is guessed from the text.
+const declaredFormat = (value) => { const format = normaliseDescriptionFormat(value); return DESCRIPTION_FORMATS.includes(format) ? format : '' }
 const stableStringify = (value) => {
   if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`
   if (value && typeof value === 'object') return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stableStringify(value[key])}`).join(',')}}`
@@ -54,7 +59,9 @@ export const mapCatalogSourceRow = (sourceRow = {}, { source = {}, rowNumber = 1
   const title = text(first(sourceRow, ['courseTitle', 'course_title', 'title', 'name']))
   const credits = Number(first(sourceRow, ['credits', 'creditHours', 'credit_hours']) ?? NaN)
   const subject = text(first(sourceRow, ['subject', 'subjectCode', 'subject_code']))
-  const description = normalizeDescription(first(sourceRow, ['description', 'notes', 'courseDescription', 'course_description']))
+  const description = preserveDescription(first(sourceRow, ['description', 'notes', 'courseDescription', 'course_description']))
+  const descriptionFormat = description ? declaredFormat(first(sourceRow, ['descriptionFormat', 'description_format'])) : ''
+  const descriptionLanguage = description ? (normaliseSourceLanguage(first(sourceRow, ['descriptionLanguage', 'description_language'])) || '') : ''
   const sourceRecordId = text(first(sourceRow, ['sourceRecordId', 'source_record_id', 'id', 'courseId'])) || code
   const errors = []
   if (!code) errors.push('course code is required')
@@ -69,6 +76,8 @@ export const mapCatalogSourceRow = (sourceRow = {}, { source = {}, rowNumber = 1
     credits,
     subject,
     description,
+    descriptionFormat,
+    descriptionLanguage,
     courseExtensions: {
       ...(sourceRow.acquisition ? { 'highered.acquisition': clone(sourceRow.acquisition) } : {}),
       'highered.source': {
@@ -83,6 +92,8 @@ export const mapCatalogSourceRow = (sourceRow = {}, { source = {}, rowNumber = 1
       'highered.catalog': {
         subject: subject || null,
         description: description || null,
+        descriptionFormat: descriptionFormat || null,
+        descriptionLanguage: descriptionLanguage || null,
         academicPeriod: text(sourceRow.academicPeriod || sourceRow.termCode) || null,
         programEligibility: unique(sourceRow.programEligibility || sourceRow.programs),
         requiredFor: unique(sourceRow.requiredFor || sourceRow.required_for),
@@ -114,7 +125,9 @@ const coreIdentity = (row) => stableStringify({
   title: row.courseTitle.toLowerCase(),
   credits: row.credits,
   subject: row.subject.toLowerCase(),
-  description: row.description,
+  description: comparableDescription(row.description),
+  descriptionFormat: row.descriptionFormat,
+  descriptionLanguage: row.descriptionLanguage,
 })
 
 /**

@@ -1,5 +1,7 @@
 import { createServiceFacade, defaultDataset, planFor } from '@highered/synthetic-data'
 import { prerequisiteExplorer, programLoadRule } from './academic-rules.js'
+import { browseRequestKind } from './browse.js'
+import { browseRefusal } from '../../../src/contracts/catalog-browse.js'
 
 export const CATALOG_WORKSPACE_ID = 'catalog'
 
@@ -97,13 +99,24 @@ export const createCatalogService = (dataset = defaultDataset()) => {
 
 const RESULT_LIMIT = 40
 
+/** Demonstration data is never an approved release: the browse contract is refused here, and the older reads are unchanged. */
+const demonstrationBrowse = (query) => {
+  const kind = browseRequestKind(query)
+  if (kind.kind === 'refused') return kind.refusal
+  return kind.kind === 'browse' ? browseRefusal('BROWSE_UNAVAILABLE', { reason: 'demonstration_data' }) : null
+}
+
 /** Read handlers for the platform API. The catalog is public to anyone with the workspace. */
 export const createCatalogReadHandlers = (service = createCatalogService()) => Object.freeze({
   'highered.catalog.course-search': ({ query = {} }) => {
+    const refused = demonstrationBrowse(query)
+    if (refused) return refused
     const rows = service.search({ q: typeof query.q === 'string' ? query.q : '', subject: typeof query.subject === 'string' ? query.subject : undefined })
     return { release: service.releases().find((item) => item.status === 'published')?.id || null, total: rows.length, rows: rows.slice(0, RESULT_LIMIT) }
   },
   'highered.catalog.course-detail': ({ query = {} }) => {
+    const refused = demonstrationBrowse(query)
+    if (refused) return refused
     const id = typeof query.courseId === 'string' ? query.courseId.toUpperCase().replace(/[^A-Z0-9]/g, '') : ''
     const course = id ? service.course(id) : null
     return course ? { found: true, ...course, prerequisites: service.prerequisiteExplorer(id) } : { found: false, message: 'No course matches that code.' }

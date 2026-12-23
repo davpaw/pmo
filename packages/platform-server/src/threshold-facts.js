@@ -7,7 +7,7 @@ const sourceOf = (services, name) => typeof services[name] === 'function' ? serv
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 
 /** Domain readers are server-owned; request payloads supply references or proposed terms, never measured facts. */
-export const createThresholdFactsProvider = ({ readHandlers = {}, services = {}, eligibilityRule = () => undefined, reportVersion = () => null, onError = () => {} } = {}) => {
+export const createThresholdFactsProvider = ({ readHandlers = {}, services = {}, eligibilityRule = () => undefined, reportVersion = () => null, catalogPublication = () => null, onError = () => {} } = {}) => {
   const base = createServerFactsProvider({ readHandlers, onError })
   return async (context) => {
     const { unit, subject, actor, requester, payload = {}, data } = context
@@ -39,6 +39,11 @@ export const createThresholdFactsProvider = ({ readHandlers = {}, services = {},
           const current = service.releases().find((item) => item.status === 'published')
           const gate = service.publicationGate(release.id)
           server.catalog = { isDraft: release.status === 'draft', openConflicts: finite(gate.openConflicts), courseDropPct: current?.courseCount > 0 ? Math.max(0, (current.courseCount - release.courseCount) / current.courseCount * 100) : 0 }
+        } else if (!service && typeof payload.releaseId === 'string' && payload.releaseId) {
+          // Published data has no release table. The registrar's limits are measured on what the platform holds: catalog batches still
+          // staged (unreviewed) count as open conflicts, and the drop is against the catalog the approved binding was made for (8.83.2).
+          const live = catalogPublication()
+          if (live) server.catalog = { isDraft: true, openConflicts: finite(live.openConflicts), courseDropPct: finite(live.courseDropPct) }
         }
       }
       if (['highered.schedule-optimizer.scenario-approval', 'highered.schedule-optimizer.scheduler-handoff'].includes(unit.id)) {
