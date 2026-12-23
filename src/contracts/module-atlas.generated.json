@@ -2026,7 +2026,9 @@
       "pilotPages": [
         {
           "id": "applications",
-          "label": "Applications",
+          "label": {
+            "messageKey": "admissions.route.applications"
+          },
           "href": "#/admissions/applications"
         }
       ],
@@ -4194,12 +4196,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "1ffbe843d373808ba23000dd52de18a09287638a",
-    "committedAt": "2026-12-22T22:28:40-05:00",
-    "sha256": "0b684703cb3477813f18794bb8c9e48b6d560ac9d24ed6c6247ddd08d03658d8",
+    "commit": "abfdd9f8e24049567e29abf4111b4d55919e278e",
+    "committedAt": "2026-12-22T22:48:18-05:00",
+    "sha256": "649ce6c3711260a8784a3cbf184980bd96bfb725353e73ebd0ddf6e8d0da3e91",
     "stepCounts": {
-      "complete": 979,
-      "roadmap": 260
+      "complete": 980,
+      "roadmap": 259
     },
     "modules": {
       "admissions": [
@@ -12468,8 +12470,8 @@
         {
           "id": "8.82.6",
           "title": "Move the ui-educator screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         }
       ],
       "ui-executive": [

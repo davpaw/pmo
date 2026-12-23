@@ -36,6 +36,7 @@ const probe = async () => {
       check(text().toLowerCase().includes(words.group.toLowerCase()), `${label}: the group is not named`)
       check(text().replace(/\s+/g, ' ').includes(words.scale), `${label}: the grade scale is not shown`)
       fits(`${label} queue`)
+      check((document.querySelector('.ds-rail')?.textContent || '').includes(language === 'en-US' ? 'Applications' : 'Solicitudes'), `${label}: the rail does not show the route label in the person's language`)
       document.querySelector('button[data-action=select-application][data-id=app-priya]').click(); await frame()
       const detail = document.querySelector('.detail').innerText
       check(detail.includes(words.evidence) && detail.includes(words.notSeen) && detail.includes(words.only), `${label}: the suggestion does not show its evidence and what it did not see`)

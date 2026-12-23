@@ -1,12 +1,12 @@
 import { reviewPart, reviewPlatform } from '@highered/ui-review'
-import { defineModule, renderApiRecord, roleOf, routeAssistant } from '@highered/ui-kernel'
+import { defineModule, renderApiRecord, roleOf, routeAssistant, routeLabel } from '@highered/ui-kernel'
 import { lifecyclePart, createLifecyclePart, createLifecycleApi, lifecycleResources } from '@highered/ui-lifecycle'
 import { html } from '@highered/shared-ui'
 import { renderApplications } from './views.js'
 export { renderCommitteeReview } from './committee-review.js'
 import { admissionsCohortAnalytics, runAdmissionsEvaluationWorkflow } from './evaluation.js'
 
-export const ADMISSIONS_ROUTE = Object.freeze({ id: 'applications', label: 'Applications', icon: '☰' })
+export const ADMISSIONS_ROUTE = Object.freeze({ id: 'applications', label: routeLabel('admissions.route.applications', { 'en-US': 'Applications', 'es-US': 'Solicitudes' }), icon: '☰' })
 const lifecycleApi = createLifecycleApi({ actions: ['decideApplication', 'createOffer'], send: (store, action, values) => admissionsApi.submit(store, action, values) })
 const submittedByActor = new WeakMap()
 const admissionsApi = {
