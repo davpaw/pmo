@@ -21,7 +21,7 @@ import { SAFETY_MESSAGES, safetyMessage } from './safety-copy.js'
 import { disclosureEffect, escalationDraft, escalationEffect, grantCounts, safetyHistory } from './safety-part.js'
 import { campusResources } from './api.js'
 import { moderationMessage } from './moderation-copy.js'
-import { REPORT_DECISIONS, reportRows, suggestDecision, thresholdEffect, thresholdHistory } from './moderation-part.js'
+import { REPORT_DECISIONS, escalationFor, reportRows, suggestDecision, thresholdEffect, thresholdHistory } from './moderation-part.js'
 import {
   AUDIENCE_LABEL, STATUS_CHIP, announcementStatus, campusLifeData, crewSummary, diningData, disclosureSummary, fineSummary, gateSample,
   housingData, parkingData, roommateSummary, safetyData,
@@ -608,6 +608,7 @@ export const renderModeration = (state) => {
   const rule = state.moderationRule
   const limit = MODERATION_RULE_LIMITS.reviewAfterReports
   const owner = state.role === 'events-moderator'
+  const sa = state.role === 'student-affairs'
   const rows = reportRows(rule)
   const kindOf = (row) => plainOf(m(`kind.${row.targetKind}`))
   const reasonsOf = (row) => plainOf(format.list(row.reasons.map((reason) => plainOf(m(`reason.${reason}`)))))
@@ -619,6 +620,16 @@ export const renderModeration = (state) => {
   const suggestion = open ? suggestDecision(open, rule) : null
   const effect = owner && state.modPreview != null && state.modPreview !== rule.reviewAfterReports ? thresholdEffect(rule, state.modPreview) : null
   const history = thresholdHistory(state.ledger)
+  const sOpen = sa && state.saModOpen ? rows.find((row) => row.targetKind === state.saModOpen.targetKind && row.targetId === state.saModOpen.targetId) : null
+  const sProposal = sa ? state.saModProposal ?? null : null
+  const sRecorded = sa ? state.saModRecorded ?? null : null
+  const isOpen = (item) => sOpen && sOpen.targetKind === item.targetKind && sOpen.targetId === item.targetId
+  const routeOf = (item) => {
+    if (!item.urgent) return m('sa.route.due')
+    const sent = escalationFor(state.ledger, item)
+    return html`${m('sa.route.urgent')} ${sent ? m('sa.route.sent', { by: sent.by, when: plainOf(format.dateTime(sent.at)) }) : m('sa.route.none')}`
+  }
+  const urgentRows = rows.filter((row) => row.urgent)
   const count = (kind, urgent) => n(rows.filter((row) => (kind ? row.targetKind === kind : true) && (!urgent || row.urgent)).length)
   return html`<section aria-labelledby="mod-h">
     <h2 id="mod-h">${m('title')}</h2>
@@ -634,9 +645,31 @@ export const renderModeration = (state) => {
       </dl>
       <p class="small muted">${m('counts.note')}</p>
       ${rows.length === 0 ? html`<p class="small muted">${m('list.empty')}</p>` : html`<ul class="plain">${rows.map((item) => html`<li data-report="${item.targetId}"><div class="row row--between"><span>${m('row.line', { kind: kindOf(item), id: item.targetId, reports: item.reports, reasons: reasonsOf(item) })}</span>${item.urgent ? statusPill({ label: m('badge.urgent'), tone: 'danger' }) : statusPill({ label: m('badge.review'), tone: 'warn' })}</div>
+        ${sa ? html`<p class="small" data-route>${routeOf(item)}</p><div class="row">${button({ label: m(isOpen(item) ? 'sa.open.close' : 'sa.open.button', { kind: kindOf(item), id: item.targetId }), attributes: { 'aria-expanded': isOpen(item) ? 'true' : 'false' }, data: { action: 'sa-report-open', kind: item.targetKind, target: item.targetId } })}</div>` : ''}
         ${owner ? html`<div class="row">${button({ label: m(open && open.targetId === item.targetId && open.targetKind === item.targetKind ? 'open.close' : 'open.button', { kind: kindOf(item), id: item.targetId }), attributes: { 'aria-expanded': open && open.targetId === item.targetId && open.targetKind === item.targetKind ? 'true' : 'false' }, data: { action: 'report-open', kind: item.targetKind, target: item.targetId } })}</div>` : ''}</li>`)}</ul>`}
       <p class="small muted">${m('rule.note', { count: rule.reviewAfterReports })} ${m('sample.note')}</p>
     </div>
+    ${sOpen ? html`<div class="card" data-report-detail="${sOpen.targetId}">
+      <h3>${m('detail.title', { kind: kindOf(sOpen), id: sOpen.targetId })}</h3>
+      <p>${m('sa.detail.summary', { kind: kindOf(sOpen), id: sOpen.targetId, reports: sOpen.reports, reasons: reasonsOf(sOpen) })}</p>
+      <p>${sOpen.urgent ? m('detail.urgent') : m('detail.due')}</p>
+      <p class="small">${sOpen.urgent ? m('sa.policy.safety') : m('sa.policy.threshold', { count: rule.reviewAfterReports })}</p>
+      <p class="small" data-route>${routeOf(sOpen)}</p>
+      <p class="small muted">${m('detail.noText')}</p>
+      <div class="row">${button({ label: m('sa.handoff.propose'), kind: 'primary', data: { action: 'sa-handoff-propose' } })}</div>
+      ${sProposal ? html`<div class="notice" role="status" data-report-proposal><p>${m('sa.handoff.summary', { kind: kindOf(sProposal), id: sProposal.targetId })}</p>
+        <div class="row">${button({ label: m('propose.confirm'), kind: 'primary', data: { action: 'sa-handoff-confirm' } })}${button({ label: m('propose.cancel'), data: { action: 'sa-handoff-cancel' } })}</div></div>` : ''}
+    </div>` : ''}
+    ${sRecorded ? html`<div class="notice" role="status" data-report-recorded><p>${m('sa.handoff.recorded', { kind: kindOf(sRecorded), id: sRecorded.targetId })}</p></div>` : ''}
+    ${sa ? html`<div class="card" data-moderation-assistant>
+      <h3>${m('sa.assist.title')}</h3>
+      <div class="row">${button({ label: m('sa.assist.ask'), attributes: { 'aria-expanded': state.saModAsk ? 'true' : 'false' }, data: { action: 'sa-report-ask' } })}</div>
+      ${state.saModAsk ? html`<div class="notice" role="status" data-assist-answer>
+        ${urgentRows.length === 0 ? html`<p>${m('sa.assist.none')}</p>` : html`<p>${m('sa.assist.answer', { urgent: urgentRows.length, waiting: rows.length })}</p>
+        <ul class="plain">${urgentRows.map((item) => html`<li data-urgent-item><p>${m('row.line', { kind: kindOf(item), id: item.targetId, reports: item.reports, reasons: reasonsOf(item) })}</p><p class="small">${routeOf(item)}</p></li>`)}</ul>`}
+        <p class="small muted">${m('sa.assist.waited')}</p></div>` : ''}
+      <p class="small muted">${m('sa.assist.note')}</p>
+    </div>` : ''}
     ${open ? html`<div class="card" data-report-detail="${open.targetId}">
       <h3>${m('detail.title', { kind: kindOf(open), id: open.targetId })}</h3>
       <p>${m('detail.reasons', { reasons: reasonsOf(open) })}</p>
@@ -666,7 +699,9 @@ export const renderModeration = (state) => {
     <div class="card" data-threshold-history>
       <h3>${m('history.title')}</h3>
       ${history.length === 0 ? html`<p class="small muted">${m('history.none')}</p>` : html`<ul class="plain">${history.map((item) => html`<li>${item.from == null ? m('history.unknown', { by: item.by, when: plainOf(format.dateTime(item.at)) }) : m('history.row', { by: item.by, when: plainOf(format.dateTime(item.at)), from: n(item.from), to: n(item.to) })}</li>`)}</ul>`}
-    </div>` : html`<div class="card"><p class="small muted">${m('threshold.owner')}</p></div>`}
+    </div>` : html`<div class="card" data-threshold-owner><h3>${m('sa.owner.title')}</h3>
+      <p>${m('sa.owner.note')}</p>
+      <p data-threshold-current><strong>${m('sa.owner.current', { count: rule.reviewAfterReports })}</strong></p></div>`}
   </section>`
 }
 

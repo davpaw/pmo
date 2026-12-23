@@ -86,3 +86,62 @@ export const moderationReviewPart = definePart({
     change: { 'moderation-preview': (store, el) => store.previewModerationRule(el.value) },
   },
 })
+
+export const ESCALATION_EVENT = 'moderation.escalate_requested'
+export const HANDOFF_EVENT = 'moderation.handoff_requested'
+
+/** The latest escalation the moderator recorded for a post, from the audit ledger: who and when. Null while none is recorded. */
+export const escalationFor = (ledger = [], row) => {
+  const found = [...ledger].reverse().find((entry) => entry.action === ESCALATION_EVENT && entry.subject === row.targetId)
+  return found ? { by: found.actor, at: found.at } : null
+}
+
+const sightEmpty = { saModOpen: null, saModAsk: false, saModProposal: null, saModRecorded: null }
+
+/**
+ * The student-affairs side of Reported posts: look at a post, ask what is urgent, and propose asking the events moderator to
+ * review a post. A proposal changes nothing: only Confirm records a ledger entry, and the moderator still decides (G-037).
+ */
+export const moderationSightPart = definePart({
+  id: 'campus-moderation-sight',
+  state: () => ({ ...sightEmpty }),
+  onRoleChange: () => ({ ...sightEmpty }),
+  actions: (ctx) => ({
+    lookAtReport(kind, id) {
+      if (ctx.get().role !== 'student-affairs') return ctx.denied()
+      const row = reportRows(ctx.get().moderationRule).find((item) => item.targetKind === kind && item.targetId === id)
+      if (!row) return { ok: false, code: 'UNKNOWN_REPORT' }
+      const open = ctx.get().saModOpen
+      ctx.set({ saModOpen: open && key(open) === key(row) ? null : { targetKind: kind, targetId: id }, saModProposal: null, saModRecorded: null })
+      return { ok: true }
+    },
+    askUrgentReports() {
+      if (ctx.get().role !== 'student-affairs') return ctx.denied()
+      ctx.set({ saModAsk: true })
+      return { ok: true }
+    },
+    proposeHandoff() {
+      if (ctx.get().role !== 'student-affairs') return ctx.denied()
+      const open = ctx.get().saModOpen
+      if (!open) return { ok: false, code: 'NO_REPORT_OPEN' }
+      ctx.set({ saModProposal: { ...open }, saModRecorded: null })
+      return { ok: true }
+    },
+    confirmHandoff(confirmed) {
+      if (ctx.get().role !== 'student-affairs') return ctx.denied()
+      const proposal = ctx.get().saModProposal
+      if (!proposal) return { ok: false, code: 'NO_PROPOSAL' }
+      if (confirmed !== true) { ctx.set({ saModProposal: null }); return { ok: true, cancelled: true } }
+      if (ctx.degraded()) return ctx.paused()
+      ctx.set({ saModProposal: null, saModRecorded: proposal, ...ctx.record(HANDOFF_EVENT, proposal.targetId, `Review of ${proposal.targetKind} ${proposal.targetId} requested from the events moderator`), ...ctx.flash('Request recorded') })
+      return { ok: true }
+    },
+  }),
+  bindings: { click: {
+    'sa-report-open': (store, el) => store.lookAtReport(el.dataset.kind, el.dataset.target),
+    'sa-report-ask': (store) => store.askUrgentReports(),
+    'sa-handoff-propose': (store) => store.proposeHandoff(),
+    'sa-handoff-confirm': (store) => store.confirmHandoff(true),
+    'sa-handoff-cancel': (store) => store.confirmHandoff(false),
+  }, keyAttrs: ['target', 'kind'] },
+})
