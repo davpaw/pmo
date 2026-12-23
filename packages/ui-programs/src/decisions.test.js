@@ -28,7 +28,7 @@ const text = (out) => out.replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replac
 test('the two languages hold exactly the same message keys, and the nav and the title use one name', () => {
   assert.deepEqual(Object.keys(PROGRAMS_DECISION_MESSAGES['es-US']).sort(), Object.keys(PROGRAMS_DECISION_MESSAGES['en-US']).sort())
   const store = as(open(), 'curriculum-committee')
-  assert.equal(store.meta.routes['curriculum-committee'][0].label, 'Decisions')
+  assert.equal(store.meta.routes['curriculum-committee'][0].label.messages['en-US'], 'Decisions')
   const out = page(store)
   assert.match(out, /<h1[^>]*>Decisions<\/h1>/)
   assert.doesNotMatch(out, /Needs your decision/)

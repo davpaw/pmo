@@ -2338,22 +2338,30 @@
       "pilotPages": [
         {
           "id": "impact",
-          "label": "Impact",
+          "label": {
+            "messageKey": "programs.route.impact"
+          },
           "href": "#/curriculum-lead/impact"
         },
         {
           "id": "program-reviews",
-          "label": "Program reviews",
+          "label": {
+            "messageKey": "programs.route.program-reviews"
+          },
           "href": "#/curriculum-lead/program-reviews"
         },
         {
           "id": "revisions",
-          "label": "Revisions",
+          "label": {
+            "messageKey": "programs.route.revisions"
+          },
           "href": "#/curriculum-lead/revisions"
         },
         {
           "id": "rules",
-          "label": "Review rules",
+          "label": {
+            "messageKey": "programs.route.rules"
+          },
           "href": "#/curriculum-lead/rules"
         }
       ],
@@ -2367,12 +2375,16 @@
       "pilotPages": [
         {
           "id": "inbox",
-          "label": "Decisions",
+          "label": {
+            "messageKey": "programs.route.inbox"
+          },
           "href": "#/curriculum-committee/inbox"
         },
         {
           "id": "rules",
-          "label": "Review rules",
+          "label": {
+            "messageKey": "programs.route.rules"
+          },
           "href": "#/curriculum-committee/rules"
         }
       ],
@@ -2386,12 +2398,16 @@
       "pilotPages": [
         {
           "id": "inbox",
-          "label": "Decisions",
+          "label": {
+            "messageKey": "programs.route.inbox"
+          },
           "href": "#/dean/inbox"
         },
         {
           "id": "rules",
-          "label": "Review rules",
+          "label": {
+            "messageKey": "programs.route.rules"
+          },
           "href": "#/dean/rules"
         }
       ],
@@ -4321,11 +4337,11 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "cefd83eba9f9e6a1ad476a8c27ad4319af2c878a",
-    "committedAt": "2026-12-23T08:51:35-05:00",
-    "sha256": "e5f54f5df3211fba22db51d3f96993c9c33f5cae59eaf06a6f67c096eeb5dc6d",
+    "commit": "bcbf7916e900c31b2295b477fe05dcbbb50af0f5",
+    "committedAt": "2026-12-23T08:58:50-05:00",
+    "sha256": "72bb0736b6c93752697bea3e1cdfcff6e5d78fe736daa3948bbe9fda7e583c66",
     "stepCounts": {
-      "complete": 992,
+      "complete": 993,
       "roadmap": 248
     },
     "modules": {
@@ -6175,8 +6191,8 @@
         {
           "id": "8.15.21",
           "title": "Move the ui-catalog screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         },
         {
           "id": "8.21.9",
@@ -12557,8 +12573,8 @@
         {
           "id": "8.15.21",
           "title": "Move the ui-catalog screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         }
       ],
       "ui-catalog-browse": [

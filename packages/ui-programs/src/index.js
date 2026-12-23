@@ -1,7 +1,7 @@
 import { reviewPart, reviewPlatform } from '@highered/ui-review'
 import { programsPlatform } from './api.js'
 export { programsApi, programsPlatform, programsResources } from './api.js'
-import { definePart, defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
+import { definePart, defineModule, roleOf, routeAssistant, routeLabel } from '@highered/ui-kernel'
 import { decisionInboxRoute, decisionQueueIntent, requestsPart } from '@highered/ui-requests'
 import { DEFAULT_REVIEW_RULES, applyReviewRulesChange } from '@highered/programs'
 import { PROGRAMS_ERRORS, programsData, reviewProposal, revisionStatus } from './data.js'
@@ -100,11 +100,13 @@ export const programsPart = definePart({
   },
 })
 
+const INBOX_ROUTE = Object.freeze({ ...decisionInboxRoute, label: routeLabel('programs.route.inbox', { 'en-US': 'Decisions', 'es-US': 'Decisiones' }) })
+
 const ROUTES = Object.freeze({
-  revisions: Object.freeze({ id: 'revisions', label: 'Revisions', icon: '▤' }),
-  impact: Object.freeze({ id: 'impact', label: 'Impact', icon: '◎' }),
-  rules: Object.freeze({ id: 'rules', label: 'Review rules', icon: '⚙' }),
-  reviews: Object.freeze({ id: 'program-reviews', label: 'Program reviews', icon: '✓' }),
+  revisions: Object.freeze({ id: 'revisions', label: routeLabel('programs.route.revisions', { 'en-US': 'Revisions', 'es-US': 'Revisiones' }), icon: '▤' }),
+  impact: Object.freeze({ id: 'impact', label: routeLabel('programs.route.impact', { 'en-US': 'Impact', 'es-US': 'Impacto' }), icon: '◎' }),
+  rules: Object.freeze({ id: 'rules', label: routeLabel('programs.route.rules', { 'en-US': 'Review rules', 'es-US': 'Reglas de revisión' }), icon: '⚙' }),
+  reviews: Object.freeze({ id: 'program-reviews', label: routeLabel('programs.route.program-reviews', { 'en-US': 'Program reviews', 'es-US': 'Revisiones de programa' }), icon: '✓' }),
 })
 
 /** "Where does it stand", "why did it come here", "summarize": the Decisions screen answers these in its assistant draft, which decides nothing. */
@@ -146,7 +148,7 @@ const reviewerModule = (id, role, who, extra = {}) => defineModule({
   platform: reviewPlatform(programsPlatform(role), 'inbox'),
   requires: [programsPart],
   role: roleOf(role, 'inbox'),
-  routes: [decisionInboxRoute, ROUTES.rules],
+  routes: [INBOX_ROUTE, ROUTES.rules],
   views: { inbox: renderProgramsDecisions, rules: renderRules },
   grants: extra.grants || [],
   assistant: routeAssistant({
