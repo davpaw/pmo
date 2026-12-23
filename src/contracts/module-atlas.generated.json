@@ -2812,27 +2812,37 @@
       "pilotPages": [
         {
           "id": "class-setup",
-          "label": "Class setup",
+          "label": {
+            "messageKey": "educator.route.class-setup"
+          },
           "href": "#/educator/class-setup"
         },
         {
           "id": "classes",
-          "label": "My classes",
+          "label": {
+            "messageKey": "educator.route.classes"
+          },
           "href": "#/educator/classes"
         },
         {
           "id": "grade-history",
-          "label": "History",
+          "label": {
+            "messageKey": "educator.route.grade-history"
+          },
           "href": "#/educator/grade-history"
         },
         {
           "id": "grade-intake",
-          "label": "Intake",
+          "label": {
+            "messageKey": "educator.route.grade-intake"
+          },
           "href": "#/educator/grade-intake"
         },
         {
           "id": "gradebook",
-          "label": "Gradebook",
+          "label": {
+            "messageKey": "educator.route.gradebook"
+          },
           "href": "#/educator/gradebook"
         }
       ],
@@ -4184,12 +4194,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "d6e5c03447f119ea0612c7a5b531a4abb2308a2b",
-    "committedAt": "2026-12-22T22:20:39-05:00",
-    "sha256": "de8c2120283e06220d14c500ffdf070bad831af9b29651d69d4c4082d8730b6b",
+    "commit": "1ffbe843d373808ba23000dd52de18a09287638a",
+    "committedAt": "2026-12-22T22:28:40-05:00",
+    "sha256": "0b684703cb3477813f18794bb8c9e48b6d560ac9d24ed6c6247ddd08d03658d8",
     "stepCounts": {
-      "complete": 978,
-      "roadmap": 261
+      "complete": 979,
+      "roadmap": 260
     },
     "modules": {
       "admissions": [
@@ -12024,8 +12034,8 @@
         {
           "id": "8.12.7",
           "title": "Move the ui-applicant screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         }
       ],
       "ui-auditor": [

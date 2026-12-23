@@ -44,6 +44,9 @@ const probe = async () => {
         const label = `${language}/${dir}/${textSize}/${route}`
         check(document.querySelector({ classes: '[data-educator-classes]', gradebook: '[data-educator-gradebook]', 'grade-intake': '[data-educator-intake]', 'grade-history': '[data-educator-history]', 'class-setup': '[data-educator-setup]' }[route]), `${label}: the screen is missing`)
         fits(label)
+        const railText = document.querySelector('.ds-rail')?.textContent || ''
+        const names = { 'en-US': { classes: 'My classes', gradebook: 'Gradebook', 'grade-intake': 'Intake', 'grade-history': 'History', 'class-setup': 'Class setup' }, 'es-US': { classes: 'Mis clases', gradebook: 'Libro de calificaciones', 'grade-intake': 'Ingreso', 'grade-history': 'Historial', 'class-setup': 'Configuración de la clase' } }[language]
+        for (const [id, name] of Object.entries(names)) check(railText.includes(name), `${label}: the rail does not show "${name}" for ${id}`)
         for (const control of document.querySelectorAll('main input, main select, main button')) check(control.labels?.length || control.textContent.trim(), `${label}: a control has no name`)
       }
     }

@@ -1,4 +1,4 @@
-import { defineModule, definePart, roleOf, routeAssistant } from '@highered/ui-kernel'
+import { defineModule, definePart, roleOf, routeAssistant, routeLabel } from '@highered/ui-kernel'
 import { requestsPart } from '@highered/ui-requests'
 import { EDUCATOR_ERRORS, INSTRUCTOR, NOTE_MAX, TITLE_MAX, classesTaught, rosterOf } from './data.js'
 import { COMMENT_MAX, REASON_MAX, REASON_MIN, lockOf, summaryOf, validGrade } from './gradebook.js'
@@ -12,11 +12,11 @@ export { educatorApi, educatorPlatform, educatorResources } from './api.js'
 export { METHODS, MAX_CHARS, MAX_ROWS, readGrade, matchStudent, stageRows, parseDelimited, confirmable } from './intake.js'
 
 const ROUTES = Object.freeze({
-  classes: { id: 'classes', label: 'My classes', icon: 'C' },
-  gradebook: { id: 'gradebook', label: 'Gradebook', icon: 'G' },
-  'grade-intake': { id: 'grade-intake', label: 'Intake', icon: 'I' },
-  'grade-history': { id: 'grade-history', label: 'History', icon: 'H' },
-  'class-setup': { id: 'class-setup', label: 'Class setup', icon: 'S' },
+  classes: { id: 'classes', label: routeLabel('educator.route.classes', { 'en-US': 'My classes', 'es-US': 'Mis clases' }), icon: 'C' },
+  gradebook: { id: 'gradebook', label: routeLabel('educator.route.gradebook', { 'en-US': 'Gradebook', 'es-US': 'Libro de calificaciones' }), icon: 'G' },
+  'grade-intake': { id: 'grade-intake', label: routeLabel('educator.route.grade-intake', { 'en-US': 'Intake', 'es-US': 'Ingreso' }), icon: 'I' },
+  'grade-history': { id: 'grade-history', label: routeLabel('educator.route.grade-history', { 'en-US': 'History', 'es-US': 'Historial' }), icon: 'H' },
+  'class-setup': { id: 'class-setup', label: routeLabel('educator.route.class-setup', { 'en-US': 'Class setup', 'es-US': 'Configuración de la clase' }), icon: 'S' },
 })
 
 const text = (value, max) => String(value ?? '').trim().slice(0, max + 1)
