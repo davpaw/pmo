@@ -153,6 +153,7 @@ const byRole = (state, meta) => {
     const api = atlasData.plan.platformApi[role.id]
     return html`<section class="card atlas-card" aria-labelledby="atlas-role-${role.id}"><h2 id="atlas-role-${role.id}">${role.label}</h2>
       <p class="muted">${familyLabel[role.family]}${role.person ? ` · ${role.person}` : ''} · ${role.pilotPackage || 'not in the suite'}${showsDelivery(meta) && api ? ` · platform API ${api.step} ${api.status}` : ''}</p>
+      ${role.serviceGrants?.length ? html`<p>Demo service grants · ${role.serviceGrants.map(grant => grant.label).join(', ')}</p>` : ''}
       ${items.length ? html`<ul class="atlas-list">${items.map(([module, id]) => html`<li>${glyph(id, meta)}<button type="button" class="atlas-link" data-action="open-drawer" data-topic="atlas-cell" data-ref="${module.id}|${role.id}">${module.label}</button> <span class="atlas-state-text">${stateInfo(id, meta).label}</span></li>`)}</ul>` : html`<p class="muted">No modules in the current filter.</p>`}
     </section>`
   })}</div>`

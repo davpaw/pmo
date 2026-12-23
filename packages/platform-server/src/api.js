@@ -1,3 +1,4 @@
+import { projectServiceResult, SERVICE_RESULT_ENTITIES } from '../../../src/contracts/data-dictionary.js'
 import { scenarioGateRead, scenarioReview, SCHEDULE_APPROVAL } from './schedule-review.js'
 import { SIGNED_OUT_PATH, signedOutHeaders, signedOutPage } from './signed-out-page.js'
 import { LOGIN_PAGE_PATH, loginPage, loginPageHeaders, newNonce, pickLanguage } from './login-page.js'
@@ -567,7 +568,7 @@ export const createPlatformApi = ({
   const resolveSubject = (actor, requested, unit, reason, recordTouch = true) => {
     actor = currentAccessActor(actor)
     const subject = text(requested, 100) || actor.id
-    const granted=(delegated=false)=>{const result=accessVerdict(actor,unit,unit.effect==='read'?'read':'propose',{subject,assigned:assignments.covers(actor.id,subject).ok,delegated,purpose:text(reason,500).length>=ACCESS_REASON_MIN});if(!result.allowed)return{response:accessFailure(actor,unit,result)};return{subject}}
+    const granted=(delegated=false)=>{const result=accessVerdict(actor,unit,unit.effect==='read'?'read':'propose',{subject,assigned:assignments.covers(actor.id,subject).ok,delegated,purpose:text(reason,500).length>=ACCESS_REASON_MIN});if(!result.allowed)return{response:accessFailure(actor,unit,result)};return{subject,grant:result}}
     if (subject === actor.id) return granted()
     // A proxy reads only what the student's signed authorization covers, only while it stands, and only to read.
     if (unit.effect === 'read' && hasRole(actor, PLATFORM_ROLES.PROXY)) {
@@ -2125,7 +2126,7 @@ export const createPlatformApi = ({
     if (requiredConsent && !consent.scopesFor(resolved.subject).includes(requiredConsent)) return failure(403, 'CONSENT_REQUIRED', 'The student’s consent is required before health status is read.', { requiredConsents:[requiredConsent] })
     const handler = typeof entry === 'function' ? entry : entry?.run
     if (typeof handler !== 'function' && projection.view !== 'gate') return failure(501, 'NOT_IMPLEMENTED', `${unit.label} is planned; no service provides this data yet.`, { workUnitId: unit.id })
-    let data = projection.view === 'gate' ? gateFor(context.actor, resolved.subject) : await handler({ actor: context.actor, subject: resolved.subject, query: context.query, unit, consentScopes: consent.scopesFor(resolved.subject) })
+    let data = projection.view === 'gate' ? gateFor(context.actor, resolved.subject) : await handler({ actor: context.actor, subject: resolved.subject, query: context.query, unit, includeRoomDetails: true, consentScopes: consent.scopesFor(resolved.subject) })
     // The catalog browse contract (8.83.2) refuses rather than answering from unverified data: its refusal becomes its own status and code.
     if (context.query?.contract === CATALOG_BROWSE_CONTRACT_ID && data?.notLoaded) {
       const proof = catalogBindings.verify()
@@ -2157,6 +2158,8 @@ export const createPlatformApi = ({
     const finalAccess = resolveSubject(finalActor, resolved.subject, unit, context.query.accessReason, false)
     if (finalAccess.response) return finalAccess.response
     if (requiredConsent && !consent.scopesFor(resolved.subject).includes(requiredConsent)) return failure(403, 'CONSENT_REQUIRED', 'The student’s consent is required before health status is read.')
+    const resultEntity = SERVICE_RESULT_ENTITIES[unit.id]
+    if (resultEntity) data = projectServiceResult(unit.id, data, finalAccess.grant, context.query, dictionary.serviceAttributes(resultEntity))
     return respond(200, { workUnitId: unit.id, data, ...(policy ? { policy } : {}) })
   }
 

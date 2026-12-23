@@ -13,6 +13,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { MODULE_DESIGNS } from '../src/contracts/module-designs.js'
+import { DEMO_SERVICE_GRANTS } from '../src/contracts/access-policy.js'
+import { GW_MCP_WORK_UNIT_REGISTRY } from '../src/contracts/gw-mcp-work-units.js'
 import { PILOT_PLATFORM_ROLES } from '../src/contracts/pilot-roles.js'
 import {
   ATLAS_MODULE_LABELS, ATLAS_PLATFORM_ROLE_ALIASES, ATLAS_ROLE_FAMILIES, CROSS_MODULE, DEMO_ROLE_ALIASES, DESIGN_PERSONA_ALIASES,
@@ -127,6 +129,12 @@ export const buildAtlas = async ({ planText = expandedPlanText(), catalogText = 
     person: ROLE_DIRECTORY[id]?.person || null,
     pilotPackage: pkgOfRole[id] || null,
     platformRoles: platformRolesOfAtlas(id),
+    serviceGrants: DEMO_SERVICE_GRANTS.filter(rule => rule.principals.roles.some(role => platformRolesOfAtlas(id).includes(role)))
+      .flatMap(rule => rule.scope.workUnits.map(unitId => {
+        const unit = GW_MCP_WORK_UNIT_REGISTRY.find(item => item.id === unitId)
+        if (!unit) throw new Error(`Unknown demonstration service grant: ${unitId}`)
+        return { id: unit.id, workspace: unit.moduleId, label: unit.label }
+      })),
     demoPersonas: demoPersonasOf(id),
   }))
 

@@ -78,6 +78,13 @@ export const createDictionaryApi = ({ storage, audit, failed = () => false, now 
         .filter(entity => !query || [entity.id, entity.title, entity.description].some(value => String(value || '').toLowerCase().includes(query)))
       return { ...summary(current), found: true, entities }
     },
+    serviceAttributes(id) {
+      const current = doc()
+      if (!current.dictionary?.entities.some(entity => entity.id === id)) return {}
+      const resolved = resolveEntity(dictionaryForValidation(current.dictionary), id)
+      if (!resolved.ok) return fail(503, 'DICTIONARY_UNAVAILABLE', 'The service field definitions could not be resolved.')
+      return Object.fromEntries(resolved.entity.attributes.map(attribute => [attribute.name, attribute]))
+    },
     detail(id) {
       const current = doc()
       if (!current.dictionary) return missing(current)

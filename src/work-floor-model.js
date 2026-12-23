@@ -76,6 +76,7 @@ export const FLOOR_TEXT = Object.freeze({
   whereClose: 'Clear this answer',
   familyCount: '{n} roles',
   exampleName: 'Example: {name}',
+  serviceGrants: 'Demo service grants',
   noRulesBadge: 'No access rules yet',
   noRulesTitle: '{role} has no workspaces yet',
   noRulesBody: 'The Module Atlas records no workspace for this role so far. Show every workspace to look around, or pick another role.',
@@ -130,7 +131,7 @@ const ROLES = Object.freeze(atlas.roles.map((role) => {
   const districtIds = Object.freeze(GW_MCP_DOMAIN_MODULES.filter((module) => access[module.id]).map((module) => module.id))
   return Object.freeze({
     id: role.id, label: role.label, family: role.family, familyLabel: familyLabels[role.family] || role.family,
-    person: role.person || null, access, districtIds, noRules: districtIds.length === 0,
+    person: role.person || null, access, districtIds, serviceGrants: role.serviceGrants || [], noRules: districtIds.length === 0,
   })
 }))
 export const roles = () => ROLES

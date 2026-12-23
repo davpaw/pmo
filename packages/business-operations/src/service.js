@@ -134,12 +134,16 @@ export const createOperationsService = (dataset) => {
 
 /** Space answers for the platform API. Reads only. */
 export const createOperationsReadHandlers = (service) => Object.freeze({
-  'highered.operations.space-availability': ({ query }) => {
+  'highered.operations.space-availability': ({ query, includeRoomDetails = false }) => {
     const answer = service.freeRooms(query ?? {})
     if (!answer.ok) return { found: false, message: answer.message, days: service.days }
     if (!answer.rooms.length) return { found: false, message: 'No room matching that is free of classes at that time.', checked: answer.total }
+    const facilities = new Map((includeRoomDetails ? service.facilities() ?? [] : []).map(row => [row.building, row]))
     return {
-      found: true, rooms: answer.rooms, free: answer.free, busy: answer.busy, term: answer.term, basis: 'class timetable',
+      found: true, rooms: includeRoomDetails ? answer.rooms.map(room => {
+        const facility = facilities.get(room.building)
+        return { ...room, hours: facility?.hours ?? null, maintenanceNotes: facility?.note ?? null }
+      }) : answer.rooms, free: answer.free, busy: answer.busy, term: answer.term, basis: 'class timetable',
       notice: 'Based on the class timetable only; events and one-off bookings are not included.',
     }
   },

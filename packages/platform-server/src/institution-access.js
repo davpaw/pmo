@@ -27,7 +27,15 @@ export const createInstitutionAccess=({storage,workUnits,knownRoles,now=()=>new 
  const api={
   decide:input=>decision(input),
   capabilities(actor,unit,operation,context={}){return decision({...context,actor,unit,operation,capability:true})},
-  scopes(actor,context={},allowed=(result)=>result.allowed){const state=load();return [...new Set(units.flatMap(unit=>['read','propose'].filter(operation=>allowed(decision({...context,actor,unit,operation,capability:true},state),unit,operation)).map(operation=>`highered:workspace:${unit.workspaceId}:${operation}`)))]},
+  scopes(actor, context = {}, allowed = result => result.allowed) {
+    const state = load(), scopes = new Set()
+    for (const unit of units) for (const operation of ['read', 'propose']) {
+      const grant = decision({ ...context, actor, unit, operation, capability: true }, state)
+      if (allowed(grant, unit, operation)) scopes.add(grant.serviceOnly
+        ? `highered:service:${unit.id}:${operation}` : `highered:workspace:${unit.workspaceId}:${operation}`)
+    }
+    return [...scopes]
+  },
   list(actor){requireRole(actor,'institution-admin','policy-reviewer','auditor');return copy(load())},
   draft(actor,{policy,changeNote,expectedRevision,id}={}){requireRole(actor,'institution-admin');if(typeof changeNote!=='string'||changeNote.trim().length<10||changeNote.length>2000)fail('ACCESS_POLICY_INVALID','Record a substantive access policy change reason.');return transaction(state=>{
    const existing=id?record(state,id):null

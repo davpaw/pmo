@@ -116,7 +116,7 @@ export const WORKSPACE_ACCESS_BY_ROLE = Object.freeze({
   'data-steward': ['reports'],
   // The executive runs the enrollment forecast and keeps two scenarios of their own (8.16.4). The access policy names the three units; nothing else in enrollment is granted.
   executive: ['reports', 'enrollment'],
-  // Provost and CFO are executive roles with their own world. Neither proposes in a workspace outside review, and neither is a cross-subject role, so no individual record opens without an escalation. The Provost reads academic workspaces and no money workspace; the CFO reads money workspaces and no academic workspace. A figure from the other side arrives only through an explicit share (a follow-up, step 8.79.4). Neither reaches the reports workspace yet: its metrics are not tagged by domain, so granting it would let each see the other's numbers.
+  // Provost and CFO are executive roles with their own world. Neither proposes in a workspace outside review, and neither is a cross-subject role, so no individual record opens without an escalation. The Provost reads academic workspaces and no money workspace; the CFO reads money workspaces and no academic workspace. Named report services require published policy grants and dictionary-governed results.
   provost: ['review-workspace'],
   cfo: [],
   'institution-admin': ['admissions', 'recruiting', 'enrollment', 'registration', 'academics', 'people', 'programs', 'records', 'finances', 'student-aid',

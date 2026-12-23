@@ -26,3 +26,12 @@ export const accessPolicyErrors = policy => {
  if(JSON.stringify(policy).length>1000000)errors.push('Access policy exceeds one megabyte.')
  return errors
 }
+
+/** Reviewed fixture grants for the local demonstration and its Atlas. A live institution publishes its own policy. */
+export const DEMO_SERVICE_GRANTS = Object.freeze([
+  { id: 'demo-student-room-information', roles: ['student'], workUnitId: 'highered.operations.space-availability' },
+  { id: 'demo-executive-report-service', roles: ['provost', 'cfo'], workUnitId: 'highered.reports.metric' },
+].map(({ id, roles, workUnitId }) => Object.freeze({
+  id, effect: 'allow', principals: { roles, actors: [] }, scope: { workspaces: [], workUnits: [workUnitId] },
+  operations: ['read'], subjects: { mode: 'self' },
+})))

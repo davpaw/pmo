@@ -20,5 +20,5 @@ export const evaluateAccessPolicy=({policy,actor,unit,operation,at,subject,assig
  const deny=matched.filter(rule=>rule.effect==='deny'&&(!capability||rule.subjects.mode==='any'&&!rule.subjects.ids?.length))
  if(deny.length)return{...denied('ACCESS_POLICY_DENIED'),ruleIds:deny.map(rule=>rule.id)}
  const allow=matched.filter(rule=>rule.effect==='allow')
- return allow.length?{allowed:true,code:'ACCESS_POLICY_ALLOWED',policyVersion:policy.version,ruleIds:allow.map(rule=>rule.id),roles:[...new Set(allow.flatMap(rule=>rule.principals.actors.includes(actor.id)?actor.roles:rule.principals.roles.filter(role=>actor.roles.includes(role))))]}:denied('ACCESS_POLICY_DENIED')
+ return allow.length?{allowed:true,code:'ACCESS_POLICY_ALLOWED',policyVersion:policy.version,ruleIds:allow.map(rule=>rule.id),serviceOnly:allow.every(rule=>rule.scope.workUnits.length>0),roles:[...new Set(allow.flatMap(rule=>rule.principals.actors.includes(actor.id)?actor.roles:rule.principals.roles.filter(role=>actor.roles.includes(role))))]}:denied('ACCESS_POLICY_DENIED')
 }

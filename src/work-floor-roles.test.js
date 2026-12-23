@@ -84,3 +84,16 @@ test('every unit is reachable by some role', () => {
   const missing = GW_MCP_WORK_UNIT_REGISTRY.filter((unit) => !reached.has(unit.id)).map((unit) => unit.id)
   assert.ok(missing.length <= 10, `units no role reaches (still shown under Show every workspace): ${missing}`)
 })
+
+test('the Atlas and Work Floor list fixture service grants without adding their workspace', () => {
+  for (const [roleId, workspace, service] of [
+    ['student', 'operations', 'highered.operations.space-availability'],
+    ['provost', 'reports', 'highered.reports.metric'],
+    ['cfo', 'reports', 'highered.reports.metric'],
+  ]) {
+    const role = roles().find(entry => entry.id === roleId)
+    assert.deepEqual(role.serviceGrants, atlas.roles.find(entry => entry.id === roleId).serviceGrants)
+    assert.ok(role.serviceGrants.some(grant => grant.id === service && grant.workspace === workspace))
+    assert.ok(!role.districtIds.includes(workspace))
+  }
+})

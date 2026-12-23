@@ -1629,3 +1629,52 @@ export const classifyProtectionChange = (before, after) => {
   if (!reasons.length) return { level: 'none', reasons }
   return { level: reasons.some((item) => item.level === 'breaking') ? 'breaking' : 'additive', reasons }
 }
+
+/** Delivered result-field classifications for room information and aggregate reporting. */
+const roleField = (...unmaskedFor) => ({
+  classification: 'restricted', protection: { kind: 'mask', mask: { rule: 'full', unmaskedFor } },
+})
+const publicField = { classification: 'public' }
+export const SERVICE_RESULT_ENTITIES = Object.freeze({
+  'highered.operations.space-availability': 'location',
+  'highered.reports.metric': 'report_run',
+})
+const roomFields = {
+  id: publicField, building: publicField, number: publicField, hours: publicField,
+  capacity: roleField('operations-manager', 'staff', 'institution-admin', 'scheduler'),
+  maintenanceNotes: roleField('operations-manager', 'institution-admin'),
+}
+const reportFields = {
+  'enrollment.headcount': roleField('provost'),
+  'registration.enrolled_seats': roleField('provost'),
+  'finance.active_payment_plans': roleField('cfo'),
+}
+const visibleField = (attribute, roles) => attribute &&
+  (attribute.classification === 'public' || protectionKind(attribute.protection) !== 'none') &&
+  displayValue(attribute, true, roles) === true
+
+/** Apply field masks after the final access decision. Unknown fields in a named-service response are withheld. */
+export const projectServiceResult = (service, data, { roles, serviceOnly }, query = {}, published = {}) => {
+  if (service === 'highered.operations.space-availability') {
+    if (!Array.isArray(data?.rooms)) return serviceOnly ? { found: false } : data
+    const rooms = data.rooms.map(room => Object.fromEntries(Object.entries(room).filter(([key]) =>
+      Object.hasOwn(roomFields, key) && visibleField(roomFields[key], roles) &&
+      (!Object.hasOwn(published, key === 'maintenanceNotes' ? 'maintenance_notes' : key) ||
+        visibleField(published[key === 'maintenanceNotes' ? 'maintenance_notes' : key], roles)))))
+    if (serviceOnly) return { found: data.found, rooms }
+    return { found: data.found, rooms, free: data.free, busy: data.busy, term: data.term, basis: data.basis, notice: data.notice }
+  }
+  if (service === 'highered.reports.metric') {
+    const field = typeof query.metric === 'string' ? query.metric.replaceAll('.', '_') : ''
+    if (Object.hasOwn(published, field) && !visibleField(published[field], roles)) return { found: false }
+  }
+  if (service === 'highered.reports.metric' && (serviceOnly || roles.every(role => ['provost', 'cfo'].includes(role)))) {
+    // These dictionary fields describe totals. Group membership, suppression counts and raw sample sizes are separate data.
+    const metric = query.metric
+    if (!Object.hasOwn(reportFields, metric) || !visibleField(reportFields[metric], roles) || query.by || !data?.found) return { found: false }
+    const field = metric.split('.').at(-1)
+    const rows = (data.rows ?? []).map(row => ({ values: { [field]: row.values?.[field] ?? null } }))
+    return { found: true, asOf: data.asOf, rows }
+  }
+  return data
+}

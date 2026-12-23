@@ -138,3 +138,48 @@ test('signed publication evidence rejects altered governance records and missing
  const rolledBack=JSON.parse(original);rolledBack.published=[];storage.setItem('institution-access-v1',JSON.stringify(rolledBack))
  assert.equal((await h.call('operator-1','GET','/v1/operations/facility-status')).body.error.code,'ACCESS_POLICY_CORRUPT')
 })
+
+test('reviewed named service grants isolate sibling services and apply field masks at the API', async t => {
+  const { DEMO_SERVICE_GRANTS } = await import('../../../src/contracts/access-policy.js')
+  ACTORS.push({ id: 'provost-service', roles: ['provost'] }, { id: 'cfo-service', roles: ['cfo'] })
+  const room = 'highered.operations.space-availability'
+  const report = 'highered.reports.metric'
+  const h = createHarness({ accessPolicy: false, seedPolicies: [], apiOptions: { readHandlers: {
+    [room]: () => ({ found: true, rooms: [{ number: '101', building: 'Hill', hours: '9–5', maintenanceNotes: 'Repair lock', unknown: 'unclassified' }] }),
+    [ops]: () => ({ found: true }),
+    [report]: ({ query }) => ({ found: true, rows: [{ values: { [query.metric.split('.').at(-1)]: 37 }, sizes: { cohort: 111 } }] }),
+  } } })
+  t.after(() => fs.rmSync(h.dir, { recursive: true, force: true }))
+  const get = (actor, path, query = {}) => h.call(actor, 'GET', '/v1/' + path, { query })
+  assert.equal((await get('provost-service', 'reports/metric')).status, 403)
+  const workspace = { ...rule('operations-workspace', ['operations-manager'], []), scope: { workspaces: ['operations'], workUnits: [] } }
+  await publish(h, policy([workspace, ...DEMO_SERVICE_GRANTS]))
+  const student = await get('student-1', 'operations/space-availability')
+  assert.equal(student.status, 200)
+  assert.deepEqual(student.body.data.rooms[0], { number: '101', building: 'Hill', hours: '9–5' })
+  assert.equal((await get('operator-1', 'operations/space-availability')).body.data.rooms[0].maintenanceNotes, 'Repair lock')
+  assert.equal((await get('operator-1', 'operations/facility-status')).status, 200)
+  assert.equal((await get('student-1', 'operations/facility-status')).status, 403)
+  const { scopes } = (await get('student-1', 'platform/auth/session')).body
+  assert.ok(scopes.includes('highered:service:' + room + ':read'))
+  assert.ok(!scopes.includes('highered:workspace:operations:read'))
+  for (const [actor, visible, withheld] of [
+    ['provost-service', 'enrollment.headcount', 'finance.active_payment_plans'],
+    ['cfo-service', 'finance.active_payment_plans', 'enrollment.headcount'],
+  ]) {
+    const result = await get(actor, 'reports/metric', { metric: visible })
+    assert.equal(result.status, 200)
+    assert.deepEqual(result.body.data.rows, [{ values: { [visible.split('.').at(-1)]: 37 } }])
+    assert.deepEqual((await get(actor, 'reports/metric', { metric: withheld })).body.data, { found: false })
+    assert.equal((await get(actor, 'reports/dashboard')).status, 403)
+  }
+  const attribute = name => ({ name, type: 'string', cardinality: 'one', description: 'Room result field.', classification: 'public', personalData: false, authority: 'college', retention: 'P7Y' })
+  const hours = { ...attribute('hours'), protection: { kind: 'mask', mask: { rule: 'full', unmaskedFor: ['operations-manager'] } } }
+  h.api.dictionary.store.load({ version: 1, namespace: 'x_test_', types: [], extensions: [], entities: [{
+    id: 'location', module: 'operations', workspace: 'operations', kind: 'delivered', title: 'Room',
+    description: 'Room information.', status: 'approved', version: 1, owner: 'operations', source: 'college', supply: 'import',
+    holdsPersonalData: false, changesOverTime: true, businessKeys: ['number'], attributes: [attribute('number'), hours],
+  }] })
+  assert.ok(!Object.hasOwn((await get('student-1', 'operations/space-availability')).body.data.rooms[0], 'hours'))
+  assert.equal((await get('operator-1', 'operations/space-availability')).body.data.rooms[0].hours, '9–5')
+})

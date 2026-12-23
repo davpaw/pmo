@@ -12,6 +12,7 @@
  * secret, and nothing here reads or writes a credential.
  */
 import fs from 'node:fs'
+import { DEMO_SERVICE_GRANTS } from '../../../src/contracts/access-policy.js'
 
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]'])
 const REAL_PROVIDER_SETTINGS = ['PLATFORM_OIDC_ISSUER', 'PLATFORM_OIDC_AUDIENCE', 'PLATFORM_OIDC_JWKS_URI', 'PLATFORM_OIDC_ROLE_MAP_FILE', 'PLATFORM_OIDC_ROLE_MAP_JSON']
@@ -42,7 +43,7 @@ export const demoAccessPolicyProblems = ({ env = process.env, demonstration } = 
 /** The reviewed synthetic matrix, relabelled as demonstration data. */
 export const demonstrationAccessPolicy = () => {
   const policy = JSON.parse(fs.readFileSync(new URL('./access-policy.test-fixture.json', import.meta.url), 'utf8'))
-  return { ...policy, title: DEMO_ACCESS_POLICY_TITLE }
+  return { ...policy, title: DEMO_ACCESS_POLICY_TITLE, rules: [...policy.rules, ...DEMO_SERVICE_GRANTS] }
 }
 
 /**

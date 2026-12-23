@@ -119,6 +119,7 @@ const renderBadges = () => {
       <h3 class="floor-family-title"><button type="button" class="floor-family-toggle" data-floor-action="family" data-family="${family.id}" aria-expanded="${open.has(family.id) ? 'true' : 'false'}" aria-controls="family-${family.id}">
         <span class="floor-family-name">${family.label}</span><span class="floor-badge-meta">${fillText(T.familyCount, { n: family.roles.length })}</span></button></h3>
       <ul class="floor-badge-row" id="family-${family.id}" role="group" aria-label="${family.label}" ${open.has(family.id) ? '' : 'hidden'}>${family.roles.map(renderBadge)}</ul></div>`)}
+    ${role.serviceGrants.length ? html`<p>${T.serviceGrants} · ${role.serviceGrants.map(grant => grant.label).join(', ')}</p>` : ''}
     ${role.noRules ? html`<p class="notice floor-norules" role="status"><strong>${fillText(T.noRulesTitle, { role: role.label })}</strong> ${T.noRulesBody}</p>` : ''}</section>`
 }
 
