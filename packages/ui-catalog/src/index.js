@@ -1,5 +1,5 @@
 import { wizardActionType } from '@highered/shared-ui'
-import { definePart, defineModule, personOf, roleOf, routeAssistant } from '@highered/ui-kernel'
+import { definePart, defineModule, personOf, roleOf, routeAssistant, routeLabel } from '@highered/ui-kernel'
 import { decisionInboxRoute, requestsPart } from '@highered/ui-requests'
 import { DEFAULT_PUBLICATION_RULES, applyPublicationRulesChange } from '@highered/catalog'
 import { CATALOG_ERRORS, catalogData, conflictDecision, gateExceptionProposal, gateOf, openConflicts, publicationProposal, rangeProblems, releaseStatus } from './data.js'
@@ -210,12 +210,12 @@ const valuesOf = (rules, raw) => Object.fromEntries(['maxOpenConflicts', 'maxCou
 }))
 
 export const CATALOG_ROUTES = Object.freeze({
-  releases: Object.freeze({ id: 'releases', label: 'Releases', icon: '▤' }),
-  rules: Object.freeze({ id: 'publication-gate', label: 'Publication gate', icon: '⚙' }),
-  sourceReview: Object.freeze({ id: 'source-review', label: 'Source review', icon: '≠' }),
+  releases: Object.freeze({ id: 'releases', label: routeLabel('catalog.route.releases', { 'en-US': 'Releases', 'es-US': 'Publicaciones' }), icon: '▤' }),
+  rules: Object.freeze({ id: 'publication-gate', label: routeLabel('catalog.route.publication-gate', { 'en-US': 'Publication gate', 'es-US': 'Puerta de publicación' }), icon: '⚙' }),
+  sourceReview: Object.freeze({ id: 'source-review', label: routeLabel('catalog.route.source-review', { 'en-US': 'Source review', 'es-US': 'Revisión de fuentes' }), icon: '≠' }),
 })
 
-const INBOX_ROUTE = Object.freeze({ ...decisionInboxRoute })
+const INBOX_ROUTE = Object.freeze({ ...decisionInboxRoute, label: routeLabel('catalog.route.inbox', { 'en-US': 'Decisions', 'es-US': 'Decisiones' }) })
 
 /** Catalog manager module: see the releases and their conflicts, and ask the registrar to publish a draft. */
 export const catalogManagerModule = defineModule({

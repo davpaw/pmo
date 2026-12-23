@@ -2681,17 +2681,23 @@
       "pilotPages": [
         {
           "id": "publication-gate",
-          "label": "Publication gate",
+          "label": {
+            "messageKey": "catalog.route.publication-gate"
+          },
           "href": "#/catalog-manager/publication-gate"
         },
         {
           "id": "releases",
-          "label": "Releases",
+          "label": {
+            "messageKey": "catalog.route.releases"
+          },
           "href": "#/catalog-manager/releases"
         },
         {
           "id": "source-review",
-          "label": "Source review",
+          "label": {
+            "messageKey": "catalog.route.source-review"
+          },
           "href": "#/catalog-manager/source-review"
         }
       ],
@@ -4315,12 +4321,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "ba76324dd7590a1133923e85e1c055ca3aad9a86",
-    "committedAt": "2026-12-23T08:32:55-05:00",
-    "sha256": "ac33eb29d38e44e2b6f5085553ef062b1e3f31c5d71d28e89fe51fa413021fb1",
+    "commit": "cefd83eba9f9e6a1ad476a8c27ad4319af2c878a",
+    "committedAt": "2026-12-23T08:51:35-05:00",
+    "sha256": "e5f54f5df3211fba22db51d3f96993c9c33f5cae59eaf06a6f67c096eeb5dc6d",
     "stepCounts": {
-      "complete": 991,
-      "roadmap": 249
+      "complete": 992,
+      "roadmap": 248
     },
     "modules": {
       "admissions": [
@@ -6393,8 +6399,8 @@
         {
           "id": "8.25.13",
           "title": "Move the ui-scheduler screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         },
         {
           "id": "8.25.14",
@@ -14249,8 +14255,8 @@
         {
           "id": "8.25.13",
           "title": "Move the ui-scheduler screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         },
         {
           "id": "8.25.14",
