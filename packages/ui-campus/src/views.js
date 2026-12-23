@@ -6,6 +6,7 @@ import { FINE_RULE_LIMITS, PARKING_RULE_LIMITS } from '@highered/parking'
 import { DISCLOSURE_RULE_LIMITS, SAFETY_RULE_LIMITS, createSafetyReadHandlers } from '@highered/safety'
 import { ANNOUNCEMENT_AUDIENCES, ANNOUNCEMENT_LIMITS, MODERATION_RULE_LIMITS } from '@highered/campus-life'
 import { diningMessage, plainOf } from './dining-copy.js'
+import { renderDiningTrend } from './dining-trend.js'
 import { announcementMessage } from './announcements-copy.js'
 import { announcementRequests, approvedThisWeek } from './announcements-part.js'
 import { decisionMessage } from './decisions-copy.js'
@@ -196,6 +197,7 @@ export const renderDining = (state) => {
       </dl>
       <p class="small muted">${m('pace.note')}</p>
     </div>
+    ${renderDiningTrend(state, rule)}
     ${owner ? html`<form class="card" data-form="dining-rule">
       <h3>${m('rule.title')}</h3>
       <div class="fields"><div class="field"><label for="dining-tolerance">${m('rule.label')}</label>

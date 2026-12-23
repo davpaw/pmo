@@ -6,6 +6,25 @@ export const DINING_WORKSPACE_ID = 'food-plans'
 export const SMALL_DINING_COUNT = 5
 export const maskSmallDining = (count) => (count > 0 && count < SMALL_DINING_COUNT ? `fewer than ${SMALL_DINING_COUNT}` : count)
 
+/**
+ * One cell of a pace table. A count under the floor is `{ below: 5 }`, never the number. When hiding one small number would
+ * let it be worked out from the rest of its row (the total is shown), the smallest remaining positive count is also `{ withheld: true }`.
+ */
+export const paceCells = ({ accounts, runningLow, underused, onPace }) => {
+  const cell = (count) => (count > 0 && count < SMALL_DINING_COUNT ? { below: SMALL_DINING_COUNT } : { count })
+  if (accounts > 0 && accounts < SMALL_DINING_COUNT) {
+    const hidden = { below: SMALL_DINING_COUNT }
+    return { accounts: hidden, runningLow: hidden, underused: hidden, onPace: hidden }
+  }
+  const row = { accounts: { count: accounts }, runningLow: cell(runningLow), underused: cell(underused), onPace: cell(onPace) }
+  const parts = ['runningLow', 'underused', 'onPace']
+  if (parts.filter((key) => row[key].below).length === 1) {
+    const [smallest] = parts.filter((key) => row[key].count > 0).sort((a, b) => row[a].count - row[b].count)
+    if (smallest) row[smallest] = { withheld: true }
+  }
+  return row
+}
+
 /** How far, in percent of a plan's swipes, an account may be from the share of the term gone before it is flagged. */
 export const DEFAULT_DINING_RULE = Object.freeze({ paceTolerancePct: 15 })
 export const DINING_RULE_LIMITS = Object.freeze({ paceTolerancePct: Object.freeze({ min: 5, max: 40 }) })
@@ -61,7 +80,8 @@ export const filterMenusForAccommodation = (menus, { avoid, diet } = {}) => {
   }))
 }
 
-export const createDiningService = (dataset = defaultDataset()) => {
+/** `snapshots` supplies recorded history (rows of the diningSnapshots shape) when the dataset carries none. */
+export const createDiningService = (dataset = defaultDataset(), { snapshots } = {}) => {
   const base = createServiceFacade(DINING_WORKSPACE_ID, dataset)
   const { diningPlans, diningAccounts } = base.tables
   const termProgress = base.answer().data.termProgress
@@ -99,6 +119,39 @@ export const createDiningService = (dataset = defaultDataset()) => {
         accounts: diningAccounts.length, termProgressPct: Math.round(termProgress * 100), paceTolerancePct: rule.paceTolerancePct,
         runningLow: maskSmallDining(count('running-low')), underused: maskSmallDining(count('underused')), onPace: count('on-pace'),
       }
+    },
+    /**
+     * Counts by plan type: accounts running low, barely used and on pace for each plan on offer. Every cell follows the floor
+     * for small groups, so a plan with fewer than five accounts shows nothing but that. Counts only; no student id.
+     */
+    paceByPlan: (rule = DEFAULT_DINING_RULE) => diningPlans.map((plan) => {
+      const states = diningAccounts.filter((account) => account.planId === plan.id).map((account) => stateOf(account, rule))
+      const count = (name) => states.filter((item) => item === name).length
+      return { planId: plan.id, name: plan.name, ...paceCells({ accounts: states.length, runningLow: count('running-low'), underused: count('underused'), onPace: count('on-pace') }) }
+    }),
+    /**
+     * The counts at each recorded date of the term, from a `diningSnapshots` table of { date, termProgress (0 to 1), studentId,
+     * planId, swipesRemaining } rows. The dataset has none until a college records them, and the answer then says so: history is
+     * unavailable, never zero. Fewer than two dates is not a trend. Dates come back oldest first with floor-masked cells only.
+     */
+    paceTrend: (rule = DEFAULT_DINING_RULE) => {
+      const rows = snapshots ?? base.tables.diningSnapshots
+      if (!Array.isArray(rows) || !rows.length) return { available: false, reason: 'no-history', points: [] }
+      const byDate = new Map()
+      for (const row of rows) {
+        const plan = diningPlans.find((item) => item.id === row?.planId)
+        if (!plan || !/^\d{4}-\d{2}-\d{2}$/.test(String(row.date)) || !(row.termProgress >= 0 && row.termProgress <= 1) || !Number.isFinite(row.swipesRemaining)) continue
+        const gap = ((plan.swipes > 0 ? 1 - row.swipesRemaining / plan.swipes : null) - row.termProgress) * 100
+        const state = plan.swipes > 0 ? (gap > rule.paceTolerancePct ? 'runningLow' : gap < -rule.paceTolerancePct ? 'underused' : 'onPace') : null
+        const point = byDate.get(row.date) ?? { date: row.date, termProgressPct: Math.round(row.termProgress * 100), accounts: 0, runningLow: 0, underused: 0, onPace: 0 }
+        point.accounts += 1
+        if (state) point[state] += 1
+        byDate.set(row.date, point)
+      }
+      if (byDate.size < 2) return { available: false, reason: 'too-few', points: [] }
+      const points = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-60)
+        .map((point) => ({ date: point.date, termProgressPct: point.termProgressPct, ...paceCells(point) }))
+      return { available: true, reason: null, points }
     },
     /**
      * Published menus from a `diningMenus` table of import-contract records (highered.dining.menu.v1) and, for place

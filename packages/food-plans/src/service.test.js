@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { defaultDataset } from '@highered/synthetic-data'
-import { DEFAULT_DINING_RULE, applyDiningRuleChange, createDiningReadHandlers, createDiningService, maskSmallDining } from './index.js'
+import { DEFAULT_DINING_RULE, paceCells, applyDiningRuleChange, createDiningReadHandlers, createDiningService, maskSmallDining } from './index.js'
 
 const service = createDiningService()
 const [account] = service.tables.diningAccounts
@@ -121,4 +121,45 @@ test('a dietary need keeps only items that carry every tag, and no filter change
   assert.equal(run({ query: {} }).menus[0].items.length, 3)
   assert.equal(run({ query: { avoid: 'wheat' } }).menus[0].items.length, 3)
   assert.equal(run({ query: { avoid: [] } }).menus[0].items[0].allergenFit, undefined)
+})
+
+// Step 8.14.30: pace by plan type and over the term, counts only, every small cell masked.
+const withSnapshots = (rows) => createDiningService(defaultDataset(), { snapshots: rows })
+const snap = (date, termProgress, plan, remaining, count) => Array.from({ length: count }, (_, i) => ({ date, termProgress, studentId: `S${i}`, planId: plan, swipesRemaining: remaining }))
+
+test('pace by plan type lists every plan, counts only, with no student id', () => {
+  const rows = service.paceByPlan()
+  assert.deepEqual(rows.map((row) => row.planId), service.planCatalog().map((plan) => plan.id))
+  assert.doesNotMatch(JSON.stringify(rows), /S1\d{6}/)
+  const total = rows.reduce((sum, row) => sum + (row.accounts.count ?? 0), 0)
+  assert.ok(total <= service.pace().accounts)
+})
+
+test('a group under five is masked in every cell, and one hidden number hides a second so it cannot be worked out', () => {
+  assert.deepEqual(paceCells({ accounts: 3, runningLow: 1, underused: 0, onPace: 2 }), { accounts: { below: 5 }, runningLow: { below: 5 }, underused: { below: 5 }, onPace: { below: 5 } })
+  const row = paceCells({ accounts: 100, runningLow: 3, underused: 20, onPace: 77 })
+  assert.deepEqual(row.runningLow, { below: 5 })
+  assert.deepEqual(row.underused, { withheld: true })
+  assert.deepEqual(row.onPace, { count: 77 })
+  const two = paceCells({ accounts: 100, runningLow: 3, underused: 2, onPace: 95 })
+  assert.deepEqual([two.runningLow, two.underused, two.onPace], [{ below: 5 }, { below: 5 }, { count: 95 }])
+  assert.deepEqual(paceCells({ accounts: 0, runningLow: 0, underused: 0, onPace: 0 }).accounts, { count: 0 })
+  for (const planRow of service.paceByPlan()) for (const key of ['accounts', 'runningLow', 'underused', 'onPace']) assert.ok(!(planRow[key].count > 0 && planRow[key].count < 5))
+})
+
+test('with no recorded history the trend is unavailable, not zero', () => {
+  assert.deepEqual(service.paceTrend(), { available: false, reason: 'no-history', points: [] })
+  assert.equal(withSnapshots(snap('2026-09-10', 0.2, 'block-120', 100, 6)).paceTrend().reason, 'too-few')
+})
+
+test('recorded snapshots give dated counts, oldest first, masked, following the tolerance and naming no one', () => {
+  const rows = [...snap('2026-10-10', 0.5, 'block-120', 30, 8), ...snap('2026-10-10', 0.5, 'block-120', 60, 12), ...snap('2026-09-10', 0.25, 'block-120', 90, 20), ...snap('2026-09-10', 0.25, 'block-120', 0, 2), { date: 'bad', termProgress: 0.5, studentId: 'S9', planId: 'block-120', swipesRemaining: 1 }]
+  const trend = withSnapshots(rows).paceTrend()
+  assert.equal(trend.available, true)
+  assert.deepEqual(trend.points.map((point) => point.date), ['2026-09-10', '2026-10-10'])
+  assert.deepEqual(trend.points[0].accounts, { count: 22 })
+  assert.deepEqual(trend.points[0].runningLow, { below: 5 })
+  assert.deepEqual(trend.points[1].runningLow, { count: 8 })
+  assert.doesNotMatch(JSON.stringify(trend), /"S\d+"/)
+  assert.ok(withSnapshots(rows).paceTrend({ paceTolerancePct: 40 }).points[1].runningLow.count !== 8)
 })
