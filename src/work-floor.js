@@ -12,7 +12,7 @@ import {
 import { answerFor } from './work-floor-answers.js'
 import { renderAnswerView } from './work-floor-answers-view.js'
 import { answerWhere } from './work-floor-campus.js'
-import { SKELETONS, SKELETON_TEXT, renderSkeleton, renderSkeletonCard, skeletonsFor, stepAnswer, stepAsk } from './work-floor-skeletons.js'
+import { SKELETONS, SKELETON_TEXT, canRunSkeletonStep, renderSkeleton, renderSkeletonCard, skeletonsFor, stepAnswer, stepAsk } from './work-floor-skeletons.js'
 import { renderPersonCard } from './work-floor-people.js'
 
 /** Session storage shares the workspace studios' registered key (demo-state/storage-registry.js); the floor keeps to its own entry. */
@@ -268,8 +268,9 @@ export const bindWorkFloor = (root = document) => {
     else if (action === 'skeleton-close') { floorState.openSkeletonId = null; floorState.openUnitId = null; refresh() }
     else if (action === 'skeleton-peek') { const key = `${el.dataset.skeleton}:${el.dataset.step}`; floorState.peek = { ...floorState.peek, [key]: !floorState.peek[key] }; refresh() }
     else if (action === 'skeleton-step') {
-      floorState.runStep = `${el.dataset.skeleton}:${el.dataset.step}`
       const step = SKELETONS.find((item) => item.id === el.dataset.skeleton)?.workflow[Number(el.dataset.step)]
+      if (!canRunSkeletonStep(step, floorState.roleId) || step.unitId !== unit) return
+      floorState.runStep = `${el.dataset.skeleton}:${el.dataset.step}`
       const isRead = unitById(unit)?.effect === 'read'
       await runUnit(unit, ask || '', step && isRead ? { answer: stepAnswer(step), shown: stepAsk(step) } : { shown: step ? stepAsk(step) : '' })
     }

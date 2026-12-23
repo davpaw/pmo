@@ -95,3 +95,17 @@ test('the stylesheet uses tokens and logical properties only and stops motion wh
   assert.match(css, /prefers-reduced-motion: reduce/)
   assert.match(css, /max-width: 767\.98px/)
 })
+
+test('the service-caller fixture submits an access review through policy and records the decision', async () => {
+  reset()
+  floorState.roleId = 'admin'
+  const { skeletonsFor } = await import('./work-floor-skeletons.js')
+  const step = skeletonsFor('operations')[0].workflow.find(step => step.unitId === 'highered.people.access-review')
+  const waiting = await runUnit(step.unitId, step.ask)
+  assert.equal(waiting.phase, 'waiting')
+  assert.ok(waiting.proposalId)
+  const decided = await decideUnit(step.unitId, 'approve', 'Reviewed the fixture service grant.')
+  assert.equal(decided.decided, 'approved')
+  assert.ok(decided.audit.entries > 0)
+  assert.equal(decided.audit.chainValid, true)
+})

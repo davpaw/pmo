@@ -172,3 +172,6 @@
 .floor-badge.is-empty { border-style: dashed; }
 .floor-badge-example { grid-column: 2; font-size: var(--size-xs); color: var(--text-muted); }
 .floor-norules { margin-block-start: var(--space-3); }
+
+.floor-service summary { min-block-size: 44px; cursor: pointer; overflow-wrap: anywhere; }
+.floor-service dd { margin-inline-start: var(--space-3); margin-block-end: var(--space-2); }

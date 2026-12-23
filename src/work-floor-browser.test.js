@@ -153,4 +153,17 @@ test('the Work Floor runs a read and a change end to end and holds its layout', 
     assert.ok(got.floorLeft >= -1 && got.floorRight <= got.width + 1, `${label}: the floor leaves the screen (${got.floorLeft}..${got.floorRight})`)
     if (scale === 1) assert.deepEqual(got.small.filter(name => !/sr-only/.test(name)), [], `${label}: targets under 44px`)
   }
+  await click('[data-floor-action="role"][data-role="admin"]')
+  await showWorkspace('operations')
+  await click('[data-floor-action="district"][data-district="operations"]')
+  await click('[data-floor-action="skeleton-open"][data-skeleton="service-callers"]')
+  await until(() => evaluate('Boolean(document.querySelector(".floor-service summary"))'), 'the fixture service is selectable')
+  await click('.floor-service summary')
+  assert.match(await evaluate('document.querySelector(".floor-service[open]").textContent'), /No fields returned/)
+  for (const direction of ['ltr', 'rtl']) {
+    await call('Emulation.setDeviceMetricsOverride', { width: 320, height: 900, deviceScaleFactor: 1, mobile: true })
+    await evaluate(`document.documentElement.dir = '${direction}'; document.documentElement.style.fontSize = '200%'`)
+    assert.ok(await evaluate('document.querySelector(".floor-skeleton").scrollWidth <= document.querySelector(".floor-skeleton").clientWidth + 1'), direction)
+  }
+
 })

@@ -29,6 +29,7 @@ export const SKELETON_TEXT = Object.freeze({
   walk: 'Walk the workflow',
   tryStep: 'Try this step',
   fixtureResult: 'Fixture result',
+  chooseService: 'Choose a fixture service',
   needsNext: 'What it needs next',
   actors: Object.freeze({ student: 'Student', ai: 'AI assistant', staff: 'Staff', system: 'System' }),
   proposedCount: '{n} proposed',
@@ -464,6 +465,41 @@ export const SKELETONS = Object.freeze([
     next: ['A workload metric definition with its weights, approved by the provost', 'A de-identified unusual-load read', 'A workload dashboard for institutional research, led by the ask box'],
   }),
 
+  Object.freeze({
+    id: 'service-callers', district: 'operations', title: 'Who can call this service?',
+    roleIds: ['admin', 'student'],
+    summary: 'Choose a service to see who can call it, which grant allows the call and which fields come back.',
+    service: {
+      unitId: 'highered.operations.space-availability',
+      callers: [
+        { role: 'admin', access: 'Own workspace', fields: 'Room, building, open hours and maintenance notes.' },
+        { role: 'student', access: 'Policy grant for this service', fields: 'Room, building and open hours.' },
+        { role: 'applicant', access: 'No matching grant', fields: 'No fields returned.' },
+      ],
+    },
+    workflow: [
+      { actor: 'staff', text: 'Run the room lookup from the Operations workspace.', unitId: 'highered.operations.space-availability',
+        runRoles: ['admin'], ask: 'Find operational space availability', result: ['Fixture room 101, Hill Hall, 9 am–5 pm. Operations can also read maintenance notes.'] },
+      { actor: 'student', text: 'Ask “Why can a student call this?”', unitId: 'highered.compliance.policy',
+        runRoles: ['student', 'admin'], ask: 'Explain an institutional policy', result: ['The fixture policy grants Student the room-availability service. It grants no other Operations service.'] },
+      { actor: 'student', text: 'Run the same lookup through the named grant.', unitId: 'highered.operations.space-availability',
+        runRoles: ['student', 'admin'], ask: 'Find operational space availability', result: ['Room 101, Hill Hall, 9 am–5 pm. The dictionary withholds maintenance notes.'] },
+      { actor: 'staff', text: 'Prepare an access review for a proposed change.', unitId: 'highered.people.access-review',
+        runRoles: ['admin', 'access-admin'], ask: 'Conduct an access review', result: ['The demo checks policy and prepares a proposal. An independent reviewer decides. The audit records the decision.'] },
+    ],
+    needs: [
+      { capability: 'Look up a room', unitId: 'highered.operations.space-availability' },
+      { capability: 'Check facility status within Operations', unitId: 'highered.operations.facility-status' },
+      { capability: 'Look up a housing assignment in its own workspace', unitId: 'highered.housing.assignment' },
+      { capability: 'Prepare a governed access review', unitId: 'highered.people.access-review' },
+      { capability: 'Explain institutional policy', unitId: 'highered.compliance.policy' },
+      { capability: 'Grant a single service across workspaces', unitId: null },
+      { capability: 'List who can call a service and why', unitId: null },
+      { capability: 'Return dictionary-approved fields by role', unitId: null },
+    ],
+    next: ['Verify the named service grant and field masks from 8.79.5 against a published institution policy.',
+      'Connect a read that lists callers and the grant behind each decision.'],
+  }),
 ])
 
 /** The question a step shows: the quoted ask when it has one, else its text. */
@@ -501,6 +537,8 @@ export const renderSkeletonCard = (skeleton, open) => html`<li class="floor-unit
   <div class="floor-unit-actions"><button type="button" class="secondary-button" data-floor-action="${open ? 'skeleton-close' : 'skeleton-open'}" data-skeleton="${skeleton.id}">${open ? SKELETON_TEXT.close : SKELETON_TEXT.open}</button></div>
 </li>`
 
+export const canRunSkeletonStep = (step, roleId) => Boolean(step?.unitId && (!step.runRoles || step.runRoles.includes(roleId)))
+
 /** The open skeleton: workflow walk, coverage table, what it needs. `renderRunFor(unitId)` draws a live run under a step. */
 export const renderSkeleton = (skeleton, { renderRunFor = () => '', stepOpen = {}, roleId = null } = {}) => {
   const coverage = coverageOf(skeleton)
@@ -508,12 +546,16 @@ export const renderSkeleton = (skeleton, { renderRunFor = () => '', stepOpen = {
     <p class="floor-eyebrow">${SKELETON_TEXT.badge}</p>
     <h3 id="skel-${skeleton.id}" tabindex="-1">${skeleton.title}</h3>
     <p>${skeleton.summary}</p>
+    ${skeleton.service ? html`<h4>${SKELETON_TEXT.chooseService}</h4>
+      <details class="floor-service"><summary>${unitIndex().get(skeleton.service.unitId).label}</summary>
+        <dl>${skeleton.service.callers.map(caller => html`<dt>${roleLabels.get(caller.role)}</dt><dd>${caller.access} · ${caller.fields}</dd>`)}</dl>
+      </details>` : ''}
     <h4>${SKELETON_TEXT.workflow}</h4>
     <ol class="floor-flow">${skeleton.workflow.map((step, index) => html`<li class="floor-flow-step floor-flow-step--${step.actor}">
       <span class="floor-actor">${SKELETON_TEXT.actors[step.actor]}</span>
       <p>${step.text}</p>
       <div class="floor-unit-actions">
-        ${step.unitId ? html`<button type="button" class="secondary-button" data-floor-action="skeleton-step" data-skeleton="${skeleton.id}" data-step="${index}" data-unit="${step.unitId}" data-ask="${step.ask || ''}">${SKELETON_TEXT.tryStep}</button>` : ''}
+        ${canRunSkeletonStep(step, roleId) ? html`<button type="button" class="secondary-button" data-floor-action="skeleton-step" data-skeleton="${skeleton.id}" data-step="${index}" data-unit="${step.unitId}" data-ask="${step.ask || ''}">${SKELETON_TEXT.tryStep}</button>` : ''}
         <button type="button" class="secondary-button" data-floor-action="skeleton-peek" data-skeleton="${skeleton.id}" data-step="${index}" aria-expanded="${stepOpen[index] ? 'true' : 'false'}">${SKELETON_TEXT.fixtureResult}</button>
       </div>
       ${stepOpen[index] ? html`<ul class="floor-fixture">${step.result.map((line) => html`<li>${peopleText(line, roleId)}</li>`)}</ul>` : ''}

@@ -11,7 +11,7 @@ const ids = new Set(GW_MCP_WORK_UNIT_REGISTRY.map((unit) => unit.id))
 
 test('every skeleton names a real workspace and every unit it names is in the registry', () => {
   const workspaces = new Set(GW_MCP_DOMAIN_MODULES.map((module) => module.id))
-  assert.equal(SKELETONS.length, 17)
+  assert.equal(SKELETONS.length, 18)
   for (const skeleton of SKELETONS) {
     assert.ok(skeleton.roleIds.length, skeleton.id)
     const card = toHtml(renderSkeletonCard(skeleton, false))
@@ -118,4 +118,16 @@ test('running a card closes an open skeleton so its answer shows, and a skeleton
   floorState.openSkeletonId = 'course-search'; floorState.runStep = 'course-search:0'
   await runUnit(unit)
   assert.match(renderFloorHtml(), /floor-skeleton/)
+})
+
+test('the Operations fixture distinguishes the named grant, the workspace grant and an absent grant', () => {
+  const [fixture] = skeletonsFor('operations')
+  assert.ok(ids.has(fixture.service.unitId))
+  assert.deepEqual(fixture.service.callers.map(caller => caller.role), ['admin', 'student', 'applicant'])
+  const student = toHtml(renderSkeleton(fixture, { roleId: 'student' }))
+  assert.match(student, /Why can a student call this/)
+  assert.match(student, /No fields returned/)
+  assert.doesNotMatch(student, /data-unit="highered.people.access-review"/)
+  assert.match(toHtml(renderSkeleton(fixture, { roleId: 'admin' })), /data-unit="highered.people.access-review"/)
+  assert.equal(coverageOf(fixture).missing, 3)
 })
