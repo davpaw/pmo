@@ -1,4 +1,4 @@
-import { defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
+import { defineModule, roleOf, routeAssistant, routeLabel } from '@highered/ui-kernel'
 import { lifecyclePart } from '@highered/ui-lifecycle'
 import { renderAidQueue } from './views.js'
 import { renderAidAppeals } from './appeals-view.js'
@@ -6,8 +6,8 @@ import { aidApi, aidResources } from './api.js'
 import { appealsPart } from './appeals-actions.js'
 import { aidQueuePart } from './aid-queue-part.js'
 
-export const AID_ROUTE = Object.freeze({ id: 'aid', label: 'Aid packages', icon: '$' })
-export const AID_APPEALS_ROUTE = Object.freeze({ id: 'aid-appeals', label: 'Appeals', icon: '!' })
+export const AID_ROUTE = Object.freeze({ id: 'aid', label: routeLabel('aid.route.aid', { 'en-US': 'Aid packages', 'es-US': 'Paquetes de ayuda' }), icon: '$' })
+export const AID_APPEALS_ROUTE = Object.freeze({ id: 'aid-appeals', label: routeLabel('aid.route.aid-appeals', { 'en-US': 'Appeals', 'es-US': 'Apelaciones' }), icon: '!' })
 
 /**
  * Financial aid module: package, release or hold aid for admitted applicants.

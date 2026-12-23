@@ -3011,12 +3011,16 @@
       "pilotPages": [
         {
           "id": "aid",
-          "label": "Aid packages",
+          "label": {
+            "messageKey": "aid.route.aid"
+          },
           "href": "#/aid/aid"
         },
         {
           "id": "aid-appeals",
-          "label": "Appeals",
+          "label": {
+            "messageKey": "aid.route.aid-appeals"
+          },
           "href": "#/aid/aid-appeals"
         }
       ],
@@ -4212,12 +4216,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "154a126e889e9c6258a9d1c0c3745be0672e8a1b",
-    "committedAt": "2026-12-23T06:58:36-05:00",
-    "sha256": "8de18a1794c22f8fc0635f899636994cbb87df81fa6e266f688ca3248181f261",
+    "commit": "264d6a5ef564c17b7a79d6c522db24f27394dcf2",
+    "committedAt": "2026-12-23T07:06:29-05:00",
+    "sha256": "2dc0983d4f0e61c3881604852be4b81fb7a8b5b1088574ea7e0961e6bacd8763",
     "stepCounts": {
-      "complete": 982,
-      "roadmap": 257
+      "complete": 983,
+      "roadmap": 256
     },
     "modules": {
       "admissions": [
@@ -4718,8 +4722,8 @@
         {
           "id": "8.22.16",
           "title": "Move the ui-recruiting screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         },
         {
           "id": "8.52.1",
@@ -13648,8 +13652,8 @@
         {
           "id": "8.22.16",
           "title": "Move the ui-recruiting screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         }
       ],
       "ui-registrar": [
