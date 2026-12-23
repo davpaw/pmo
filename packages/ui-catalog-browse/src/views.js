@@ -1,5 +1,6 @@
 import { courseDescription, html, raw } from '@highered/shared-ui'
 import { DAY_CODES, DELIVERY_MODES, UNSUPPORTED_CONSTRAINTS } from '../../../src/contracts/catalog-browse.js'
+import { renderAssist } from './assist-view.js'
 import {
   browseText as T, dateText, dateTimeText, dayText, deliveryText, languageText, listText, numberText, reasonText, timeText, zoneText,
 } from './copy.js'
@@ -348,6 +349,7 @@ export const renderBrowse = (state) => {
     <h1 id="page-title" class="page-title">${T(state, 'route.browse')}</h1>
     ${header(state, payload, Boolean(state.catalogBrowseFixture))}
     ${notice(state, ui)}
+    ${renderAssist(state, ui)}
     ${renderFilters(state, ui, caps, instructors)}
     <section class="cb-panel" aria-labelledby="cb-results-h">
       <div class="cb-results-head">

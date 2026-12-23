@@ -66,6 +66,8 @@ export const outcomeOf = (read, { requested = true } = {}) => {
 /** The release a loaded answer was read from: the pair that must stay the same for a page, a selection or a comparison to stay valid. */
 export const provenanceOf = (payload) => (payload?.provenance ? payload.provenance : null)
 export const releaseKeyOf = (provenance) => (provenance ? `${provenance.bindingId}|${provenance.snapshotDigest}` : '')
+/** The release the screen is showing now: what the results (or, before them, the capabilities) were read from. */
+export const currentReleaseKey = (state) => { const reads = readsOf(state); return releaseKeyOf(provenanceOf(payloadOf(reads.results) ?? payloadOf(reads.capabilities))) }
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Rows

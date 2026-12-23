@@ -474,5 +474,189 @@ export const validateCatalogBrowseContract = () => {
   for (const unit of Object.values(CATALOG_BROWSE_WORK_UNITS)) if (!/^highered\.catalog\.[a-z-]+$/.test(unit)) errors.push(`${unit} is not a catalog work unit id`)
   const caps = browseCapabilities()
   for (const field of CLASS_CONSTRAINTS) if (!caps.constraints.class.includes(field)) errors.push(`capabilities omit ${field}`)
+  for (const field of PATCH_FIELDS) if (!BROWSE_QUERY_PARAMETERS.includes(field) && field !== 'instructorName') errors.push(`patch field ${field} is not a browse parameter`)
+  for (const field of PATCH_LIST_FIELDS) if (!PATCH_FIELDS.includes(field)) errors.push(`list field ${field} is not patchable`)
+  for (const field of Object.keys(UNSUPPORTED_CONSTRAINTS)) if (PATCH_FIELDS.includes(field)) errors.push(`${field} is unsupported by the read and must not be patchable`)
+  for (const [code, spec] of Object.entries(ASSIST_REFUSALS)) if (!Number.isInteger(spec.status) || !spec.message) errors.push(`assist refusal ${code} needs a status and message`)
+  for (const reason of Object.keys(CLARIFY_REASONS)) if (!/^[a-z_]+$/.test(reason)) errors.push(`clarification ${reason} is not well formed`)
+  return errors
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Governed conversational query patches (step 8.83.5)
+//
+// A person's sentence becomes a typed PATCH over the active query, never a query and never an action. The patch is built
+// from a closed list of fields and operations, is checked here against the same rules the browse read applies (the
+// contract's own parseBrowseQuery), and is shown to the person with its sources; only the person applies it. Rules:
+//  - Every operation names an allowlisted field. A field the published data cannot answer, a personal predicate the read
+//    cannot filter by, or a negation the read cannot express is listed as NOT APPLIED with a reason; it is never applied,
+//    never described as applied and never dropped without being named.
+//  - A patch changes the query only. It cannot change the role, the learner, a grant, the release, the source configuration
+//    or an enrollment; those words in a request are refused, whoever (or whatever model) produced them.
+//  - A patch and its result belong to one role, one learner context and one release (`scope`); a different scope makes it stale.
+
+export const BROWSE_ASSIST_CONTRACT_ID = 'highered.catalog.browse-assist.v1'
+export const BROWSE_ASSIST_VERSION = '2026-12-23.catalog-browse-assist.v1'
+export const BROWSE_ASSIST_PATH = '/v1/platform/catalog/browse-assist'
+/** Existing roles only; no browse role exists and anonymous access is not offered. */
+export const BROWSE_ASSIST_ROLES = Object.freeze(['student', 'advisor'])
+export const ASSIST_TEXT_MAX = 500
+export const ASSIST_INSTRUCTOR_LIST_MAX = 50
+export const ASSIST_KINDS = Object.freeze(['proposal', 'clarify', 'answer', 'undo', 'refusal'])
+export const PATCH_OPS = Object.freeze(['set', 'add', 'remove', 'clear'])
+export const PATCH_MAX_OPS = 12
+/** The query fields a patch may touch, as the browse query names them. `instructor` carries a stable published id. */
+export const PATCH_FIELDS = Object.freeze(['q', 'subject', 'creditsMin', 'creditsMax', 'delivery', 'building', 'instructor', 'days', 'timeFrom', 'timeTo', 'timeMatch', 'meetings', 'dateFrom', 'dateTo', 'sort'])
+export const PATCH_LIST_FIELDS = Object.freeze(['delivery', 'days'])
+/** What a removal may name: a field, or the group a removable chip clears. */
+export const PATCH_REMOVE_GROUPS = Object.freeze({ credits: ['creditsMin', 'creditsMax'], time: ['timeFrom', 'timeTo', 'timeMatch'], dates: ['dateFrom', 'dateTo'], instructor: ['instructor', 'instructorName'] })
+/** Personal predicates. They need the person's own plan and a read that can filter by a set of courses. */
+export const PERSONAL_SCOPES = Object.freeze(['my-major', 'electives'])
+const BLANK_QUERY = Object.freeze({ q: '', subject: '', creditsMin: '', creditsMax: '', delivery: [], building: '', instructor: '', instructorName: '', days: [], timeFrom: '', timeTo: '', timeMatch: 'within', meetings: 'any', dateFrom: '', dateTo: '', sort: '' })
+
+/** Why a requested constraint was not applied, beyond the facets the browse read already lists as unavailable. */
+export const ASSIST_UNSUPPORTED_REASONS = Object.freeze({
+  unknown_field: 'That is not a search field this catalog read understands.',
+  course_set_unavailable: 'The published catalog read cannot filter by the courses of a major or by elective status yet, so this was not applied. The assistant can show what your plan says, with its source.',
+  negation_unsupported: 'The catalog read can only include days, not exclude them, so this was not applied.',
+  invalid_value: 'The value is not one this search accepts.',
+  not_a_query_change: 'This is not something a search can change.',
+})
+
+export const ASSIST_REFUSALS = Object.freeze({
+  ROLE_NOT_PERMITTED: { status: 403, message: 'Only a signed-in student or advisor can ask for catalog search help.' },
+  ASSIST_INPUT_INVALID: { status: 400, message: 'Send a short question and the current search.' },
+  INSTRUCTION_OVERRIDE: { status: 422, message: 'Text inside a request cannot change how this assistant works, so it was not followed.' },
+  ACTION_NOT_PERMITTED: { status: 422, message: 'This assistant only changes the search. It cannot change a role, a student, a grant, a release, a source or an enrollment.' },
+  CONTEXT_NOT_PERMITTED: { status: 403, message: 'That personal information is not available to this person in this role.' },
+  STALE_CONTEXT: { status: 409, message: 'The catalog release, role or student changed since this search was made. Search again.' },
+  BROWSE_UNAVAILABLE: { status: 503, message: 'The approved catalog is not available to browse.' },
+})
+export const assistRefusal = (code, extra = {}) => {
+  const spec = ASSIST_REFUSALS[code]
+  if (!spec) throw new TypeError(`Unknown assist refusal ${code}`)
+  return { contract: BROWSE_ASSIST_CONTRACT_ID, version: BROWSE_ASSIST_VERSION, kind: 'refusal', refusal: { code, status: spec.status, message: spec.message, ...extra } }
+}
+
+/** Why the assistant asks a question instead of guessing. Each is a stated reason with the choices it offers, never a silent default. */
+export const CLARIFY_REASONS = Object.freeze({
+  instructor_ambiguous: 'More than one published instructor matches that name.',
+  instructor_unknown: 'No published instructor matches that name.',
+  instructor_missing: 'The published sections do not name an instructor.',
+  major_missing: 'No major is recorded in your plan.',
+  major_multiple: 'Your plan records more than one major.',
+  elective_ambiguous: 'Your plan has more than one kind of elective.',
+  elective_unclassified: 'Your plan does not mark which courses are electives, so none is assumed.',
+  context_unavailable: 'Your plan could not be read, so nothing personal was used.',
+  advisor_pronoun: 'As an advisor, “my” could mean you or the student you are advising.',
+  learner_required: 'Choose which student’s plan to use.',
+  time_ambiguous: 'That time of day could mean more than one thing.',
+  value_missing: 'The request did not say which value to use.',
+  request_unclear: 'The request does not say which search change you want.',
+  meridiem_ambiguous: 'A time without a.m. or p.m. could be morning or evening.',
+  course_unknown: 'No course in the approved release matches that code.',
+})
+
+const clean = (value, limit = 120) => String(value ?? '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, limit)
+const asList = (value) => (Array.isArray(value) ? value : String(value ?? '').split(',')).map((item) => String(item).trim()).filter(Boolean)
+
+/**
+ * Check a list of patch operations against the active query and the server's capabilities. Nothing is applied when an operation is
+ * refused: refused operations come back in `unsupported` with their field and reason, and the accepted ones come back with the
+ * query they would make. The value rules are the browse read's own (parseBrowseQuery), so a patch can never make a query the read refuses.
+ * @returns {{ ops: object[], unsupported: object[], query: object, changes: object[] }}
+ */
+export const validateQueryPatch = (rawOps, { query = {}, capabilities = null } = {}) => {
+  const ops = Array.isArray(rawOps) ? rawOps.slice(0, PATCH_MAX_OPS) : []
+  const unsupported = Array.isArray(rawOps) && rawOps.length > PATCH_MAX_OPS ? [{ field: 'ops', code: 'PATCH_INVALID', reason: 'too_many_operations' }] : []
+  const unavailable = new Set((capabilities?.unavailable ?? Object.keys(UNSUPPORTED_CONSTRAINTS).map((field) => ({ field }))).map((item) => item.field))
+  let current = { ...BLANK_QUERY, ...query, delivery: [...(query.delivery ?? [])], days: [...(query.days ?? [])] }
+  const accepted = []
+  const changes = []
+  const refuse = (op, reason, code = 'PATCH_UNSUPPORTED') => unsupported.push({ field: clean(op?.field ?? op?.scope ?? 'unknown', 40), code, reason, ...(op?.text ? { text: clean(op.text, 80) } : {}) })
+  for (const op of ops) {
+    if (!op || typeof op !== 'object' || !PATCH_OPS.includes(op.op)) { refuse(op, 'not_a_query_change', 'PATCH_INVALID'); continue }
+    if (op.op === 'clear') { accepted.push({ op: 'clear' }); changes.push({ op: 'clear', field: 'all', before: summarize(current), after: null }); current = { ...BLANK_QUERY, delivery: [], days: [] }; continue }
+    // A personal predicate is allowed only when the read can filter by a course set; today it cannot, and that is said.
+    if (Object.hasOwn(op, 'scope') || op.field === 'scope') { refuse({ field: op.value ?? op.scope }, 'course_set_unavailable'); continue }
+    if (Object.hasOwn(UNSUPPORTED_CONSTRAINTS, op.field) || unavailable.has(op.field)) { refuse(op, op.field); continue }
+    const group = op.op === 'remove' ? PATCH_REMOVE_GROUPS[op.field] : null
+    if (!PATCH_FIELDS.includes(op.field) && !group) { refuse(op, 'unknown_field'); continue }
+    const before = current
+    const next = { ...current, delivery: [...current.delivery], days: [...current.days] }
+    if (op.op === 'remove') {
+      const fields = group ?? [op.field]
+      for (const field of fields) {
+        if (PATCH_LIST_FIELDS.includes(field) && op.value !== undefined && op.value !== null && op.value !== '') {
+          const gone = new Set(asList(op.value))
+          next[field] = next[field].filter((item) => !gone.has(item))
+        } else next[field] = Array.isArray(BLANK_QUERY[field]) ? [] : BLANK_QUERY[field]
+      }
+    } else if (op.field === 'instructor') {
+      if (op.op !== 'set' || typeof op.value !== 'string' || !op.value) { refuse(op, 'invalid_value', 'PATCH_INVALID'); continue }
+      next.instructor = clean(op.value, 80); next.instructorName = clean(op.label ?? '', BROWSE_TEXT_MAX)
+    } else if (PATCH_LIST_FIELDS.includes(op.field)) {
+      const values = asList(op.value)
+      if (!values.length) { refuse(op, 'invalid_value', 'PATCH_INVALID'); continue }
+      next[op.field] = op.op === 'add' ? [...new Set([...next[op.field], ...values])] : values
+    } else {
+      if (op.op === 'add') { refuse(op, 'invalid_value', 'PATCH_INVALID'); continue }
+      next[op.field] = clean(op.value, BROWSE_TEXT_MAX)
+      if (next[op.field] === '') { refuse(op, 'invalid_value', 'PATCH_INVALID'); continue }
+    }
+    const errors = queryErrors(next)
+    if (errors.length) { refuse({ ...op, field: errors[0].field }, errors[0].code === 'QUERY_UNSUPPORTED' ? errors[0].field : 'invalid_value', 'PATCH_INVALID'); continue }
+    accepted.push({ op: op.op, field: op.field, ...(op.value !== undefined ? { value: op.value } : {}), ...(op.label ? { label: clean(op.label, BROWSE_TEXT_MAX) } : {}) })
+    changes.push({ op: op.op, field: op.field, ...(op.value !== undefined ? { value: Array.isArray(op.value) ? asList(op.value) : clean(op.value, 80) } : {}), ...(op.label ? { label: clean(op.label, BROWSE_TEXT_MAX) } : {}), before: summarize(before, group ?? [op.field]), after: summarize(next, group ?? [op.field]) })
+    current = next
+  }
+  return { ops: accepted, unsupported, query: current, changes }
+}
+
+const summarize = (query, fields = Object.keys(BLANK_QUERY)) => Object.fromEntries(fields.map((field) => [field, query[field]]).filter(([, value]) => (Array.isArray(value) ? value.length : value !== '' && value !== undefined)))
+
+/** The browse read's own validation of a query held as the person's choices (a list, a name for an id and the defaults left out). */
+const queryErrors = (query) => {
+  const input = { contract: CATALOG_BROWSE_CONTRACT_ID }
+  for (const field of ['q', 'subject', 'creditsMin', 'creditsMax', 'building', 'instructor', 'timeFrom', 'timeTo', 'dateFrom', 'dateTo', 'sort']) if (query[field]) input[field] = query[field]
+  if (query.delivery.length) input.delivery = query.delivery.join(',')
+  if (query.days.length) input.days = query.days.join(',')
+  const schedule = Boolean(query.days.length || query.timeFrom || query.timeTo || query.dateFrom || query.dateTo)
+  if (schedule) { input.timeMatch = query.timeMatch; input.meetings = query.meetings }
+  const done = parseBrowseQuery(input, { unit: 'search' })
+  return done.ok ? [] : done.errors
+}
+
+/** The query a list of already validated operations makes from `query`. The server and the screen use this one function. */
+export const applyQueryPatch = (query, ops) => {
+  const done = validateQueryPatch(ops, { query })
+  return done.unsupported.length ? null : done.query
+}
+
+/** A stable text for a query's patchable fields; the server and the screen compare these to know a proposal was made from the search on screen. */
+export const assistQueryKey = (query) => JSON.stringify([...PATCH_FIELDS, 'instructorName'].map((field) => {
+  const value = query?.[field]
+  return [field, Array.isArray(BLANK_QUERY[field]) ? [...(Array.isArray(value) ? value : [])] : String(value ?? BLANK_QUERY[field])]
+}))
+
+/** The key of the release a proposal was made for (the browse provenance's binding and snapshot). */
+export const assistReleaseKey = (provenance) => (provenance ? `${provenance.bindingId}|${provenance.snapshotDigest}` : '')
+
+const SHAPE_FIELDS = Object.freeze(['kind', 'contract', 'version'])
+/** What a screen may rely on in an assist answer; a malformed answer is shown as unavailable, never partly. */
+export const validateAssistResponse = (response) => {
+  const errors = []
+  if (!isObject(response)) return ['the answer must be an object']
+  for (const field of SHAPE_FIELDS) if (!response[field]) errors.push(`${field} is required`)
+  if (response.contract !== BROWSE_ASSIST_CONTRACT_ID) errors.push('contract must be the browse assist contract')
+  if (!ASSIST_KINDS.includes(response.kind)) errors.push('kind is not known')
+  if (response.kind === 'proposal') {
+    if (!Array.isArray(response.changes) || !Array.isArray(response.unsupported) || !isObject(response.query)) errors.push('a proposal needs changes, unsupported and query')
+    if (!isObject(response.scope) || !response.scope.releaseKey || !response.scope.baseQuery) errors.push('a proposal names its scope and the query it was made from')
+    if (!Array.isArray(response.sources) || !response.sources.length) errors.push('a proposal names its sources')
+  }
+  if (response.kind === 'clarify' && (!response.clarify?.reason || !Object.hasOwn(CLARIFY_REASONS, response.clarify.reason))) errors.push('a clarification needs a known reason')
+  if (response.kind === 'answer' && (!Array.isArray(response.citations) || !response.citations.length)) errors.push('an answer needs citations')
+  if (response.kind === 'refusal' && !Object.hasOwn(ASSIST_REFUSALS, response.refusal?.code)) errors.push('a refusal needs a known code')
   return errors
 }

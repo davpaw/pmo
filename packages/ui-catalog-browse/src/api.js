@@ -1,3 +1,4 @@
+import { BROWSE_ASSIST_PATH } from '../../../src/contracts/catalog-browse.js'
 import { afterLoad, bindings, readPath } from './controller.js'
 import { RESOURCE_IDS } from './model.js'
 import { DEFAULT_PATHS, allowsBrowsePath } from './query.js'
@@ -6,7 +7,7 @@ import { renderBrowse, renderCompare } from './views.js'
 /**
  * What the browse screens read from a configured platform (step 8.83.4). Two catalog reads, both the versioned browse contract
  * (src/contracts/catalog-browse.js, step 8.83.2) on the existing work units: course search (results, capabilities and the
- * published instructor list) and course detail. All are GET reads; the module has no write path, so nothing here can edit,
+ * published instructor list) and course detail. All are GET reads, plus one POST read for the assistant (8.83.5); the module has no write path, so nothing here can edit,
  * publish, assign or enrol. A path is allowed only when the contract's own parser accepts it.
  */
 const read = (id, label, path) => Object.freeze({ id, label, path, quiet: true })
@@ -19,6 +20,8 @@ export const catalogBrowseResources = Object.freeze({
 export const catalogBrowseApi = Object.freeze({
   viewState: true,
   allows: (path, method) => method === 'GET' && allowsBrowsePath(path),
+  // The assistant is the one POST, and it is a read: it answers a proposal, a question or a cited answer and changes nothing.
+  allowsRead: (path, method) => method === 'POST' && path === BROWSE_ASSIST_PATH,
   readPath,
   afterLoad,
   bindings,

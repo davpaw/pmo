@@ -5,6 +5,7 @@ export {
 export { ADAPTERS, AUDIO_MIME_TYPES, ProviderError } from './protocols.js'
 export { MAX_TEXT, MIN_CONFIDENCE, buildUnderstandRequest, matchByExamples, normalizeCatalog, parseUnderstanding } from './understand.js'
 export { MAX_EXPLAIN_FACTS, MAX_EXPLAIN_SOURCES, MAX_EXPLANATION_CHARS, buildExplainRequest, normalizeFacts, normalizeSources, parseExplanation } from './explain.js'
+export { ANSWER_QUESTIONS, READING_INTENTS, REFUSE_CODES, buildBrowsePatchRequest, createBrowseAssist, instructorMention, parseBrowseReading, readBrowseCommand, screenRequest } from './browse-assist.js'
 export { asProposer, createModelGateway, redactText } from './gateway.js'
 export { RECORDING_SOURCES, RECORDING_VERSION, createRecordedGateway, recordingProblems, requestKey } from './recorded.js'
 export { catalogForRoleWorkspaceEval, runRoleWorkspaceCorpusEval } from './evals/role-workspace.js'

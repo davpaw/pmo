@@ -70,3 +70,13 @@
   .cb-compare { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) { .cb * { scroll-behavior: auto; transition: none; animation: none; } }
+
+/* Ask about this search (step 8.83.5): tokens and logical properties only. */
+.cb-assist__result { min-block-size: 0; }
+.cb-assist__card { display: grid; gap: var(--space-2); padding: var(--space-3); border: var(--border-width) solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); min-inline-size: 0; overflow-wrap: anywhere; }
+.cb-assist__card h3, .cb-assist__card h4 { margin-block: 0; }
+.cb-assist__changes, .cb-assist__items, .cb-assist__card ul { margin-block: 0; padding-inline-start: var(--space-4); }
+.cb-assist__items { list-style: none; padding-inline-start: 0; display: grid; gap: var(--space-3); }
+.cb-assist__context { padding-inline-start: var(--space-3); border-inline-start: calc(var(--border-width) * 3) solid var(--info); }
+.cb-assist blockquote { margin-inline: 0; padding-inline-start: var(--space-3); border-inline-start: calc(var(--border-width) * 3) solid var(--border); }
+@media (prefers-reduced-motion: no-preference) { .cb-assist__card { transition: border-color 0.15s ease; } }

@@ -1,3 +1,4 @@
+import { dropPlan, initialAssist, reduceAssist, resetAssist } from './assist.js'
 import {
   BROWSE_PAGE, BROWSE_SORTS, CATALOG_BROWSE_CONTRACT_ID, DAY_CODES, DELIVERY_MODES, MEETING_MATCHES, TIME_MATCHES, parseBrowseQuery, parseClockMinutes, isoDay,
 } from '../../../src/contracts/catalog-browse.js'
@@ -125,7 +126,7 @@ export const allowsBrowsePath = (path) => {
 // Screen state
 
 export const initialBrowse = () => ({
-  query: emptyQuery(), pages: [], courseId: '', compare: [], filtersOpen: null, advancedOpen: false, draft: null, instructorText: '', notice: null, seen: null,
+  query: emptyQuery(), pages: [], courseId: '', compare: [], filtersOpen: null, advancedOpen: false, draft: null, instructorText: '', notice: null, seen: null, learnerId: '', assist: initialAssist(),
 })
 
 const KEEP_BOUND = 40000
@@ -165,7 +166,7 @@ const without = (query, fields) => {
   for (const field of fields) next[field] = blank[field]
   return cleanQuery(next).query
 }
-const changed = (ui, query, extra = {}) => ({ ...ui, query, pages: [], notice: null, draft: null, ...extra })
+const changed = (ui, query, extra = {}) => ({ ...ui, query, pages: [], notice: null, draft: null, assist: dropPlan(ui.assist), ...extra })
 const draftOf = (ui, values) => (values ? cleanQuery(values).query : ui.draft)
 
 /** The state after one action. Pure: it reads nothing, and an action it does not know changes nothing. */
@@ -201,7 +202,8 @@ export const reduceBrowse = (ui, action) => {
     case 'compareRemove': return { ...ui, compare: ui.compare.filter((item) => item.courseId !== action.courseId), notice: null }
     case 'compareClear': return { ...ui, compare: [], notice: null }
     // The catalog release or snapshot changed under what the screen holds: the page, the picked course and the comparison belong to the old one.
-    case 'released': return { ...ui, pages: [], courseId: '', compare: [], seen: action.key, notice: ui.compare.length ? { id: 'compare.released', count: ui.compare.length } : null }
+    case 'released': return { ...ui, pages: [], courseId: '', compare: [], seen: action.key, assist: resetAssist(ui.assist), notice: ui.compare.length ? { id: 'compare.released', count: ui.compare.length } : null }
+    case 'assistAsk': case 'assistResult': case 'assistDismiss': case 'assistApply': case 'assistUndo': case 'learner': return reduceAssist(ui, action, cleanQuery)
     case 'seen': return ui.seen === action.key ? ui : { ...ui, seen: action.key }
     case 'dismissNotice': return ui.notice ? { ...ui, notice: null } : ui
     default: return ui

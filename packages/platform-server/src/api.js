@@ -33,7 +33,7 @@ import { LedgerCheckpointError, createLedgerVerifier } from './audit-checkpoint.
 import { evaluateThresholdRead } from './threshold-facts.js'
 import { evaluatePolicies } from '@highered/policy-engine'
 import { ProposalError, REDACTION_REASONS, adjustSteps, createFreeTextStore, createProposalService } from '@highered/proposals'
-import { asProposer, createModelGateway, redactText, resolveModelConfig } from '@highered/model-gateway'
+import { asProposer, createBrowseAssist, createModelGateway, redactText, resolveModelConfig } from '@highered/model-gateway'
 import { CATALOG_SEARCH_CONSENT, createCatalogRetrieval, minimizeCatalogSearch } from './catalog-retrieval.js'
 import { LOCATION_CONSENT, createCampusMapService, parseNear } from './campus-map.js'
 import { INTERFACE_CHANNELS, authorizeGatewayMcpRequest } from '../../../src/contracts/gw-mcp.js'
@@ -72,7 +72,8 @@ import { checkEventPayload, cleanEntityRefs } from './event-payload.js'
 import { countHidden, mayView, projectAuditEntry, projectFeedEvent, protectedWorkspacesOfEvent } from './ledger-feed.js'
 import { ImportError, createImportStore } from './data-import.js'
 import { BindingError, CATALOG_BINDING_ROLES, createCatalogReleaseBindings } from './catalog-release-bindings.js'
-import { CATALOG_BROWSE_CONTRACT_ID, browseRefusal } from '../../../src/contracts/catalog-browse.js'
+import { CATALOG_BROWSE_CONTRACT_ID, BROWSE_ASSIST_PATH, browseRefusal } from '../../../src/contracts/catalog-browse.js'
+import { createCatalogBrowseAssist } from './catalog-browse-assist.js'
 import { createIntegrationFailureRecorder } from './integration-events.js'
 import { ATTENTION_FAMILIES, attentionOf } from './registrar-attention.js'
 import { REGISTRATION_EVENT_TYPES } from './registration-events.js'
@@ -1241,6 +1242,26 @@ export const createPlatformApi = ({
     })
     return respond(200, { explanation: done.data.text, sources: done.data.used, modelUsed: true })
   }, { writes: true })
+
+  // Governed conversational catalog queries (step 8.83.5). The sentence becomes a proposed typed change to the search on screen, with
+  // its sources; this route changes nothing, and every read in it is the governed read as the signed-in student or advisor. A model, when
+  // used, sees the sentence without a name and the current search only, and only with the person's guidance consent (catalog-browse-assist.js).
+  const BROWSE_SEARCH_UNIT = 'highered.catalog.course-search', BROWSE_DETAIL_UNIT = 'highered.catalog.course-detail', DEGREE_PROGRESS_UNIT = 'highered.academics.degree-progress'
+  const browseAssist = createCatalogBrowseAssist({
+    assist: createBrowseAssist({ complete: (request) => modelGateway.complete(request), rules: () => masking.rules() }),
+    readBrowse: ({ actor, channel, unit, query }) => performRead(workUnits.find((item) => item.id === (unit === 'detail' ? BROWSE_DETAIL_UNIT : BROWSE_SEARCH_UNIT)), { actor, channel, query, body: {} }),
+    readPlan: ({ actor, channel, learnerId }) => {
+      const unit = workUnits.find((item) => item.id === DEGREE_PROGRESS_UNIT)
+      return unit ? performRead(unit, { actor, channel, query: learnerId ? { subject: learnerId, accessReason: 'Catalog search help: read the selected student plan.' } : {}, body: {} }) : { status: 501, body: {} }
+    },
+    consentScopesFor: (personId) => consent.scopesFor(personId),
+    retrieve: catalogRetrieval.configured ? async ({ query }) => {
+      const { request, problem } = minimizeCatalogSearch({ query: redactText(query), limit: 3 })
+      return problem ? { ok: false } : catalogRetrieval.search(request)
+    } : null,
+    audit: auditEvent,
+  })
+  route('POST', BROWSE_ASSIST_PATH, anyone, async ({ actor, body, channel }) => { const done = await browseAssist.handle({ actor, channel, body }); return respond(done.status, done.body) }, { writes: true })
 
   // A browser's whole AIRouter request, posted as the body and answered with AIRouter's reply as it is. The token is held here,
   // never by the page. The request is cut down to the allowlist and to the consent this person holds on the server (what the page

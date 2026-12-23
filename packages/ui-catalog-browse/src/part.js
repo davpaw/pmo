@@ -1,6 +1,7 @@
 import { definePart } from '@highered/ui-kernel'
 import { bindings, settle } from './controller.js'
-import { RESOURCE_IDS, browseOf, recordOf } from './model.js'
+import { assistBody } from './assist.js'
+import { RESOURCE_IDS, browseOf, currentReleaseKey, recordOf } from './model.js'
 import { allowsBrowsePath, capabilitiesPath, cursorOf, initialBrowse, instructorsPath, reduceBrowse, searchPath } from './query.js'
 
 /**
@@ -31,7 +32,8 @@ export const readAll = (source, ui) => {
   return { ui: current, reads }
 }
 
-export const createCatalogBrowsePart = ({ source = null } = {}) => {
+/** `assist(body)` answers as the platform's assistant route would, with `{ status, body }`; without one the screens say help is not connected. */
+export const createCatalogBrowsePart = ({ source = null, assist = null } = {}) => {
   const fresh = (ui = initialBrowse()) => { const { ui: settled, reads } = readAll(source, ui); return { catalogBrowse: settled, catalogBrowseReads: reads } }
   return definePart({
     id: 'catalog-browse-state',
@@ -45,7 +47,15 @@ export const createCatalogBrowsePart = ({ source = null } = {}) => {
         const ui = browseOf(state)
         const next = reduceBrowse(ui, action)
         if (action.type === 'open') ctx.set({ route: 'browse' })
-        const reads = ['search', 'patch', 'remove', 'clear', 'sort', 'next', 'previous', 'first', 'restart', 'retry', 'restore', 'select', 'open'].includes(action.type)
+        if (action.type === 'assistAsk') {
+          const asking = reduceBrowse(ui, action)
+          if (asking.assist.status !== 'asking') return { ok: true }
+          let response = { status: 501, body: { error: { code: 'NOT_IMPLEMENTED' } } }
+          if (typeof assist === 'function') { try { response = assist(assistBody({ ui: asking, text: action.text, choice: action.choice, releaseKey: currentReleaseKey(state) })) } catch { response = { status: 0 } } }
+          ctx.set({ catalogBrowse: reduceBrowse(asking, { type: 'assistResult', seq: asking.assist.seq, response }) })
+          return { ok: true }
+        }
+        const reads = ['search', 'patch', 'remove', 'clear', 'sort', 'next', 'previous', 'first', 'restart', 'retry', 'restore', 'select', 'open', 'assistApply', 'assistUndo'].includes(action.type)
         if (!reads) { ctx.set({ catalogBrowse: next }); return { ok: true } }
         if (action.type === 'select' || action.type === 'open') {
           const known = state.catalogBrowseReads ?? {}

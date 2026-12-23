@@ -5,6 +5,7 @@ import {
   browseCapabilities, browseRefusal, canonicalQuery, classifySchedule, decodeCursor, encodeCursor, isBrowseRefusal, meetingSatisfies, normaliseDescriptionFormat,
   normaliseSourceLanguage, parseBrowseQuery, parseMeetingDayText, refusalForErrors, scheduleSatisfies, searchableText, termWeekdaysInRange, validateBrowseResponse,
   validateBrowseSection, validateCatalogBrowseContract, validateCatalogReleaseBinding, weekdaysWithin,
+  ASSIST_REFUSALS, BROWSE_ASSIST_CONTRACT_ID, CLARIFY_REASONS, PATCH_FIELDS, applyQueryPatch, assistRefusal, validateAssistResponse, validateQueryPatch,
 } from './catalog-browse.js'
 
 const query = (input, unit) => { const done = parseBrowseQuery({ contract: CATALOG_BROWSE_CONTRACT_ID, ...input }, { unit }); assert.ok(done.ok, JSON.stringify(done.errors)); return done.query }
@@ -182,4 +183,79 @@ test('a successful answer must carry its provenance and an exact total', () => {
   assert.ok(validateBrowseResponse({ ...ok, provenance: undefined }).length)
   assert.ok(validateBrowseResponse({ ...ok, page: { limit: 20, total: 3, totalIsExact: false } }).length)
   assert.ok(validateBrowseResponse({ ...ok, page: { limit: 51, total: 0, totalIsExact: true } }).length)
+})
+
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Governed conversational query patches (step 8.83.5)
+
+const BASE = { q: '', subject: '', delivery: [], days: [], timeFrom: '', timeTo: '', timeMatch: 'within', meetings: 'any', instructor: '', instructorName: '' }
+
+test('a patch changes only allowlisted fields and each value passes the browse read\'s own rules', () => {
+  const done = validateQueryPatch([
+    { op: 'set', field: 'timeFrom', value: '12:00' }, { op: 'set', field: 'timeTo', value: '17:00' },
+    { op: 'add', field: 'days', value: ['Tu', 'Th'] }, { op: 'set', field: 'delivery', value: 'online' },
+  ], { query: BASE })
+  assert.deepEqual(done.unsupported, [])
+  assert.deepEqual(done.query.days, ['Tu', 'Th'])
+  assert.equal(done.query.timeFrom, '12:00')
+  assert.equal(done.changes.length, 4)
+  assert.deepEqual(done.changes[2].before, {})
+  assert.deepEqual(done.changes[2].after, { days: ['Tu', 'Th'] })
+  for (const field of PATCH_FIELDS) assert.ok(['q', 'subject', 'creditsMin', 'creditsMax', 'delivery', 'building', 'instructor', 'days', 'timeFrom', 'timeTo', 'timeMatch', 'meetings', 'dateFrom', 'dateTo', 'sort'].includes(field))
+})
+
+test('an unknown field, an unavailable facet, a personal predicate and a bad value are named as not applied, never applied or dropped', () => {
+  const done = validateQueryPatch([
+    { op: 'set', field: 'delivery', value: 'online' },
+    { op: 'set', field: 'role', value: 'registrar' },
+    { op: 'set', field: 'program', value: 'BIO' },
+    { op: 'set', field: 'seats', value: 'open' },
+    { op: 'set', field: 'scope', value: 'my-major' },
+    { op: 'set', field: 'timeFrom', value: '25:99' },
+    { op: 'add', field: 'q', value: 'x' },
+    'not an operation',
+  ], { query: BASE })
+  assert.deepEqual(done.query.delivery, ['online'], 'the supported part is applied')
+  assert.deepEqual(done.ops.map((op) => op.field), ['delivery'])
+  const byField = Object.fromEntries(done.unsupported.map((item) => [item.field, item]))
+  assert.equal(byField.role.reason, 'unknown_field')
+  assert.equal(byField.program.reason, 'program')
+  assert.equal(byField.seats.reason, 'seats')
+  assert.equal(byField['my-major'].reason, 'course_set_unavailable')
+  assert.equal(byField.timeFrom.reason, 'invalid_value')
+  assert.equal(done.unsupported.length, 7)
+  assert.equal(applyQueryPatch(BASE, [{ op: 'set', field: 'program', value: 'BIO' }]), null)
+})
+
+test('removal by field or by chip group, a value of a list and clear all', () => {
+  const have = { ...BASE, days: ['Tu', 'Th'], timeFrom: '12:00', timeTo: '17:00', instructor: 'I-1', instructorName: 'Jordan Ellis', delivery: ['online', 'hybrid'] }
+  assert.deepEqual(validateQueryPatch([{ op: 'remove', field: 'instructor' }], { query: have }).query.instructor, '')
+  assert.equal(validateQueryPatch([{ op: 'remove', field: 'instructor' }], { query: have }).query.instructorName, '')
+  const time = validateQueryPatch([{ op: 'remove', field: 'time' }], { query: have }).query
+  assert.deepEqual([time.timeFrom, time.timeTo, time.timeMatch], ['', '', 'within'])
+  assert.deepEqual(validateQueryPatch([{ op: 'remove', field: 'days', value: 'Th' }], { query: have }).query.days, ['Tu'])
+  assert.deepEqual(validateQueryPatch([{ op: 'remove', field: 'delivery', value: 'online' }], { query: have }).query.delivery, ['hybrid'])
+  const cleared = validateQueryPatch([{ op: 'clear' }], { query: have })
+  assert.deepEqual([cleared.query.days, cleared.query.instructor, cleared.query.timeFrom], [[], '', ''])
+})
+
+test('the patch bound: too many operations are refused, not truncated silently', () => {
+  const many = Array.from({ length: 13 }, () => ({ op: 'set', field: 'q', value: 'a' }))
+  const done = validateQueryPatch(many, { query: BASE })
+  assert.equal(done.ops.length, 12)
+  assert.equal(done.unsupported[0].reason, 'too_many_operations')
+})
+
+test('assist answers are checked: a proposal names its scope and sources, an answer its citations, a clarification a known reason', () => {
+  const good = { contract: BROWSE_ASSIST_CONTRACT_ID, version: 'v', kind: 'proposal', changes: [], unsupported: [], query: {}, scope: { releaseKey: 'b|s', baseQuery: '{}' }, sources: [{ type: 'catalog-release' }] }
+  assert.deepEqual(validateAssistResponse(good), [])
+  assert.ok(validateAssistResponse({ ...good, sources: [] }).length)
+  assert.ok(validateAssistResponse({ ...good, scope: {} }).length)
+  assert.ok(validateAssistResponse({ ...good, kind: 'answer', citations: [] }).length)
+  assert.ok(validateAssistResponse({ ...good, kind: 'clarify', clarify: { reason: 'because' } }).length)
+  assert.deepEqual(validateAssistResponse({ ...good, kind: 'clarify', clarify: { reason: Object.keys(CLARIFY_REASONS)[0] } }), [])
+  assert.deepEqual(validateAssistResponse(assistRefusal('ACTION_NOT_PERMITTED')), [])
+  assert.throws(() => assistRefusal('NOPE'))
+  assert.ok(Object.keys(ASSIST_REFUSALS).length >= 7)
 })

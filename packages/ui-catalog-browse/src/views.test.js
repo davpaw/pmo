@@ -43,7 +43,7 @@ test('there is no edit, publish, assign or enrol control anywhere on the screens
   const actions = [...out.matchAll(/data-action="([^"]+)"/g)].map((match) => match[1])
   for (const action of actions) assert.match(action, /^(cb-|navigate$|open-|ask|dismiss|copy|api-|log|menu|preferences|toggle|theme|close|reset)/, `unexpected action ${action}`)
   assert.doesNotMatch(out, /data-action="(enrol|enroll|register|publish|assign|edit|delete|save|approve)/i)
-  assert.deepEqual([...new Set([...out.matchAll(/data-form="([^"]+)"/g)].map((match) => match[1]))].filter((name) => name !== 'ask'), ['cb-filters'])
+  assert.deepEqual([...new Set([...out.matchAll(/data-form="([^"]+)"/g)].map((match) => match[1]))].filter((name) => name !== 'ask'), ['cb-assist', 'cb-filters'])
   assert.doesNotMatch(text(out), /\b(Enrol|Enroll|Register now|Publish|Assign)\b/)
 })
 

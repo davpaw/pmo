@@ -1,4 +1,6 @@
-import { RESOURCE_IDS, browseOf, compareEntry, outcomeOf, readsOf, releaseKeyOf, rowsOf } from './model.js'
+import { BROWSE_ASSIST_PATH } from '../../../src/contracts/catalog-browse.js'
+import { assistBody } from './assist.js'
+import { RESOURCE_IDS, browseOf, compareEntry, currentReleaseKey, outcomeOf, readsOf, releaseKeyOf, rowsOf } from './model.js'
 import { CHIP_FIELDS, STARTERS, capabilitiesPath, cursorOf, detailPath, instructorsPath, reduceBrowse, searchPath } from './query.js'
 
 /**
@@ -26,7 +28,7 @@ export const harvest = (form) => {
 }
 
 /** The follow-up after a state change that needs the catalog read again, or only the selected course. */
-const RELOAD = new Set(['search', 'patch', 'remove', 'clear', 'sort', 'next', 'previous', 'first', 'restart', 'retry', 'restore'])
+const RELOAD = new Set(['search', 'patch', 'remove', 'clear', 'sort', 'next', 'previous', 'first', 'restart', 'retry', 'restore', 'assistApply', 'assistUndo'])
 
 const lastDetail = new WeakMap()
 export const rememberDetail = (store, path) => lastDetail.set(store, path)
@@ -58,11 +60,31 @@ export const settle = (ui, reads) => {
 // Configured page: the host's view state and the platform reads
 
 const viewStateOf = (store) => browseOf(store.getState())
+/**
+ * One question to the assistant through the platform (a POST read: the platform answers a proposal, a question or an answer and
+ * changes nothing). The platform host keeps the answer in the one detail slot, so the course that was open is read again after.
+ * A late answer for a question that is no longer the current one is ignored (the sequence number), as is one for another release.
+ */
+const askAssistant = async (store, seq, action) => {
+  const before = viewStateOf(store)
+  const body = assistBody({ ui: before, text: action.text, choice: action.choice, releaseKey: currentReleaseKey(store.getState()) })
+  const response = await store.inspect(BROWSE_ASSIST_PATH, body)
+  const ui = viewStateOf(store)
+  const next = reduceBrowse(ui, { type: 'assistResult', seq, response: response && typeof response === 'object' ? response : { status: 0 } })
+  if (!same(next, ui)) store.setViewState({ catalogBrowse: next })
+  const keep = browseOf(store.getState())
+  if (keep.courseId) { const path = detailPath(keep.query, keep.courseId); rememberDetail(store, path); await store.loadDetail(path) }
+}
+
 const apiAct = (store, action) => {
   const ui = viewStateOf(store)
   const next = reduceBrowse(ui, action)
   const saved = store.setViewState({ catalogBrowse: next })
   if (saved?.ok === false) return saved
+  if (action.type === 'assistAsk') {
+    if (next.assist.status === 'asking') void askAssistant(store, next.assist.seq, action)
+    return { ok: true }
+  }
   if (RELOAD.has(action.type)) { void store.load(); return { ok: true } }
   if (action.type === 'select') {
     const path = detailPath(next.query, next.courseId)
@@ -137,11 +159,21 @@ export const bindings = Object.freeze({
     'cb-compare-remove': (store, el) => act(store, { type: 'compareRemove', courseId: el.dataset.id }),
     'cb-compare-clear': (store) => act(store, { type: 'compareClear' }),
     'cb-open': (store, el) => act(store, { type: 'open', courseId: el.dataset.id }),
+    'cb-assist-apply': (store, el, ui) => { ui?.focusAfter('#cb-assist-q'); return act(store, { type: 'assistApply', releaseKey: currentReleaseKey(store.getState()) }) },
+    'cb-assist-undo': (store, el, ui) => { ui?.focusAfter('#cb-assist-q'); return act(store, { type: 'assistUndo', releaseKey: currentReleaseKey(store.getState()) }) },
+    'cb-assist-dismiss': (store, el, ui) => { ui?.focusAfter('#cb-assist-q'); return act(store, { type: 'assistDismiss' }) },
+    // A choice the assistant asked for (an instructor, a major, a.m. or p.m.): the same sentence is asked again with the choice.
+    'cb-assist-choice': (store, el, ui) => {
+      const text = browseOf(store.getState()).assist.result?.original
+      ui?.focusAfter('#cb-assist-h')
+      return text ? act(store, { type: 'assistAsk', text, choice: { kind: el.dataset.kind, id: el.dataset.id } }) : { ok: false }
+    },
   },
   change: {
     'cb-sort': (store, el, ui) => { ui?.focusAfter('#cb-sort'); return act(store, { type: 'sort', value: el.value }) },
   },
   submit: {
+    'cb-assist': (store, form, event, ui) => { ui?.focusAfter('#cb-assist-h'); return act(store, { type: 'assistAsk', text: String(new FormData(form).get('text') ?? '') }) },
     'cb-filters': (store, form, event, ui) => { ui?.focusAfter('#cb-results-h'); return act(store, { type: 'search', values: harvest(form) }) },
   },
 })
