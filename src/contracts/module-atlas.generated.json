@@ -2058,22 +2058,30 @@
       "pilotPages": [
         {
           "id": "campaigns",
-          "label": "Campaigns",
+          "label": {
+            "messageKey": "recruiting.route.campaigns"
+          },
           "href": "#/recruiter/campaigns"
         },
         {
           "id": "cohorts",
-          "label": "Cohorts",
+          "label": {
+            "messageKey": "recruiting.route.cohorts"
+          },
           "href": "#/recruiter/cohorts"
         },
         {
           "id": "pipeline",
-          "label": "Pipeline",
+          "label": {
+            "messageKey": "recruiting.route.pipeline"
+          },
           "href": "#/recruiter/pipeline"
         },
         {
           "id": "targets",
-          "label": "Targets",
+          "label": {
+            "messageKey": "recruiting.route.targets"
+          },
           "href": "#/recruiter/targets"
         }
       ],
@@ -2087,7 +2095,9 @@
       "pilotPages": [
         {
           "id": "targets",
-          "label": "Targets",
+          "label": {
+            "messageKey": "recruiting.route.targets"
+          },
           "href": "#/enrollment-manager/targets"
         }
       ],
@@ -2101,12 +2111,16 @@
       "pilotPages": [
         {
           "id": "inbox",
-          "label": "Decisions",
+          "label": {
+            "messageKey": "recruiting.route.inbox"
+          },
           "href": "#/talent-lead/inbox"
         },
         {
           "id": "targets",
-          "label": "Targets",
+          "label": {
+            "messageKey": "recruiting.route.targets"
+          },
           "href": "#/talent-lead/targets"
         }
       ],
@@ -2210,7 +2224,9 @@
       "pilotPages": [
         {
           "id": "inbox",
-          "label": "Decisions",
+          "label": {
+            "messageKey": "recruiting.route.inbox"
+          },
           "href": "#/enrollment-manager/inbox"
         }
       ],
@@ -4196,12 +4212,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "abfdd9f8e24049567e29abf4111b4d55919e278e",
-    "committedAt": "2026-12-22T22:48:18-05:00",
-    "sha256": "649ce6c3711260a8784a3cbf184980bd96bfb725353e73ebd0ddf6e8d0da3e91",
+    "commit": "154a126e889e9c6258a9d1c0c3745be0672e8a1b",
+    "committedAt": "2026-12-23T06:58:36-05:00",
+    "sha256": "8de18a1794c22f8fc0635f899636994cbb87df81fa6e266f688ca3248181f261",
     "stepCounts": {
-      "complete": 980,
-      "roadmap": 259
+      "complete": 982,
+      "roadmap": 257
     },
     "modules": {
       "admissions": [
@@ -4430,8 +4446,8 @@
         {
           "id": "8.9.19",
           "title": "Move the ui-admissions screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         },
         {
           "id": "8.9.20",
@@ -4974,8 +4990,8 @@
         {
           "id": "8.9.19",
           "title": "Move the ui-admissions screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         },
         {
           "id": "8.9.20",
@@ -6080,8 +6096,8 @@
         {
           "id": "8.83.2",
           "title": "Publish a catalog browse query contract with descriptions, facets and class schedules",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-22"
         }
       ],
       "schedule-optimizer": [
@@ -11760,8 +11776,8 @@
         {
           "id": "8.9.19",
           "title": "Move the ui-admissions screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         },
         {
           "id": "8.9.20",
@@ -14850,8 +14866,8 @@
           {
             "id": "8.83.2",
             "title": "Publish a catalog browse query contract with descriptions, facets and class schedules",
-            "status": "roadmap",
-            "completedAt": null
+            "status": "complete",
+            "completedAt": "2026-12-22"
           },
           {
             "id": "8.83.3",

@@ -21,6 +21,8 @@ const probe = async () => {
       check(screen, `${label}: the screen is missing`)
       for (const phrase of want_[language]) check(screen.textContent.includes(phrase), `${label}: missing "${phrase}"`)
       check(document.documentElement.dir === dir, `${label}: the page direction is ${document.documentElement.dir}`)
+      const rail = document.querySelector('.ds-rail')?.textContent || ''
+      for (const name of language === 'en-US' ? ['Pipeline', 'Campaigns', 'Targets', 'Cohorts'] : ['Embudo', 'Campañas', 'Destinatarios', 'Cohortes']) check(rail.includes(name), `${label}: the rail does not show "${name}"`)
       check(screen.querySelectorAll('[data-stage]').length === 3, `${label}: the funnel has no stages`)
       oneHeading(label); named(label); fits(label)
     }

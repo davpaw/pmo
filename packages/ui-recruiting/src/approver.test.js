@@ -51,7 +51,7 @@ test('each row gives the campaign, requester, channel, audience against the limi
 
 test('one name is used for the queue and the footer is about campaigns, not a student plan', () => {
   const store = demo()
-  assert.equal(store.meta.routes['enrollment-manager'].find((route) => route.id === 'inbox').label, 'Decisions')
+  assert.equal(store.meta.routes['enrollment-manager'].find((route) => route.id === 'inbox').label.messages['en-US'], 'Decisions')
   const out = page(store)
   assert.match(out, /<h1[^>]*>Decisions/)
   assert.doesNotMatch(out, /Needs your decision|student’s plan|student's plan/)

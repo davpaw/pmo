@@ -1,5 +1,5 @@
 import { html } from '@highered/shared-ui'
-import { definePart, defineModule, personOf, roleOf, routeAssistant } from '@highered/ui-kernel'
+import { definePart, defineModule, personOf, roleOf, routeAssistant, routeLabel } from '@highered/ui-kernel'
 import { requestsPart } from '@highered/ui-requests'
 import {
   DEFAULT_TARGET_KINDS, addTargetKind, applyKindChange, campaignReport, checkDraft, clonePackage, composePackage, decidePackage, dispatchPackage, exportReport, removeTargetKind, revisePackage, routeApproval, sendGate,
@@ -567,10 +567,10 @@ const runWizard = (store, el, ui, preview) => {
 }
 
 const ROUTES = Object.freeze({
-  pipeline: Object.freeze({ id: 'pipeline', label: 'Pipeline', icon: '▤' }),
-  campaigns: Object.freeze({ id: 'campaigns', label: 'Campaigns', icon: '✉' }),
-  targets: Object.freeze({ id: 'targets', label: 'Targets', icon: '◎' }),
-  cohorts: Object.freeze({ id: 'cohorts', label: 'Cohorts', icon: '◉' }),
+  pipeline: Object.freeze({ id: 'pipeline', label: routeLabel('recruiting.route.pipeline', { 'en-US': 'Pipeline', 'es-US': 'Embudo' }), icon: '▤' }),
+  campaigns: Object.freeze({ id: 'campaigns', label: routeLabel('recruiting.route.campaigns', { 'en-US': 'Campaigns', 'es-US': 'Campañas' }), icon: '✉' }),
+  targets: Object.freeze({ id: 'targets', label: routeLabel('recruiting.route.targets', { 'en-US': 'Targets', 'es-US': 'Destinatarios' }), icon: '◎' }),
+  cohorts: Object.freeze({ id: 'cohorts', label: routeLabel('recruiting.route.cohorts', { 'en-US': 'Cohorts', 'es-US': 'Cohortes' }), icon: '◉' }),
 })
 
 const targetsIntent = { id: 'targets', match: /target|setting|configure|limit|kind|filter|channel|threshold/, route: 'targets' }
@@ -612,7 +612,7 @@ export const recruitingModule = defineModule({
   ],
 })
 
-const DECISIONS_ROUTE = Object.freeze({ id: 'inbox', label: 'Decisions', icon: '✓' })
+const DECISIONS_ROUTE = Object.freeze({ id: 'inbox', label: routeLabel('recruiting.route.inbox', { 'en-US': 'Decisions', 'es-US': 'Decisiones' }), icon: '✓' })
 const LIMITS_ROUTE = Object.freeze({ ...ROUTES.targets })
 
 const approverModule = (id, role, route, who) => defineModule({
