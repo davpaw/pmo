@@ -15,6 +15,7 @@ import { diningExtrasPart } from './dining-part.js'
 import { announcementDraftPart } from './announcements-part.js'
 import { eventsPart } from './events-part.js'
 import { moderationReviewPart } from './moderation-part.js'
+import { housingReviewPart } from './housing-part.js'
 import { housingHomeRoute, renderHousingHome } from './housing-home.js'
 import { housingMobile, housingMobileText } from './housing-mobile.js'
 
@@ -180,7 +181,7 @@ export const housingCoordinatorModule = defineModule({
   headerLayout: 'rail',
   id: 'housing-coordinator',
   platform: { roles: ['housing-coordinator'], routes: campusResources['housing-coordinator'], domain: campusApi, sections: { 'housing-home': { render: renderHousingHome } } },
-  requires: [housingPart, roommatePart],
+  requires: [housingPart, roommatePart, housingReviewPart],
   role: roleOf('housing-coordinator', 'housing-home'),
   routes: [CAMPUS_ROUTES.housingHome, CAMPUS_ROUTES.housing],
   views: { 'housing-home': renderHousingHome, housing: renderHousing },

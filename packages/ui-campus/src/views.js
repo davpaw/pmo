@@ -1,6 +1,6 @@
 import { createFormatters, html, statusPill, button } from '@highered/shared-ui'
 import { pausedNote } from '@highered/ui-kernel'
-import { HOUSING_RULE_LIMITS, ROOMMATE_RULE_LIMITS } from '@highered/dorms'
+import { HOUSING_RULE_LIMITS, ROOMMATE_RULE_LIMITS, SMALL_HOUSING_COUNT } from '@highered/dorms'
 import { DINING_RULE_LIMITS } from '@highered/food-plans'
 import { FINE_RULE_LIMITS, PARKING_RULE_LIMITS } from '@highered/parking'
 import { DISCLOSURE_RULE_LIMITS, SAFETY_RULE_LIMITS } from '@highered/safety'
@@ -9,6 +9,8 @@ import { diningMessage, plainOf } from './dining-copy.js'
 import { announcementMessage } from './announcements-copy.js'
 import { eventMessage } from './events-copy.js'
 import { EVENT_GROUPS, STALE_DRAFT_DAYS, eventRows } from './events-part.js'
+import { HOUSING_MESSAGES, housingMessage } from './housing-copy.js'
+import { coverHalls, minimumDraft, minimumEffect, reserveDraft, reserveEffect, settingHistory } from './housing-part.js'
 import { moderationMessage } from './moderation-copy.js'
 import { REPORT_DECISIONS, reportRows, suggestDecision, thresholdEffect, thresholdHistory } from './moderation-part.js'
 import {
@@ -34,62 +36,130 @@ const ruleForm = ({ form, id, title, field, limit, value, unit, note, owner }) =
   </form>`
   : html`<div class="card"><p class="small muted">Only the owning office changes this setting.</p></div>`)
 
-const roommateCard = (state) => {
-  const matches = roommateSummary(state.roommateRule)
-  return html`<div class="card" data-card="roommates">
-    <h3>Roommate matches</h3>
-    <dl class="impact">
-      <div><dt>Pairs proposed</dt><dd>${matches.pairs}</dd></div>
-      <div><dt>Left unmatched</dt><dd>${matches.unmatched}</dd></div>
-      <div><dt>Best score</dt><dd>${matches.best ?? 'none'}</dd></div>
-      <div><dt>Minimum to match</dt><dd>${state.roommateRule.minScore}</dd></div>
-    </dl>
-    <p class="small muted">Counts only. Smoking and accessible-room needs are matched first and are never traded for score. ${SAMPLE_NOTE}</p>
-  </div>`
-}
-
-const repairsCard = () => {
-  const load = crewSummary()
-  return html`<div class="card" data-card="repairs">
-    <h3>Repair crews on ${load.day}</h3>
-    <ul class="plain">${load.crews.map((crew) => html`<li class="row row--between"><span>${label(crew.trade)} · ${crew.booked} of ${crew.capacity} booked</span>${crew.full ? statusPill({ label: 'Full', tone: 'warn' }) : statusPill({ label: 'Room', tone: 'ok' })}</li>`)}</ul>
-    <p class="small muted">${load.waiting} approved ${load.waiting === 1 ? 'request is' : 'requests are'} waiting for a crew. ${SAMPLE_NOTE}</p>
-  </div>`
-}
+const FLOOR_NUMBER = /^fewer than (\d+)$/
 
 export const renderHousing = (state) => {
+  const m = (id, values) => housingMessage(state, id, values)
+  const format = createFormatters(state.preferences)
+  const n = (value) => plainOf(format.number(value))
   const rule = state.housingRule
-  const open = housingData().availability(rule)
+  const owner = state.role === 'housing-coordinator'
+  const view = housingData().availability(rule)
   const arrivals = housingData().arrivals()
+  const matches = roommateSummary(state.roommateRule)
+  const load = crewSummary()
+  const reserveLimit = HOUSING_RULE_LIMITS.accessibleReserveBeds
+  const minimumLimit = ROOMMATE_RULE_LIMITS.minScore
+  // A count under the privacy floor stays a floor in every language.
+  const counted = (value) => (typeof value === 'number' ? n(value) : plainOf(m('floor', { count: n(Number(FLOOR_NUMBER.exec(value)?.[1] ?? SMALL_HOUSING_COUNT)) })))
+  const kindOf = (kind) => (`hall.kind.${kind}` in HOUSING_MESSAGES['en-US'] ? plainOf(m(`hall.kind.${kind}`)) : kind.replace(/-/g, ' '))
+  const hallLine = (hall) => m('hall.row', { name: hall.name, kind: kindOf(hall.kind), open: hall.open })
+  const cover = coverHalls(rule)
+  const hall = state.hsHall ? view.byBuilding.find((item) => item.name === state.hsHall) : null
+  const assist = state.hsAssist ?? null
+  const proposal = state.hsProposal ?? null
+  const saved = state.hsSaved ?? null
+  const reserveNow = state.hsPreviewReserve != null && state.hsPreviewReserve !== rule.accessibleReserveBeds ? state.hsPreviewReserve : null
+  const minimumNow = state.hsPreviewMinimum != null && state.hsPreviewMinimum !== state.roommateRule.minScore ? state.hsPreviewMinimum : null
+  const reserveFx = owner && reserveNow != null ? reserveEffect(rule, reserveNow) : null
+  const minimumFx = owner && minimumNow != null ? minimumEffect(state.roommateRule, minimumNow) : null
+  const reserveSuggestion = assist === 'reserve' ? reserveDraft(rule) : null
+  const minimumSuggestion = assist === 'minimum' ? minimumDraft(state.roommateRule) : null
+  const history = settingHistory(state.ledger)
+  const exceptionName = (name) => (`exception.${name}` in HOUSING_MESSAGES['en-US'] ? plainOf(m(`exception.${name}`)) : name)
+  const tradeName = (trade) => (`trade.${trade}` in HOUSING_MESSAGES['en-US'] ? plainOf(m(`trade.${trade}`)) : label(trade))
   return html`<section aria-labelledby="housing-h">
-    <h2 id="housing-h">Housing</h2>
+    <h2 id="housing-h">${m('title')}</h2>
     ${pausedNote(state)}
     ${errorsOf(state.housingRuleErrors)}
-    <div class="card">
-      <h3>Open beds</h3>
+    <div class="card" data-housing-beds>
+      <h3>${m('beds.title')}</h3>
       <dl class="impact">
-        <div><dt>Open beds</dt><dd>${open.open} of ${open.beds}</dd></div>
-        <div><dt>Open accessible beds</dt><dd>${open.openAccessible}</dd></div>
-        <div><dt>Held in the accessible reserve</dt><dd>${open.reserve}</dd></div>
-        <div><dt>Reserve short by</dt><dd>${open.reserveShort}</dd></div>
-        <div><dt>Open to general assignment</dt><dd>${open.generalOpen}</dd></div>
+        <div><dt>${m('beds.open')}</dt><dd>${m('beds.ofTotal', { open: n(view.open), beds: n(view.beds) })}</dd></div>
+        <div><dt>${m('beds.accessible')}</dt><dd>${n(view.openAccessible)}</dd></div>
+        <div><dt>${m('beds.reserve')}</dt><dd>${n(view.reserve)}</dd></div>
+        <div><dt>${m('beds.short')}</dt><dd>${n(view.reserveShort)}</dd></div>
+        <div><dt>${m('beds.general')}</dt><dd>${n(view.generalOpen)}</dd></div>
       </dl>
-      ${open.reserveShort > 0 ? html`<div class="notice notice--warn" role="status"><p>The reserve is short by ${open.reserveShort}. Fewer accessible beds are open than the reserve asks for, so general assignment cannot draw on them.</p></div>` : ''}
-      <ul class="plain">${open.byBuilding.map((building) => html`<li class="row row--between"><span>${building.name} · ${label(building.kind)}</span><span>${building.open} open</span></li>`)}</ul>
+      <p class="small muted">${m('beds.note')}</p>
+      ${view.reserveShort > 0 ? html`<div class="notice notice--warn" role="status" data-reserve-short><p>${m('beds.shortNote', { reserve: view.reserve, open: view.openAccessible, short: n(view.reserveShort) })}</p>
+        <p><strong>${m('cover.title')}</strong></p>
+        <p>${cover.length > 0 ? m('cover.list', { halls: plainOf(format.list(cover.map((item) => item.name))) }) : m('cover.none')}</p></div>` : ''}
     </div>
-    <div class="card">
-      <h3>Arrivals</h3>
+    <div class="card" data-housing-halls>
+      <h3>${m('halls.title')}</h3>
+      <ul class="plain">${view.byBuilding.map((item) => html`<li data-hall="${item.name}"><div class="row row--between"><span>${hallLine(item)}</span></div>
+        ${owner ? html`<div class="row">${button({ label: m(hall && hall.name === item.name ? 'hall.close' : 'hall.open', { name: item.name }), attributes: { 'aria-expanded': hall && hall.name === item.name ? 'true' : 'false' }, data: { action: 'hall-open', hall: item.name } })}</div>` : ''}</li>`)}</ul>
+      ${hall ? html`<div class="notice" data-hall-detail="${hall.name}"><strong>${m('hall.detail.title', { name: hall.name })}</strong>
+        <p>${hall.open > 0 ? m('hall.detail.beds', { open: n(hall.open), total: n(view.open) }) : m('hall.detail.none')}</p>
+        ${hall.open > 0 && view.reserveShort > 0 ? html`<p>${m('hall.detail.cover')}</p>` : ''}
+        <p class="small muted">${m('hall.detail.data')}</p></div>` : ''}
+    </div>
+    <div class="card" data-housing-arrivals>
+      <h3>${m('arrivals.title')}</h3>
       <dl class="impact">
-        <div><dt>Assigned</dt><dd>${arrivals.assigned}</dd></div>
-        <div><dt>Need an accessible room</dt><dd>${arrivals.needAccessibleRoom}</dd></div>
-        ${Object.entries(arrivals.arrivalExceptions).map(([name, count]) => html`<div><dt>${name}</dt><dd>${count}</dd></div>`)}
+        <div><dt>${m('arrivals.assigned')}</dt><dd>${counted(arrivals.assigned)}</dd></div>
+        <div><dt>${m('arrivals.need')}</dt><dd>${counted(arrivals.needAccessibleRoom)}</dd></div>
+        ${Object.entries(arrivals.arrivalExceptions).map(([name, count]) => html`<div><dt>${exceptionName(name)}</dt><dd>${counted(count)}</dd></div>`)}
       </dl>
-      <p class="small muted">Counts only. Groups under five are shown as a floor, and no student is named. A student’s own placement opens in the platform.</p>
+      <p class="small muted">${m('arrivals.note', { count: n(SMALL_HOUSING_COUNT) })}</p>
     </div>
-    ${roommateCard(state)}
-    ${repairsCard()}
-    ${ruleForm({ form: 'roommate-rule', id: 'roommate-min', title: 'Roommate match minimum', field: 'minScore', limit: ROOMMATE_RULE_LIMITS.minScore, value: state.roommateRule.minScore, unit: 'Lowest score that counts as a match', note: 'Pairs below this are left unmatched.', owner: state.role === 'housing-coordinator' })}
-    ${ruleForm({ form: 'housing-rule', id: 'housing-reserve', title: 'Accessible reserve', field: 'accessibleReserveBeds', limit: HOUSING_RULE_LIMITS.accessibleReserveBeds, value: rule.accessibleReserveBeds, unit: 'Accessible beds held back', note: 'These beds are kept from general assignment.', owner: state.role === 'housing-coordinator' })}
+    <div class="card" data-card="roommates">
+      <h3>${m('roommates.title')}</h3>
+      <dl class="impact">
+        <div><dt>${m('roommates.pairs')}</dt><dd>${n(matches.pairs)}</dd></div>
+        <div><dt>${m('roommates.unmatched')}</dt><dd>${n(matches.unmatched)}</dd></div>
+        <div><dt>${m('roommates.best')}</dt><dd>${matches.best == null ? m('roommates.none') : n(matches.best)}</dd></div>
+        <div><dt>${m('roommates.min')}</dt><dd>${n(state.roommateRule.minScore)}</dd></div>
+      </dl>
+      <p class="small muted">${m('roommates.note')} ${m('sample.note')}</p>
+    </div>
+    <div class="card" data-card="repairs">
+      <h3>${m('repairs.title', { day: plainOf(format.date(load.day)) })}</h3>
+      <ul class="plain">${load.crews.map((crew) => html`<li class="row row--between"><span>${m('crew.booked', { trade: tradeName(crew.trade), booked: n(crew.booked), capacity: n(crew.capacity) })}</span>${crew.full ? statusPill({ label: m('crew.full'), tone: 'warn' }) : statusPill({ label: m('crew.room'), tone: 'ok' })}</li>`)}</ul>
+      <p class="small muted">${m('crew.waiting', { count: load.waiting })} ${m('sample.note')}</p>
+      ${owner && load.waiting > 0 ? html`<div class="row">${button({ label: m('crew.ask'), data: { action: 'crew-propose' } })}</div>` : ''}
+      ${state.hsCrewRecorded ? html`<div class="notice" role="status" data-crew-recorded><p>${m('crew.recorded')}</p></div>` : ''}
+    </div>
+    ${owner ? html`<div class="card" data-housing-assistant>
+      <h3>${m('assist.title')}</h3>
+      <div class="row">${button({ label: m('assist.reserve.button'), attributes: { 'aria-expanded': assist === 'reserve' ? 'true' : 'false' }, data: { action: 'housing-ask', topic: 'reserve' } })}${button({ label: m('assist.minimum.button'), attributes: { 'aria-expanded': assist === 'minimum' ? 'true' : 'false' }, data: { action: 'housing-ask', topic: 'minimum' } })}</div>
+      ${assist === 'reserve' ? html`<div class="notice" data-assist-answer><p>${view.reserveShort > 0 ? m('assist.reserve.answer', { reserve: view.reserve, open: view.openAccessible, short: n(view.reserveShort) }) : m('assist.reserve.none')}</p>
+        ${reserveSuggestion != null ? html`<p>${m('assist.reserve.draft', { value: n(reserveSuggestion) })}</p>` : ''}</div>` : ''}
+      ${assist === 'minimum' ? html`<div class="notice" data-assist-answer><p>${m('assist.minimum.answer', { min: n(state.roommateRule.minScore) })}</p>
+        <p>${minimumSuggestion != null ? m('assist.minimum.draft', { value: n(minimumSuggestion) }) : m('assist.minimum.none')}</p></div>` : ''}
+      ${assist && (reserveSuggestion != null || minimumSuggestion != null) ? html`<div class="row">${button({ label: m('propose.button'), kind: 'primary', data: { action: 'housing-propose' } })}</div>` : ''}
+      <p class="small muted">${m('assist.note')}</p>
+    </div>` : ''}
+    ${proposal ? html`<div class="card" role="status" data-housing-proposal>
+      <p>${proposal.kind === 'crew' ? m('crew.summary') : m(`propose.${proposal.setting}`, { value: proposal.value })}</p>
+      <div class="row">${button({ label: m('propose.confirm'), kind: 'primary', data: { action: 'housing-confirm' } })}${button({ label: m('propose.cancel'), data: { action: 'housing-cancel' } })}</div></div>` : ''}
+    ${saved ? html`<div class="notice" role="status" data-housing-saved><p>${m(`saved.${saved.setting}`, { value: saved.value })}</p></div>` : ''}
+    ${owner ? html`<form class="card" data-form="roommate-rule">
+      <h3>${m('minimum.title')}</h3>
+      <div class="fields"><div class="field"><label for="roommate-min">${m('minimum.label')}</label>
+        <input id="roommate-min" name="minScore" type="number" min="${minimumLimit.min}" max="${minimumLimit.max}" step="1" value="${state.hsPreviewMinimum ?? state.roommateRule.minScore}" data-change="roommate-preview" /></div></div>
+      <p class="small muted">${m('minimum.hint', { min: n(minimumLimit.min), max: n(minimumLimit.max) })}</p>
+      ${minimumFx ? html`<div class="notice" role="status" data-minimum-effect><strong>${m('effect.minimum.title', { value: n(minimumNow) })}</strong>
+        <p>${m(`effect.minimum.${minimumFx.direction === 'more' ? 'more' : minimumFx.direction === 'less' ? 'less' : 'same'}`)}</p>
+        <p class="small muted">${m('effect.minimum.floor', { count: n(SMALL_HOUSING_COUNT) })} ${m('effect.note')}</p></div>` : ''}
+      ${button({ label: m('save'), kind: 'primary', type: 'submit' })}
+    </form>
+    <form class="card" data-form="housing-rule">
+      <h3>${m('reserve.title')}</h3>
+      <div class="fields"><div class="field"><label for="housing-reserve">${m('reserve.label')}</label>
+        <input id="housing-reserve" name="accessibleReserveBeds" type="number" min="${reserveLimit.min}" max="${reserveLimit.max}" step="1" value="${state.hsPreviewReserve ?? rule.accessibleReserveBeds}" data-change="housing-preview" /></div></div>
+      <p class="small muted">${m('reserve.hint', { min: n(reserveLimit.min), max: n(reserveLimit.max) })}</p>
+      ${reserveFx ? html`<div class="notice" role="status" data-reserve-effect><strong>${m('effect.reserve.title', { value: reserveNow })}</strong>
+        <p>${m('effect.reserve.short', { short: n(reserveFx.short), now: n(reserveFx.shortNow) })}</p>
+        <p>${m('effect.reserve.general', { general: n(reserveFx.general), now: n(reserveFx.generalNow) })}</p>
+        <p class="small muted">${m('effect.note')}</p></div>` : ''}
+      ${button({ label: m('save'), kind: 'primary', type: 'submit' })}
+    </form>
+    <div class="card" data-housing-history>
+      <h3>${m('history.title')}</h3>
+      ${history.length === 0 ? html`<p class="small muted">${m('history.none')}</p>` : html`<ul class="plain">${history.map((item) => html`<li>${m(`history.${item.setting}`, { by: item.by, when: plainOf(format.dateTime(item.at)), from: n(item.from ?? 0), to: n(item.to ?? 0) })}</li>`)}</ul>`}
+    </div>` : html`<div class="card"><p class="small muted">${m('owner', { role: plainOf(m('role.coordinator')) })}</p></div>`}
   </section>`
 }
 

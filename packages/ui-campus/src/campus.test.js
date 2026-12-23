@@ -43,7 +43,7 @@ test('every screen renders for every role', () => {
 test('housing says when the accessible reserve is short, and the reserve is bounded and recorded', () => {
   const store = standalone()
   store.navigate('housing')
-  assert.match(page(store), /The reserve is short by 2/)
+  assert.match(page(store), /so the reserve is short by 2/)
   assert.doesNotMatch(page(store), /S1\d{6}/)
   for (const bad of [{ accessibleReserveBeds: -1 }, { accessibleReserveBeds: 11 }, { accessibleReserveBeds: 1.5 }, { accessibleReserveBeds: Number.NaN }]) {
     assert.equal(store.setHousingRule(bad).code, 'HOUSING_RULE_REJECTED', JSON.stringify(bad))
