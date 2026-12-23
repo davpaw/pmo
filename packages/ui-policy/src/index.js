@@ -1,5 +1,5 @@
 import { reviewPart, reviewPlatform } from '@highered/ui-review'
-import { defineModule, definePart, roleOf, routeAssistant } from '@highered/ui-kernel'
+import { defineModule, definePart, roleOf, routeAssistant, routeLabel } from '@highered/ui-kernel'
 import { createPolicyWorkspace, policyWorkspaceRoutes, policyWorkspaceResource, governancePart, renderStudio, renderStudioBanner, renderStudioDrafts, renderStudioFindings, renderStudioHistory, renderStudioLab, renderStudioLibrary, renderStudioReview, studioIntent } from '@highered/ui-governance'
 import { html } from '@highered/shared-ui'
 import { detailsOpen, summaryView, transferAsk } from './summary.js'
@@ -9,6 +9,17 @@ import { policyMobile, policyMobileIntents } from './policy-mobile.js'
 export { renderCommitteeReview } from './committee-review.js'
 export { POLICY_OUTCOMES, openPolicyCycle, policyDecisionHandoff, policyReviewPath, policyRubric, reviewerPanel } from './review-workspace.js'
 const policyDomain = createPolicyWorkspace()
+// The shared workspace routes carry English labels owned by ui-governance; this module names them as translated messages.
+export const POLICY_ROUTE_MESSAGES = Object.freeze({
+  studio: { 'en-US': 'Overview', 'es-US': 'Resumen' },
+  'policy-library': { 'en-US': 'Policy library', 'es-US': 'Biblioteca de políticas' },
+  'policy-drafts': { 'en-US': 'My drafts', 'es-US': 'Mis borradores' },
+  'policy-simulation': { 'en-US': 'Simulation lab', 'es-US': 'Laboratorio de simulación' },
+  'policy-findings': { 'en-US': 'Findings', 'es-US': 'Hallazgos' },
+  'policy-review': { 'en-US': 'Review queue', 'es-US': 'Cola de revisión' },
+  'policy-history': { 'en-US': 'History', 'es-US': 'Historial' },
+})
+const policyRoutes = Object.freeze(policyWorkspaceRoutes.map(route => Object.freeze({ ...route, label: routeLabel(`policy.route.${route.id}`, POLICY_ROUTE_MESSAGES[route.id]) })))
 const policyDisclosure = definePart({
   id: 'policy-disclosure',
   actions: ctx => ({
@@ -37,7 +48,7 @@ export const policyModule = defineModule({
   }, 'policy-review'),
   requires: [governancePart, reviewPart, policyDisclosure],
   role: roleOf('policy', 'policy-home'),
-  routes: [policyHomeRoute, ...policyWorkspaceRoutes],
+  routes: [policyHomeRoute, ...policyRoutes],
   views: {
     'policy-home': renderPolicyHome,
     ...Object.fromEntries(Object.entries({

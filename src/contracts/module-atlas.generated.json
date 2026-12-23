@@ -4275,43 +4275,57 @@
     {
       "role": "policy",
       "id": "studio",
-      "label": "Overview",
+      "label": {
+        "messageKey": "policy.route.studio"
+      },
       "href": "#/policy/studio"
     },
     {
       "role": "policy",
       "id": "policy-library",
-      "label": "Policy library",
+      "label": {
+        "messageKey": "policy.route.policy-library"
+      },
       "href": "#/policy/policy-library"
     },
     {
       "role": "policy",
       "id": "policy-drafts",
-      "label": "My drafts",
+      "label": {
+        "messageKey": "policy.route.policy-drafts"
+      },
       "href": "#/policy/policy-drafts"
     },
     {
       "role": "policy",
       "id": "policy-simulation",
-      "label": "Simulation lab",
+      "label": {
+        "messageKey": "policy.route.policy-simulation"
+      },
       "href": "#/policy/policy-simulation"
     },
     {
       "role": "policy",
       "id": "policy-findings",
-      "label": "Findings",
+      "label": {
+        "messageKey": "policy.route.policy-findings"
+      },
       "href": "#/policy/policy-findings"
     },
     {
       "role": "policy",
       "id": "policy-review",
-      "label": "Review queue",
+      "label": {
+        "messageKey": "policy.route.policy-review"
+      },
       "href": "#/policy/policy-review"
     },
     {
       "role": "policy",
       "id": "policy-history",
-      "label": "History",
+      "label": {
+        "messageKey": "policy.route.policy-history"
+      },
       "href": "#/policy/policy-history"
     },
     {
@@ -4337,12 +4351,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "bcbf7916e900c31b2295b477fe05dcbbb50af0f5",
-    "committedAt": "2026-12-23T08:58:50-05:00",
-    "sha256": "72bb0736b6c93752697bea3e1cdfcff6e5d78fe736daa3948bbe9fda7e583c66",
+    "commit": null,
+    "committedAt": null,
+    "sha256": "fad1128c2f29f2888a6e8ec04c1428b28b1b4cff85ac71d2aba1c72911c5c53d",
     "stepCounts": {
-      "complete": 993,
-      "roadmap": 248
+      "complete": 996,
+      "roadmap": 245
     },
     "modules": {
       "admissions": [
@@ -5393,8 +5407,8 @@
         {
           "id": "8.21.22",
           "title": "Move the ui-programs screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         },
         {
           "id": "8.41.3",
@@ -13505,8 +13519,8 @@
         {
           "id": "8.20.13",
           "title": "Move the ui-policy screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         },
         {
           "id": "8.20.14",
@@ -13711,8 +13725,8 @@
         {
           "id": "8.21.22",
           "title": "Move the ui-programs screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         }
       ],
       "ui-prototype": [
