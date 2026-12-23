@@ -27,9 +27,9 @@ import { SAMPLE_POLICY_LIST, SAMPLE_POLICY_REQUEST, renderPolicyRequests } from 
 /** The platform reads the registrar screens show. */
 export const REGISTRAR_READS = Object.freeze({ queue: 'platform.proposals', pipeline: 'highered.enrollment.matriculation' })
 
-export const ENROLLMENT_ROUTE = Object.freeze({ id: 'enrollment', label: 'Enrollment', icon: '☷' })
+export const ENROLLMENT_ROUTE = Object.freeze({ id: 'enrollment', label: routeLabel('registrar.route.enrollment', { 'en-US': 'Enrollment', 'es-US': 'Inscripción' }), icon: '☷' })
 export const QUESTIONS_ROUTE = Object.freeze({ id: 'questions', label: routeLabel('registrar.route.questions', { 'en-US': 'Ten questions', 'es-US': 'Diez preguntas' }), icon: '?' })
-export const CORRECTIONS_ROUTE = Object.freeze({ id: 'record-corrections', label: 'Corrections', icon: '✎' })
+export const CORRECTIONS_ROUTE = Object.freeze({ id: 'record-corrections', label: routeLabel('registrar.route.record-corrections', { 'en-US': 'Corrections', 'es-US': 'Correcciones' }), icon: '✎' })
 
 const registrarApi = createRegistrarApi()
 
@@ -58,6 +58,9 @@ const gatedInbox = readGate(REGISTRAR_READS.queue, renderRegistrarQueue)
 /** The registrar's home (8.23.17): the command center first, then the decision list it points into, whose own page heading steps down. */
 const homeView = (state, meta) => html`<div class="stack">${renderCommandCenter(state)}${renderPolicyRequests(state, { requests: [SAMPLE_POLICY_REQUEST], lists: state.policyLists ?? {}, prototype: true, live: false })}<section class="stack" aria-labelledby="queue-title" data-registrar-decisions>${raw(toHtml(gatedInbox(state, meta)).replace(/<h1(?=[\s>])/g, '<h2').replace(/<\/h1>/g, '</h2>'))}</section></div>`
 
+const PUBLICATION_GATE_ROUTE = Object.freeze({ ...CATALOG_ROUTES.rules, label: routeLabel('registrar.route.publication-gate', { 'en-US': 'Publication gate', 'es-US': 'Puerta de publicación' }) })
+const SCENARIO_GATE_ROUTE = Object.freeze({ ...SCHEDULER_ROUTES.gate, label: routeLabel('registrar.route.scenario-gate', { 'en-US': 'Scenario gate', 'es-US': 'Puerta de escenarios' }) })
+
 /**
  * Registrar module: decisions that change capacity or records, review of
  * policy changes, and the enrollment pipeline with its holds. The registrar
@@ -82,7 +85,7 @@ export const registrarModule = defineModule({
   id: 'registrar',
   requires: [requestsPart, governancePart, lifecyclePart, catalogPart, schedulerPart],
   role: roleOf('registrar', 'inbox'),
-  routes: [{ ...decisionInboxRoute, label: 'Command center', icon: '◎' }, studioRoute, ENROLLMENT_ROUTE, QUESTIONS_ROUTE, CORRECTIONS_ROUTE, CATALOG_ROUTES.rules, SCHEDULER_ROUTES.gate],
+  routes: [{ ...decisionInboxRoute, label: routeLabel('registrar.route.inbox', { 'en-US': 'Command center', 'es-US': 'Centro de mando' }), icon: '◎' }, studioRoute, ENROLLMENT_ROUTE, QUESTIONS_ROUTE, CORRECTIONS_ROUTE, PUBLICATION_GATE_ROUTE, SCENARIO_GATE_ROUTE],
   views: { inbox: homeView, studio: renderRegistrarStudio, enrollment: readGate(REGISTRAR_READS.pipeline, renderEnrollment), questions: renderQuestions, 'record-corrections': renderRecordCorrections, 'publication-gate': renderPublicationRules, 'scenario-gate': renderScheduleGate },
   reads: {
     [REGISTRAR_READS.queue]: {

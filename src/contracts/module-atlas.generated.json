@@ -2213,7 +2213,9 @@
       "pilotPages": [
         {
           "id": "enrollment",
-          "label": "Enrollment",
+          "label": {
+            "messageKey": "registrar.route.enrollment"
+          },
           "href": "#/registrar/enrollment"
         }
       ],
@@ -2497,7 +2499,9 @@
       "pilotPages": [
         {
           "id": "inbox",
-          "label": "Command center",
+          "label": {
+            "messageKey": "registrar.route.inbox"
+          },
           "href": "#/registrar/inbox"
         }
       ],
@@ -2645,7 +2649,9 @@
       "pilotPages": [
         {
           "id": "publication-gate",
-          "label": "Publication gate",
+          "label": {
+            "messageKey": "registrar.route.publication-gate"
+          },
           "href": "#/registrar/publication-gate"
         }
       ],
@@ -2755,7 +2761,9 @@
       "pilotPages": [
         {
           "id": "scenario-gate",
-          "label": "Scenario gate",
+          "label": {
+            "messageKey": "registrar.route.scenario-gate"
+          },
           "href": "#/registrar/scenario-gate"
         }
       ],
@@ -2890,7 +2898,9 @@
       "pilotPages": [
         {
           "id": "record-corrections",
-          "label": "Corrections",
+          "label": {
+            "messageKey": "registrar.route.record-corrections"
+          },
           "href": "#/registrar/record-corrections"
         }
       ],
@@ -4299,12 +4309,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "1d7679c4215d3966b30328569b4b6ebc8e7d4070",
-    "committedAt": "2026-12-23T08:13:29-05:00",
-    "sha256": "2999a61b7b069929dc3428dc651cddaceb7a5b8acf711839a1cbbf62b0d79e8c",
+    "commit": "7e1302364d23c9a4e521d2b317ed423cda67cddb",
+    "committedAt": "2026-12-23T08:23:24-05:00",
+    "sha256": "fe977220ed047c9e93d3936e91430a28678a4a774b6aac644ef86e15e915128e",
     "stepCounts": {
-      "complete": 987,
-      "roadmap": 252
+      "complete": 989,
+      "roadmap": 250
     },
     "modules": {
       "admissions": [
@@ -8801,8 +8811,8 @@
         {
           "id": "8.14.39",
           "title": "Move the ui-campus screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         },
         {
           "id": "8.14.40",
@@ -9199,8 +9209,8 @@
         {
           "id": "8.14.39",
           "title": "Move the ui-campus screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         },
         {
           "id": "8.14.40",
@@ -9561,8 +9571,8 @@
         {
           "id": "8.14.39",
           "title": "Move the ui-campus screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         },
         {
           "id": "8.14.40",
@@ -9911,8 +9921,8 @@
         {
           "id": "8.14.39",
           "title": "Move the ui-campus screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         },
         {
           "id": "8.14.40",
@@ -10291,8 +10301,8 @@
         {
           "id": "8.14.39",
           "title": "Move the ui-campus screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         },
         {
           "id": "8.14.40",
@@ -12401,8 +12411,8 @@
         {
           "id": "8.14.39",
           "title": "Move the ui-campus screens to translated route labels",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         },
         {
           "id": "8.14.40",
@@ -13033,8 +13043,8 @@
         {
           "id": "8.2.52",
           "title": "Cut the text and add asks and boxes in ui-educator and ui-policy",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-23"
         },
         {
           "id": "8.2.53",
